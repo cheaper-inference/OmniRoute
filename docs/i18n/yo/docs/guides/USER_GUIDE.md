@@ -753,7 +753,7 @@ Ipade naa gba id inu ti fọọmu `openai-compatible-<apiType>-<uuid>`; o ko nil
 
 #### Ifipamọ awọn ami-iṣaaju
 
-Apejuwe ko le jẹ id tabi inagijẹ ti olupese ti a ṣe sinu (fun apẹẹrẹ `openai`, `cf`), tabi id ti olupese ti fẹyìntì. Olupin awoṣe ṣe ayẹwo awọn ids ti a ṣe sinu ati awọn inagijẹ ṣaaju awọn apa aṣa, nitorinaa ipade kan ti o lo ọkan ninu awọn asọtẹlẹ yẹn kii yoo gba ijabọ rara: `<prefix>/model` yoo lọ si olupese ti a ṣe sinu dipo, tabi kuna ni pipade ti olupese yẹn ba ti fẹhinti. Ṣiṣẹda tabi ṣatunkọ oju ipade pẹlu iru ìpele kan ni a kọ pẹlu:
+Apejuwe ko le jẹ id tabi inagijẹ ti olupese ti a ṣe sinu (fun apẹẹrẹ `openai`, `cf`), tabi id ti olupese ti fẹyìntì. Olupin awoṣe ṣe ayẹwo awọn ids ti a ṣe sinu ati awọn inagijẹ ṣaaju awọn apa aṣa, nitorinaa ipade kan ti o lo ọkan ninu awọn asọtẹlẹ yẹn kii yoo gba ijabọ rara: `<prefix>/model` yoo lọ si olupese ti a ṣe sinu dipo, tabi kuna ni pipade ti olupese yẹn ba ti fẹhinti. Ṣiṣẹda tabi ṣatunkọ oju ipade kan pẹlu iru ìpele kan ni a kọ pẹlu:
 
 ```text
 prefix: "<prefix>" is a reserved provider prefix — choose a different prefix (reserved ids/aliases cannot be used for custom nodes because requests like <prefix>/model route to a built-in provider or fail closed when retired)
@@ -767,7 +767,7 @@ Awọn bọtini wọnyi lọ sinu `providerSpecificData` asopọ (fun apẹẹr�
 
 - `toolNameMaxLength` (odidi, 1–1024) — fun awọn ọna asopọ ibaramu ọna kika iwiregbe OpenAI eyiti ẹnu-ọna kọ awọn orukọ irinṣẹ gigun. Awọn orukọ gigun ni a firanṣẹ bi awọn inagijẹ kukuru ati mu pada ni idahun. OpenAI, Azure OpenAI, Azure AI Foundry, Mistral, NVIDIA, OpenCode Zen/Go ati Muse Code tẹlẹ inagijẹ orukọ ju awọn ohun kikọ 64 lọ laisi eto. Iye asopọ kan rọpo Azure OpenAI / Azure AI Foundry aiyipada (asopọ Azure kan lẹhin ẹnu-ọna ti o muna) ati ṣeto opin fun ipade ibaramu aṣa; OpenAI, Mistral, NVIDIA, OpenCode Zen/Go ati Muse Code pa opin iforukọsilẹ wọn mọ ki o foju rẹ.
 - `quotaEndpoint` — aaye ipari quota/credits ti ẹnu-ọna, ka fun rinhoho ipin ipin dasibodu ati afisona-kito. Ṣiṣẹ lori mejeeji OpenAI- ati Anthropic-ibaramu awọn isopọ; apẹrẹ ni kikun jẹ akọsilẹ ni `open-sse/services/usage/openaiCompatible.ts`.
-- `cache.cacheControlPassthrough`: ṣeto si `"openai-format"` lati tọju awọn asami `cache_control` onibara ni awọn ibeere kika-kika OpenAI, fun awọn ọna oke ti o gba wọn gẹgẹbi LiteLLM tabi awọn aṣoju ibaramu Anthropic. O wa ni pipa nipasẹ aiyipada. OpenAI-ibaramu awọn isopọ tun ni o ni dasibodu, bi** Kaṣe iṣakoso passthrough** ninu awọn Fikun-un ati Ṣatunkọ awọn ibaraẹnisọrọ asopọ. Aṣayan yẹn ko to lori ara rẹ. Pẹlu** Iṣakoso kaṣe onibara** lori aifọwọyi (aiyipada), awọn asami wa ni ipamọ fun awọn ibeere koodu Claude nikan, ati pe nikan nigbati asopọ tun ṣeto `cache.supportsPromptCaching` si `true`, bi ninu apẹẹrẹ ni isalẹ. Lati tọju wọn fun gbogbo alabara, yan** Fipamọ nigbagbogbo** dipo. `PUT` rọpo gbogbo ohun `cache`, nitorina fi awọn bọtini mejeeji ranṣẹ.
+- `cache.cacheControlPassthrough`: ṣeto si `"openai-format"` lati tọju awọn asami `cache_control` onibara ni awọn ibeere kika-kika OpenAI, fun awọn ọna oke ti o gba wọn gẹgẹbi LiteLLM tabi awọn aṣoju ibaramu Anthropic. O wa ni pipa nipasẹ aiyipada. OpenAI-ibaramu awọn isopọ tun ni o ni dasibodu, bi** Kaṣe iṣakoso passthrough** ninu awọn Fikun-un ati Ṣatunkọ awọn ibaraẹnisọrọ asopọ. Aṣayan yẹn ko to lori ara rẹ. Pẹlu** Iṣakoso kaṣe onibara** lori aifọwọyi (aiyipada), awọn asami wa ni ipamọ fun awọn ibeere koodu Claude nikan, ati pe nikan nigbati asopọ tun ṣeto `cache.supportsPromptCaching` si `true`, bi ninu apẹẹrẹ ni isalẹ. Lati tọju wọn fun gbogbo alabara, lọ kuro ni irekọja naa ki o ṣeto** Iṣakoso kaṣe onibara** si** Fipamọ nigbagbogbo** . `PUT` rọpo gbogbo ohun `cache`, nitorina fi awọn bọtini mejeeji ranṣẹ.
 
 ```json
 {
@@ -805,7 +805,7 @@ OMNIROUTE_PEER_MAX_HOPS=4
 
 Awọn ibeere nikan ti a firanṣẹ si atokọ ti a gba laaye ni gbangba URL gba akọsori `X-OmniRoute-Peer-Trace` naa. Ẹnu-ọna kan kọ apẹẹrẹ ID ti o tun ṣe tabi isuna hop ti o rẹ pẹlu HTTP `508 Loop Detected`; awọn olupese oke lasan gba ko si metadata ẹlẹgbẹ.
 
-Pipin ẹlẹgbẹ kii ṣe ẹda data tabi ikuna agbalejo. Ẹnu-ọna kọọkan tọju ipo SQLite ominira, awọn caches, awọn iṣiro oṣuwọn, ati awọn akoko. Lo aṣoju iyipada ti ilera ti a ṣayẹwo tabi ikuna alabara fun active/passive tabi wiwa active/active, ati pe ko gbe ibi data SQLite kan sinu awọn apẹẹrẹ OmniRoute ṣiṣiṣẹ lọpọlọpọ.
+Pipin ẹlẹgbẹ kii ṣe ẹda data tabi ikuna agbalejo. Ẹnu-ọna kọọkan tọju ipo SQLite ominira, awọn caches, awọn iṣiro oṣuwọn, ati awọn akoko. Lo aṣoju iyipada ti ilera ti a ṣayẹwo tabi ikuna alabara fun active/passive tabi wiwa active/active, ati pe ko gbe data data SQLite kan sinu awọn apẹẹrẹ OmniRoute ṣiṣiṣẹ lọpọlọpọ.
 
 ### Awọn ipa ọna Olupese igbẹhin
 
@@ -1030,7 +1030,7 @@ OmniRoute ṣe imuse resilience ipele olupese pẹlu awọn paati marun:
 
 2. **Itutu Asopọmọra** — Per-auth-Iru iṣeto ni fun asopọ ẹyọkan lẹhin awọn ikuna atunyan:
    - **Mimọ Cooldown** — Ferese itutu agbaiye aiyipada fun awọn ikuna oke ti o ṣee tun gbiyanju
-   - **Lo Awọn Italolobo Tun gbiyanju ni oke** — Bọla `Retry-After` alaṣẹ tabi tun awọn amọran to nigba ti a pese
+   - **Lo Awọn Italolobo Tun gbiyanju ni oke** — Bọla fun `Retry-After` alaṣẹ tabi tun awọn amọran to nigba ti a pese
    - **Max Backoff Igbesẹ** — Ipele ifẹhinti ipari ti o pọju fun awọn ikuna leralera
 3. **Olupese Circuit Fifọ** — Tọpa awọn ikuna olupese lati opin-si-opin, samisi olupese ti o bajẹ ni iloro ikilọ ti iṣeto, o si ṣii fifọ nigbati o ba ti de opin ikuna atunto:
    - **Ibalẹ Ibalẹ** — Awọn ikuna olupese itẹlera ṣaaju titẹ `DEGRADED`
@@ -1098,8 +1098,8 @@ Oju-iwe eto ti ṣeto sinu** 7 awọn taabu** fun irọrun lilọ kiri:
 | **AI**                 | Isuna ero (passthrough / auto-strip / custom / adaptive — see [THINKING_BUDGET.md](./THINKING_BUDGET.md) ), eto eto agbaye, awọn iṣiro kaṣe kiakia        |
 | **Aabo**               | awọn eto Login/Password, Iṣakoso Wiwọle IP, API auth fun `/models`, Idilọwọ Olupese, oluso abẹrẹ kiakia                                                   |
 | **Ipa ọna**            | Ilana ipa-ọna agbaye (Fikun akọkọ / Yika Robin / P2C / ID / Lilo ti o kere ju / Iṣapeye idiyele), inagijẹ awoṣe kaadi, awọn ẹwọn isubu, awọn abawọn konbo |
-| **Resilience**         | Beere isinyi, itutu asopọ asopọ, atunto fifọ olupese, ati ihuwasi iduro-fun-itutu                                                                         |
-| **To ti ni ilọsiwaju** | Iṣeto aṣoju agbaye (HTTP/SOCKS5), aṣoju aṣoju olupese fun agbekọja                                                                                        |
+| **Resilience**         | Beere isinyi, itutu asopọ asopọ, atunto fifọ olupese, ati ihuwasi idaduro-duro                                                                            |
+| **To ti ni ilọsiwaju** | Iṣeto-aṣoju agbaye (HTTP/SOCKS5), aṣoju aṣoju-olupese dojukọ                                                                                              |
 
 Gbogboogbo ko ṣe ẹda-iwe kika-nikan ati awọn akọsilẹ kaṣe mọ. Idaduro aaye data ati awọn eto iṣapeye ti wa ni idaduro nipasẹ `/api/settings/database`; imukuro kaṣe afọwọṣe nlo `DELETE /api/cache`. Ibeere ati awọn bọtini awọn ila iwe aṣoju jẹ iṣakoso nipasẹ `CALL_LOGS_TABLE_MAX_ROWS` ati `PROXY_LOGS_TABLE_MAX_ROWS`.
 
@@ -1141,10 +1141,10 @@ Content-Type: multipart/form-data
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@audio.mp3" \
-  -F "model=openai/whisper-1"
+  -F "model=openai/gpt-transcribe"
 ```
 
-`deepgram/nova-3` jẹ ọna Deepgram abinibi ati pe o nilo bọtini Deepgram API kan. Ti o ba tunto OpenRouter nikan, lo `openrouter/deepgram/nova-3`.
+Apejuwe naa yan olupese. Nigbati olupese naa ko ni bọtini, ibeere naa lọ si olupese akọkọ ti o sopọ ti o ṣe atokọ awoṣe kanna, nitorinaa `deepgram/nova-3` lọ nipasẹ OpenRouter ti o ba jẹ pe OpenRouter nikan ni bọtini kan.
 
 **Ọrọ-si-ọrọ (igbasilẹ)** awọn olupese:
 
@@ -1190,9 +1190,9 @@ Awọn ọna kika ohun ti o ni atilẹyin fun kikọ silẹ: `mp3`, `wav`, `m4a`
 | **Ti o kere julọ-Lo** | Awọn ipa ọna si awoṣe pẹlu awọn ibeere aipẹ diẹ (nlo awọn metiriki konbo) |
 | **Iṣapeye iye owo**   | Awọn ọna si awoṣe ti o wa lawin (nlo tabili idiyele)                      |
 
-Awọn aipe konbo agbaye le ṣeto sinu** Dasibodu → Eto → afisona → Konbo aiyipada** . Awọn akoko ibi-afẹde Konbo jogun akoko akoko ibeere lọwọlọwọ nipasẹ aiyipada. Lo** Akoko ibi-afẹde (awọn iṣẹju-aaya)** lori awọn aseku konbo tabi konbo ẹni kọọkan nikan nigbati opin ibi-afẹde kukuru kan yẹ ki o fa ipadasẹhin yiyara.
+Awọn aipe konbo agbaye le ṣeto sinu** Dasibodu → Eto → afisona → Konbo aiyipada** . Awọn akoko ibi-afẹde Konbo jogun akoko akoko ibeere lọwọlọwọ nipasẹ aiyipada. Lo** Akoko ibi-afẹde (awọn iṣẹju-aaya)** lori awọn aseku konbo tabi konbo kọọkan nikan nigbati opin ibi-afẹde kukuru kan yẹ ki o fa ipadabọ yiyara.
 
-Awọn iṣapeye konbo airi-idairi ti wa ni ijade. Fi silẹ** Awọn iṣapeye aipe-odo** alaabo lati ṣe idiwọ awọn ẹya airi wọnyi lati awọn ibi-afẹde ipadasẹhin ere-ije, fo awọn ibi-afẹde ti o da lori itan-akọọlẹ TTFT, tabi titẹkuro awọn ibeere isubu; muu jẹ ki o ngbanilaaye hedging tunto, awọn fo TTFT asọtẹlẹ, ati funmorawon fallback ti n ṣiṣẹ lati ṣowo iṣotitọ routing/request fun airi iru kekere.
+Awọn iṣapeye konbo airi-idairi ti wa ni ijade. Fi silẹ** Awọn iṣapeye aipe-odo** alaabo lati ṣe idiwọ awọn ẹya airi wọnyi lati awọn ibi-afẹde ipadasẹhin ere-ije, fo awọn ibi-afẹde ti o da lori itan-akọọlẹ TTFT, tabi titẹkuro awọn ibeere isubu; muu gba ọ laaye lati tunto hedging, asọtẹlẹ TTFT foo, ati funmorawon fallback amojuto lati isowo routing/request iṣootọ fun kekere iru lairi.
 
 Pa a** Idaduro àmi Idi** nigbati awọn olupese oke nilo awọn opin `max_tokens` / `maxOutputTokens` ti o muna. Nigbati o ba ṣiṣẹ, ipa-ọna konbo nikan ṣe afikun ero-awoṣe headroom fun awọn awoṣe pẹlu fila iṣelọpọ ti a mọ ati fi opin ami ami alabara silẹ ko yipada nigbati iye ifipamọ ailewu yoo kọja fila yẹn. Ti opin alabara ba ti wa loke fila ti a mọ, OmniRoute dimole si fila yẹn ṣaaju fifiranṣẹ ibeere oke.
 

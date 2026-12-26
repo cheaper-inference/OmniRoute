@@ -34,13 +34,13 @@ JWT nebo heslo.
 
 ## Bezpečnostní vlastnosti
 
-| Vlastnost                        | Podrobnosti                                                                                                                                                                                                                       |
-| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Pouze zpětná smyčka**          | Přijímá se pouze tehdy, když důvěryhodný serverový příznak lokality protistrany (odvozený ze skutečné adresy protistrany TCP) označuje zpětnou smyčku. Klientem řízené hlavičce `Host` se při určování lokality nikdy nedůvěřuje. |
-| **Porovnání v konstantním čase** | `crypto.timingSafeEqual` zabraňuje útokům založeným na časování.                                                                                                                                                                  |
-| **Nevratnost**                   | Z výstupu HMAC nelze zpětně získat ID počítače.                                                                                                                                                                                   |
-| **Bez obejití ochrany `always`** | `isAlwaysProtectedPath()` se vyhodnocuje před kontrolou tokenu CLI. `/api/shutdown` a `/api/settings/database` vždy vyžadují JWT.                                                                                                 |
-| **Neexportovatelnost**           | Token se nikdy nezapisuje na disk ani do protokolů.                                                                                                                                                                               |
+| Vlastnictví                        | Detail                                                                                                                                                                                                                             |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Pouze zpětná smyčka**            | Přijímá se pouze v případě, že důvěryhodné razítko rovnocenné lokality serveru (odvozené ze skutečné adresy rovnocenného partnera TCP ) uvádí zpětnou smyčku. Klientem řízená hlavička `Host` není pro lokalitu nikdy důvěryhodná. |
+| **Srovnání v konstantním čase**    | `crypto.timingSafeEqual` zabraňuje útokům načasování.                                                                                                                                                                              |
+| **Nevratné**                       | výstup HMAC nemůže obnovit ID počítače.                                                                                                                                                                                            |
+| **Na trasách `always` -protected** | Přijato, stejně jako u ostatních tras pro správu: token je zkontrolován před `isAlwaysProtectedPath()`, což udržuje tyto cesty uzamčené pouze v případě, že je zakázáno přihlášení.                                                |
+| **Neexportovatelné**               | Token se nikdy nezapisuje na disk ani se nezaprotokoluje.                                                                                                                                                                          |
 
 ## Výchozí sůl (náhodná pro každou instalaci)
 

@@ -746,13 +746,13 @@ prefix: "<prefix>" is a reserved provider prefix — choose a different prefix (
 
 Välj ett distinkt prefix (`mygw`, `acme-proxy`). Om förfrågningar till en anpassad nod misslyckas med ett fel som namnger en inbyggd leverantör eller dess autentiseringsuppgifter, kontrollera om nodens prefix är reserverat: noder som sparats innan den här regeln existerade lagras fortfarande, men deras prefix leder till den inbyggda leverantören. Redigera noden och ge den ett nytt prefix.
 
-#### Per-anslutning gateway-alternativ
+#### Gatewayalternativ per anslutning
 
 Dessa nycklar går i en anslutnings `providerSpecificData` (till exempel via `PUT /api/providers/{id}`):
 
 - `toolNameMaxLength` (heltal, 1–1024) — för OpenAI -chattformatkompatibla anslutningar vars gateway avvisar långa verktygsnamn. Längre namn skickas som korta alias och återställs i svaret. OpenAI, Azure OpenAI, Azure AI Foundry, Mistral, NVIDIA, OpenCode Zen/Go och Muse Code alias redan över 64 tecken utan inställning. Ett anslutningsvärde ersätter Azure OpenAI / Azure AI Foundry-standarden (en Azure-anslutning bakom en striktare gateway) och anger gränsen för en anpassad kompatibel nod; OpenAI, Mistral, NVIDIA, OpenCode Zen/Go och Muse Code behåller sin registergräns och ignorerar den.
 - `quotaEndpoint` — gatewayens quota/credits slutpunkt, läs för instrumentpanelens kvotremsa och kvotmedveten routing. Fungerar på både OpenAI- och Anthropic-kompatibla anslutningar; den fullständiga formen dokumenteras i `open-sse/services/usage/openaiCompatible.ts`.
-- `cache.cacheControlPassthrough`: ställ in den på `"openai-format"` för att behålla klientens `cache_control` markörer i OpenAI-formatförfrågningar, för uppströms som accepterar dem som LiteLLM eller Anthropic-kompatibla proxyservrar. Den är avstängd som standard. OpenAI-kompatibla anslutningar har det också i instrumentpanelen, som** Genomföring av cachekontroll** i dialogrutan Lägg till och Redigera anslutning. Det alternativet räcker inte i sig. Med** Klientcachekontroll** på automatisk (standard) hålls markörer endast för Claude -kodförfrågningar, och endast när anslutningen också ställer in `cache.supportsPromptCaching` till `true`, som i exemplet nedan. För att behålla dem för varje kund, välj** Bevara alltid** i stället. `PUT` ersätter hela `cache` objektet, så skicka båda nycklarna.
+- `cache.cacheControlPassthrough`: ställ in den på `"openai-format"` för att behålla klientens `cache_control` markörer i OpenAI-formatförfrågningar, för uppströms som accepterar dem som LiteLLM eller Anthropic-kompatibla proxyservrar. Den är avstängd som standard. OpenAI-kompatibla anslutningar har det också i instrumentpanelen, som** Genomföring av cachekontroll** i dialogrutan Lägg till och Redigera anslutning. Det alternativet räcker inte i sig. Med** Klientcachekontroll** på automatisk (standard) hålls markörer endast för Claude -kodförfrågningar, och endast när anslutningen också ställer in `cache.supportsPromptCaching` till `true`, som i exemplet nedan. För att behålla dem för varje kund, lämna genomgången på och ställ in** Klientcachekontroll** till** Bevara alltid** . `PUT` ersätter hela `cache` objektet, så skicka båda nycklarna.
 
 ```json
 {
@@ -1014,7 +1014,7 @@ OmniRoute implementerar motståndskraft på leverantörsnivå med fem komponente
    - **Max samtidiga förfrågningar** — Maximalt antal samtidiga förfrågningar per konto
 
 2. **Anslutning Nedkylning** — Per-auth-typ-konfiguration för en enda anslutning efter omprövningsbara misslyckanden:
-   - **Basnedkylning** — Standard nedkylningsfönster för omprövningsbara uppströmsfel
+   - **Basnedkylning** — Standard nedkylningsfönster för uppströmsfel som går att försöka igen
    - **Använd uppströms Försökstips** — hedrar auktoritativa `Retry-After` eller återställningstips när de tillhandahålls
    - **Max backoff-steg** — Maximal exponentiell backoff-nivå för upprepade misslyckanden
 3. **Leverantörs strömbrytare** — Spårar leverantörsfel från ända till ända, markerar en leverantör som degraderats vid den konfigurerade varningströskeln och öppnar brytaren när den konfigurerade feltröskeln nås:
@@ -1081,10 +1081,10 @@ Inställningssidan är organiserad i** 7 flikar** för enkel navigering:
 | **Allmän**      | Systemlagringsverktyg, standardbeteende, synlighet för slutpunktstunnel                                                                                           |
 | **Utseende**    | Temakontroller (light/dark/system), sidofältssynlighet, panelväxlar för Cloudflare/Tailscale/ngrok -tunnelkort                                                    |
 | **AI**          | Tänkande budget (passthrough / auto-strip / anpassad / adaptiv — se [THINKING_BUDGET.md](./THINKING_BUDGET.md) ), global systemprompt, prompt cachestatistik      |
-| **Säkerhet**    | Login/Password inställningar, IP åtkomstkontroll, API auth för `/models`, Provider Blocking, prompt-injection guard                                               |
+| **Säkerhet**    | Login/Password inställningar, IP åtkomstkontroll, API auth för `/models`, leverantörsblockering, prompt-injektionsskydd                                           |
 | **Routing**     | Global routingstrategi (Fill First / Round Robin / P2C / Random / Minst använd / Kostnadsoptimerad), jokerteckenmodellalias, reservkedjor, kombinationsstandarder |
 | **Elasticitet** | Begärkö, nedkylning av anslutning, konfiguration av leverantörsbrytare och beteende för att vänta på nedkylning                                                   |
-| **Avancerad**   | Global proxykonfiguration (HTTP/SOCKS5), åsidosättande av proxy per leverantör                                                                                    |
+| **Avancerad**   | Global proxykonfiguration (HTTP/SOCKS5), åsidosättningar av proxy per leverantör                                                                                  |
 
 General duplicerar inte längre skrivskyddad loggning och cache-anteckningar. Databaslagring och optimeringsinställningar bibehålls genom `/api/settings/database`; manuell cache-rensning använder `DELETE /api/cache`. Radkapslar för begäran och proxylogg styrs av `CALL_LOGS_TABLE_MAX_ROWS` och `PROXY_LOGS_TABLE_MAX_ROWS`.
 
@@ -1126,10 +1126,10 @@ Content-Type: multipart/form-data
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@audio.mp3" \
-  -F "model=openai/whisper-1"
+  -F "model=openai/gpt-transcribe"
 ```
 
-`deepgram/nova-3` är den ursprungliga Deepgram-rutten och behöver en Deepgram API -nyckel. Om endast OpenRouter är konfigurerat, använd `openrouter/deepgram/nova-3`.
+Prefixet väljer leverantören. När den leverantören inte har någon nyckel, går begäran till den första anslutna leverantören som listar samma modell, så `deepgram/nova-3` går igenom OpenRouter om bara OpenRouter har en nyckel.
 
 **Tal-till-text (transkription)** leverantörer:
 

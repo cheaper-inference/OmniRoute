@@ -288,12 +288,12 @@ Consultez [MCP-SERVER.md](./MCP-SERVER.md) pour la configuration du transport et
 
 ## Conseils opérationnels
 
-- **Interrupteur principal :** `settings.skillsEnabled = false` bloque toute exécution et renvoie une réponse HTTP `503` sur `/api/skills/executions`. Le registre continue à se charger.
-- **Verrouillage des sorties réseau :** laissez `SKILLS_SANDBOX_NETWORK_ENABLED` non défini (valeur par défaut) pour une exécution en bac à sable totalement isolée du réseau. La valeur `networkEnabled: true` par appel nécessite toujours l'activation de l'interrupteur principal.
-- **Autorisation d'images spécifiques :** définissez `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"` pour étendre la liste d'autorisation.
-- **Audit des exécutions :** `/dashboard/skills/executions` et `omniroute_skills_executions` interrogent tous deux `skill_executions`. Les exécutions réussies incluent `durationMs` ; les échecs incluent `errorMessage`.
-- **Invalidation du cache :** appelez `skillRegistry.invalidateCache()` après des modifications manuelles de la base de données ; sinon, attendez 60 s.
-- **Espace de travail anonyme :** lorsque `apiKeyId` est vide, tous les appels sont hachés vers le même espace de travail `"anonymous"` — le code tenant compte du partage doit toujours transmettre une clé réelle.
+- **Interrupteur principal :** `settings.skillsEnabled = false` bloque toute exécution et renvoie HTTP `503` sur `/api/skills/executions`. Le registre continue de se charger.
+- **Verrouiller la sortie :** gardez `SKILLS_SANDBOX_NETWORK_ENABLED` non défini (par défaut) pour un sandboxing entièrement isolé. `networkEnabled: true` par appel nécessite toujours la porte principale.
+- **Autoriser des images spécifiques :** définissez `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"` pour étendre la liste verte.
+- **Exécutions d'audit :** l'onglet Exécutions de `/dashboard/omni-skills` et l'outil `omniroute_skills_executions` MCP interrogent tous deux `skill_executions`. Les exécutions réussies incluent `durationMs`; les échecs incluent `errorMessage`.
+- **Invalidation du cache :** appeler `skillRegistry.invalidateCache()` après les modifications manuelles DB ; sinon attendez 60 s.
+- **Espace de travail anonyme :** lorsque `apiKeyId` est vide, tous les appels sont hachés vers le même espace de travail `"anonymous"` Le code compatible — doit toujours transmettre une vraie clé.
 
 ---
 

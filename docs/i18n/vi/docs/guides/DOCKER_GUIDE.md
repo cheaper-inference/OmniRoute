@@ -15,6 +15,7 @@
 - [Làm cứng container](#container-hardening)
 - [Định cấu hình công cụ CLI của máy chủ khi OmniRoute chạy trong Docker](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
 - [Redis Sidecar](#redis-sidecar)
+- [Qdrant Sidecar](#qdrant-sidecar)
 - [Soạn sản xuất](#production-compose)
 - [Các giai đoạn của Dockerfile](#dockerfile-stages)
 - [Các biến môi trường quan trọng](#critical-environment-variables)
@@ -229,6 +230,49 @@ Các biến môi trường liên quan:
 docker compose up -d --scale redis=0
 ```
 
+## Qdrant Sidecar
+
+Cấu hình `memory` chạy Qdrant như một kho lưu trữ vector tùy chọn. Xem [Hệ thống bộ nhớ](../frameworks/MEMORY.md) để biết khi nào nên sử dụng nó.
+
+Quá trình cài đặt mới không cần thêm bước nào: `docker compose --profile memory up -d` tạo một ổ đĩa trống.
+
+### Nâng cấp âm lượng Qdrant hiện có
+
+Qdrant không hỗ trợ bỏ qua các phiên bản phụ trên một nút duy nhất: mỗi lần khởi động sẽ di chuyển bộ lưu trữ từ phiên bản phụ trước đó. Bắt đầu hình ảnh hiện tại trên ổ đĩa cũ hơn có thể dừng khi khởi động bằng `Failed to read segment state`. Chuyển âm lượng `omniroute-qdrant-data` qua bản vá mới nhất của từng phần nhỏ trước khi bạn bắt đầu tệp soạn thảo mới.
+
+1. Dừng sidecar và lưu một bản sao của tập đĩa vào thư mục hiện tại:
+
+   ```bash
+   docker compose --profile memory rm --stop --force qdrant
+   docker run --rm --entrypoint tar \
+     -v omniroute-qdrant-data:/qdrant/storage:ro -v "$PWD:/backup" \
+     docker.io/qdrant/qdrant:v1.17.1 czf /backup/qdrant-storage.tgz -C /qdrant/storage .
+   ```
+
+2. Bắt đầu mỗi phiên bản một lần, theo thứ tự. Vòng lặp dừng ở phiên bản đầu tiên không khởi động hoặc chưa sẵn sàng:
+
+   ```bash
+   for version in v1.17.1 v1.18.3 v1.19.2 v1.20.4; do
+     if ! docker run -d --name qdrant-upgrade -p 127.0.0.1:6333:6333 \
+       -v omniroute-qdrant-data:/qdrant/storage "docker.io/qdrant/qdrant:$version"; then
+       echo "Qdrant $version did not start. Free port 6333 and remove any leftover qdrant-upgrade container."
+       break
+     fi
+     if ! timeout 300 bash -c 'until curl -fs -o /dev/null http://127.0.0.1:6333/readyz; do sleep 2; done'; then
+       docker logs --tail 50 qdrant-upgrade
+       echo "Qdrant $version did not become ready"
+       break
+     fi
+     docker stop qdrant-upgrade && docker rm qdrant-upgrade
+   done
+   ```
+
+3. Khởi động lại sidecar: `docker compose --profile memory up -d`.
+
+Bỏ qua các phiên bản mà tập đĩa của bạn đã chạy. OmniRoute v3.8.55 trở về trước đã xuất xưởng Qdrant v1.12.4 và v3.8.56 đã xuất xưởng v1.17.1; vòng lặp bắt đầu ở v1.17.1 vì nó mở bộ nhớ được ghi bởi v1.12.4.
+
+Nếu một bước không thành công, hãy xóa vùng chứa `qdrant-upgrade` và khôi phục `qdrant-storage.tgz` vào ổ đĩa trước khi bạn thử lại. Trong khi đó, OmniRoute vẫn tiếp tục hoạt động: việc truy xuất sẽ quay trở lại cửa hàng địa phương khi không thể truy cập được Qdrant.
+
 ## Soạn sản xuất
 
 Để có ảnh chụp nhanh sản xuất riêng biệt chạy cùng với nhà phát triển, hãy sử dụng `docker-compose.prod.yml`.
@@ -239,7 +283,7 @@ docker compose up -d --scale redis=0
 | Cổng bảng điều khiển mặc định | `PROD_DASHBOARD_PORT=20130` (ánh xạ tới `${DASHBOARD_PORT:-20128}` nội bộ)           |
 | Cổng API mặc định             | `PROD_API_PORT=20131`                                                                |
 | Hình ảnh                      | `omniroute:prod` (được xây dựng từ mục tiêu `runner-cli` )                           |
-| thùng chứa Redis              | `omniroute-redis-prod` (`redis:8.8.5`, âm lượng `redis-prod-data` chuyên dụng)       |
+| thùng chứa Redis              | `omniroute-redis-prod` (`redis:8.8.6`, âm lượng `redis-prod-data` chuyên dụng)       |
 | Khối lượng dữ liệu            | `omniroute-prod-data` (được đặt tên, tồn tại qua các lần xây dựng lại)               |
 | Kiểm tra sức khỏe             | `node healthcheck.mjs` + `redis-cli ping`, với `depends_on` kiểm soát sức khỏe Redis |
 
@@ -442,7 +486,7 @@ volumes:
   omniroute-data:
 ```
 
-Caddy đặt tiêu đề chuyển tiếp tiêu chuẩn cho vùng chứa ngược dòng. OmniRoute sử dụng `NEXT_PUBLIC_BASE_URL` làm nguồn gốc công khai chuẩn cho lệnh gọi lại OAuth và các liên kết công khai được tạo; Việc ghi bảng thông tin đã xác thực sử dụng các yêu cầu có cùng nguồn gốc cộng với tính năng bảo vệ CSRF theo phiên. Chỉ bật `OMNIROUTE_TRUST_PROXY` cho các triển khai nâng cao mà bạn cố tình muốn OmniRoute lấy nguồn gốc công khai từ các tiêu đề được chuyển tiếp đáng tin cậy thay vì cấu hình rõ ràng.
+Caddy đặt tiêu đề chuyển tiếp tiêu chuẩn cho vùng chứa ngược dòng. OmniRoute sử dụng `NEXT_PUBLIC_BASE_URL` làm nguồn gốc công khai chuẩn cho lệnh gọi lại OAuth và các liên kết công khai được tạo; Việc ghi bảng thông tin đã xác thực sử dụng các yêu cầu có cùng nguồn gốc cộng với tính năng bảo vệ CSRF theo phiên. Chỉ bật `OMNIROUTE_TRUST_PROXY` cho các triển khai nâng cao khi bạn cố tình muốn OmniRoute lấy nguồn gốc công khai từ các tiêu đề được chuyển tiếp đáng tin cậy thay vì cấu hình rõ ràng.
 
 ## Cloudflare Quick Tunnel
 

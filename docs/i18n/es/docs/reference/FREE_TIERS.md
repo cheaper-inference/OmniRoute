@@ -233,9 +233,9 @@ La mayoría de las cifras de "tokens gratis por mes" en este espacio son sumas d
 
 ## mesa de atención ToS
 
-> **La bandera ToS es una recomendación, no una puerta de enrutamiento.** Los proveedores marcados `tos` todavía se incluyen en enrutamiento y combo/fallback de forma predeterminada; la bandera solo aparece en `/dashboard/free-tiers` y `/api/free-tier/summary`. El parámetro de consulta `excludeTosAvoid` afecta únicamente a la vista de resumen, no al enrutamiento global. El veredicto se encuentra en `open-sse/config/freeTierCatalog.ts` (informativo, no leído por los motores de enrutamiento).
+> **`avoid` también mantiene a un proveedor fuera de las rutas `auto`.** De forma predeterminada (`excludeTosAvoid`), el enrutamiento automático omite los proveedores marcados como `avoid`, incluso con una cuenta conectada; Solicitar el modelo directamente todavía funciona. Para incluirlos, active "Incluir proveedores marcados como ToS: evitar en automático" en la página Combos. Los otros veredictos son consultivos y solo aparecen en `/dashboard/free-tiers` y `/api/free-tier/summary`. El parámetro de consulta `excludeTosAvoid` de ese punto final filtra solo el resumen, no el enrutamiento. El veredicto vive en `open-sse/config/freeTierCatalog.ts`.
 
-> Una lectura rápida de los términos de cada proveedor para un proxy personal autohospedado y de un solo usuario. `caution` = una cláusula de uso personal o de representación que vale la pena comprobar; `ambiguous` = claro; `ok` = explícitamente permitido. Asesoramiento informativo, no jurídico — tú decides.
+> Una lectura rápida de los términos de cada proveedor para un proxy personal autohospedado y de un solo usuario. `caution` = una cláusula de uso personal o de poder que vale la pena comprobar; `ambiguous` = claro; `ok` = explícitamente permitido. Asesoramiento informativo, no jurídico — tú decides.
 
 ### ⚠️ Precaución — cláusulas de uso personal/proxy que vale la pena comprobar (16)
 
@@ -302,7 +302,7 @@ La mayoría de las cifras de "tokens gratis por mes" en este espacio son sumas d
 | `nebius`         | precaución  | ToS (Sección 5f) prohíbe explícitamente la reventa, redistribución u oferta del servicio "de forma independiente". — es un auto...                                                           |
 | `nomic`          | precaución  | ToS concede una licencia API no exclusiva e intransferible; La sección 6.b prohíbe crear un servicio competitivo. Usando t…                                                                  |
 | `novita`         | precaución  | ToS prohíbe la reventa y los servicios competitivos, pero no aborda explícitamente los servidores proxy personales autohospedados; uso personal...                                           |
-| `nscale`         | precaución  | AUP prohíbe "copiar, modificar, duplicar... enmarcar, reflejar, republicar... distribuir toda o parte de la Plataforma Nscale...                                                             |
+| `nscale`         | precaución  | AUP prohíbe "copiar, modificar, duplicar... enmarcar, reflejar, volver a publicar... distribuir toda o parte de la Plataforma Nscale...                                                      |
 | `nvidia`         | precaución  | El nivel gratuito es explícitamente para prototyping/dev/research/evaluation solo. El uso de producción — (que atiende a usuarios finales reales) requiere...                                |
 | `openrouter`     | precaución  | ToS prohíbe explícitamente revender el acceso API o desarrollar un servicio competidor; Proxy personal autohospedado de un solo usuario...                                                   |
 | `pollinations`   | precaución  | La licencia MIT citada en los documentos API sugiere una reutilización liberal; no se encontró ninguna prohibición explícita sobre el proxy autohospedado. Sin embargo, tú…                  |

@@ -75,7 +75,7 @@ _*/                      # private local-only folders (anchored /_* ignore); nev
 | ఫైల్          | ప్రయోజనం                                                          |
 | ----------- | --------------------------------------------------------------- |
 | `AGENTS.md` | ప్రతి AI సహాయకుడికి సత్యం యొక్క ఒకే మూలం: సమావేశాలు, నాణ్యత గేట్లు, కఠినమైన నియమాలు |
-| `CLAUDE.md` | క్లాడ్ కోడ్-నిర్దిష్ట డెల్టాలు; `AGENTS.md` దిగుమతి చేస్తుంది                    |
+| `CLAUDE.md` | Claude కోడ్-నిర్దిష్ట డెల్టాలు; `AGENTS.md` దిగుమతి చేస్తుంది                 |
 | `GEMINI.md` | జెమిని-నిర్దిష్ట డెల్టాలు; `AGENTS.md` కి తిరిగి పాయింట్లు                       |
 
 నెస్టెడ్ గైడ్లు వారు వివరించే కోడ్ పక్కన కూడా ఉన్నాయి: `open-sse/services/AGENTS.md` మరియు `src/lib/db/AGENTS.md`.
@@ -116,7 +116,7 @@ _*/                      # private local-only folders (anchored /_* ignore); nev
 | `eslint.complexity.config.mjs`            | కేవలం కోర్ `complexity` + `max-lines-per-function` తో స్వతంత్ర కాన్ఫిగరేషన్ (పరీక్షల ద్వారా ఉపయోగించబడుతుంది) |
 | `prettier.config.mjs` / `.prettierignore` | Prettier నియమాలు మరియు మినహాయింపులు                                                              |
 | `.editorconfig`                           | ఎడిటర్ డిఫాల్ట్లు (2-స్పేస్ ఇండెంటేషన్)                                                                |
-| `.markdownlint.json`                      | అడ్వైజరీ మార్క్డౌన్ లింట్ (`npm run lint:md`)                                                        |
+| `.markdownlint.json`                      | అడ్వైజరీ మార్క్డౌన్ లింట్ (`npm run lint:md`), `.markdownlint-cli2.jsonc` లో దాటవేసే ఫైల్లు                |
 | `.vale.ini`                               | సలహా గద్య లింట్ (`npm run lint:prose`), `.vale/` లో పదజాలం                                       |
 
 ### పరీక్షలు, మూల్యాంకనం మరియు కవరేజ్
@@ -283,7 +283,7 @@ API మార్గాలు `Route → CORS → Zod validation → optional aut
 | `server/origin/`, `server/cors/`                               | Public/MCP/WS మూలం స్పష్టత మరియు CORS — [CORS.md](../security/CORS.md) చూడండి                                                                     |
 | `server/ws/`                                                   | ప్రత్యక్ష డాష్బోర్డ్ WebSocket సర్వర్                                                                                                                   |
 | `shared/components/`                                           | `packages/ui-kit` — పై డాష్బోర్డ్ భాగాలు మరియు అడాప్టర్లు [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) చూడండి                                                      |
-| `shared/constants/`                                            | ప్రొవైడర్ కేటలాగ్ (`providers.ts`), రూటింగ్ వ్యూహాలు, CLI సాధనాలు, ఐకాన్ మ్యాప్, అప్స్ట్రీమ్ హెడర్ డెనిలిస్ట్, …                                                            |
+| `shared/constants/`                                            | ప్రొవైడర్ కేటలాగ్ (`providers.ts`), రూటింగ్ వ్యూహాలు, CLI టూల్స్, ఐకాన్ మ్యాప్, అప్స్ట్రీమ్ హెడర్ డెనిలిస్ట్, …                                                             |
 | `shared/validation/`                                           | Zod స్కీమాలు మరియు ధ్రువీకరణ సహాయకులు                                                                                                                |
 | `shared/utils/`                                                | సర్క్యూట్ బ్రేకర్, API-కీ ప్రామాణీకరణ, సమయం ముగిసింది, ఫీచర్ ఫ్లాగ్లు, …                                                                                         |
 | `shared/middleware/`, `network/`, `services/`, `hooks/`        | చాట్ అడ్మిషన్ మిడిల్వేర్, నెట్వర్క్ సహాయకులు, క్లయింట్ సేవలు, React హుక్స్                                                                                         |

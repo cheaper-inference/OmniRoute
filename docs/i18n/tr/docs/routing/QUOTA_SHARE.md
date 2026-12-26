@@ -437,17 +437,16 @@ Ceza, diğer tüm puanlama faktörlerinden sonra uygulanır. Doymuş bir anahtar
 
 Bileşenler (tümü `src/app/(dashboard)/dashboard/costs/quota-share/`):
 
-| Bileşen                | Amaç                                                                               |
-| ---------------------- | ---------------------------------------------------------------------------------- |
-| `QuotaConceptCard`     | Yeni kullanıcılara kota paylaşımını açıklayan tanıtım kartı                        |
-| `CreatePoolModal`      | Yeni bir kota havuzu oluşturun (bağlantı + adı + başlangıç tahsisleri)             |
-| `PoolCard`             | Havuz başına özet: ad, bağlantı, tahsis sayısı                                     |
-| `DimensionBar`         | Boyut başına yığılmış çubuk: her anahtarın payı + global kullanımı                 |
-| `AllocationTable`      | Tüketilen, adil paylaşım, deficit/surplus, borçlanma bayrağı içeren tablo          |
-| `BurnRateChart`        | EMA yanma hızı çizgi grafiği ( `dynamic()` aracılığıyla tembel Recharts)           |
-| `EditAllocationsModal` | Bir havuz için tahsis ağırlıklarını, sınırlarını ve politikalarını düzenleme       |
-| `BorrowModeField`      | Sihirbazdaki ödünç alma modu seçici (`saturation` veya `consent`)                  |
-| `LendingBadge`         | Yalnızca `consent` havuzlarında ödünç veren bir anahtar üzerinde salt okunur rozet |
+| Bileşen            | Amaç                                                                               |
+| ------------------ | ---------------------------------------------------------------------------------- |
+| `QuotaConceptCard` | Yeni kullanıcılara kota paylaşımını açıklayan tanıtım kartı                        |
+| `PoolWizard`       | Havuz oluşturun veya düzenleyin: hesap, plan limitleri, anahtarlar ve tahsisler    |
+| `PoolCard`         | Havuz başına özet: ad, bağlantı, tahsis sayısı                                     |
+| `DimensionBar`     | Boyut başına yığılmış çubuk: her anahtarın payı + global kullanımı                 |
+| `AllocationTable`  | Tüketilen, adil paylaşım, deficit/surplus, borçlanma bayrağı içeren tablo          |
+| `BurnRateChart`    | EMA yanma hızı çizgi grafiği ( `dynamic()` aracılığıyla tembel Recharts)           |
+| `BorrowModeField`  | Sihirbazdaki ödünç alma modu seçici (`saturation` veya `consent`)                  |
+| `LendingBadge`     | Yalnızca `consent` havuzlarında ödünç veren bir anahtar üzerinde salt okunur rozet |
 
 Borç verme rozeti, belirtilen bölgeyle birlikte UTC cinsinden yüzdeyi ve ayarlandığında son tarihi gösterir. Kullanım anlık görüntüsünün son tarihini değerlendirir. Süresi dolmuş veya okunamayan bir son tarih `lending expired` olarak gösterilir.
 
@@ -459,11 +458,11 @@ Sayfa kancaları:
 
 Havuz sihirbazının anahtar adımında bir `Show usage by member to key holders` kutusu bulunur. Havuzun `memberBreakdown` seçeneğini ayarlar (bkz. [Üye kullanımı](#member-usage) ). Bunun altında sihirbaz, hangi anahtarın kullanıldığını bilen birinin bir çubuğu o anahtarla eşleştirebileceği konusunda uyarıyor. Kutu işaretlendiğinde, adım üçten az veya 20'den fazla anahtarı listelediğinde çubuklar gizli kaldığından bunu belirtir. Adımdaki anahtarları sayar ve hangisinin istekte bulunabileceğini söyleyemez.
 
-### `/dashboard/costs/quota-share/plans` — Sağlayıcı planı yapılandırması
+### Sağlayıcı planı yapılandırması
 
-- `ProviderPlanConfigClient.tsx`: bir sağlayıcı seçmek, çözümlenen planı görüntülemek (katalogdan otomatik veya manuel geçersiz kılma) ve boyutları düzenlemek için açılır menü.
+- Havuz sihirbazının ikinci adımı, havuzun ilk bağlantısının plan boyutlarını düzenler.
 - Değişiklikler `PUT /api/quota/plans/[connectionId]` yazılır.
-- Silme işlemi kataloğa veya boş plana geri döner.
+- aynı yoldaki `DELETE` kataloğa veya boş bir plana geri döner.
 
 ---
 

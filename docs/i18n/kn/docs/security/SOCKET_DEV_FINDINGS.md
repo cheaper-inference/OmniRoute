@@ -26,44 +26,30 @@ v3.8.6 ಅಪಾಯ ತಗ್ಗಿಸುವಿಕೆಗಳು ಬಿಡುಗ�
 
 ## §1 — MITM ರೂಟ್-CA ಸ್ಥಾಪನೆ (`77484.js`)
 
-**ಮೂಲ ಫೈಲ್ಗಳು**:
+**ಮೂಲ ಕಡತಗಳು** :
 
-- `src/mitm/cert/install.ts` — ಸಾರ್ವಜನಿಕ `installCert()` / `uninstallCert()`,
-  ಪ್ರತಿ ಪ್ಲಾಟ್ಫಾರ್ಮ್ಗೆ `installCertWindows/Mac/Linux`.
-- `src/mitm/systemCommands.ts` — ಸ್ಥಾಪನಾ ಪಥಗಳು ಬಳಸುವ ಹಂಚಿಕೆಯ `execFile` / `spawn` / PowerShell
-  ಸಹಾಯಕಗಳು.
+- `src/mitm/cert/install.ts` — ಸಾರ್ವಜನಿಕ `installCert()` / `uninstallCert()`, ಪ್ರತಿ-ಪ್ಲಾಟ್ಫಾರ್ಮ್ `installCertWindows/Mac/Linux`.
+- `src/mitm/systemCommands.ts` — ಹಂಚಿದ `execFile` / `spawn` / PowerShell ಸಹಾಯಕಗಳನ್ನು ಸ್ಥಾಪಿಸುವ ಮಾರ್ಗಗಳಿಂದ ಬಳಸಲಾಗಿದೆ.
 
-**ಪ್ರಚೋದಕ**: ಬಳಕೆದಾರರು ಸ್ಥಳೀಯ ಡ್ಯಾಶ್ಬೋರ್ಡ್ನ
-`/dashboard/cli-tools/mitm` ನಲ್ಲಿ "MITM ಪ್ರಾಕ್ಸಿಯನ್ನು ಸಕ್ರಿಯಗೊಳಿಸಿ" ಅನ್ನು ಕ್ಲಿಕ್ ಮಾಡುತ್ತಾರೆ. ಈ ಮಾರ್ಗವು ಲೂಪ್ಬ್ಯಾಕ್ಗೆ ಮಾತ್ರ ಸೀಮಿತವಾಗಿದೆ — `CLAUDE.md` ನಲ್ಲಿನ ಕಠಿಣ ನಿಯಮ #17 ಮತ್ತು
-`src/server/authz/routeGuard.ts::isLocalOnlyPath()` ಅನ್ನು ನೋಡಿ. ಟನಲ್ ಮೂಲಕ ಬಹಿರಂಗಗೊಂಡ
-JWT ಈ ಕೋಡ್ ಪಥವನ್ನು ಪ್ರಚೋದಿಸಲು **ಸಾಧ್ಯವಿಲ್ಲ**.
+**ಟ್ರಿಗರ್** : ಬಳಕೆದಾರನು MITM ಸರ್ವರ್ ಅನ್ನು ಸ್ಥಳೀಯ ಡ್ಯಾಶ್ಬೋರ್ಡ್ನಲ್ಲಿ, `/dashboard/tools/agent-bridge` ನಲ್ಲಿ ಅಥವಾ `/dashboard/cli-code/antigravity` ನ Antigravity ಕಾರ್ಡ್ನಲ್ಲಿ ಅಥವಾ ಕ್ಲಿಕ್ಗಳಲ್ಲಿ ಪ್ರಾರಂಭಿಸುತ್ತಾನೆ** ಟ್ರಸ್ಟ್ ಸರ್ಟ್** ಮೊದಲ ಪುಟದಲ್ಲಿ. ಮಾರ್ಗಗಳು ಸ್ಥಳೀಯ-ಮಾತ್ರ — ಇವೆ ಹಾರ್ಡ್ ನಿಯಮ #17 `CLAUDE.md` ಮತ್ತು `src/server/authz/routeGuard.ts::isLocalOnlyPath()` ನಲ್ಲಿ ನೋಡಿ. ಸೋರಿಕೆಯಾದ JWT ಸುರಂಗದ ಮೂಲಕ ಬಹಿರಂಗವಾಗಿದೆ** ಸಾಧ್ಯವಿಲ್ಲ** ಈ ಕೋಡ್ ಮಾರ್ಗವನ್ನು ಪ್ರಚೋದಿಸಿ.
 
-**ನಿರ್ವಹಿಸಲಾದ ವಿಶೇಷಾಧಿಕಾರದ ಕಾರ್ಯಾಚರಣೆಗಳು (ಪ್ರತಿ ಪ್ಲಾಟ್ಫಾರ್ಮ್ಗೆ)**:
+**ವಿಶೇಷ ಕಾರ್ಯಾಚರಣೆಗಳನ್ನು ನಿರ್ವಹಿಸಲಾಗಿದೆ (ಪ್ರತಿ ಪ್ಲಾಟ್ಫಾರ್ಮ್ಗೆ)** :
 
-| OS                     | ಆದೇಶ(ಗಳು)                                                                                                         |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Windows                | UAC ಮೂಲಕ `certutil -addstore Root <cert>`                                                                         |
-| macOS                  | `sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain <cert>`                     |
-| Linux                  | `sudo cp <cert> <distro-trust-dir>` + `sudo update-ca-certificates` (Debian) / `sudo update-ca-trust` (RHEL/SUSE) |
-| Linux+Firefox/Chromium | `certutil -d sql:<profile>` ಮೂಲಕ ಪ್ರತಿ-ಪ್ರೊಫೈಲ್ NSS DB ನವೀಕರಣ                                                     |
+| OS                     | ಆದೇಶ(ಗಳು)                                                                                                       |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Windows                | `certutil -addstore Root <cert>` ಮೂಲಕ UAC                                                                       |
+| macOS                  | `sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain <cert>`                   |
+| Linux                  | `sudo cp <cert> <distro-trust-dir>` + `sudo update-ca-certificates` (ಡೆಬಿಯನ್) / `sudo update-ca-trust` (RHEL/SUSE) |
+| Linux+Firefox/Chromium | `certutil -d sql:<profile>` ಮೂಲಕ ಪ್ರತಿ-ಪ್ರೊಫೈಲ್ NSS DB ಅಪ್ಡೇಟ್                                                        |
 
-ಇವು `mitmproxy`, Charles Proxy, Fiddler ಮತ್ತು
-Caddy ಬಳಸುವ ಅದೇ ಆದೇಶಗಳಾಗಿವೆ. ಅವು OmniRoute ನಲ್ಲಿ ಅಸ್ತಿತ್ವದಲ್ಲಿವೆ ಎಂಬುದು
-`docs/security/STEALTH_GUIDE.md` ನಲ್ಲಿ ದಾಖಲಿಸಲಾಗಿದೆ.
+`mitmproxy`, ಚಾರ್ಲ್ಸ್ ಪ್ರಾಕ್ಸಿ, ಫಿಡ್ಲರ್ ಮತ್ತು ಕ್ಯಾಡಿ ಬಳಸುವ ಅದೇ ಆಜ್ಞೆಗಳು. ಅವರು OmniRoute ನಲ್ಲಿ ಅಸ್ತಿತ್ವದಲ್ಲಿದ್ದಾರೆ ಎಂಬ ಅಂಶವನ್ನು `docs/security/STEALTH_GUIDE.md` ನಲ್ಲಿ ದಾಖಲಿಸಲಾಗಿದೆ.
 
-**v3.8.6 ತಗ್ಗಿಸುವಿಕೆ**:
+**v3.8.6 ತಗ್ಗಿಸುವಿಕೆ** :
 
-- `runElevatedPowerShell()` ಇನ್ನು ಮುಂದೆ `-EncodedCommand <base64utf16le>` ಅನ್ನು ಬಳಸುವುದಿಲ್ಲ.
-  ಉನ್ನತಾಧಿಕಾರದ ಪೇಲೋಡ್ ಅನ್ನು ಪ್ರತಿ-ಕರೆಗೆ ತಾತ್ಕಾಲಿಕ `.ps1` ಫೈಲ್ಗೆ (mode 0o600,
-  ಖಾಸಗಿ `mkdtempSync` ಡೈರೆಕ್ಟರಿಯೊಳಗೆ) ಬರೆಯಲಾಗುತ್ತದೆ ಮತ್ತು `-File` ಮೂಲಕ ಉಲ್ಲೇಖಿಸಲಾಗುತ್ತದೆ. ಆ
-  ಫೈಲ್ ಅನ್ನು `finally` ನಲ್ಲಿ ಅನ್ಲಿಂಕ್ ಮಾಡಲಾಗುತ್ತದೆ. ಇದು Socket.dev ನ AI
-  ವರ್ಗೀಕರಣಕಾರ ಗುರುತಿಸಿದ PowerShell ಮೂಲಕ base64-ಉನ್ನತೀಕರಣದ ಪಠ್ಯಪುಸ್ತಕದಂತಹ ಗುರುತುಚಿಹ್ನೆಯನ್ನು ತೆಗೆದುಹಾಕುತ್ತದೆ.
-- `installCertWindows` ಇಲ್ಲಿ ಸೂಚಿಸುವ ಇನ್ಲೈನ್ `SECURITY-AUDITOR-NOTE:` ಬ್ಲಾಕ್ ಅನ್ನು
-  ಹೊಂದಿದೆ.
+- `runElevatedPowerShell()` ಇನ್ನು ಮುಂದೆ `-EncodedCommand <base64utf16le>` ಬಳಸುವುದಿಲ್ಲ. ಎಲಿವೇಟೆಡ್ ಪೇಲೋಡ್ ಅನ್ನು ಪ್ರತಿ ಕರೆ ಟೆಂಪ್ `.ps1` ಫೈಲ್ಗೆ ಬರೆಯಲಾಗುತ್ತದೆ (ಮೋಡ್ 0o600, ಖಾಸಗಿ `mkdtempSync` ಡೈರೆಕ್ಟರಿಯೊಳಗೆ) ಮತ್ತು `-File` ಮೂಲಕ ಉಲ್ಲೇಖಿಸಲಾಗುತ್ತದೆ. ಫೈಲ್ ಅನ್ನು `finally` ನಲ್ಲಿ ಅನ್ಲಿಂಕ್ ಮಾಡಲಾಗಿದೆ. Socket.dev ನ AI ವರ್ಗೀಕರಣದಿಂದ ಫ್ಲ್ಯಾಗ್ ಮಾಡಲಾದ ಪಠ್ಯಪುಸ್ತಕ base64-elevation-via-PowerShell ಫಿಂಗರ್ಪ್ರಿಂಟ್ ಅನ್ನು ಇದು ತೆಗೆದುಹಾಕುತ್ತದೆ.
+- `installCertWindows` ಇಲ್ಲಿ ಸೂಚಿಸುವ ಇನ್ಲೈನ್ `SECURITY-AUDITOR-NOTE:` ಬ್ಲಾಕ್ ಅನ್ನು ಒಯ್ಯುತ್ತದೆ.
 
-**ನಾವು ಇದನ್ನು ಏಕೆ ಉಳಿಸಿಕೊಂಡಿದ್ದೇವೆ**: MITM ಪ್ರಾಕ್ಸಿಯು
-`docs/security/STEALTH_GUIDE.md` ಮತ್ತು `docs/frameworks/MITM-PROXY.md` ಬಳಸುವ ದಾಖಲಿತ ವೈಶಿಷ್ಟ್ಯವಾಗಿದೆ. ಅದನ್ನು ತೆಗೆದುಹಾಕುವುದರಿಂದ
-ಏಜೆಂಟ್-ಬ್ರಿಡ್ಜ್ ವೈಶಿಷ್ಟ್ಯಗಳ ಸಮೂಹವು ಕಾರ್ಯನಿರ್ವಹಿಸುವುದಿಲ್ಲ.
+**ನಾವು ಅದನ್ನು ಏಕೆ ಇಡುತ್ತೇವೆ** : MITM ಪ್ರಾಕ್ಸಿ ಎಂಬುದು `docs/security/STEALTH_GUIDE.md` ಮತ್ತು `docs/frameworks/AGENTBRIDGE.md` ನಿಂದ ಬಳಸಲಾದ ದಾಖಲಿತ ವೈಶಿಷ್ಟ್ಯವಾಗಿದೆ. ಅದನ್ನು ತೆಗೆದುಹಾಕುವುದು ಏಜೆಂಟ್-ಬ್ರಿಡ್ಜ್ ವೈಶಿಷ್ಟ್ಯದ ಸೆಟ್ ಅನ್ನು ಮುರಿಯುತ್ತದೆ.
 
 ---
 
@@ -190,7 +176,7 @@ OMNIROUTE_BUILD_PROFILE=minimal npm run build
 
 webpack ನ `NormalModuleReplacementPlugin` ನಾಲ್ಕು ಮಾಡ್ಯೂಲ್ಗಳನ್ನು ಸ್ಟಬ್ಗಳಿಗೆ ಅಲಿಯಾಸ್ ಮಾಡುತ್ತದೆ:
 
-| ಮಾಡ್ಯೂಲ್                                    | ಸ್ಟಬ್                                            |
+| ಮಾಡ್ಯೂಲ್                                      | ಸ್ಟಬ್                                              |
 | ------------------------------------------- | ------------------------------------------------ |
 | `src/mitm/cert/install.ts`                  | `src/mitm/cert/install.stub.ts`                  |
 | `src/lib/zed-oauth/keychain-reader.ts`      | `src/lib/zed-oauth/keychain-reader.stub.ts`      |

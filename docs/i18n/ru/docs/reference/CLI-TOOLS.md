@@ -682,7 +682,7 @@ omniroute setup --add-provider \
   --test-provider                      # Add and test a provider in one shot
 ```
 
-Распознанные переменные среды для неинтерактивной настройки:
+Распознанные переменные среды для неинтерактивной установки:
 
 | Вар                 | Цель                                                                       |
 | ------------------- | -------------------------------------------------------------------------- |
@@ -724,7 +724,7 @@ omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` ориентированы на API и поэтому работают в активном локальном или удаленном контексте. Для ввода учетных данных следует использовать `--credential-stdin` или `--credential-env`; `--dry-run --json` сообщает только об отредактированных данных. presence/shape. `providers available` читает каталог OmniRoute ; `providers list/test/test-all/validate` сохраняют свое локальное поведение SQLite и не требуют запуска сервера.
+`providers add/import/auth/edit/remove` ориентированы на API и поэтому работают в активном локальном или удаленном контексте. Для ввода учетных данных следует использовать `--credential-stdin` или `--credential-env`; `--dry-run --json` сообщает только об отредактированных данных. presence/shape. `providers available` читает каталог OmniRoute ; `providers list/test/test-all/validate` читает базу данных этого компьютера и не требует запуска сервера. Информацию об удаленном сервере см. в разделе [Команды, которые остаются на вашем компьютере](../guides/REMOTE-MODE.md#commands-that-stay-on-your-machine).
 
 Для пользовательского узла, совместимого с OpenAI или Anthropic, прикрепите учетные данные к узлу ID, возвращенному `omniroute nodes add`, с помощью `omniroute keys add "$NODE_ID" --stdin`. Для этого требуется работающий сервер и проверка подлинности управления для активного контекста. CLI использует `POST /api/providers`, который проверяет узел и копирует настройки его конечной точки в соединение. Отсутствующий узел, ошибка авторизации или недоступный сервер возвращают ошибку без создания локальных резервных учетных данных.
 

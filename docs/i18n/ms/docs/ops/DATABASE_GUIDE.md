@@ -581,14 +581,14 @@ Jika ia mengembalikan apa-apa selain `ok`, **hentikan penggunaan pangkalan data 
 
 ### Senario 1: Fail WAL Hilang
 
-Fail `-wal` hilang tetapi `-shm` dan DB utama masih utuh:
+Fail `-wal` tiada tetapi `-shm` dan DB utama masih utuh:
 
 ```bash
-# Pulih secara automatik apabila dibuka seterusnya
+# Recovers automatically on next open
 omniroute
 ```
 
-Jika SQLite tidak dapat melakukan pemulihan secara automatik:
+Jika SQLite tidak dapat pulih secara automatik:
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite ".recover" > recovered.sql
@@ -596,29 +596,28 @@ sqlite3 recovered.db < recovered.sql
 mv recovered.db ~/.omniroute/storage.sqlite
 ```
 
-### Senario 2: Fail DB Utama Rosak
+### Senario 2: Fail DB utama rosak
 
 Pulihkan daripada sandaran:
 
 ```bash
-omniroute backup restore <backup-id>
+omniroute restore <backup-id>
 ```
 
-`omniroute sync pull [outPath]` hanya memuat turun arkib `.tar.gz` penuh daripada pelayan yang sedang berjalan
-(`GET /api/db-backups/exportAll`, bukti kelayakan pengendali diperlukan); arahan ini tidak memulihkan apa-apa.
+`omniroute sync pull [outPath]` hanya memuat turun arkib `.tar.gz` penuh daripada pelayan yang sedang berjalan (`GET /api/db-backups/exportAll`, kelayakan operator diperlukan); ia tidak memulihkan apa-apa.
 
 ### Senario 3: Kunci Penyulitan Hilang
 
-**Pemulihan tidak dapat dilakukan** tanpa kunci tersebut. Medan yang disulitkan tidak dapat dibaca. Tambahkan semula semua penyedia secara manual menggunakan bukti kelayakan baharu.
+**Tiada pemulihan yang mungkin** tanpa kunci. Medan yang disulitkan tidak boleh dibaca. Tambahkan semula semua pembekal secara manual dengan kelayakan baharu.
 
-> **Langkah mitigasi**: Sentiasa sandarkan kunci penyulitan secara berasingan, sebaik-baiknya dalam pengurus kata laluan atau KMS.
+> **Mitigasi** : Sentiasa sandarkan kunci penyulitan secara berasingan, sebaik-baiknya dalam pengurus kata laluan atau KMS.
 
 ### Senario 4: Cakera Penuh
 
-SQLite akan mengembalikan ralat `SQLITE_FULL`. Kosongkan ruang cakera, kemudian:
+SQLite akan mengembalikan ralat `SQLITE_FULL`. Ruang cakera kosong, kemudian:
 
 ```bash
-# Lakukan titik semak WAL untuk mengosongkan ruang
+# Checkpoint WAL to free up space
 sqlite3 ~/.omniroute/storage.sqlite "PRAGMA wal_checkpoint(TRUNCATE);"
 ```
 

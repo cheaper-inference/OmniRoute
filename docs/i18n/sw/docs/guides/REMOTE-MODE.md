@@ -4,19 +4,15 @@
 
 ---
 
-Endesha CLI ya `omniroute` kwenye kompyuta yako huku OmniRoute yenyewe ikiendeshwa mahali pengine
-(VPS, seva ya nyumbani, mashine nyingine kwenye Tailnet yako). Unaingia mara moja kwa
-`omniroute connect`, na kuanzia hapo **kila** amri ya CLI inalenga seva hiyo ya mbali
-— amri zilezile, matokeo yaleyale, ila zinatekelezwa kwenye seva ya mbali.
+Endesha `omniroute` CLI kwenye kompyuta yako ndogo wakati OmniRoute yenyewe inaendesha mahali pengine (a VPS, seva ya nyumbani, mashine nyingine kwenye Tailnet yako). Unaingia mara moja na `omniroute connect`, na kuanzia hapo CLI amri zinalenga seva hiyo ya mbali — amri zile zile, matokeo sawa, ambayo yametekelezwa dhidi ya kidhibiti mbali. Wachache wanaweza tu kuchukua hatua kwenye mashine wanayoendesha: angalia [Amri ambazo hukaa kwenye mashine yako](#commands-that-stay-on-your-machine).
 
-Hakuna zana ya pili ya kusakinisha: hali ya mbali ni CLI ya kawaida ya `omniroute`
-pamoja na **tokeni za ufikiaji** zenye upeo maalum.
+Hakuna zana ya pili ya kusakinisha: hali ya mbali ni `omniroute` CLI pamoja na upeo wa kawaida** ishara za ufikiaji** .
 
 ```bash
-npm install -g omniroute                 # CLI ya kawaida
-omniroute connect 192.168.0.15           # ingia (nenosiri → tokeni yenye upeo)
-omniroute models list                    # ← sasa huorodhesha modeli za SEVA YA MBALI
-omniroute configure codex                # ← huandika wasifu wa ndani wa Codex kutoka kwenye katalogi ya mbali
+npm install -g omniroute                 # the normal CLI
+omniroute connect 192.168.0.15           # log in (password → scoped token)
+omniroute models list                    # ← now lists the REMOTE server's models
+omniroute configure codex                # ← writes a local Codex profile from the remote catalog
 ```
 
 ---
@@ -78,23 +74,45 @@ CLI huithibitisha kupitia `GET /api/cli/whoami` na kuihifadhi kama muktadha amil
 
 ---
 
-## Upeo
+## Mawanda
 
-Viwango vitatu, vya ngazi (`admin ⊃ write ⊃ read`):
+Ngazi tatu, za daraja (`admin ⊃ write ⊃ read`):
 
-| Upeo    | Inaweza kufanya                                                                       |
-| ------- | ------------------------------------------------------------------------------------- |
-| `read`  | kuorodhesha/kukagua — `models list`, `providers status`, `logs`, `usage`, `cost`      |
-| `write` | read **+** kusanidi/kutekeleza — `setup-codex`, `keys add`, `config set`, mikusanyiko |
-| `admin` | write **+** kusimamia — CRUD ya `tokens`, kuongeza providers, services, policy, oauth |
+| Upeo    | Unaweza kufanya                                                               |
+| ------- | ----------------------------------------------------------------------------- |
+| `read`  | list/inspect — `models list`, `providers status`, `logs`, `usage`, `cost`     |
+| `write` | soma**+** configure/apply — `setup-codex`, `config set`, mchanganyiko         |
+| `admin` | andika**+** dhibiti — `tokens` CRUD, ongeza watoa huduma, huduma, sera, kiapo |
 
-Seva hubaini upeo unaohitajika na kila njia kutokana na mbinu ya HTTP
-(`GET`→read, mabadiliko→write) pamoja na orodha ya ruhusa ya admin kwa sehemu nyeti
-(mabadiliko ya `/api/cli/tokens`, `/api/providers`, `/api/oauth`, `/api/services`, …).
-Tokeni yenye upeo usiotosha hupokea `403` pamoja na ujumbe ulio wazi.
+Seva huingiza upeo wa kila njia inayohitaji kutoka kwa mbinu ya HTTP (`GET` → kusoma, mabadiliko → kuandika) pamoja na orodha ya ruhusa ya msimamizi kwa nyuso nyeti (`/api/cli/tokens`, `/api/providers` mutations, `/api/oauth`, `/api/services`, ...). Ishara isiyo na upeo wa kutosha hupata `403` yenye ujumbe wazi.
 
-> Njia zinazoanzisha michakato (`/api/services/*`, `/api/mcp/*`, …) hubaki
-> **kwa loopback pekee** — tokeni ya mbali haiwezi kamwe kuzifikia, bila kujali upeo.
+> Njia zinazozalisha michakato (`/api/services/*`, `/api/mcp/*`, …) hukaa** loopback-pekee** — ishara ya mbali haiwezi kamwe kuwafikia, bila kujali upeo.
+
+---
+
+## Amri zinazokaa kwenye mashine yako
+
+Amri hizi hufanya kazi kwenye hifadhidata, faili au michakato ya mashine wanayoendesha:
+
+| Amri                                                                                                                                                     | Kwa seva ya mbali, tumia                                               |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `keys add`, `setup`                                                                                                                                      | `providers add <provider>` (`keys add` haifikii kwa nodi inayolingana) |
+| `keys list`, `providers list`                                                                                                                            | `providers status`                                                     |
+| `keys remove`                                                                                                                                            | `providers remove <connection>`                                        |
+| `providers rotate`                                                                                                                                       | `providers edit <connection> --credential-stdin`                       |
+| `providers test`, `providers test-all`                                                                                                                   | `test <connection>`, `test --all-providers`                            |
+| `serve`, `stop`, `restart`, `update`, `uninstall`, `backup`, `restore`, `providers validate`, `auth export`, `reset-password`, `reset-encrypted-columns` | amri sawa, kwenye mashine hiyo                                         |
+
+Unapotaja seva ya mbali na `--context` au `--base-url`, huacha, haibadilishi chochote na kuchapisha amri ya kutumia badala yake. Inapotoka tu kwa muktadha amilifu au kutoka kwa mazingira, `keys add`, `keys list`, `keys remove` na `providers rotate` acha pia; wengine tenda kwenye mashine yako na kusema hivyo.
+
+`keys add`, `keys list`, `keys remove`, `providers rotate` na amri za `combo` hugeuka kwenye hifadhidata ya mashine yako tu wakati lengo ni seva ya mashine yako na seva hiyo imezimwa. Amri tatu `keys` pia hufanya hivyo wakati seva hiyo haina njia inayohitaji. Seva ya mashine yako ina maana ya anwani ya nyuma kwenye `PORT` (chaguo-msingi `20128`), `DASHBOARD_PORT` au `API_PORT`. Lango lingine lolote la kurudi nyuma linaweza kuwa handaki kwa seva ya mbali, kwa hivyo inahesabiwa kama moja. Handaki kwenye mojawapo ya milango ya mashine yako haiwezi kutenganishwa: ifunge kabla ya kutekeleza amri hizi.
+
+Ukibadilisha `PORT` baada ya kuhifadhi muktadha, muktadha wa `default` huweka mlango wa zamani na huhesabiwa kama seva ya mbali pia. Hifadhi muktadha na mlango mpya na ubadilishe kwake:
+
+```bash
+omniroute contexts add local --url http://localhost:3000
+omniroute contexts use local
+```
 
 ---
 
@@ -320,9 +338,9 @@ opencode -m omniroute/glm/glm-5.2 "..."          # hamisha OMNIROUTE_API_KEY kwa
 
 ---
 
-## Kudhibiti contexts (badilisha kati ya seva)
+## Kusimamia muktadha (badilisha kati ya seva)
 
-**Context** ni seva iliyohifadhiwa (baseUrl + credential + scope). `omniroute connect` huunda moja na kuifanya iwe hai; kuanzia hapo kila amri huilenga. Dhibiti na ubadilishe kati yao kwa kutumia `omniroute contexts`:
+A** muktadha** ni seva iliyohifadhiwa ( wigo wa sifa baseUrl + + ). `omniroute connect` huunda moja na kuifanya kuwa hai; kuanzia hapo amri zinalenga. Dhibiti na ubadilishe kati yao na `omniroute contexts`:
 
 ```bash
 omniroute contexts list            # all contexts; the active one is marked ●
@@ -335,17 +353,17 @@ omniroute contexts current         # the active server, auth status, scope
   | default | http://localhost:20128    | ✗     |       |
 ```
 
-**Badilisha seva** — kila amri inayofuata inafuata context hai:
+**Badilisha seva** — amri hufuata muktadha amilifu, isipokuwa [zile zinazokaa kwenye mashine yako](#commands-that-stay-on-your-machine) :
 
 ```bash
-omniroute contexts use vps         # → all commands now hit the remote VPS
+omniroute contexts use vps         # → commands now go to the remote VPS
 omniroute tokens list              #   (runs against the VPS)
 
 omniroute contexts use default     # → back to localhost
 omniroute tokens list              #   (runs against the local server)
 ```
 
-**Ongeza context mwenyewe** (badala ya `connect`), kagua, au badilisha jina:
+**Ongeza muktadha wewe mwenyewe** (badala ya `connect`), kagua, au ubadilishe jina:
 
 ```bash
 omniroute contexts add staging --url https://staging.example.com:20128 \
@@ -354,15 +372,15 @@ omniroute contexts show staging    # full details for one context
 omniroute contexts rename staging stg
 ```
 
-**Ondoa context** — huomba uthibitisho; pitisha `--yes` kuiruka (inahitajika kwa scripts / shells zisizoingiliana, ambazo vinginevyo hukataa salama):
+**Ondoa muktadha** — papo kwa ajili ya uthibitisho; pitisha `--yes` ili kuiruka (inahitajika kwa hati / ganda lisiloingiliana, ambalo vinginevyo hupungua kwa usalama):
 
 ```bash
 omniroute contexts remove stg --yes
 ```
 
-> `default` (localhost) haiwezi kuondolewa. Kuondoa context hai hurudi kwenye `default`. Kidokezo: kuondoa context huondoa tu credential iliyohifadhiwa **ndani** — batilisha token kwenye seva kwa kutumia `omniroute tokens revoke <id>` ili kukata kabisa ufikiaji.
+> `default` (localhost) haiwezi kuondolewa. Kuondoa muktadha amilifu kunarudi kwa `default`. Kidokezo: kuondoa muktadha huangusha tu** mtaa** — iliyohifadhiwa hubatilisha tokeni kwenye seva na `omniroute tokens revoke <id>` ili kuua ufikiaji.
 
-**Hamisha / ingiza contexts** (k.m. kuzihamisha kati ya mashine). Uhamishaji huacha credentials kwa chaguo-msingi, ikiwemo credentials zilizohifadhiwa na file fallback. Tumia `--include-secrets` waziwazi wakati nakala rudufu inayoweza kubebeka yenye credentials inahitajika:
+**Hamisha / kuingiza** muktadha (km kuzisogeza kati ya mashine). Uhamishaji huacha vitambulisho kwa chaguomsingi, ikijumuisha vitambulisho vilivyohifadhiwa na mfumo mbadala wa faili. Tumia `--include-secrets` kwa uwazi wakati nakala rudufu inayoweza kubebeka yenye cheti inahitajika:
 
 ```bash
 omniroute contexts export --out contexts.json     # redacted; default destination: stdout
@@ -371,7 +389,7 @@ omniroute contexts import contexts.json            # overwrite; --merge to keep 
 omniroute contexts migrate --yes                  # move legacy plaintext tokens to keychain
 ```
 
-`--include-secrets` hutatua marejeleo ya keychain kabla ya kuhamisha na hushindwa ikiwa credential yoyote iliyorejelewa haiwezi kusomwa. `--no-secrets` daima hupewa kipaumbele. Faili za kuhamisha huandikwa kwa atomiki na mode `0600`. Chukulia uhamishaji waziwazi wenye siri kama nyenzo ya siri. Kwenye mifumo isiyo na kichwa bila keychain ya OS inayoweza kutumika, CLI hurudi kwenye `config.json` na mode `0600` na huchapisha onyo la mara moja; uhamishaji wa chaguo-msingi hubaki umefichwa katika hali hii.
+`--include-secrets` hutatua marejeleo ya minyororo kabla ya kusafirisha na itashindikana ikiwa kitambulisho chochote kilichorejelewa hakiwezi kusomeka. `--no-secrets` daima inachukua nafasi ya kwanza. Faili za kuuza nje zimeandikwa kwa atomi na hali `0600`. Chunguza usafirishaji ulio wazi wa kuzaa siri kama nyenzo ya siri. Kwenye mifumo isiyo na kichwa bila mnyororo wa OS unaoweza kutumika, CLI inarudi kwa `config.json` na hali ya `0600` na kuchapisha onyo la mara moja; uhamishaji chaguomsingi unasalia kurekebishwa katika hali hii.
 
 ---
 

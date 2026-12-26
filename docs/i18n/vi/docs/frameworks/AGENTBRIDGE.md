@@ -284,7 +284,7 @@ Mỗi thẻ đại lý cũng có thẻ riêng** Khôi phục mặc định** nú
 | `server-running`   | Quá trình máy chủ MITM đang hoạt động                             | "Máy chủ MITM không chạy. Khởi động nó từ tab AgentBridge."                                                                                                          |
 | `server-reachable` | Máy chủ MITM chấp nhận các kết nối trên cổng của nó (đầu dò TCP ) | "Máy chủ MITM không chấp nhận kết nối trên cổng của nó. Hãy kiểm tra xem cổng đó có trống không và bạn có đặc quyền để ràng buộc nó không."                          |
 | `cert-exists`      | Chứng chỉ MITM đã được tạo trên đĩa                               | "Chưa có chứng chỉ MITM nào được tạo. Tạo một chứng chỉ từ tab AgentBridge."                                                                                         |
-| `cert-trusted`     | Root CA MITM có trong kho ủy thác OS                              | " CA gốc MITM không được cửa hàng OS tin cậy, vì vậy việc chặn TLS sẽ không thành công. Hãy tin cậy chứng chỉ từ tab AgentBridge."                                   |
+| `cert-trusted`     | Root CA MITM nằm trong kho ủy thác OS                             | " CA gốc MITM không được cửa hàng OS tin cậy, vì vậy việc chặn TLS sẽ không thành công. Hãy tin cậy chứng chỉ từ tab AgentBridge."                                   |
 | `dns-configured`   | Tên máy chủ mục tiêu bị giả mạo trong `/etc/hosts`                | "Tên máy chủ mục tiêu không bị giả mạo trong /etc/hosts, do đó lưu lượng truy cập không bao giờ đến được proxy. Hãy bật DNS cho (các) tác nhân mà bạn muốn nắm bắt." |
 
 **Biểu ngữ trạng thái mồ côi:** khi trang phát hiện trạng thái bị bỏ lại do sự cố (DNS giả mạo / CA / proxy hệ thống), thẻ hiển thị biểu ngữ màu hổ phách — _"Phiên trước đã để lại trạng thái hệ thống (DNS giả mạo, CA hoặc proxy hệ thống). Chạy Sửa chữa để dọn sạch nó."_ — và làm nổi bật** Sửa** cái nút. `Repair` là tương tự lớp ứng dụng của cờ `--cleanup` của ProxyBridge(nó ủy quyền cho `repairMitm()` trong `src/mitm/manager.ts`).
@@ -313,7 +313,7 @@ Quá trình xuất bao gồm chính xác ba phần (các giá trị mặc địn
 }
 ```
 
-**Hành vi nhập khẩu** (`POST /api/tools/agent-bridge/config`): mẫu bỏ qua và ánh xạ trên mỗi tác nhân** thay thế bán buôn** ; máy chủ tùy chỉnh được thêm vào** bình thường** (`INSERT OR IGNORE`). Phản hồi báo cáo số lượng mỗi loại đã được áp dụng:
+**Hành vi nhập khẩu** (`POST /api/tools/agent-bridge/config`): mẫu bỏ qua và ánh xạ trên mỗi tác nhân** thay thế bán buôn** ; máy chủ tùy chỉnh được thêm vào** bình thường** (`INSERT OR IGNORE`). Một tệp ánh xạ cùng một mô hình nhiều lần cho một tác nhân sẽ bị từ chối `400` và không có gì được lưu trữ. Phản hồi báo cáo số lượng mỗi loại đã được áp dụng:
 
 ```jsonc
 { "ok": true, "bypassPatterns": 1, "customHosts": 1, "agents": 1 }
@@ -472,42 +472,42 @@ Nếu AgentBridge chặn nhưng tất cả yêu cầu đều thất bại:
 
 ---
 
-## §7 Tham chiếu API
+## §7 tham chiếu API
 
-Tất cả các route đều là `LOCAL_ONLY` (chỉ loopback, được thực thi trước bước xác thực) và `SPAWN_CAPABLE`. Xem `src/server/authz/routeGuard.ts`.
+Tất cả các tuyến là `LOCAL_ONLY` (chỉ vòng lặp, được thực thi trước auth) và `SPAWN_CAPABLE`. Xem `src/server/authz/routeGuard.ts`.
 
 Đường dẫn cơ sở: `/api/tools/agent-bridge/`
 
-| Phương thức         | Đường dẫn                                      | Mô tả                                                                                                                          |
-| ------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| GET                 | `/api/tools/agent-bridge/state`                | Trạng thái máy chủ toàn cục + kết quả phát hiện/trạng thái của từng agent                                                      |
-| GET                 | `/api/tools/agent-bridge/agents`               | Liệt kê các agent đã đăng ký (id, tên, host, khả năng hoạt động, trạng thái)                                                   |
-| GET                 | `/api/tools/agent-bridge/agents/{id}`          | Trạng thái của một agent (cấu hình đích + kết quả phát hiện + trạng thái đã lưu)                                               |
-| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | Cập nhật `setup_completed` cho agent                                                                                           |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | Chạy kiểm tra phát hiện cho agent (`installed`, `version?`, `path?`)                                                           |
-| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | Bật/tắt DNS cho agent (`{enabled: boolean}`)                                                                                   |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Ánh xạ mô hình cho agent                                                                                                       |
-| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Thay thế các ánh xạ mô hình                                                                                                    |
-| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | Khôi phục mặc định: hủy giả mạo DNS của agent này, xóa các ánh xạ và đặt lại trạng thái của agent (xem §3.6)                   |
-| POST                | `/api/tools/agent-bridge/server`               | Khởi động/dừng/khởi động lại máy chủ (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)                   |
-| GET                 | `/api/tools/agent-bridge/cert`                 | Trạng thái chứng chỉ (`exists`, `trusted`, `path`)                                                                             |
-| POST                | `/api/tools/agent-bridge/cert`                 | Tin cậy (cài đặt) CA gốc MITM                                                                                                  |
-| DELETE              | `/api/tools/agent-bridge/cert`                 | Hủy tin cậy (gỡ bỏ) CA gốc MITM — có tính lũy đẳng (xem §3.6)                                                                  |
-| POST                | `/api/tools/agent-bridge/cert/regenerate`      | Tạo lại chứng chỉ đang hoạt động mà không thay đổi mô hình chứng chỉ (leaf cũ hoặc xoay vòng CA gốc — xem §3.1)                |
-| GET                 | `/api/tools/agent-bridge/cert/download`        | Truyền phát chứng chỉ PEM đang hoạt động để tải xuống (`ca.crt` trong mô hình CA gốc, `server.crt` trên bản cài đặt leaf cũ)   |
-| GET                 | `/api/tools/agent-bridge/bypass`               | Liệt kê các mẫu bỏ qua (`default` + `user`)                                                                                    |
-| POST                | `/api/tools/agent-bridge/bypass`               | Thay thế toàn bộ các mẫu bỏ qua do người dùng định nghĩa                                                                       |
-| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | Xóa một mẫu bỏ qua do người dùng định nghĩa                                                                                    |
-| GET                 | `/api/tools/agent-bridge/diagnose`             | Tự kiểm tra pipeline thu thập (xem §3.6)                                                                                       |
-| POST                | `/api/tools/agent-bridge/repair`               | Hoàn tác trạng thái hệ thống MITM mồ côi (xem §3.6)                                                                            |
-| GET                 | `/api/tools/agent-bridge/config`               | Xuất cấu hình JSON có tính di động (xem §3.7)                                                                                  |
-| POST                | `/api/tools/agent-bridge/config`               | Nhập cấu hình JSON có tính di động (xem §3.7)                                                                                  |
-| GET                 | `/api/tools/agent-bridge/upstream-ca`          | Lấy đường dẫn CA thượng nguồn đã cấu hình                                                                                      |
-| POST                | `/api/tools/agent-bridge/upstream-ca`          | Xác thực + lưu bền vững đường dẫn CA thượng nguồn                                                                              |
-| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | Chỉ xác thực (chạy thử) đường dẫn CA thượng nguồn — không lưu                                                                  |
-| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | Chế độ thu thập giải mã trong suốt TPROXY — xem `docs/security/MITM-TPROXY-DECRYPT.md` (git; không được biên dịch vào `/docs`) |
+| Phương pháp         | Con đường                                      | Sự miêu tả                                                                                                                   |
+| ------------------- | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| GET                 | `/api/tools/agent-bridge/state`                | Trạng thái máy chủ toàn cầu + trên mỗi tác nhân detection/status                                                             |
+| GET                 | `/api/tools/agent-bridge/agents`               | Liệt kê các đại lý đã đăng ký (id, tên, máy chủ, khả năng tồn tại, trạng thái)                                               |
+| GET                 | `/api/tools/agent-bridge/agents/{id}`          | Trạng thái của một tác nhân (cấu hình mục tiêu + phát hiện trạng thái lưu trữ + )                                            |
+| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | Cập nhật `setup_completed` cho đại lý                                                                                        |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | Chạy thăm dò phát hiện tác nhân (`installed`, `version?`, `path?`)                                                           |
+| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | Enable/disable DNS cho đại lý (`{enabled: boolean}`)                                                                         |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Ánh xạ mô hình cho đại lý                                                                                                    |
+| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Thay thế ánh xạ mô hình                                                                                                      |
+| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | Khôi phục mặc định: loại bỏ DNS của tác nhân này, xóa ánh xạ của nó, đặt lại trạng thái của nó (xem §3.6)                    |
+| POST                | `/api/tools/agent-bridge/server`               | máy chủ Start/stop/restart (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)                           |
+| GET                 | `/api/tools/agent-bridge/cert`                 | Trạng thái chứng chỉ (`exists`, `trusted`, `path`)                                                                           |
+| POST                | `/api/tools/agent-bridge/cert`                 | Tin cậy (cài đặt) MITM root CA                                                                                               |
+| DELETE              | `/api/tools/agent-bridge/cert`                 | Không tin cậy (xóa) gốc MITM CA — idempotent (xem §3.6)                                                                      |
+| POST                | `/api/tools/agent-bridge/cert/regenerate`      | Tạo lại chứng chỉ đang hoạt động mà không thay đổi mô hình chứng chỉ (lá kế thừa hoặc xoay vòng CA gốc — xem §3.1)           |
+| GET                 | `/api/tools/agent-bridge/cert/download`        | Truyền phát chứng chỉ PEM đang hoạt động để tải xuống (`ca.crt` theo mô hình CA gốc, `server.crt` trên bản cài đặt lá cũ)    |
+| GET                 | `/api/tools/agent-bridge/bypass`               | Liệt kê các mẫu bỏ qua (`default` + `user`)                                                                                  |
+| PUT / POST          | `/api/tools/agent-bridge/bypass`               | Thay thế bán buôn các mẫu bỏ qua do người dùng xác định; máy chủ đọc chúng khi nó khởi động                                  |
+| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | Xóa một mẫu bỏ qua do người dùng xác định                                                                                    |
+| GET                 | `/api/tools/agent-bridge/diagnose`             | Tự kiểm tra đường ống thu giữ (xem §3.6)                                                                                     |
+| POST                | `/api/tools/agent-bridge/repair`               | Hoàn tác trạng thái hệ thống MITM mồ côi (xem §3.6)                                                                          |
+| GET                 | `/api/tools/agent-bridge/config`               | Xuất cấu hình di động JSON (xem §3.7)                                                                                        |
+| POST                | `/api/tools/agent-bridge/config`               | Nhập cấu hình di động JSON (xem §3.7)                                                                                        |
+| GET                 | `/api/tools/agent-bridge/upstream-ca`          | Nhận cấu hình đường dẫn CA ngược dòng                                                                                        |
+| POST                | `/api/tools/agent-bridge/upstream-ca`          | Xác thực + duy trì đường dẫn CA ngược dòng                                                                                   |
+| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | Chỉ xác thực (chạy thử) đường dẫn CA ngược dòng — không tồn tại                                                              |
+| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | chế độ chụp giải mã trong suốt TPROXY — xem `docs/security/MITM-TPROXY-DECRYPT.md` (git; không được biên dịch thành `/docs`) |
 
-Các schema OpenAPI đầy đủ: `docs/openapi.yaml` → thẻ `AgentBridge`.
+Lược đồ OpenAPI đầy đủ: `docs/openapi.yaml` → tag `AgentBridge`.
 
 ---
 

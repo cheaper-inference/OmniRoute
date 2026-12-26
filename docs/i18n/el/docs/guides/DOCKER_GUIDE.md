@@ -15,6 +15,7 @@
 - [Σκλήρυνση δοχείων](#container-hardening)
 - [Διαμόρφωση κεντρικών εργαλείων CLI όταν OmniRoute εκτελείται στο Docker](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
 - [Redis Sidecar](#redis-sidecar)
+- [Qdrant Sidecar](#qdrant-sidecar)
 - [Παραγωγή Σύνθεση](#production-compose)
 - [Στάδια Dockerfile](#dockerfile-stages)
 - [Κρίσιμες Μεταβλητές Περιβάλλοντος](#critical-environment-variables)
@@ -229,6 +230,49 @@ volumes:
 docker compose up -d --scale redis=0
 ```
 
+## Qdrant Sidecar
+
+Το προφίλ `memory` εκτελεί Qdrant ως προαιρετικό διανυσματικό χώρο αποθήκευσης. Δείτε [το Σύστημα μνήμης](../frameworks/MEMORY.md) για το πότε να το χρησιμοποιήσετε.
+
+Μια νέα εγκατάσταση δεν χρειάζεται επιπλέον βήμα: `docker compose --profile memory up -d` δημιουργεί έναν κενό τόμο.
+
+### Αναβάθμιση υπάρχοντος τόμου Qdrant
+
+Qdrant δεν υποστηρίζει την παράβλεψη δευτερευουσών εκδόσεων σε έναν μόνο κόμβο: κάθε εκκίνηση μεταφέρει τον χώρο αποθήκευσης από τον προηγούμενο δευτερεύοντα κόμβο. Η εκκίνηση της τρέχουσας εικόνας σε παλαιότερο τόμο μπορεί να σταματήσει κατά την εκκίνηση με `Failed to read segment state`. Περάστε τον τόμο `omniroute-qdrant-data` μέσα από την τελευταία ενημέρωση κώδικα κάθε δευτερεύοντος προτού ξεκινήσετε το νέο αρχείο σύνθεσης.
+
+1. Σταματήστε το sidecar και αποθηκεύστε ένα αντίγραφο του τόμου στον τρέχοντα κατάλογο:
+
+   ```bash
+   docker compose --profile memory rm --stop --force qdrant
+   docker run --rm --entrypoint tar \
+     -v omniroute-qdrant-data:/qdrant/storage:ro -v "$PWD:/backup" \
+     docker.io/qdrant/qdrant:v1.17.1 czf /backup/qdrant-storage.tgz -C /qdrant/storage .
+   ```
+
+2. Ξεκινήστε κάθε έκδοση μία φορά, με τη σειρά. Ο βρόχος σταματά στην πρώτη έκδοση που δεν ξεκινά ή δεν είναι έτοιμη:
+
+   ```bash
+   for version in v1.17.1 v1.18.3 v1.19.2 v1.20.4; do
+     if ! docker run -d --name qdrant-upgrade -p 127.0.0.1:6333:6333 \
+       -v omniroute-qdrant-data:/qdrant/storage "docker.io/qdrant/qdrant:$version"; then
+       echo "Qdrant $version did not start. Free port 6333 and remove any leftover qdrant-upgrade container."
+       break
+     fi
+     if ! timeout 300 bash -c 'until curl -fs -o /dev/null http://127.0.0.1:6333/readyz; do sleep 2; done'; then
+       docker logs --tail 50 qdrant-upgrade
+       echo "Qdrant $version did not become ready"
+       break
+     fi
+     docker stop qdrant-upgrade && docker rm qdrant-upgrade
+   done
+   ```
+
+3. Ξεκινήστε ξανά το πλαϊνό κάθισμα: `docker compose --profile memory up -d`.
+
+Παραλείψτε τις εκδόσεις στις οποίες έχει ήδη εκτελεστεί ο τόμος σας. OmniRoute v3.8.55 και νωρίτερα απεστάλη Qdrant v1.12.4, και v3.8.56 στάλθηκε v1.17.1. ο βρόχος ξεκινά από την έκδοση 1.17.1 επειδή ανοίγει την αποθήκευση γραμμένη από την έκδοση 1.12.4.
+
+Εάν ένα βήμα αποτύχει, αφαιρέστε το κοντέινερ `qdrant-upgrade` και επαναφέρετε `qdrant-storage.tgz` στον τόμο πριν προσπαθήσετε ξανά. OmniRoute συνεχίζει να λειτουργεί εν τω μεταξύ: η ανάκτηση επιστρέφει στο τοπικό κατάστημα όταν Qdrant δεν είναι προσβάσιμο.
+
 ## Παραγωγή Σύνθεση
 
 Για ένα απομονωμένο στιγμιότυπο παραγωγής που εκτελείται παράλληλα με το dev, χρησιμοποιήστε `docker-compose.prod.yml`.
@@ -239,7 +283,7 @@ docker compose up -d --scale redis=0
 | Προεπιλεγμένη θύρα ταμπλό | `PROD_DASHBOARD_PORT=20130` (αντιστοιχισμένο στο εσωτερικό `${DASHBOARD_PORT:-20128}`)   |
 | Προεπιλεγμένη θύρα API    | `PROD_API_PORT=20131`                                                                    |
 | Εικών                     | `omniroute:prod` (χτισμένο από στόχο `runner-cli` )                                      |
-| δοχείο Redis              | `omniroute-redis-prod` (`redis:8.8.5`, αποκλειστικός τόμος `redis-prod-data` )           |
+| δοχείο Redis              | `omniroute-redis-prod` (`redis:8.8.6`, αποκλειστικός τόμος `redis-prod-data` )           |
 | Όγκος δεδομένων           | `omniroute-prod-data` (ονομάστηκε, παρέμεινε σε όλες τις ανακατασκευές)                  |
 | Έλεγχοι υγείας            | `node healthcheck.mjs` + `redis-cli ping`, με `depends_on` περιορισμένο στην υγεία Redis |
 

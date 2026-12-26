@@ -8,77 +8,76 @@
 
 ## Sommarju Eżekuttiv
 
-OmniRoute huwa gateway lokali għar-routing tal-IA u pannell ta’ kontroll mibni fuq Next.js.  
-Jipprovdi endpoint wieħed kompatibbli ma’ OpenAI (`/v1/*`) u jgħaddi t-traffiku lil diversi fornituri upstream bi traduzzjoni, fallback, aġġornament tat-tokens u traċċar tal-użu.
+OmniRoute huwa gateway u dashboard lokali AI routing mibnija fuq Next.js. Jipprovdi endpoint (`/v1/*`) kompatibbli mal-OpenAI wieħed u jindirizza t-traffiku f'diversi fornituri upstream bi traduzzjoni, fallback, token refresh, u traċċar tal-użu.
 
 Kapaċitajiet ewlenin:
 
-- Wiċċ API kompatibbli ma’ OpenAI għall-CLI/għodod (541-il fornitur, 159-il modulu ta’ eżekuzzjoni)
-- Traduzzjoni tat-talbiet/tweġibiet bejn il-formati tal-fornituri
-- Fallback ta’ kombinazzjoni ta’ mudelli (sekwenza b’diversi mudelli)
-- Passi strutturati tal-kombinazzjoni (`provider + model + connection`) b’ordni waqt ir-runtime permezz ta’ `compositeTiers`
-- Fallback fil-livell tal-kont (diversi kontijiet għal kull fornitur)
-- Preflight tal-kwota u għażla tal-kont P2C konxja mill-kwota fil-fluss ewlieni taċ-chat
-- Ġestjoni tal-konnessjonijiet tal-fornituri permezz ta’ OAuth + ċavetta API (27-il modulu ta’ fornituri OAuth)
-- Ġenerazzjoni ta’ embeddings permezz ta’ `/v1/embeddings` (18-il fornitur)
-- Ġenerazzjoni ta’ immaġnijiet permezz ta’ `/v1/images/generations` (10+ fornituri, 20+ mudell)
-- Traskrizzjoni tal-awdjo permezz ta’ `/v1/audio/transcriptions` (18-il fornitur)
-- Konverżjoni minn test għal vuċi permezz ta’ `/v1/audio/speech` (24 fornitur integrat)
-- Ġenerazzjoni ta’ vidjows permezz ta’ `/v1/videos/generations` (ComfyUI + SD WebUI)
-- Ġenerazzjoni ta’ mużika permezz ta’ `/v1/music/generations` (ComfyUI)
-- Tiftix fuq il-web permezz ta’ `/v1/search` (20 fornitur)
-- Moderazzjonijiet permezz ta’ `/v1/moderations`
-- Ordni mill-ġdid permezz ta’ `/v1/rerank`
-- Parsing tat-tags ta’ ħsieb (`<think>...</think>`) għal mudelli ta’ raġunament
-- Sanitizzazzjoni tat-tweġibiet għal kompatibbiltà stretta mal-SDK ta’ OpenAI
-- Normalizzazzjoni tar-rwoli (developer→system, system→user) għal kompatibbiltà bejn il-fornituri
+- Wiċċ API kompatibbli ma' OpenAI għal CLI/tools (541 fornitur, 159 modulu eżekutur)
+- Request/response traduzzjoni madwar formati tal-fornitur
+- Fallback combo tal-mudell (sekwenza multi-mudell)
+- Passi combo strutturati (`provider + model + connection`) b'ordni ta' runtime minn `compositeTiers`
+- Riżerva fil-livell tal-kont (b'ħafna kontijiet għal kull fornitur)
+- Preflight tal-kwota u għażla tal-kont P2C konxju mill-kwota fil-mogħdija taċ-chat prinċipali
+- OAuth + Ġestjoni tal-konnessjoni tal-fornitur taċ-ċavetta tal-API (27 modulu tal-fornitur OAuth )
+- Ġenerazzjoni ta' inkorporazzjoni permezz `/v1/embeddings` (18-il fornitur)
+- Ġenerazzjoni ta' immaġni permezz ta' `/v1/images/generations` (10 fornituri +, 20 mudell + )
+- Traskrizzjoni awdjo permezz ta' `/v1/audio/transcriptions` (18-il fornitur)
+- Test-to-speech permezz ta `/v1/audio/speech` (24 fornitur integrat)
+- Ġenerazzjoni tal-vidjo permezz ta' `/v1/videos/generations` (ComfyUI + SD WebUI)
+- Ġenerazzjoni tal-mużika permezz `/v1/music/generations` (ComfyUI)
+- Tfittxija fuq il-web permezz ta' `/v1/search` (20 fornitur)
+- Moderazzjonijiet via `/v1/moderations`
+- Reranking via `/v1/rerank`
+- Think tag parsing (`<think>...</think>`) għal mudelli ta' raġunament
+- Rispons sanitization għal kompatibilità stretta OpenAI SDK
+- Normalizzazzjoni tar-rwol (sistema → tal-iżviluppatur, utent tas-sistema →) għall-kompatibilità bejn il-fornituri
 - Konverżjoni tal-output strutturat (json_schema → Gemini responseSchema)
-- Persistenza lokali għall-fornituri, ċwievet, psewdonimi, kombinazzjonijiet, settings u prezzijiet (122 modulu tad-DB)
-- Traċċar tal-użu/l-ispiża u reġistrazzjoni tat-talbiet
-- Sinkronizzazzjoni fakultattiva mal-cloud għal sinkronizzazzjoni bejn diversi apparati/stati
-- Lista ta’ IPs permessi/imblukkati għall-kontroll tal-aċċess għall-API
-- Ġestjoni tal-baġit tal-ħsieb (passthrough/awtomatiku/custom/adattiv)
-- Injezzjoni globali ta’ prompt tas-sistema
-- Traċċar u fingerprinting tas-sessjonijiet
-- Limitazzjoni mtejba tar-rata għal kull kont bi profili speċifiċi għall-fornitur
-- Mudell ta’ circuit breaker għar-reżiljenza tal-fornituri
-- Protezzjoni kontra l-effett ta’ “thundering herd” permezz tal-illokkjar b’mutex
-- Cache ta’ deduplikazzjoni tat-talbiet ibbażat fuq il-firma
-- Saff tad-dominju: regoli tal-ispiża, politika ta’ fallback, politika tal-illokkjar
-- Context Relay: sommarji tat-trasferiment tas-sessjoni għall-kontinwità waqt ir-rotazzjoni tal-kontijiet
-- Persistenza tal-istat tad-dominju (cache SQLite write-through għall-fallbacks, baġits, illokkjar u circuit breakers)
-- Magna tal-politiki għall-evalwazzjoni ċentralizzata tat-talbiet (illokkjar → baġit → fallback)
-- Telemetrija tat-talbiet b’aggregazzjoni tal-latenza p50/p95/p99
-- Telemetrija tal-miri tal-kombinazzjonijiet u saħħa storika tal-miri tal-kombinazzjonijiet permezz ta’ `combo_execution_key` / `combo_step_id`
-- ID ta’ korrelazzjoni (X-Request-Id) għat-traċċar minn tarf sa tarf
-- Reġistrazzjoni tal-awditjar tal-konformità b’għażla ta’ esklużjoni għal kull ċavetta API
-- Qafas tal-evalwazzjoni għall-assigurazzjoni tal-kwalità tal-LLM
-- Pannell tas-saħħa b’status f’ħin reali taċ-circuit breakers tal-fornituri
+- Persistenza lokali għall-fornituri, ċwievet, psewdonimi, combos, settings, prezzijiet (122 modulu DB )
+- Usage/cost tracking u logging talba
+- Sinkronizzazzjoni tas-sħab mhux obbligatorja għal multi-device/state sync
+- IP allowlist/blocklist għall-kontroll tal-aċċess API
+- Thinking budget management (passthrough/auto/custom/adaptive)
+- Sistema globali injezzjoni fil-pront
+- It-traċċar tas-sessjoni u t-teħid tal-marki tas-swaba'
+- Limitazzjoni tar-rata mtejba għal kull kont bi profili speċifiċi għall-fornitur
+- Mudell ta' circuit breaker għar-reżiljenza tal-fornitur
+- Protezzjoni tal-merħla kontra r-ragħad bi qfil mutex
+- Cache tad-deduplikazzjoni tat-talbiet ibbażati fuq il-firma
+- Saff ta 'dominju: regoli tal-ispiża, politika ta' riżerva, politika ta 'lockout
+- Relay tal-Kuntest: sommarji ta' handoff tas-sessjoni għall-kontinwità tar-rotazzjoni tal-kont
+- Persistenza tal-istat tad-dominju (SQLite write-through cache għal fallbacks, budgets, lockouts, circuit breakers)
+- Magna tal-politika għall-evalwazzjoni ċentralizzata tat-talbiet (lockout → budget → fallback)
+- Itlob telemetrija b'aggregazzjoni ta' latency p50/p95/p99
+- Telemetrija fil-mira kombinata u s-saħħa fil-mira combo storika permezz ta `combo_execution_key` / `combo_step_id`
+- Korrelazzjoni ID (X-Request-Id) għal traċċar minn tarf sa tarf
+- Logging tal-verifika tal-konformità b'opt-out għal kull ċavetta API
+- Qafas ta' evalwazzjoni għall-assigurazzjoni tal-kwalità LLM
+- Dashboard tas-saħħa bi status ta 'circuit breaker tal-fornitur f'ħin reali
 - MCP Server (110 għodda) bi 3 trasporti (stdio/SSE/Streamable HTTP)
-- A2A Server (JSON-RPC 2.0 + SSE) b’ħiliet u ċiklu tal-ħajja tal-kompiti
-- Sistema tal-memorja (estrazzjoni, injezzjoni, irkupru, sommarizzazzjoni)
-- Sistema tal-ħiliet (reġistru, eżekutur, sandbox, ħiliet integrati)
-- Proxy MITM b’ġestjoni taċ-ċertifikati u mmaniġġjar tad-DNS
-- Middleware ta’ protezzjoni kontra l-injezzjoni tal-prompts
-- Pipeline ta’ kompressjoni tal-prompts b’Caveman, RTK, pipelines f’saffi, kombinazzjonijiet ta’ kompressjoni, pakketti lingwistiċi u analitika
-- Reġistru tal-ACP (Agent Communication Protocol)
+- A2A Server (JSON-RPC 2.0 + SSE) b'ħiliet u ċiklu tal-ħajja tal-kompiti
+- Sistema tal-memorja (estrazzjoni, injezzjoni, irkupru, sommarju)
+- Sistema ta' ħiliet (reġistru, eżekutur, sandbox, ħiliet integrati)
+- MITM proxy b'immaniġġjar taċ-ċertifikati u DNS handling
+- Middleware tal-gwardja tal-injezzjoni fil-pront
+- Pipeline ta' kompressjoni fil-pront bi Caveman, RTK, pipelines f'munzelli, combos ta' kompressjoni, pakketti tal-lingwa, u analitiċi
+- ACP (Agent Communication Protocol) reġistru
 - Fornituri OAuth modulari (22 modulu individwali taħt `src/lib/oauth/providers/`)
-- Skripts għad-diżinstallazzjoni/diżinstallazzjoni sħiħa
-- Azzjoni għat-tiswija tal-ambjent OAuth
-- Bridge WebSocket għal klijenti WS kompatibbli ma’ OpenAI (`/v1/ws`)
-- Ġestjoni tat-tokens tas-sinkronizzazzjoni (ħruġ/revoka, tniżżil ta’ pakkett ta’ konfigurazzjoni b’verżjoni ETag)
-- GLM Thinking (`glmt`) bħala preset tal-fornitur tal-ewwel klassi
-- Għadd ibridu tat-tokens (`/messages/count_tokens` fuq in-naħa tal-fornitur b’fallback ta’ stima)
-- Iż-żrigħ awtomatiku tal-psewdonimi tal-mudelli (30+ normalizzazzjoni ta’ djaletti bejn proxies mal-istartjar)
-- Fetch sigur ’il barra b’SSRF guard, imblukkar ta’ URLs privati u retry konfigurabbli
-- Retries taċ-chat konxji mill-cooldown b’`requestRetry` u `maxRetryIntervalSec` konfigurabbli
-- Validazzjoni tal-ambjent tar-runtime b’Zod mal-istartjar
-- Verżjoni 2 tal-awditjar tal-konformità b’paginazzjoni, avvenimenti CRUD tal-fornituri u reġistrazzjoni tal-validazzjoni mblukkata mill-SSRF
+- Uninstall/full-uninstall skripts
+- OAuth ambjent tiswija azzjoni
+- WebSocket bridge għal klijenti WS kompatibbli ma' OpenAI (`/v1/ws`)
+- Ġestjoni tas-sinkronizzazzjoni tat-tokens (issue/revoke, tniżżil tal-pakkett tal-konfigurazzjoni b'verżjoni ETag)
+- GLM Thinking (`glmt`) issettjat minn qabel tal-fornitur tal-ewwel klassi
+- Għadd ta' tokens ibridi ( `/messages/count_tokens` min-naħa tal-fornitur b'riżerva ta' stima)
+- Auto-seeding tal-alias tal-mudell (30 normalizzazzjoni tad-djalett cross-proxy + fl-istartjar)
+- Ġib sikur barra bil-gwardja SSRF, imblukkar URL privat, u pprova mill-ġdid konfigurabbli
+- Iċ-chat konxju mit-tkessiħ jerġa' jipprova `requestRetry` u `maxRetryIntervalSec` konfigurabbli
+- Validazzjoni tal-ambjent runtime Zod fl-istartjar
+- Awditjar tal-konformità v2 b'paġnar, avvenimenti CRUD tal-fornitur, u illoggjar tal-validazzjoni imblukkat bl-SSRF
 
-Mudell primarju tar-runtime:
+Mudell ta' runtime primarju:
 
-- Ir-rotot tal-app Next.js taħt `src/app/api/*` jimplimentaw kemm l-APIs tal-pannell ta’ kontroll kif ukoll l-APIs ta’ kompatibbiltà
-- Qalba komuni ta’ SSE/routing f’`src/sse/*` + `open-sse/*` timmaniġġja l-eżekuzzjoni tal-fornituri, it-traduzzjoni, l-istreaming, il-fallback u l-użu
+- Next.js app rotot taħt `src/app/api/*` jimplimentaw kemm dashboard APIs u kompatibilità APIs
+- Qofol SSE/routing kondiviż `src/sse/*` + `open-sse/*` jimmaniġġja l-eżekuzzjoni, it-traduzzjoni, l-istrimjar, ir-rimi, u l-użu tal-fornitur
 
 ## Diqaġni tal-Referenza
 
@@ -112,51 +111,46 @@ l-oħrajn huma marbuta mill-gwidi speċifiċi tad-doma tagħhom.
 - SLA/kontroll tal-fornitur barra mill-proċess lokali
 - Binaries tal-CLI esterni (Claude CLI, Codex CLI, eċċ.)
 
-## Paġni tad-Dashboard (Attwali)
+## Wiċċ Dashboard (Kurrenti)
 
-Il-paġni ewlenin taħt `src/app/(dashboard)/dashboard/`:
+Paġni ewlenin taħt `src/app/(dashboard)/dashboard/`:
 
-- `/dashboard` — bidu rapidu + ħarsa ġenerali lejn il-fornituri
-- `/dashboard/endpoint` — proxy tal-endpoint + tabs tal-endpoints MCP + A2A + API
-- `/dashboard/providers` — konnessjonijiet u kredenzjali tal-fornituri
-- `/dashboard/combos` — strateġiji ta’ kombinazzjoni, mudelli, bennej ibbażat fuq passi, regoli tar-routing tal-mudelli, ordni manwali persistenti
-- `/dashboard/auto-combo` — Magna tal-Kombinazzjonijiet Awtomatiċi: piżijiet tal-punteġġ, pakketti tal-modi, presets tal-fabbrika virtwali, telemetrija
-- `/dashboard/costs` — aggregazzjoni tal-ispejjeż u viżibbiltà tal-ipprezzar
-- `/dashboard/analytics` — analitika tal-użu, evalwazzjonijiet, stat tal-miri tal-kombinazzjonijiet
-- `/dashboard/limits` — kontrolli tal-kwoti/rati
-- `/dashboard/cli-tools` — introduzzjoni għas-CLI, individwazzjoni tar-runtime, ġenerazzjoni tal-konfigurazzjoni
-- `/dashboard/agents` — aġenti ACP individwati + reġistrazzjoni ta’ aġenti personalizzati
-- `/dashboard/cloud-agents` — kompiti ta’ aġenti ospitati fil-cloud (Codex Cloud, Devin, Jules) u ċ-ċiklu tal-ħajja tal-kompiti
-- `/dashboard/skills` — reġistru tal-ħiliet A2A, eżekuzzjoni f’sandbox, katalgu ta’ ħiliet integrati
-- `/dashboard/memory` — spezzjoni u rkupru tal-memorja persistenti tal-konverżazzjonijiet
-- `/dashboard/webhooks` — abbonamenti għal webhooks ħerġin, rotazzjoni tas-sigrieti, statistika tat-tentattivi mill-ġdid
-- `/dashboard/batch` — sottomissjoni ta’ xogħlijiet f’lottijiet u progress
-- `/dashboard/cache` — statistika tal-cache read-through u tar-raġunament, kontrolli tat-tneħħija
-- `/dashboard/playground` — spazju interattiv taċ-chat għal kwalunkwe kombinazzjoni/mudell ikkonfigurat
-- `/dashboard/changelog` — viżwalizzatur tar-reġistru tal-bidliet fl-app (jirrendi `CHANGELOG.md`)
-- `/dashboard/system` — dijanjostika tar-runtime, informazzjoni dwar il-verżjoni, interfaċċa tal-validazzjoni tal-ambjent
-- `/dashboard/onboarding` — assistent tal-konfigurazzjoni għall-ewwel tħaddim għal installazzjonijiet ġodda
-- `/dashboard/media` — spazju għall-esperimentazzjoni bl-immaġnijiet/vidjows/mużika
-- `/dashboard/search-tools` — ittestjar tal-fornituri tat-tiftix u storja
-- `/dashboard/health` — uptime, circuit breakers, limiti tar-rata, sessjonijiet immonitorjati għall-kwoti
-- `/dashboard/logs` — logs tat-talbiet/proxy/verifika/console
-- `/dashboard/settings` — tabs tas-settings tas-sistema (ġenerali, routing, valuri predefiniti tal-kombinazzjonijiet, eċċ.)
-- `/dashboard/context/caveman` — regoli tal-kompressjoni Caveman, pakketti tal-lingwi, previżjoni, u modalità tal-output
-- `/dashboard/context/rtk` — filtri tal-output tal-kmandi RTK, previżjoni, u settings tas-sikurezza tar-runtime
-- `/dashboard/context/combos` — pipelines tal-kompressjoni b’isem assenjati lil kombinazzjonijiet tar-routing
-- `/dashboard/translator` — spezzjoni tat-traduttur u previżjoni tal-konverżjoni tal-format tat-talbiet
-- `/dashboard/audit` — browser tal-log tal-verifika tal-konformità b’paġinazzjoni u metadata strutturata
-- `/dashboard/usage` — browser tal-użu għal kull talba marbut ma’ `usage_history`
-- `/dashboard/compression` — analitika tal-kompressjoni, statistika, u assenjazzjoni tal-pipelines
-- `/dashboard/api-manager` — ċiklu tal-ħajja taċ-ċwievet API u permessi tal-mudelli
+- `/dashboard` — bidu ta 'malajr ħarsa ġenerali tal-fornitur +
+- `/dashboard/endpoint` — endpoint proxy + MCP + A2A + API tabs tal-endpoint
+- konnessjonijiet u kredenzjali tal-fornitur `/dashboard/providers` —
+- `/dashboard/combos` — strateġiji combo, mudelli, bennej ibbażat fuq il-pass, regoli tar-rotot tal-mudell, ordni manwali persistenti
+- `/dashboard/auto-combo` — Auto Combo Engine: piżijiet ta' punteġġ, pakketti ta' modi, presets virtwali tal-fabbrika, telemetrija
+- `/dashboard/costs` — aggregazzjoni tal-ispejjeż u viżibilità tal-prezzijiet
+- `/dashboard/analytics` — użu analytics, evalwazzjonijiet, combo mira saħħa
+- `/dashboard/limits` — quota/rate kontrolli
+- `/dashboard/cli-tools` — CLI onboarding, sejbien ta 'runtime, ġenerazzjoni ta' konfigurazzjoni
+- `/dashboard/agents` — misjuba ACP agents + custom agent registration
+- `/dashboard/cloud-agents` — ħidmiet tal-aġent ospitat fil-cloud (Codex Cloud, Devin, Jules) u ċiklu tal-ħajja tal-kompiti
+- `/dashboard/skills` — A2A reġistru tal-ħiliet, eżekuzzjoni sandbox, katalgu tal-ħiliet integrat
+- `/dashboard/memory` — spezzjoni u rkupru persistenti tal-memorja tal-konversazzjoni
+- `/dashboard/webhooks` — abbonamenti tal-webhook outbound, rotazzjoni sigrieta, stats mill-ġdid
+- `/dashboard/batch` — batch job sottomissjoni u progress
+- `/dashboard/cache` — statistika ta' read-through u cache ta' raġunament, kontrolli ta' żgumbrament
+- `/dashboard/playground` — interactive chat playground kontra kwalunkwe combo/model konfigurat
+- `/dashboard/changelog` — in-app changelog viewer (jirrendi `CHANGELOG.md`)
+- `/dashboard/runtime` — live circuit breakers, cooldowns, model lockouts, sessjonijiet u twissijiet tal-kwota
+- `/dashboard/system/proxy` — settings ta' proxy upstream għal konnessjonijiet ta' fornituri barra
+- `/dashboard/onboarding` — first-run setup wizard għal installazzjonijiet ġodda
+- `/dashboard/media-providers` — fornituri miġbura skond it-tip tal-midja, bħal immaġni, vidjow, mużika u diskors
+- `/dashboard/search-tools` — ittestjar tal-fornitur tat-tiftix u l-istorja
+- `/dashboard/health` — uptime, circuit breakers, limiti tar-rata, sessjonijiet immonitorjati bil-kwota
+- `/dashboard/logs` — request/proxy/audit/console logs
+- Tabs tas-settings tas-sistema `/dashboard/settings` — (ġenerali, routing, defaults combo, eċċ.)
+- `/dashboard/context/caveman` — Regoli ta' kompressjoni ta' Caveman, pakketti tal-lingwa, preview, u mod ta' output
+- `/dashboard/context/rtk` — RTK filtri tal-kmand-output, preview, u settings tas-sikurezza tal-runtime
+- `/dashboard/context/combos` — jismu pipelines tal-kompressjoni assenjati għar-routing combos
+- `/dashboard/translator` — traduttur spezzjoni u talba format konverżjoni preview
+- `/dashboard/audit` — browser log tal-verifika tal-konformità b'paġnar u metadejta strutturata
+- `/dashboard/usage` — għall-użu għal kull talba browser marbut ma `usage_history`
+- `/dashboard/compression` — kompressjoni analitika, statistika, u assenjazzjoni pipeline
+- `/dashboard/api-manager` — API ċiklu tal-ħajja taċ-ċavetta u permessi tal-mudell
 
-Saff tal-UI: kull paġna tiġi rrendjata fi ħdan shell wieħed — `src/app/(dashboard)/layout.tsx` →
-`src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` (il-
-`SidebarProvider`/`SidebarInset` tal-kit, u `Sidebar.tsx` u `Header.tsx` ta’ OmniRoute). Il-paġni jimportaw il-
-building blocks tagħhom minn `@/shared/components` (adapters għall-Keak CI UI Kit inkluż fil-proġett fi
-`packages/ui-kit`) jew minn subpaths tal-komponenti tal-kit (`@omniroute/ui-kit/table`, `…/page-header`), u
-l-ikoni permezz ta’ `<Icon>` (`ICON_MAP` → Lucide). It-tema (`system` b’mod predefinit, ċara/skura) u t-tokens jiġu
-mill-kit permezz tal-bridge f’`src/app/globals.css`. Dettalji: `docs/architecture/DESIGN_SYSTEM.md`.
+UI saff: kull paġna tirrendi ġewwa qoxra waħda — `src/app/(dashboard)/layout.tsx` → `src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` (il-kit's `SidebarProvider`/`SidebarInset`, OmniRoute's `Sidebar.tsx` u `Header.tsx`). Il-paġni jimportaw il-blokki tal-bini tagħhom minn `@/shared/components` (adapters fuq il-Kit tal-Keak CI UI vendit `packages/ui-kit`) jew minn subpaths tal-komponenti tal-kit (`@omniroute/ui-kit/table`, `…/page-header`), u ikoni permezz `<Icon>` (`ICON_MAP` → Lucide ). Tema (`system` awtomatikament, light/dark) u tokens jiġu mill-kit permezz tal-pont `src/app/globals.css`. Dettalji: `docs/architecture/DESIGN_SYSTEM.md`.
 
 ## Kontest tal-Isistema fil-Livell Għoli
 
@@ -394,11 +388,11 @@ Għal provvediment għal kull aġent u speċifikazzjonijiet OAuth, ara [`docs/fr
 Il-modulu tal-guardrails huwa saff ta 'middleware li jista' jerġa 'jiċċarġja bis-sħana li jispezzjona talbiet u tweġibiet għal PII, injezzjoni fil-pront, u kontenut ta' viżjoni mhux sigur. Vjolazzjonijiet short-circuit it-talba ma HTTP** 503** flimkien ma' kodiċi ta' żball strutturat, li jippermetti lil min iċempel downstream jerġgħu jippruvaw jew fergħa.
 
 - Għerq tal-modulu: `src/lib/guardrails/` (`base.ts`, `registry.ts`, `piiMasker.ts`, `promptInjection.ts`, `visionBridge.ts`, `visionBridgeHelpers.ts`)
-- Reload sħun: reġistru arloġġi għall-bidliet konfig u jibni mill-ġdid il-katina fil-post
+- Hot reload: reġistru arloġġi għall-konfigurazzjoni bidliet u jerġa 'jibni l-katina fil-post
 - Wire-in punti: dħul ta 'chat handler, handler ta' ġenerazzjoni ta 'immaġni, sanitizer ta' rispons
 - HTTP kuntratt: vjolazzjonijiet wiċċ bħala `503` ma `error.code = "GUARDRAIL_VIOLATION"`
 
-Għal awtorjar ta' sett ta' regoli u rfinar ta' limitu, ara [`docs/security/GUARDRAILS.md`](../security/GUARDRAILS.md).
+Għall-awtur ta' sett ta' regoli u rfinar ta' limitu, ara [`docs/security/GUARDRAILS.md`](../security/GUARDRAILS.md).
 
 ### D. Saff tad-Dominju
 
@@ -442,6 +436,8 @@ Għar-regoli sħaħ tal-klassifikazzjoni tar-rotta, ara [`docs/architecture/AUTH
 ### F. Workflow FSM u Task-Aware Router
 
 Router immexxi minn magna fi stat finit imqiegħed fuq għażla kombinata biex jidderieġi t-traffiku bbażat fuq l-istadju tal-fluss tax-xogħol misjub (ppjanar, eżekuzzjoni, reviżjoni) u affinità tal-kompitu fl-isfond.
+
+Meta r-router konxju tal-kompitu jagħżel rotta `auto` li tiġi [rrifjutata](../routing/AUTO-COMBO.md#when-an-auto-route-is-refused-http-503), it-talba żżomm il-mudell li talab (`src/sse/handlers/chat/taskAwareRoute.ts`).
 
 - Workflow FSM: `open-sse/services/workflowFSM.ts`
 - Router konxju tal-kompitu: `open-sse/services/taskAwareRouter.ts`

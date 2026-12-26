@@ -35,7 +35,7 @@ Buradaki iki profil, **SQLite sınırına ulaşan dağıtımlar için ölçek b�
 
 | Hizmet   | Resim                   | Limanlar    | Notlar                                             |
 | -------- | ----------------------- | ----------- | -------------------------------------------------- |
-| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | HNSW endeksi; kalıcı birim `omniroute_qdrant_data` |
+| `qdrant` | `qdrant/qdrant:v1.20.4` | `6333` HTTP | HNSW endeksi; kalıcı birim `omniroute-qdrant-data` |
 
 **Etkinleştirme:** Ayarlar UI `qdrantEnabled = true` çevirin** veya** `QDRANT_HOST=qdrant` env'yi ayarlayın. Öncelik kuralları için [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) bakın (ayarlar tablosu → env var → varsayılan).
 
@@ -47,7 +47,7 @@ Buradaki iki profil, **SQLite sınırına ulaşan dağıtımlar için ölçek b�
 
 - ≥ 3 `omniroute` replikalarını çalıştırıyorsunuz ve sağlayıcı rotasyonunun tek bir Go işleminde merkezileştirilmesini istiyorsunuz.
 - Tüm kopyalarda yukarı akış sağlayıcı istekleri için tek bir audit/logging yüzeyi istiyorsunuz.
-- Tier-1 yönlendirme katmanının OmniRoute kopyalarından bağımsız olarak yatay ölçeklenmesini istiyorsunuz.
+- Tier-1 yönlendirme katmanının OmniRoute kopyalarından bağımsız olarak yatay ölçeklendirilmesini istiyorsunuz.
 
 **Ne ekler:**
 

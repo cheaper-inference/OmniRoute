@@ -10,7 +10,7 @@
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env      # then edit the 2 lines marked "EDIT ME"
@@ -47,21 +47,21 @@ Niciun lanț de instrumente de construcție, nici un nod, nici o clonă git nece
 
 ## Pasul 1 — Configurare (1 min.)
 
-Descărcați cele două fișiere auto-gazdă într-un director gol, fixat pe eticheta de lansare și creați-vă `.env` din șablon:
+Descărcați cele două fișiere de auto-gazdă într-un director gol și creați-vă `.env` din șablon. Ramura `main` deține cea mai recentă versiune:
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env
 ```
 
-(Funcționează dintr-o clonă git de v3.8.51 sau o versiune ulterioară? Ambele fișiere sunt la rădăcina depozitului; rulați doar `cp`.)
+(Funcționează dintr-o clonă git de v3.8.51 sau o versiune ulterioară? Ambele fișiere sunt la rădăcina depozitului; doar rulați `cp`.)
 
 Se citește fișierul de scriere**`./.env` lângă `docker-compose.selfhost.yml`** (`env_file: .env`). Da** nu** citește `~/.omniroute/.env`: acel fișier aparține instalației npm CLI (comanda `omniroute`, vezi [Construcția binară locală](#local-binary-build-optional) ) și nu are niciun efect asupra fluxului Docker.
 
-Editeaza exact** două** linii în `.env`:
+Editează exact** două** linii în `.env`:
 
 ```dotenv
 REQUIRE_API_KEY=true          # was false — lock the endpoint down
@@ -84,7 +84,7 @@ Celelalte variabile (`DASHBOARD_PORT`, `API_PORT`, `LIVE_WS_PORT`, `OMNIROUTE_ME
 docker compose -f docker-compose.selfhost.yml up -d
 ```
 
-Trage `cheaperinference/omniroute:latest` (multi-arch AMD64 + ARM64, ~ 530 MB comprimat) și `redis:8.8.5-alpine`, pornește ambele și așteaptă ca Redis să fie sănătos înainte de pornirea aplicației.
+Trage `cheaperinference/omniroute:latest` (multi-arch AMD64 + ARM64, ~ 530 MB comprimat) și `redis:8.8.6-alpine`, pornește ambele și așteaptă ca Redis să fie sănătos înainte de pornirea aplicației.
 
 ### Pasul 3 — Verificare (30 s)
 
@@ -204,7 +204,7 @@ Pentru TLS / un domeniu, rulați Caddy sau Traefik în față și lăsați `APP_
 <details>
 <summary><code>cp: cannot stat '.env.selfhost.example': No such file or directory</code></summary>
 
-Fișierele auto-gazdă nu se află în directorul dvs. curent. Descărcați-le mai întâi (vezi [Pasul 1](#step-1--configure-1-min) ); se livrează începând cu v3.8.51, deci URLs fixat cu etichetă nu există pentru v3.8.50 sau o versiune anterioară. Pe v3.8.50 utilizați [fluxul `docker run`](../guides/DOCKER_GUIDE.md#quick-run).
+Fișierele auto-gazdă nu se află în directorul dvs. curent. Descărcați-le mai întâi (consultați [Pasul 1](#step-1--configure-1-min) ). Sunt pentru v3.8.51 și versiuni ulterioare. Pe v3.8.50 utilizați [fluxul `docker run`](../guides/DOCKER_GUIDE.md#quick-run).
 </details>
 
 <details>

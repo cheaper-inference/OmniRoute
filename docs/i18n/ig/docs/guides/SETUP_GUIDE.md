@@ -140,23 +140,23 @@ omniroute providers validate
 
 ---
 
-## Nhazi Ngwaọrụ CLI
+## CLI Nhazi Ngwá Ọrụ
 
-### 1) Jikọọ Ndị Na-eweta Ọrụ ma Mepụta API Key
+### 1) Jikọọ ndị na-enye ma mepụta igodo API
 
-1. Mepee Dashboard → `Providers` wee jikọọ opekata mpe otu onye na-eweta ọrụ (OAuth ma ọ bụ API key).
-2. Mepee Dashboard → `Endpoints` wee mepụta API key.
-3. (Nhọrọ) Mepee Dashboard → `Combos` wee hazie usoro fallback gị.
+1. Mepee Dashboard → `Providers` wee jikọọ opekata mpe otu onye na-eweta (OAuth ma ọ bụ igodo API ).
+2. Mepee Dashboard → `Endpoints` wee mepụta igodo API.
+3. (Nhọrọ) Mepee dashboard → `Combos` wee tọọ ụdọ azụ azụ gị.
 
-### 2) Tụọ Ngwaọrụ Ide Koodu Gị Aka Ebe Kwesịrị Ekwesị
+### 2) Tụtụ aka na ngwa nzuzo gị
 
 ```txt
 Base URL: http://localhost:20128/v1
-API Key:  [detuo site na ibe Endpoint]
-Model:    if/qwen3.8-max-preview (ma ọ bụ prefix provider/model ọ bụla)
+API Key:  [copy from Endpoint page]
+Model:    if/qwen3.8-max-preview (or any provider/model prefix)
 ```
 
-Ọ bụrụ na editọ gị enweghị ike izipu `Authorization: Bearer ...`, jiri base ndakọrịta nwere token kama:
+Ọ bụrụ na onye nchịkọta akụkọ gị enweghị ike izipu `Authorization: Bearer ...`, jiri ntọala ndakọrịta akara akara:
 
 ```txt
 Base URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/
@@ -165,22 +165,23 @@ Chat URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
 Ollama Tags URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
 ```
 
-Ọ na-arụ ọrụ na Claude Code, Codex CLI, Cursor, Cline, OpenClaw, OpenCode, na SDK ndị dakọtara na OpenAI.
+Ndekọ arịrịọ na akụkọ ihe eji eme ihe na-echekwa ụzọ ndị a na `[redacted]` n'ọnọdụ igodo. Onye nnọchi anya azụ ma ọ bụ ndekọ ohere dị n'ihu OmniRoute ka na-ahụ URL zuru ezu, yabụ na-ahọrọ nkụnye eji isi `Authorization` mgbe ọ bụla onye ndezi nwere ike izipu ya.
 
-#### Jiri `setup-*` hazie ya na-akpaghị aka
+Na-arụ ọrụ na koodu Claude, Codex CLI, Cursor, Cline, OpenClaw, OpenCode na OpenAI dakọtara SDKs.
 
-Kama iji aka mado base URL na key, kwe ka OmniRoute dee nhazi nke ngwaọrụ ọ bụla
-site na katalọgụ model dị ugbu a. Otu command maka ngwaọrụ ọ bụla:
+#### Hazie onwe ya na `setup-*`
+
+Kama iji aka mapawa isi URL na igodo, ka OmniRoute dee nhazi ngwa ọrụ nke ọ bụla site na katalọgụ ụdị ndụ. Otu iwu kwa ngwa:
 
 ```bash
-omniroute setup-codex        # profaịlụ ~/.codex/<name>.config.toml
+omniroute setup-codex        # ~/.codex/<name>.config.toml profiles
 omniroute setup-claude       # ~/.claude/profiles/<name>/settings.json
-omniroute setup-opencode     # ~/.config/opencode/opencode.json (dakọtara na openai)
-omniroute setup-cline        # Ntọala Cline CLI + ndọtị VS Code
+omniroute setup-opencode     # ~/.config/opencode/opencode.json (openai-compatible)
+omniroute setup-cline        # Cline CLI + VS Code extension settings
 omniroute setup-kilo         # Kilo Code
 omniroute setup-continue     # ~/.continue/config.yaml (Continue / cn)
-omniroute setup-cursor       # na-ebipụta usoro ime ya n'ime ngwa Cursor
-omniroute setup-roo          # mbubata Roo Code + ntụaka autoImport
+omniroute setup-cursor       # prints Cursor's in-app steps
+omniroute setup-roo          # Roo Code import + autoImport pointer
 omniroute setup-crush        # ~/.config/crush/crush.json
 omniroute setup-zed          # ~/.config/zed/settings.json (openai_compatible)
 omniroute setup-goose        # ~/.config/goose/config.yaml
@@ -188,17 +189,11 @@ omniroute setup-aider        # ~/.aider.conf.yml
 omniroute setup-qwen         # ~/.qwen/settings.json + ~/.qwen/.env
 ```
 
-Nke ọ bụla na-anabata `--remote <url> --api-key <key>` iji hazie ngwaọrụ mpaghara ka ọ jiri
-OmniRoute **dị anya**, yana `--dry-run` iji hụ ihe ga-eme tupu emee ya. Iji malite CLI nwere
-env ziri ezi etinyere n’ebughị ụzọ dee nhazi ọ bụla, jiri launcher izugbe
-`omniroute run <target>` (claude, codex, aider, goose, opencode, qwen, gemini);
-launcher ochie ndị akọwapụtara maka ngwaọrụ ọ bụla, `omniroute launch` (Claude Code) na
-`omniroute launch-codex` (Codex), ka dịkwa.
+Onye ọ bụla na-anabata `--remote <url> --api-key <key>` iji hazie ngwa ọrụ mpaghara megide a** ime ime** OmniRoute, gbakwunyere `--dry-run` ka ịhụchalụ. Iji malite CLI nwere env ziri ezi na-enweghị nhazi ederede ma ọlị, jiri generic launcher `omniroute run <target>` (claude, codex, aider, goose, opencode, qwen, gemini); ihe nketa kwa ngwa-ebupute `omniroute launch` ( koodu Claude ) na `omniroute launch-codex` (Codex) ka dị.
 
-Maka tebụl zuru ezu (ihe command ọ bụla na-ede, flag niile, mpaghara megide nke dị anya, ụkpụrụ base-URL
-`/v1`), lee **[Njikọ CLI](./CLI-INTEGRATIONS.md)**.
+Maka tebụl zuru ezu (ihe iwu ọ bụla na-ede, ọkọlọtọ ọ bụla, local vs remote, base-URL `/v1` mgbakọ), lee** [CLI njikọta](./CLI-INTEGRATIONS.md)** .
 
-Maka nkọwa nhazi zuru ezu maka ngwaọrụ ọ bụla (Claude Code, Codex CLI, Cursor, Cline, OpenClaw, Kilo Code, Copilot, na ndị ọzọ), lee **[Ntuziaka Ngwaọrụ CLI](../reference/CLI-TOOLS.md)** a raara nye ya.
+Maka nkọwa zuru ezu nhazi nke ngwaọrụ ọ bụla ( Koodu Claude, Codex CLI, Cursor, Cline, OpenClaw, Kilo Code, Copilot, na ndị ọzọ), hụ raara onwe ya nye** [Ntuziaka Ngwa CLI](../reference/CLI-TOOLS.md)** .
 
 ---
 
@@ -340,7 +335,7 @@ PORT=20128 DASHBOARD_PORT=20129 omniroute
 
 ## Ndebiri Linux (xbps-src) efu
 
-Maka ndị ọrụ Void Linux, ịnwere ike iji `xbps-src` wuo ngwugwu ala. Chekwaa ngọngọ a ka `srcpkgs/omniroute/template`:
+Maka ndị ọrụ Void Linux, ị nwere ike iji `xbps-src` wuo ngwugwu ala. Chekwaa ngọngọ a ka `srcpkgs/omniroute/template`:
 
 ```bash
 # Template file for 'omniroute'

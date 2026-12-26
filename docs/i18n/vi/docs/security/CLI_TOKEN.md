@@ -31,15 +31,15 @@ mật khẩu trong mỗi lần gọi.
    token dự kiến bằng cùng salt và so sánh thông qua `timingSafeEqual` để
    ngăn việc trích xuất dựa trên thời gian.
 
-## Các thuộc tính bảo mật
+## Thuộc tính bảo mật
 
-| Thuộc tính                       | Chi tiết                                                                                                                                                                                                                                     |
-| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Chỉ loopback**                 | Chỉ được chấp nhận khi dấu xác nhận tính cục bộ của peer đáng tin cậy từ máy chủ (được suy ra từ địa chỉ TCP peer thực tế) cho biết đó là loopback. Header `Host` do máy khách kiểm soát không bao giờ được tin cậy để xác định tính cục bộ. |
-| **So sánh thời gian không đổi**  | `crypto.timingSafeEqual` ngăn chặn các cuộc tấn công định thời.                                                                                                                                                                              |
-| **Không thể đảo ngược**          | Không thể khôi phục machine-id từ đầu ra HMAC.                                                                                                                                                                                               |
-| **Không bỏ qua bảo vệ `always`** | `isAlwaysProtectedPath()` được đánh giá trước bước kiểm tra token CLI. `/api/shutdown` và `/api/settings/database` luôn yêu cầu JWT.                                                                                                         |
-| **Không thể xuất**               | Token không bao giờ được ghi xuống đĩa hoặc ghi vào nhật ký.                                                                                                                                                                                 |
+| Tài sản                                      | Chi tiết                                                                                                                                                                                                                      |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Chỉ vòng lặp lại**                         | Chỉ được chấp nhận khi dấu địa phương ngang hàng đáng tin cậy của máy chủ (bắt nguồn từ địa chỉ ngang hàng TCP thực) cho biết vòng lặp. Tiêu đề `Host` do khách hàng kiểm soát không bao giờ được tin cậy đối với địa phương. |
+| **So sánh thời gian không đổi**              | `crypto.timingSafeEqual` ngăn chặn các cuộc tấn công thời gian.                                                                                                                                                               |
+| **Không thể đảo ngược**                      | đầu ra HMAC không thể khôi phục id máy.                                                                                                                                                                                       |
+| **Trên các tuyến đường `always` -protected** | Được chấp nhận, như trên các tuyến quản lý khác: mã thông báo được kiểm tra trước `isAlwaysProtectedPath()`, mã này chỉ giữ các tuyến này bị khóa khi đăng nhập bị tắt.                                                       |
+| **Không thể xuất khẩu**                      | Mã thông báo không bao giờ được ghi vào đĩa hoặc được ghi lại.                                                                                                                                                                |
 
 ## Salt mặc định (ngẫu nhiên theo từng lần cài đặt)
 

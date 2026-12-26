@@ -166,7 +166,7 @@ Kohdealueet (v3.8): `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `
 npm run test:all
 
 # Single test file (Node.js native test runner — most tests use this)
-node --import tsx/esm --test tests/unit/your-file.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/your-file.test.ts
 
 # Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
 npm run test:scoped            # changes in the last commit (or the working tree)
@@ -214,7 +214,7 @@ Kattavuushuomautukset:
 - Sen `--check-coverage` -liput valvovat 60 % statements/lines/functions/branches. Se on [`AGENTS.md`](../../../AGENTS.md) :n kovan säännön 9 absoluuttinen pohja, ei vetopyyntöä ratkaiseva palkki.
 - Estopalkki on peittoräikkä: `coverage.*` mittarit [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json) :ssä CI perusteella arvioituna** Kattavuus** tarkista. Lue nykyiset arvot kyseisestä tiedostosta, älä doc:sta: julkaisu kiristää niitä komennolla `npm run quality:ratchet -- --update`. Ajo, joka ohittaa 60 % lattian, voi silti epäonnistua räikkässä.
 - Tyypillisessä kehityskoneessa monoliittinen `npm run test:coverage` ei ehkä valmistu. Koko sarja kirjoittaa kymmeniä gigatavuja raakaa V8-peittoa, ja `c8` taittaa sen kaiken ajon lopussa. CI ei suorita sitä tällä tavalla. Jokainen yksikön sirpale taittaa oman peittoalueensa, ja Coverage-työ yhdistää sirpaleen tulokset yhdeksi raportiksi ( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md), osiot "Yksikkökattavuus: yhdistetty per sirpale" ja "Kattavuusräikkä toimii `test-coverage` ssä ").
-- Jos haluat lukea vetopyynnön ratkaisevan tuloksen, avaa se** Kattavuus** tarkista. Työyhteenveto sisältää kattavuusraportin ja räikkätuloksen, ja `coverage-report` -artefaktissa on `coverage-summary.json` ja `coverage-report.md`. Työ suoritetaan vain, kun jokainen yksikön sirpale on kulunut ja läpäissyt. Luonnosvetopyynnössä, vetopyynnössä CI luokittelee koodimuutoksia sisältämättömäksi tai punaisen sirpaleen jälkeen,** Kattavuus** näytetään ohitettuina ilman yhteenvetoa tai artefakteja. Ei-luonnoksen vetopyynnössä, joka muuttaa koodia ja avattiin tämän arkiston haarasta,**PR Coverage Comment** työpaikka julkaisee raportin kommentina. Kun kattavuus ei toiminut, kommentissa sanotaan, että kattavuusartefakti ei ollut saatavilla.
+- Jos haluat lukea vetopyynnön ratkaisevan tuloksen, avaa se** Kattavuus** tarkista. Työn yhteenveto sisältää kattavuusraportin ja räikkätuloksen, ja `coverage-report` -artefaktissa on `coverage-summary.json` ja `coverage-report.md`. Työ suoritetaan vain, kun jokainen yksikön sirpale on kulunut ja läpäissyt. Luonnosvetopyynnössä, vetopyynnössä CI luokittelee koodimuutoksia sisältämättömäksi tai punaisen sirpaleen jälkeen,** Kattavuus** näytetään ohitettuina ilman yhteenvetoa tai artefakteja. Ei-luonnoksen vetopyynnössä, joka muuttaa koodia ja avattiin tämän arkiston haarasta,**PR Coverage Comment** työpaikka julkaisee raportin kommentina. Kun kattavuus ei käynnistynyt, kommentissa sanotaan, että kattavuusartefakti ei ollut saatavilla.
 - Jos PR muuttaa tuotantokoodia `src/` ssä, `open-sse/`, `electron/` ssä tai `bin/`, sen on lisättävä tai päivitettävä automaattiset testit samassa PR ssä.
 - `npm run coverage:report` tulostaa yksityiskohtaisen tiedostokohtaisen raportin viimeisimmästä kattavuusajosta
 - `npm run test:coverage:legacy` säilyttää vanhemman mittarin historiallista vertailua varten
@@ -222,9 +222,9 @@ Kattavuushuomautukset:
 
 ### Pull Request Requirements
 
-Ennen kuin avaat PR, käytä [Contribution Golden Path -polkua](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) tarkennetun silmukan suorittamiseen muuttamasi suhteen. Täysi yksikköpaketti (jaettu CI ssä, katso [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, peittolattia ja räikkä (katso yllä "Kattavuushuomautukset") ja tuotantoversio ovat CI vastuulla. — niiden suorittaminen paikallisesti ei lisää signaalia, jota PR -tarkistukset eivät jo anna, ja pienemmissä koneissa se voi kyllästää #8084:
+Ennen kuin avaat PR, käytä [Contribution Golden Path -polkua](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) tarkennetun silmukan suorittamiseen muuttamistasi kohtaan. Täysi yksikköpaketti (jaettu CI ssä, katso [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, peittolattia ja räikkä (katso yllä "Kattavuushuomautukset") ja tuotantoversio ovat CI vastuulla. — niiden suorittaminen paikallisesti ei lisää signaalia, jota PR -tarkistukset eivät jo anna, ja pienemmissä koneissa se voi kyllästää #8084:
 
-- Suorita muutoksesi kattavat testitiedostot: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- Suorita muutoksesi kattavat testitiedostot: `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts`
 - Juokse `npm run lint`
 - Sisällytä tai päivitä automaattiset testit samaan PR aina, kun tuotantokoodi muuttuu
 - Aseta `node:test` tiedostoissa jokainen huipputason `await` (kuten `await import(...)`) ennen ensimmäistä `test()` / `describe()`: `--test-force-exit` alla sen jälkeen rekisteröidyt testit eivät voi koskaan toimia äänettömästi (#18045; pakottaa `npm run check:test-tla-order`)
@@ -397,12 +397,12 @@ Kirjoita hakemistoon `tests/unit/` yksikkötestit, jotka kattavat vähintään s
 
    Lisää JSON `evidence` -taulukkoon `config/quality/free-catalog-evidence.json` ssä ja korvaa kaikki kyseisen rivin merkinnät. Täytä jokainen `TODO` pyydettäessä lähteen ote, yhteenveto, rajoitukset ja nimesi tai GitHub kahva. Poista rivin vanha avain `debt` :stä, jos sellainen on. Poista vanhentuneet tietueet mallista IDs, jotka on poistettu, nimetty uudelleen tai merkitty `discontinued`.
 
-4. Päivitä samassa PR ssa palveluntarjoajan anturi `scripts/quality/catalog-drift/manifest.json`:ssä. Päivitä odotettu lause tai JSON -väite, `excerpt.sha256_16` ja `backs` tarvittaessa. Lisää anturi, jos palveluntarjoajalla ei ole sellaista. Käytä julkista GET sivulle tai API palveluntarjoajan omalla verkkotunnuksella. Jos tämän päivän lähde on ristiriidassa luettelon kanssa ja korjauksen on odotettava, älä muuta `backs` piilottaaksesi sen. Sano se numerossa ja PR -kuvauksessa. Jos anturi havaitsee edelleen saman muutoksen ongelman sulkemisen jälkeen, ilmaisin huomauttaa, että anturi näkee edelleen vanhan perusviivan.
+4. Päivitä samassa PR ssa palveluntarjoajan anturi `scripts/quality/catalog-drift/manifest.json`:ssä. Päivitä odotettu lause tai JSON -väite, `excerpt.sha256_16` ja `backs` tarvittaessa. Lisää anturi, jos palveluntarjoajalla ei ole sellaista. Käytä julkista GET sivulle tai API palveluntarjoajan omalla verkkotunnuksella. Jos tämän päivän lähde on ristiriidassa luettelon kanssa ja korjauksen on odotettava, älä muuta `backs` piilottaaksesi sen. Sano se numerossa ja PR -kuvauksessa. Jos anturi havaitsee edelleen saman muutoksen, kun ongelma on suljettu loppuun, ilmaisin huomauttaa, että anturi näkee edelleen vanhan perusviivan.
 5. Suorita molemmat tarkastukset.
 
    ```bash
    npm run check:free-catalog-evidence
-   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/catalog-drift-live-manifest.test.ts
    ```
 
 6. Avaa PR ja lisää `Closes #<issue>` sen kuvaukseen.

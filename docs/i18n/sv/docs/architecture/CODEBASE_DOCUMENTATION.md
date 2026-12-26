@@ -532,28 +532,28 @@ Två binärfiler exponeras i `package.json` → `bin`:
 
 ## 7. `tests/`
 
-| Katalog                                              | Typ                                                                                                      |
-| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `tests/unit/`                                        | Enhetstester via Nodes inbyggda testkörare (1821 filer, plus underkatalogerna `api/`, `auth/`, `authz/`) |
-| `tests/integration/`                                 | Tester över flera moduler samt tester av databastillstånd                                                |
-| `tests/e2e/`                                         | Playwright-UI-tester                                                                                     |
-| `tests/e2e/protocol-clients.test.ts`                 | E2E-tester för MCP/A2A-protokoll                                                                         |
-| `tests/translator/`                                  | Översättarspecifika tester                                                                               |
-| `tests/security/`                                    | Säkerhetsregressioner                                                                                    |
-| `tests/load/`                                        | Belastnings-/stresstester                                                                                |
-| `tests/golden-set/`                                  | Referensutdata för översättningsregressioner                                                             |
-| `tests/helpers/`, `tests/fixtures/`, `tests/manual/` | Stöd                                                                                                     |
+| Katalog                                              | Typ                                                                                         |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `tests/unit/`                                        | Enhetstest via Node native test runner (1821 filer, plus `api/`, `auth/`, `authz/` subdirs) |
+| `tests/integration/`                                 | Cross-modul + DB-state tester                                                               |
+| `tests/e2e/`                                         | Playwright UI tester                                                                        |
+| `tests/e2e/protocol-clients.test.ts`                 | MCP/A2A protokoll e2e                                                                       |
+| `tests/translator/`                                  | Översättarspecifika tester                                                                  |
+| `tests/security/`                                    | Säkerhetsregressioner                                                                       |
+| `tests/load/`                                        | Belastnings-/stresstester                                                                   |
+| `tests/golden-set/`                                  | Referensutgångar för översättarregressioner                                                 |
+| `tests/helpers/`, `tests/fixtures/`, `tests/manual/` | Stöd                                                                                        |
 
 Vanliga kommandon:
 
-| Kommando                                                 | Vad det kör                                                       |
-| -------------------------------------------------------- | ----------------------------------------------------------------- |
-| `npm run test:unit`                                      | Alla `tests/unit/*.test.ts` via Nodes testkörare (samtidighet 10) |
-| `npm run test:vitest`                                    | Vitest-sviten (MCP, autoCombo, cache)                             |
-| `npm run test:e2e`                                       | Playwright-UI-sviten                                              |
-| `npm run test:protocols:e2e`                             | E2E-tester för MCP- och A2A-protokollen                           |
-| `npm run test:coverage`                                  | Täckningsgräns (≥60 % rader/satser/funktioner/grenar)             |
-| `node --import tsx/esm --test tests/unit/<file>.test.ts` | Körning av en enskild fil                                         |
+| Kommando                                                                                                                                      | Vad den kör                                                      |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| `npm run test:unit`                                                                                                                           | Alla `tests/unit/*.test.ts` via Node testlöpare (samtidighet 10) |
+| `npm run test:vitest`                                                                                                                         | Vitest -svit (MCP, autoCombo, cache)                             |
+| `npm run test:e2e`                                                                                                                            | Playwright UI svit                                               |
+| `npm run test:protocols:e2e`                                                                                                                  | MCP + A2A protokoll e2e                                          |
+| `npm run test:coverage`                                                                                                                       | Täckningsgrind (≥ 60 % lines/statements/functions/branches)      |
+| `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts` | Kör en enda fil                                                  |
 
 ---
 

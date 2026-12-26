@@ -47,8 +47,8 @@ Awọn aṣẹ ti o wa ni isalẹ jẹ awọn sọwedowo idojukọ ti o kere ju,
 ```bash
 npm run check:provider-consistency
 npm run check:provider-assets
-node --import tsx/esm --test tests/unit/provider-translate-path-golden.test.ts
-node --import tsx/esm --test tests/unit/<provider-or-executor>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/provider-translate-path-golden.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<provider-or-executor>.test.ts
 npm run gen:provider-reference   # preview the generated reference; do not commit it
 npm run lint
 ```
@@ -67,7 +67,7 @@ Tun ṣe idanwo gbogbo ẹbi ibeere ti o kan: iwiregbe, Awọn idahun, awọn aw
 **Loop ti o ni idojukọ**
 
 ```bash
-node --import tsx/esm --test tests/unit/combo-<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/combo-<behavior>.test.ts
 npm run test:combo:matrix        # strategy or dispatch changes
 npm run check:known-symbols      # strategy registration changes
 npm run lint
@@ -86,7 +86,7 @@ Lo awọn idanwo ẹgan-ipinnu ipinnu ni agbegbe. Awọn eefin konbo laaye nilo 
 **Loop ti o ni idojukọ**
 
 ```bash
-node --import tsx --test tests/unit/dashboard/<feature>.test.ts
+node --import tsx --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/dashboard/<feature>.test.ts
 npx vitest run --config vitest.config.ts tests/unit/ui/<component>.test.tsx
 npm run check:dashboard-typecheck
 npm run lint
@@ -102,7 +102,7 @@ npm run lint
 - CLI katalogi n gbe lọtọ labẹ `bin/cli/locales/`.
 - Ṣetọju awọn aaye ICU ati awọn afi ni pato. Ma ṣe tumọ awọn orukọ product/provider/model, Ilana ati awọn orukọ akọsori, awọn aṣẹ, awọn idamọ code/JSON, URLs, awọn oniyipada ayika, tabi awọn ọrọ aabo gẹgẹbi `OmniRoute`, `OAuth`, `MCP`, ati `A2A`. Akojọ orisun lọwọlọwọ jẹ `scripts/i18n/glossary/protected-terms.json`.
 
-Ẹya PR kan ṣatunkọ `src/i18n/messages/en.json` nikan (CLI: `bin/cli/locales/en.json`); awọn agbegbe miiran ti pari ni ẹẹkan fun itusilẹ nipasẹ isọdọtun itusilẹ tabi igbi itumọ kan (`docs/guides/I18N.md` → “ẹya-ara PRs ifọwọkan `en.json` nikan”). `npm run check:pr-derived-paths` kuna ẹya PR ti o ṣatunkọ katalogi agbegbe miiran.
+Ẹya PR kan ṣatunkọ `src/i18n/messages/en.json` nikan (CLI: `bin/cli/locales/en.json`); awọn agbegbe miiran ti pari ni ẹẹkan fun itusilẹ nipasẹ isọdọtun itusilẹ tabi igbi itumọ (`docs/guides/I18N.md` → “Ẹya-ara PRs ifọwọkan `en.json` nikan”). `npm run check:pr-derived-paths` kuna ẹya PR ti o ṣatunkọ katalogi agbegbe miiran.
 
 **Loop ti o ni idojukọ**
 
@@ -116,7 +116,7 @@ npm run i18n:check-glossary
 npm run lint
 ```
 
-Laisi `--mode=pr` awọn ẹnu-bode wọnyi nṣiṣẹ ni ipo idasilẹ ni agbegbe ati jabo gbogbo bọtini ọmọ ti a ṣafikun tabi tunkọ ni `en.json`; iyẹn ni iṣẹ isọdọtun itusilẹ, kii ṣe PR rẹ.
+Laisi `--mode=pr` awọn ẹnu-bode wọnyi nṣiṣẹ ni ipo idasilẹ ni agbegbe ati jabo gbogbo bọtini ọmọ ti a fi kun tabi tunkọ ni `en.json`; iyẹn ni iṣẹ isọdọtun itusilẹ, kii ṣe PR rẹ.
 
 Eyi jẹ itọnisọna fun eto ti o wa tẹlẹ, kii ṣe ifiwepe lati faagun awọn irinṣẹ irinṣẹ tabi awoṣe bọtini. Jeki i18n abulẹ abẹ nigba ti rirọpo eto ti wa ni apẹrẹ. Ma ṣe ṣisẹ awọn aṣẹ itumọ ti o pe awọn iṣẹ ita ayafi ti iṣẹ naa ba nilo awọn itumọ ti ipilẹṣẹ ati pe o ti ṣe atunyẹwo iyatọ ti o yọrisi.
 
@@ -131,7 +131,7 @@ Eyi jẹ itọnisọna fun eto ti o wa tẹlẹ, kii ṣe ifiwepe lati faagun aw
 **Loop ti o ni idojukọ**
 
 ```bash
-node --import tsx/esm --test tests/unit/cli/<command>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/cli/<command>.test.ts
 node scripts/check/check-cli-i18n.mjs --mode=pr
 npm run build:cli             # generated/bundled CLI changes
 npm run check:pack-policy     # package-surface changes
@@ -153,8 +153,8 @@ Lo pipaṣẹ gangan ni ilana data igba diẹ nigbati ihuwasi da lori sisọ, aw
 ```bash
 npm run check:migration-numbering
 npm run check:db-rules
-node --import tsx/esm --test tests/unit/db/<domain>.test.ts
-node --import tsx/esm --test tests/unit/db/migration-<number>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/<domain>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/migration-<number>.test.ts
 npm run lint
 ```
 
@@ -166,19 +166,19 @@ npm run lint
 
 - Gbongbo ati aaye iṣẹ manifests/lockfile, `scripts/build/`, apejọ adaduro Next.js, awọn akoonu package `dist/`, metadata Syeed Electron, ṣiṣan iṣẹ CI, ati awọn sentinels imuṣiṣẹ.
 - Awọn sakani Node ti o ni atilẹyin ati lilo Bun ti o gba laaye ni `CLAUDE.md` gbọdọ wa ni mimule.
-- Kọ artifacts duro untracked; igbẹkẹle, iwe-aṣẹ, ṣiṣan iṣẹ, ati awọn ilana idii lo.
+- Kọ onisebaye duro untracked; igbẹkẹle, iwe-aṣẹ, ṣiṣiṣẹsẹhin, ati awọn eto imulo package lo.
 
 **Loop ti o ni idojukọ**
 
 ```bash
-node --import tsx/esm --test tests/unit/build/<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/build/<behavior>.test.ts
 npm run check:build-scope
 npm run check:lockfile         # dependency or lockfile changes
 npm run check:pack-policy      # published package surface changes
 npm run lint
 ```
 
-Lo `npm run build` ni agbegbe nikan nigbati iyipada ba kan akopo, apejọ adaduro, awọn ohun-ini, tabi iṣakojọpọ akoko asiko. Lo `npm run build:release` nikan fun afọwọsi release/deploy. CI's Kọ ni ik agbelebu-Syeed ifihan agbara; awọn ayipada Electron pato ti iru ẹrọ nilo itumọ idojukọ ibaamu tabi ẹri ẹfin.
+Lo `npm run build` ni agbegbe nikan nigbati iyipada ba kan akopo, apejọ adaduro, awọn ohun-ini, tabi iṣakojọpọ akoko asiko. Lo `npm run build:release` nikan fun afọwọsi release/deploy. CI's Kọ ni ik agbelebu-Syeed ifihan agbara; awọn ayipada Electron pato ti iru ẹrọ nilo kikọ idojukọ ibaamu tabi ẹri ẹfin.
 
 ## Àwọn script olùdàgbàsókè fún ẹ̀rọ tí a ń pín lò
 

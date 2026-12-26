@@ -238,7 +238,7 @@ Suiteáil 9Router ó npm. Cruthaíonn `DATA_DIR/services/9router/` lena `package
 | `409`  | Suiteáil cheana féin (glas ar siúl)                                     |
 | `500`  | Theip ar shuiteáil npm — féach `message` le haghaidh earráid chairdiúil |
 
-**Nótaí:** Úsáideann sé `execFile('npm', [...])` — gan bhlaosc, gan idirshuíomh (riail chrua #13). tugtar aghaidh ar earráidí EACCES mar theachtaireachtaí cairdiúil.
+**Nótaí:** Úsáideann `execFile('npm', [...])` — gan bhlaosc, gan idirshuíomh (riail chrua #13). tugtar aghaidh ar earráidí EACCES mar theachtaireachtaí cairdiúil.
 
 ---
 
@@ -472,6 +472,16 @@ Inneall sealaíochta Go AI-geata is ea Bifrost (`@maximhq/bifrost`). Úsáideann
 
 **Sreangú ródaithe:** Nuair nach bhfuil `BIFROST_BASE_URL` socraithe agus an cás Bifrost maoirsithe ag rith, úsáideann `getBifrostRoutingConfig()` (in `routingBackend.ts`) go huathoibríoch `http://127.0.0.1:{port}` mar an bonn sealaíochta URL. Bíonn tosaíocht i gcónaí ag env `BIFROST_BASE_URL` follasach.
 
+**Iarratais a fhanann ar an bpíblíne dúchais:** Roghnaíonn Bifrost a chuntas soláthraí féin. Freastalaíonn OmniRoute féin ar na hiarratais a dteastaíonn an cuntas nó na taifid ar OmniRoute uathu. Ar `/v1/chat/completions` agus `/v1/messages` iompraíonn siad an ceanntásc `X-Routing-Fallback: bifrost-ineligible`, freisin nuair a `OMNIROUTE_RELAY_BACKEND=bifrost`:
+
+- tá lasc eagarthóireachta ar siúl (iarratas PII, freagra PII nó dintiúir);
+- tá dubhán réamhiarrata domhanda nó breiseán gníomhach;
+- tá an eochair logáil amach, nó iompraíonn an t-iarratas `x-omniroute-no-log`;
+- is teaglama nó bealach `auto` é an tsamhail, nó socraíonn an eochair nó an t-iarratas múnla eile;
+- tá cuntais cheadaithe nó roghnaithe ag an eochair API, seachfhreastalaí amach, comhthiomsuithe cuóta, teorainn ar sheisiúin chomhuaineacha, buiséad (a chuid féin, a ghrúpa nó a fhoireann), teorainn chomharthaí, nó cuóta eochrach in aghaidh an nóiméid nó míosúil.
+
+Teastaíonn cuntas soláthraí in OmniRoute le hiarratas den sórt sin; ní fhreastalaíonn cuntas nach bhfuil ann ach i gcumraíocht Bifrost air. Seiceáiltear múnlaí, críochphointí, sceidil agus teorainneacha iarratais eochrach sula dtugtar an taobhcharr.
+
 ---
 
 ### 4.5 críochphointe Dario (12 bhealach)
@@ -557,9 +567,7 @@ an seachfhreastalaí seo:
 - Stiallacha `set-cookie`, `content-security-policy`, `x-frame-options`, `cross-origin-*` ón bhfreagra
 - Athscríobhtar freagraí HTML chun `<base href>` a instealladh agus normalú cosáin absalóideacha (`/foo` → `/dashboard/.../embed/foo`)
 
-láimhseálann freastalaí compánach uasghráduithe WebSocket don deais leabaithe ar phort tiomnaithe (féach `src/lib/services/embedWsProxy.ts`).
-
-Tá gach uasghrádú údaraithe sula n-osclaíonn an tollán, leis na rialacha céanna leis an mbealach leabaithe HTTP : ní mór don phiaraí a bheith loopback gan aon cheanntásc seoltaí droim ar aghaidh seachfhreastalaí, ní mór do bhrabhsálaí `Origin` a bheith ina bhunadh an deais (`LIVE_WS_ALLOWED_ORIGINS` / `LIVE_WS_ALLOWED_HOSTS` na mainneachtainí loopback a leathnú), agus tá seisiún deais nó eochair API scóip bhainistíochta ag teastáil ón nglaoiteoir mura bhfuil logáil isteach ar an painéal díchumasaithe.
+láimhseálann freastalaí compánach uasghráduithe WebSocket don deais leabaithe ar phort tiomnaithe (féach `src/lib/services/embedWsProxy.ts`). Tá gach uasghrádú údaraithe sula n-osclaíonn an tollán, leis na rialacha céanna leis an mbealach leabaithe HTTP : ní mór don phiaraí a bheith loopback gan aon cheanntásc seoltaí droim ar aghaidh seachfhreastalaí, ní mór do bhrabhsálaí `Origin` a bheith ina bhunadh an deais (`LIVE_WS_ALLOWED_ORIGINS` / `LIVE_WS_ALLOWED_HOSTS` na mainneachtainí loopback a leathnú), agus tá seisiún deais nó eochair API scóip bhainistíochta ag teastáil ón nglaoiteoir mura bhfuil logáil isteach ar an painéal díchumasaithe.
 
 **Slándáil:** Aicmítear na bealaí seachfhreastalaí leabaithe faoi `LOCAL_ONLY_API_PREFIXES` agus ní féidir iad a bhaint amach ach ó loopback. Ní féidir le hionsaí a fhaigheann JWT trí thollán Cloudflare/Ngrok seachfhreastalaí isteach i seirbhísí leabaithe.
 

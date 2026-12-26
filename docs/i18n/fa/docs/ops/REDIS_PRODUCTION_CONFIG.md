@@ -106,11 +106,11 @@ activedefrag yes                     # auto‑defragment when fragmentation >10%
 
 ### 3. Docker Compose Settings
 
-prod compose (`docker-compose.prod.yml`) از `redis:8.8.5-alpine` استفاده می کند. اضافه کردن:
+prod compose (`docker-compose.prod.yml`) از `redis:8.8.6-alpine` استفاده می کند. اضافه کردن:
 
 ```yaml
 redis:
-  image: redis:8.8.5-alpine
+  image: redis:8.8.6-alpine
   command:
     [
       "redis-server",
@@ -160,7 +160,7 @@ redis:
 
 هر سروری که در اینجا استفاده می شود باید اسکریپت های Lua را اجرا کند: محدود کننده نرخ یک `EVAL` است. در سرور بدون Lua، `checkRateLimit()` `[RATE_LIMITER] Redis eval failed, falling back to in-memory rate limiting` را ثبت میکند و در هر فرآیند شمارش میکند، بنابراین هر کپی به تنهایی محدودیت را اعمال میکند. فروشگاه اشتراک اشتراکگذاری نشست (`OMNIROUTE_SESSION_AFFINITY_STORE=redis`) همچنین پینها را با `EVAL` میخواند و بهروزرسانی میکند. بدون Lua، `[SESSION_AFFINITY] Redis error; falling back to SQLite.` را ثبت می کند و هر ماکت پین های خود را نگه می دارد. بارهای کاری دیگر از دستورات ساده (`SET ... EX`، `GET`، `DEL`، `MGET`، `EXPIRE`، `INCRBYFLOAT`، هشها و مجموعهها) استفاده میکنند و پسزمینه Redis حافظه پنهان معنایی هیچ دستور `FT.*` ارسال نمیکند.
 
-تست شده با OmniRoute 3.8.52: KiviDB 1.2.0 با تصویر Lua آن (`kividb/kividb:v1.2.0-lua`). محدود کننده نرخ (شامل یک فرآیند دوم که شمارنده ها را به اشتراک می گذارد)، حافظه پنهان تأیید، ذخیره سهمیه، قطع کننده مدار گرم کردن، ذخیره حافظه پنهان معنایی، و یک درخواست `/v1/chat/completions` از طریق کنترل کننده چت، 18 مورد از 19 بررسی را که در Redis 8.10.3 ارسال می شود، ارسال کرد. موردی که متفاوت است: `INCRBYFLOAT` `0.1 + 0.2` به عنوان `0.30000000000000004` ذخیره می کند که در آن Redis `0.3` ذخیره می کند ( [kividbio/kividb#387](https://github.com/kividbio/kividb/issues/387) ). ذخیره سهمیه هر دو را با `parseFloat` تجزیه میکند، اما این دو عدد در رقمهای آخر متفاوت هستند، بنابراین مقایسهای که دقیقاً روی یک مرز سهمیه قرار میگیرد میتواند متفاوت باشد. فروشگاه session-ffinity بخشی از آن اجرا نبود. ( [تنظیم](https://github.com/kividbio/kividb/blob/master/docs/integrations/omniroute.md) ، [نتایج](https://github.com/kividbio/kividb/tree/master/benchmarks/omniroute-compat) )
+تست شده با OmniRoute 3.8.52: KiviDB 1.2.0 با تصویر Lua (`kividb/kividb:v1.2.0-lua`). محدود کننده نرخ (شامل یک فرآیند دوم که شمارنده ها را به اشتراک می گذارد)، حافظه پنهان تأیید، ذخیره سهمیه، قطع کننده مدار گرم کردن، ذخیره حافظه پنهان معنایی، و یک درخواست `/v1/chat/completions` از طریق کنترل کننده چت، 18 مورد از 19 بررسی را که در Redis 8.10.3 ارسال می شود، ارسال کرد. موردی که متفاوت است: `INCRBYFLOAT` `0.1 + 0.2` به عنوان `0.30000000000000004` ذخیره می کند که در آن Redis `0.3` ذخیره می کند ( [kividbio/kividb#387](https://github.com/kividbio/kividb/issues/387) ). ذخیره سهمیه هر دو را با `parseFloat` تجزیه میکند، اما این دو عدد در رقمهای آخر متفاوت هستند، بنابراین مقایسهای که دقیقاً روی یک مرز سهمیه قرار میگیرد میتواند متفاوت باشد. فروشگاه session-ffinity بخشی از آن اجرا نبود. ( [تنظیم](https://github.com/kividbio/kividb/blob/master/docs/integrations/omniroute.md) ، [نتایج](https://github.com/kividbio/kividb/tree/master/benchmarks/omniroute-compat) )
 
 ---
 
@@ -183,13 +183,13 @@ flowchart LR
 
 ## مراجع
 
-| فایل                               | هدف                                                          |
-| ---------------------------------- | ------------------------------------------------------------ |
-| `src/shared/utils/rateLimiter.ts`  | کلاینت اصلی Redis ، اسکریپت Lua rate-limit، بازگشتی در حافظه |
-| `src/lib/db/apiKeys.ts`            | Auth cache — Redis→SQLite backback                           |
-| `src/lib/quota/redisQuotaStore.ts` | مشتری Redis را برای فروشگاه سهمیه اختیاری جدا کنید           |
-| `src/lib/quota/storeFactory.ts`    | بین درایورهای سهمیه `sqlite` و `redis` سوئیچ می کند          |
-| `docker-compose.prod.yml`          | ظرف Prod Redis (تصویر `redis:8.8.5-alpine`)                  |
-| `.env.example`                     | مستندات Redis env vars                                       |
-| `src/app/api/local/redis/`         | مسیرهای API برای ارکستراسیون کانتینر توسعه دهنده             |
-| `bin/cli/commands/redis.mjs`       | دستورات CLI برای ارکستراسیون کانتینر توسعه دهنده             |
+| فایل                               | هدف                                                           |
+| ---------------------------------- | ------------------------------------------------------------- |
+| `src/shared/utils/rateLimiter.ts`  | کلاینت اصلی Redis ، اسکریپت نرخ-محدودیت Lua، بازگشتی در حافظه |
+| `src/lib/db/apiKeys.ts`            | Auth cache — Redis→SQLite backback                            |
+| `src/lib/quota/redisQuotaStore.ts` | مشتری Redis را برای فروشگاه سهمیه اختیاری جدا کنید            |
+| `src/lib/quota/storeFactory.ts`    | بین درایورهای سهمیه `sqlite` و `redis` سوئیچ می کند           |
+| `docker-compose.prod.yml`          | ظرف Prod Redis (تصویر `redis:8.8.6-alpine`)                   |
+| `.env.example`                     | مستندات Redis env vars                                        |
+| `src/app/api/local/redis/`         | مسیرهای API برای ارکستراسیون کانتینر توسعه دهنده              |
+| `bin/cli/commands/redis.mjs`       | دستورات CLI برای ارکستراسیون کانتینر توسعه دهنده              |

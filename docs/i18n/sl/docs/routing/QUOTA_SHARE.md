@@ -436,17 +436,16 @@ Kazen se uporabi po vseh drugih faktorjih točkovanja. Zmanjša verjetnost samod
 
 Komponente (vse v `src/app/(dashboard)/dashboard/costs/quota-share/`):
 
-| Komponenta             | Namen                                                                            |
-| ---------------------- | -------------------------------------------------------------------------------- |
-| `QuotaConceptCard`     | Uvodna kartica, ki razlaga delitev kvot novim uporabnikom                        |
-| `CreatePoolModal`      | Ustvari novo področje kvot (povezava + ime + začetne dodelitve)                  |
-| `PoolCard`             | Povzetek na področje: ime, povezava, število dodelitev                           |
-| `DimensionBar`         | Zložena vrstica na dimenzijo: globalna uporaba + vsakega ključa                  |
-| `AllocationTable`      | Tabela s porabljenim, poštenim deležem, deficit/surplus, zastavico izposoje      |
-| `BurnRateChart`        | črtni grafikon stopnje izgorevanja EMA (leni ponovni grafikoni prek `dynamic()`) |
-| `EditAllocationsModal` | Uredite uteži dodelitve, zgornje meje in pravilnike za skupino                   |
-| `BorrowModeField`      | Izbirnik načina izposoje (`saturation` ali `consent`) v čarovniku                |
-| `LendingBadge`         | Značka samo za branje na ključu, ki posoja, samo v bazenih `consent`             |
+| Komponenta         | Namen                                                                            |
+| ------------------ | -------------------------------------------------------------------------------- |
+| `QuotaConceptCard` | Uvodna kartica, ki razlaga delitev kvot novim uporabnikom                        |
+| `PoolWizard`       | Ustvarite ali uredite skupino: račun, omejitve načrta, ključe in dodelitve       |
+| `PoolCard`         | Povzetek na področje: ime, povezava, število dodelitev                           |
+| `DimensionBar`     | Zložena vrstica na dimenzijo: globalna uporaba + vsakega ključa                  |
+| `AllocationTable`  | Tabela s porabljenim, poštenim deležem, deficit/surplus, zastavico izposoje      |
+| `BurnRateChart`    | črtni grafikon stopnje izgorevanja EMA (leni ponovni grafikoni prek `dynamic()`) |
+| `BorrowModeField`  | Izbirnik načina izposoje (`saturation` ali `consent`) v čarovniku                |
+| `LendingBadge`     | Značka samo za branje na ključu, ki posoja, samo v bazenih `consent`             |
 
 Značka posojanja prikazuje odstotek in, če je nastavljen, rok v UTC z imenovanim območjem. Rok presoja v trenutku posnetka uporabe. Potekel ali neberljiv rok je prikazan kot `lending expired`.
 
@@ -458,11 +457,11 @@ Kavlji strani:
 
 Korak ključev čarovnika za bazen ima polje `Show usage by member to key holders`. Nastavi možnost `memberBreakdown` bazena (glejte [Uporaba članov](#member-usage) ). Pod njim čarovnik opozori, da lahko nekdo, ki ve, kateri ključ je bil uporabljen, poveže vrstico s tem ključem. Ko je polje označeno, piše tako, ko so v koraku navedeni manj kot trije ali več kot 20 ključev, saj vrstice ostanejo skrite. Prešteje ključe v koraku in ne more ugotoviti, kateri od njih lahko zahteva.
 
-### `/dashboard/costs/quota-share/plans` — Konfiguracija načrta ponudnika
+### Konfiguracija načrta ponudnika
 
-- `ProviderPlanConfigClient.tsx`: spustni meni za izbiro ponudnika, ogled razrešenega načrta (samodejno iz kataloga ali ročna preglasitev) in urejanje dimenzij.
+- Drugi korak čarovnika za bazen ureja dimenzije načrta prve povezave bazena.
 - Spremembe pišejo v `PUT /api/quota/plans/[connectionId]`.
-- Brisanje se vrne v katalog ali prazen načrt.
+- `DELETE` se na isti poti vrne v katalog ali v prazen načrt.
 
 ---
 

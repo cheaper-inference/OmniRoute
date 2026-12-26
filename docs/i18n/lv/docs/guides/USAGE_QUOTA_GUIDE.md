@@ -383,7 +383,7 @@ Lietošanas vēstures saglabāšana tiek konfigurēta, izmantojot datu bāzes ie
 
 Pēc noklusējuma lietošanas vēsture tiek saglabāta** 90 dienas** .
 
-Pakalpojumu sniedzēja kvotu momentuzņēmumi tiek tīrīti atsevišķi ar iebūvētu 90 dienu ierobežojumu. Saglabātā vērtība to aizstāj:** Kvotas momentuzņēmumi (dienas)** Datu bāzes iestatījumos akceptē vērtību no 1 līdz 365, un `retention.quotaSnapshots` API akceptē no 1 līdz 3650. Jebkurš saglabājums šajā informācijas paneļa lapā saglabā arī laukā parādīto vērtību.
+Pakalpojumu sniedzēja kvotu momentuzņēmumi tiek tīrīti atsevišķi ar iebūvētu 90 dienu ierobežojumu. Saglabātā vērtība to aizstāj:** Kvotas momentuzņēmumi (dienas)** Datu bāzes iestatījumos akceptē vērtību no 1 līdz 365, un `retention.quotaSnapshots` API akceptē no 1 līdz 3650. Saglabājot datu bāzes iestatījumus informācijas panelī, tiek saglabāta arī šajā laukā parādītā vērtība.
 
 ### Tīrīšana
 

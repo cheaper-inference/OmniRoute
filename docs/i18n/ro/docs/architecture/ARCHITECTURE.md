@@ -6,79 +6,78 @@
 
 🌐 **Limbi:** 🇺🇸 [Engleză](./ARCHITECTURE.md) | 🇪🇹 [Amharică](../i18n/am/docs/architecture/ARCHITECTURE.md) | 🇸🇦 [Arabă](../i18n/ar/docs/architecture/ARCHITECTURE.md) | 🇦🇿 [Azeră](../i18n/az/docs/architecture/ARCHITECTURE.md) | 🇧🇬 [Bulgară](../i18n/bg/docs/architecture/ARCHITECTURE.md) | 🇧🇩 [Bengaleză](../i18n/bn/docs/architecture/ARCHITECTURE.md) | 🇧🇦 [Bosniacă](../i18n/bs/docs/architecture/ARCHITECTURE.md) | 🇨🇿 [Cehă](../i18n/cs/docs/architecture/ARCHITECTURE.md) | 🇩🇰 [Daneză](../i18n/da/docs/architecture/ARCHITECTURE.md) | 🇩🇪 [Germană](../i18n/de/docs/architecture/ARCHITECTURE.md) | 🇬🇷 [Greacă](../i18n/el/docs/architecture/ARCHITECTURE.md) | 🇪🇸 [Spaniolă](../i18n/es/docs/architecture/ARCHITECTURE.md) | 🇪🇪 [Estonă](../i18n/et/docs/architecture/ARCHITECTURE.md) | 🇮🇷 [Persană](../i18n/fa/docs/architecture/ARCHITECTURE.md) | 🇫🇮 [Finlandeză](../i18n/fi/docs/architecture/ARCHITECTURE.md) | 🇫🇷 [Franceză](../i18n/fr/docs/architecture/ARCHITECTURE.md) | 🇮🇪 [Irlandeză](../i18n/ga/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Gujarati](../i18n/gu/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Hausa](../i18n/ha/docs/architecture/ARCHITECTURE.md) | 🇮🇱 [Ebraică](../i18n/he/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Hindi](../i18n/hi/docs/architecture/ARCHITECTURE.md) | 🇭🇷 [Croată](../i18n/hr/docs/architecture/ARCHITECTURE.md) | 🇭🇺 [Maghiară](../i18n/hu/docs/architecture/ARCHITECTURE.md) | 🇦🇲 [Armeană](../i18n/hy/docs/architecture/ARCHITECTURE.md) | 🇮🇩 [Indoneziană](../i18n/id/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Igbo](../i18n/ig/docs/architecture/ARCHITECTURE.md) | 🇮🇹 [Italiană](../i18n/it/docs/architecture/ARCHITECTURE.md) | 🇯🇵 [Japoneză](../i18n/ja/docs/architecture/ARCHITECTURE.md) | 🇬🇪 [Georgiană](../i18n/ka/docs/architecture/ARCHITECTURE.md) | 🇰🇭 [Khmeră](../i18n/km/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Kannada](../i18n/kn/docs/architecture/ARCHITECTURE.md) | 🇰🇷 [Coreeană](../i18n/ko/docs/architecture/ARCHITECTURE.md) | 🇱🇹 [Lituaniană](../i18n/lt/docs/architecture/ARCHITECTURE.md) | 🇱🇻 [Letonă](../i18n/lv/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Malayalam](../i18n/ml/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Marathi](../i18n/mr/docs/architecture/ARCHITECTURE.md) | 🇲🇾 [Malaeză](../i18n/ms/docs/architecture/ARCHITECTURE.md) | 🇲🇹 [Malteză](../i18n/mt/docs/architecture/ARCHITECTURE.md) | 🇲🇲 [Birmaneză](../i18n/my/docs/architecture/ARCHITECTURE.md) | 🇳🇵 [Nepaleză](../i18n/ne/docs/architecture/ARCHITECTURE.md) | 🇳🇱 [Neerlandeză](../i18n/nl/docs/architecture/ARCHITECTURE.md) | 🇳🇴 [Norvegiană](../i18n/no/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Odia](../i18n/or/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Punjabi](../i18n/pa/docs/architecture/ARCHITECTURE.md) | 🇵🇭 [Filipineză](../i18n/phi/docs/architecture/ARCHITECTURE.md) | 🇵🇱 [Poloneză](../i18n/pl/docs/architecture/ARCHITECTURE.md) | 🇵🇹 [Portugheză (Portugalia)](../i18n/pt/docs/architecture/ARCHITECTURE.md) | 🇧🇷 [Portugheză (Brazilia)](../i18n/pt-BR/docs/architecture/ARCHITECTURE.md) | 🇷🇴 [Română](../i18n/ro/docs/architecture/ARCHITECTURE.md) | 🇷🇺 [Rusă](../i18n/ru/docs/architecture/ARCHITECTURE.md) | 🇱🇰 [Sinhaleză](../i18n/si/docs/architecture/ARCHITECTURE.md) | 🇸🇰 [Slovacă](../i18n/sk/docs/architecture/ARCHITECTURE.md) | 🇸🇮 [Slovenă](../i18n/sl/docs/architecture/ARCHITECTURE.md) | 🇷🇸 [Sârbă](../i18n/sr/docs/architecture/ARCHITECTURE.md) | 🇸🇪 [Suedeză](../i18n/sv/docs/architecture/ARCHITECTURE.md) | 🇰🇪 [Swahili](../i18n/sw/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Tamilă](../i18n/ta/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Telugu](../i18n/te/docs/architecture/ARCHITECTURE.md) | 🇹🇭 [Thailandeză](../i18n/th/docs/architecture/ARCHITECTURE.md) | 🇹🇷 [Turcă](../i18n/tr/docs/architecture/ARCHITECTURE.md) | 🇺🇦 [Ucraineană](../i18n/uk-UA/docs/architecture/ARCHITECTURE.md) | 🇵🇰 [Urdu](../i18n/ur/docs/architecture/ARCHITECTURE.md) | 🇺🇿 [Uzbecă](../i18n/uz/docs/architecture/ARCHITECTURE.md) | 🇻🇳 [Vietnameză](../i18n/vi/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Yoruba](../i18n/yo/docs/architecture/ARCHITECTURE.md) | 🇨🇳 [Chineză (simplificată)](../i18n/zh-CN/docs/architecture/ARCHITECTURE.md) | 🇹🇼 [Chineză (tradițională)](../i18n/zh-TW/docs/architecture/ARCHITECTURE.md)。
 
-## Rezumat executiv
+## Rezumat
 
-OmniRoute este un gateway local de rutare AI și un tablou de bord construit pe Next.js.
-Oferă un singur endpoint compatibil cu OpenAI (`/v1/*`) și rutează traficul între mai mulți furnizori upstream, cu traducere, fallback, reîmprospătarea tokenurilor și urmărirea utilizării.
+OmniRoute este un gateway local de rutare AI și un tablou de bord construit pe Next.js. Oferă un singur punct final compatibil cu OpenAI (`/v1/*`) și direcționează traficul către mai mulți furnizori din amonte cu traducere, alternativă, reîmprospătare token și urmărire a utilizării.
 
-Capabilități principale:
+Capacitățile de bază:
 
-- Suprafață API compatibilă cu OpenAI pentru CLI/instrumente (541 furnizori, 159 module de execuție)
-- Traducerea cererilor/răspunsurilor între formatele furnizorilor
-- Fallback pentru combinații de modele (secvență cu mai multe modele)
-- Pași structurați ai combinațiilor (`provider + model + connection`) cu ordonare în timpul rulării prin `compositeTiers`
-- Fallback la nivel de cont (mai multe conturi pentru fiecare furnizor)
-- Verificare prealabilă a cotei și selectarea contului P2C în funcție de cotă pe calea principală de chat
-- Gestionarea conexiunilor furnizorilor OAuth + cu cheie API (27 de module de furnizori OAuth)
-- Generarea de embeddinguri prin `/v1/embeddings` (18 furnizori)
-- Generarea de imagini prin `/v1/images/generations` (peste 10 furnizori, peste 20 de modele)
+- Suprafață API compatibilă cu OpenAI pentru CLI/tools (541 de furnizori, 159 de module de executare)
+- traducerea Request/response în diferite formate de furnizor
+- Combo de rezervă de model (secvență cu mai multe modele)
+- Pași combinați structurați (`provider + model + connection`) cu ordonarea timpului de execuție după `compositeTiers`
+- Alternativ la nivel de cont (cu mai multe conturi pentru fiecare furnizor)
+- Verificare prealabilă a cotei și selectare a contului P2C care ține cont de cotă în calea principală de chat
+- Gestionarea conexiunii furnizorului de cheie API OAuth + (27 module de furnizor OAuth )
+- Generare de încorporare prin `/v1/embeddings` (18 furnizori)
+- Generare de imagini prin `/v1/images/generations` (10 furnizori +, 20 modele + )
 - Transcriere audio prin `/v1/audio/transcriptions` (18 furnizori)
-- Conversie text-în-vorbire prin `/v1/audio/speech` (24 de furnizori integrați)
-- Generarea de videoclipuri prin `/v1/videos/generations` (ComfyUI + SD WebUI)
-- Generarea de muzică prin `/v1/music/generations` (ComfyUI)
-- Căutare web prin `/v1/search` (20 de furnizori)
-- Moderare prin `/v1/moderations`
-- Reordonare prin `/v1/rerank`
-- Analiza etichetelor Think (`<think>...</think>`) pentru modelele de raționament
-- Igienizarea răspunsurilor pentru compatibilitate strictă cu SDK-ul OpenAI
-- Normalizarea rolurilor (developer→system, system→user) pentru compatibilitate între furnizori
-- Conversia ieșirilor structurate (json_schema → Gemini responseSchema)
-- Persistență locală pentru furnizori, chei, aliasuri, combinații, setări și prețuri (122 de module DB)
-- Urmărirea utilizării/costurilor și jurnalizarea cererilor
-- Sincronizare opțională în cloud pentru sincronizarea între dispozitive/stări
-- Listă de permitere/blocare IP pentru controlul accesului la API
-- Gestionarea bugetului de raționament (passthrough/auto/custom/adaptive)
-- Injectarea globală a promptului de sistem
-- Urmărirea sesiunilor și amprentarea
-- Limitare îmbunătățită a ratei pentru fiecare cont, cu profiluri specifice furnizorilor
-- Model de circuit breaker pentru reziliența furnizorilor
-- Protecție împotriva efectului de turmă prin blocare mutex
-- Cache pentru deduplicarea cererilor pe bază de semnătură
-- Strat de domeniu: reguli de cost, politică de fallback, politică de blocare
-- Context Relay: rezumate pentru transferul sesiunii și continuitatea rotației conturilor
-- Persistența stării domeniului (cache SQLite write-through pentru fallbackuri, bugete, blocări și circuit breakere)
-- Motor de politici pentru evaluarea centralizată a cererilor (blocare → buget → fallback)
-- Telemetria cererilor cu agregarea latenței p50/p95/p99
-- Telemetria țintelor combinațiilor și starea istorică a sănătății țintelor combinațiilor prin `combo_execution_key` / `combo_step_id`
-- ID de corelare (X-Request-Id) pentru trasarea de la un capăt la altul
-- Jurnalizare de audit al conformității, cu opțiune de dezactivare pentru fiecare cheie API
-- Cadru de evaluare pentru asigurarea calității LLM
-- Tablou de bord pentru sănătate, cu starea în timp real a circuit breakerelor furnizorilor
+- Text-to-speech prin `/v1/audio/speech` (24 de furnizori încorporați)
+- Generare video prin `/v1/videos/generations` (ComfyUI + SD WebUI)
+- Generare de muzică prin `/v1/music/generations` (ComfyUI)
+- Căutare pe web prin `/v1/search` (20 de furnizori)
+- Moderări prin `/v1/moderations`
+- Reclasificare prin `/v1/rerank`
+- Gândiți-vă la analizarea etichetelor (`<think>...</think>`) pentru modele de raționament
+- Răspuns de igienizare pentru compatibilitate strictă OpenAI SDK
+- Normalizarea rolurilor (dezvoltator → system, system → user) pentru compatibilitate între furnizori
+- Conversie de ieșire structurată (json_schema → Gemini responseSchema)
+- Persistență locală pentru furnizori, chei, aliasuri, combinații, setări, prețuri (122 module DB )
+- urmărirea Usage/cost și înregistrarea cererilor
+- Sincronizare cloud opțională pentru sincronizarea multi-device/state
+- IP allowlist/blocklist pentru controlul accesului API
+- Gândire la managementul bugetului (passthrough/auto/custom/adaptive)
+- Sistem global de injectare promptă
+- Urmărirea sesiunii și amprentarea
+- Limitare îmbunătățită a ratei per cont cu profiluri specifice furnizorului
+- Model de întrerupător pentru rezistența furnizorului
+- Protecție anti-tunet cu blocare mutex
+- Cache de deduplicare a cererilor bazate pe semnătură
+- Stratul de domeniu: reguli de cost, politică de rezervă, politică de blocare
+- Context Relay: rezumate de transfer al sesiunii pentru continuitatea rotației contului
+- Persistența stării domeniului (cache-ul de scriere SQLite pentru rezervări, bugete, blocări, întrerupătoare de circuit)
+- Motor de politici pentru evaluarea centralizată a cererilor (lockout → budget → fallback)
+- Solicitați telemetrie cu agregarea latenței p50/p95/p99
+- Telemetrie țintă combinată și sănătate țintă combinată istorică prin `combo_execution_key` / `combo_step_id`
+- Corelație ID (X-Request-Id) pentru urmărirea de la capăt la capăt
+- Înregistrare de audit de conformitate cu renunțare pentru fiecare cheie API
+- Cadrul de evaluare pentru asigurarea calității LLM
+- Tabloul de bord pentru sănătate cu starea întrerupătorului furnizorului în timp real
 - Server MCP (110 instrumente) cu 3 transporturi (stdio/SSE/Streamable HTTP)
-- Server A2A (JSON-RPC 2.0 + SSE) cu capabilități și ciclu de viață al sarcinilor
-- Sistem de memorie (extragere, injectare, regăsire, rezumare)
-- Sistem de capabilități (registru, executor, sandbox, capabilități integrate)
-- Proxy MITM cu gestionarea certificatelor și tratarea DNS
-- Middleware de protecție împotriva injectării de prompturi
-- Pipeline de comprimare a prompturilor cu Caveman, RTK, pipeline-uri stivuite, combinații de comprimare, pachete lingvistice și analize
-- Registru ACP (Agent Communication Protocol)
-- Furnizori OAuth modulari (22 de module individuale în `src/lib/oauth/providers/`)
-- Scripturi de dezinstalare/dezinstalare completă
-- Acțiune de reparare a mediului OAuth
-- Punte WebSocket pentru clienți WS compatibili cu OpenAI (`/v1/ws`)
-- Gestionarea tokenurilor de sincronizare (emitere/revocare, descărcarea pachetului de configurare cu versiune ETag)
-- Preset de furnizor GLM Thinking (`glmt`) de primă clasă
-- Numărare hibridă a tokenurilor (`/messages/count_tokens` pe partea furnizorului, cu fallback la estimare)
-- Popularea automată a aliasurilor de modele (peste 30 de normalizări ale dialectelor între proxy-uri la pornire)
-- Fetch outbound sigur, cu protecție SSRF, blocarea URL-urilor private și reîncercări configurabile
-- Reîncercări de chat conștiente de perioadele de cooldown, cu `requestRetry` și `maxRetryIntervalSec` configurabile
+- Server A2A (JSON-RPC 2.0 + SSE) cu aptitudini și ciclu de viață al sarcinilor
+- Sistem de memorie (extragere, injectare, extragere, rezumare)
+- Sistem de abilități (registru, executor, sandbox, abilități încorporate)
+- proxy MITM cu gestionarea certificatelor și gestionarea DNS
+- Middleware pentru protecția injecției prompte
+- Conductă de comprimare promptă cu Caveman, RTK, conducte stivuite, combo-uri de compresie, pachete de limbi și analize
+- registru ACP (Protocol de comunicare agent).
+- Furnizori OAuth modulari (22 de module individuale sub `src/lib/oauth/providers/`)
+- scripturi Uninstall/full-uninstall
+- acțiune de reparare a mediului OAuth
+- WebSocket bridge pentru clienți WS compatibili cu OpenAI (`/v1/ws`)
+- Gestionarea simbolurilor de sincronizare (issue/revoke, descărcare pachet de configurare cu versiunea ETag)
+- GLM Thinking (`glmt`) prestabilit de furnizor de primă clasă
+- Numărarea jetoanelor hibride ( `/messages/count_tokens` din partea furnizorului cu rezerva de estimare)
+- Însămânare automată a aliasului de model (30 de normalizări de dialecte inter-proxy + la pornire)
+- Preluare de ieșire sigură cu SSRF guard, blocare URL privată și reîncercare configurabilă
+- Reîncercări de chat care țin cont de cooldown cu `requestRetry` și `maxRetryIntervalSec` configurabile
 - Validarea mediului de rulare cu Zod la pornire
-- Audit de conformitate v2 cu paginare, evenimente CRUD pentru furnizori și jurnalizarea validărilor blocate de SSRF
+- Audit de conformitate v2 cu paginare, evenimente CRUD ale furnizorului și înregistrare în jurnal de validare blocată de SSRF
 
-Modelul principal de rulare:
+Model de rulare principal:
 
-- Rutele aplicației Next.js din `src/app/api/*` implementează atât API-urile tabloului de bord, cât și API-urile de compatibilitate
-- Un nucleu partajat SSE/rutare din `src/sse/*` + `open-sse/*` gestionează execuția furnizorilor, traducerea, transmiterea în flux, fallbackul și utilizarea
+- Rutele aplicației Next.js sub `src/app/api/*` implementează atât tabloul de bord APIs, cât și compatibilitatea APIs
+- Un nucleu SSE/routing partajat în `src/sse/*` + `open-sse/*` se ocupă de execuția, traducerea, transmiterea în flux, de rezervă și utilizarea furnizorului
 
 ## Diagrame de referință
 
@@ -112,51 +111,46 @@ celelalte sunt incluse ca linkuri în ghidurile specifice domeniilor lor.
 - SLA-ul/planul de control al furnizorului din afara procesului local
 - Binarele CLI externe propriu-zise (Claude CLI, Codex CLI etc.)
 
-## Suprafața panoului de control (actuală)
+## Suprafața tabloului de bord (actuală)
 
-Pagini principale din `src/app/(dashboard)/dashboard/`:
+Paginile principale sub `src/app/(dashboard)/dashboard/`:
 
-- `/dashboard` — pornire rapidă + prezentare generală a furnizorilor
-- `/dashboard/endpoint` — proxy pentru endpoint-uri + file MCP + A2A + API
-- `/dashboard/providers` — conexiuni și credențiale pentru furnizori
-- `/dashboard/combos` — strategii de combinare, șabloane, constructor bazat pe pași, reguli de rutare a modelelor, ordonare manuală persistentă
-- `/dashboard/auto-combo` — motorul Auto Combo: ponderi de punctare, pachete de moduri, presetări pentru fabrici virtuale, telemetrie
-- `/dashboard/costs` — agregarea costurilor și vizibilitatea tarifelor
-- `/dashboard/analytics` — analiza utilizării, evaluări, starea țintelor combinațiilor
-- `/dashboard/limits` — controlul cotelor și al limitelor de rată
-- `/dashboard/cli-tools` — integrare CLI, detectarea mediului de execuție, generarea configurației
-- `/dashboard/agents` — agenți ACP detectați + înregistrarea agenților personalizați
-- `/dashboard/cloud-agents` — sarcini pentru agenți găzduiți în cloud (Codex Cloud, Devin, Jules) și ciclul de viață al sarcinilor
-- `/dashboard/skills` — registru de abilități A2A, execuție în sandbox, catalog de abilități încorporate
-- `/dashboard/memory` — inspectarea și regăsirea memoriei conversaționale persistente
-- `/dashboard/webhooks` — abonamente webhook de ieșire, rotația secretelor, statistici privind reîncercările
-- `/dashboard/batch` — trimiterea lucrărilor în lot și progresul acestora
-- `/dashboard/cache` — statistici pentru cache-ul cu citire transparentă și cache-ul de raționament, controale de evacuare
-- `/dashboard/playground` — spațiu interactiv de chat pentru orice combinație/model configurat
-- `/dashboard/changelog` — vizualizator al jurnalului de modificări în aplicație (randează `CHANGELOG.md`)
-- `/dashboard/system` — diagnosticarea mediului de execuție, informații despre versiune, interfață pentru validarea mediului
-- `/dashboard/onboarding` — expert de configurare la prima rulare pentru instalările noi
-- `/dashboard/media` — spațiu de testare pentru imagini/videoclipuri/muzică
-- `/dashboard/search-tools` — testarea furnizorilor de căutare și istoricul căutărilor
-- `/dashboard/health` — disponibilitate, întrerupătoare de circuit, limite de rată, sesiuni monitorizate în funcție de cotă
-- `/dashboard/logs` — jurnale pentru solicitări/proxy/audit/consolă
-- `/dashboard/settings` — file pentru setările sistemului (generale, rutare, valori implicite pentru combinații etc.)
-- `/dashboard/context/caveman` — reguli de compresie Caveman, pachete lingvistice, previzualizare și mod de ieșire
-- `/dashboard/context/rtk` — filtre RTK pentru ieșirea comenzilor, previzualizare și setări de siguranță pentru mediul de execuție
-- `/dashboard/context/combos` — fluxuri de compresie denumite, atribuite combinațiilor de rutare
-- `/dashboard/translator` — inspectarea traducătorului și previzualizarea conversiei formatului solicitărilor
-- `/dashboard/audit` — browser pentru jurnalul de audit privind conformitatea, cu paginare și metadate structurate
-- `/dashboard/usage` — browser de utilizare pentru fiecare solicitare, asociat cu `usage_history`
-- `/dashboard/compression` — analiza compresiei, statistici și atribuirea fluxurilor
-- `/dashboard/api-manager` — ciclul de viață al cheilor API și permisiunile modelelor
+- `/dashboard` — pornire rapidă prezentare generală a furnizorului +
+- `/dashboard/endpoint` — endpoint proxy + MCP + A2A + API file endpoint
+- conexiuni și acreditări ale furnizorului `/dashboard/providers` —
+- strategii combinate `/dashboard/combos` —, șabloane, generator bazat pe pași, reguli de rutare a modelului, comanda persistentă manuală
+- `/dashboard/auto-combo` — Auto Combo Engine: ponderi de punctare, pachete de moduri, presetări virtuale din fabrică, telemetrie
+- `/dashboard/costs` — agregarea costurilor și vizibilitatea prețurilor
+- `/dashboard/analytics` — analize de utilizare, evaluări, sănătate țintă combo
+- controale `/dashboard/limits` — quota/rate
+- `/dashboard/cli-tools` — CLI onboarding, detectarea timpului de rulare, generarea config
+- `/dashboard/agents` — a detectat agenți ACP + înregistrare personalizată a agentului
+- `/dashboard/cloud-agents` — sarcini de agent găzduite în cloud (Codex Cloud, Devin, Jules) și ciclul de viață al sarcinilor
+- `/dashboard/skills` — A2A registru de aptitudini, execuție sandbox, catalog de aptitudini încorporat
+- `/dashboard/memory` — inspecție și recuperare persistentă a memoriei conversaționale
+- `/dashboard/webhooks` — abonamente webhook de ieșire, rotație secretă, statistici de reîncercare
+- `/dashboard/batch` — lot de trimitere și progres
+- `/dashboard/cache` — citire și raționament statistici cache, controale de evacuare
+- `/dashboard/playground` — loc de joacă interactiv de chat împotriva oricărui combo/model configurat
+- Vizualizator de jurnal de modificări în aplicație `/dashboard/changelog` — (rendează `CHANGELOG.md`)
+- `/dashboard/runtime` — întreruptoare de circuit live, cooldowns, blocări de modele, sesiuni și alerte de cotă
+- `/dashboard/system/proxy` — setări proxy în amonte pentru conexiunile furnizorilor de ieșire
+- `/dashboard/onboarding` — asistentul de configurare de primă rulare pentru noi instalări
+- Furnizorii `/dashboard/media-providers` — grupați în funcție de tipul media, cum ar fi imagini, videoclipuri, muzică și vorbire
+- Testarea și istoricul furnizorului de căutare `/dashboard/search-tools` —
+- `/dashboard/health` — timp de funcționare, întrerupătoare, limite de rată, sesiuni monitorizate în funcție de cotă
+- `/dashboard/logs` — request/proxy/audit/console jurnalele
+- Filele de setări ale sistemului `/dashboard/settings` — (general, rutare, setări implicite combinate etc.)
+- `/dashboard/context/caveman` — Reguli de compresie Caveman, pachete de limbi, previzualizare și modul de ieșire
+- `/dashboard/context/rtk` — RTK filtre de ieșire de comandă, previzualizare și setări de siguranță pentru rulare
+- `/dashboard/context/combos` — numit conducte de compresie atribuite combo-urilor de rutare
+- `/dashboard/translator` — translator inspecție și cerere de previzualizare a conversiei formatului
+- Browser de jurnal de audit de conformitate `/dashboard/audit` — cu paginare și metadate structurate
+- `/dashboard/usage` — browser de utilizare la cerere legat de `usage_history`
+- `/dashboard/compression` — analize de compresie, statistici și alocare a conductelor
+- `/dashboard/api-manager` — API cheie ciclului de viață și permisiuni de model
 
-Stratul UI: fiecare pagină este randată într-un singur shell — `src/app/(dashboard)/layout.tsx` →
-`src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` (`SidebarProvider`/`SidebarInset` din kit, precum și
-`Sidebar.tsx` și `Header.tsx` din OmniRoute). Paginile își importă
-componentele de bază din `@/shared/components` (adaptoare peste Keak CI UI Kit inclus în
-`packages/ui-kit`) sau din subcăile componentelor kitului (`@omniroute/ui-kit/table`, `…/page-header`), iar
-pictogramele prin `<Icon>` (`ICON_MAP` → Lucide). Tema (`system` în mod implicit, deschisă/închisă) și tokenurile provin
-din kit prin puntea din `src/app/globals.css`. Detalii: `docs/architecture/DESIGN_SYSTEM.md`.
+Strat UI : fiecare pagină este redată în interiorul unui singur shell — `src/app/(dashboard)/layout.tsx` → `src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` ( `SidebarProvider`/`SidebarInset` ale kitului, OmniRoute și `Sidebar.tsx` ale `Header.tsx`). Paginile își importă blocurile de construcție din `@/shared/components` (adaptoare peste kitul Keak CI UI din `packages/ui-kit`) sau din subcăile componente ale kit-ului (`@omniroute/ui-kit/table`, `…/page-header`) și pictograme prin `<Icon>` (`ICON_MAP` → Lucide). Tema (`system` implicit, light/dark) și jetoanele provin din kit prin intermediul bridge-ului în `src/app/globals.css`. Detalii: `docs/architecture/DESIGN_SYSTEM.md`.
 
 ## Context de sistem la nivel înalt
 
@@ -403,9 +397,9 @@ Pentru crearea setului de reguli și reglarea pragului, consultați [`docs/secur
 
 Spațiul de nume `src/domain/` conține servicii de domeniu și contracte de evaluare rezervate. Nu este un punct de intrare obligatoriu în politică pentru fiecare cerere.
 
-Calea de chat live apelează `enforceApiKeyPolicy()` de la `src/shared/utils/apiKeyPolicy.ts`; autorizarea modelelor rezolvate și a membrilor combo este implementată în `src/sse/handlers/chat/resolvedModelPolicy.ts`. Intrarea auto-găzduită în `src/app/api/v1/chat/completions/route.ts` impune, de asemenea, politica de cheie API înainte de expediere. Rezoluția combo rulează prin `open-sse/services/combo.ts`.
+Calea chat-ului live apelează `enforceApiKeyPolicy()` de la `src/shared/utils/apiKeyPolicy.ts`; autorizarea modelelor rezolvate și a membrilor combo este implementată în `src/sse/handlers/chat/resolvedModelPolicy.ts`. Intrarea auto-găzduită în `src/app/api/v1/chat/completions/route.ts` impune, de asemenea, politica de cheie API înainte de expediere. Rezoluția combo rulează prin `open-sse/services/combo.ts`.
 
-`src/domain/policyEngine.ts`, `src/domain/comboResolver.ts` și `src/lib/container.ts` rămân contracte testate, nu cablarea căii de solicitare. Containerul înregistrează motorul de politici, dar calea cererii de producție inspectată nu o rezolvă. Numai modificarea acestor contracte nu schimbă politica chatului live sau rutarea combinată; conectarea sau îndepărtarea acestora necesită o decizie separată de proiectare.
+`src/domain/policyEngine.ts`, `src/domain/comboResolver.ts` și `src/lib/container.ts` rămân contracte testate, nu cablarea căii de solicitare. Containerul înregistrează motorul de politici, dar calea de cerere de producție inspectată nu o rezolvă. Numai modificarea acestor contracte nu schimbă politica chatului live sau rutarea combinată; conectarea sau îndepărtarea acestora necesită o decizie separată de proiectare.
 
 - Motor de politici rezervate: `src/domain/policyEngine.ts` — lockout → budget → fallback evaluation
 - Reguli de cost: `src/domain/costRules.ts`
@@ -442,6 +436,8 @@ Pentru regulile complete de clasificare a rutelor, consultați [`docs/architectu
 
 Un router condus de mașini cu stări finite stratificat deasupra selecției combinate pentru a direcționa traficul pe baza etapei fluxului de lucru detectat (planificare, execuție, revizuire) și a afinității cu sarcinile de fundal.
 
+Când routerul care conștientizează sarcinile alege o rută `auto` care ar fi [refuzată](../routing/AUTO-COMBO.md#when-an-auto-route-is-refused-http-503), cererea păstrează modelul cerut (`src/sse/handlers/chat/taskAwareRoute.ts`).
+
 - Flux de lucru FSM: `open-sse/services/workflowFSM.ts`
 - Router conștient de sarcini: `open-sse/services/taskAwareRouter.ts`
 - Detector de sarcini de fundal: `open-sse/services/backgroundTaskDetector.ts`
@@ -469,11 +465,11 @@ Pentru manualul complet de stealth și îndrumări operaționale, consultați `d
   - Depozitare: `webhooks` SQLite table (prin `src/lib/db/webhooks.ts`)
   - Tabloul de bord: `/dashboard/webhooks` (abonamente, secrete, istoric reîncercări)
   - Pentru taxonomia evenimentelor și semantica reîncercării, consultați [`docs/frameworks/WEBHOOKS.md`](../frameworks/WEBHOOKS.md).
-- **Cache de raționament** Blocuri de raționament rejucabile — pentru furnizorii care emit jetoane de gândire (Claude, GLMT, etc.), astfel încât turele consecutive pot sări peste re-gândire.
+- **Cache de raționament** Blocuri de raționament rejucabile — pentru furnizorii care emit jetoane de gândire (Claude, GLMT, etc.), astfel încât turele consecutive să poată sări peste re-gândire.
   - stratul DB : `src/lib/db/reasoningCache.ts`
   - Strat de serviciu: `open-sse/services/reasoningCache.ts`
   - Pentru semantica reluării, consultați [`docs/routing/REASONING_REPLAY.md`](../routing/REASONING_REPLAY.md).
-- **Citiți cache** — cache de răspuns de scurtă durată cheiată prin semnătură și folosită pentru a restrânge încercări identice de la SDKs în amonte întrerupt.
+- **Citiți Cache** — cache de răspuns de scurtă durată cheiată prin semnătură și folosită pentru a restrânge încercări identice de la SDKs în amonte întrerupt.
   - stratul DB : `src/lib/db/readCache.ts`
   - Punct final statistici: `GET /api/cache/stats`, tabloul de bord la `/dashboard/cache`
 

@@ -12,153 +12,99 @@ OmniRoute सँग प्रत्येक API अनुरोधलाई ग
 
 > स्रोत: [diagrams/authz-pipeline.mmd](../diagrams/authz-pipeline.mmd)
 
-## प्रमाणीकरणका दुई मोड
+## दुई प्रमाणीकरण मोडहरू
 
-### 1. API कुञ्जी (Bearer)
+### 1. API कुञ्जी (वाहक)
 
-OpenAI/Anthropic/Gemini-सँग मिल्दो client APIs र key मा `manage` scope हुँदा केही व्यवस्थापन route हरूका लागि प्रयोग गरिन्छ।
+OpenAI/Anthropic/Gemini-compatible क्लाइन्ट APIs र केही व्यवस्थापन मार्गहरूको लागि प्रयोग गरिन्छ जब कुञ्जीमा `manage` स्कोप हुन्छ।
 
 ```
 Authorization: Bearer <api-key>
 ```
 
-`src/sse/services/auth.ts` मा रहेका `isValidApiKey()` / `extractApiKey()` द्वारा प्रमाणीकरण गरिन्छ र `src/shared/utils/apiAuth.ts` मार्फत पुनः export गरिएको छ। Validator ले persistent passthrough key का रूपमा `OMNIROUTE_API_KEY` / `ROUTER_API_KEY` env vars पनि स्वीकार गर्छ (issue #1350)।
+`isValidApiKey()` / `extractApiKey()` द्वारा `src/sse/services/auth.ts` मा मान्य र `src/shared/utils/apiAuth.ts` मार्फत पुन: निर्यात गरियो। मान्यकर्ताले `OMNIROUTE_API_KEY` / `ROUTER_API_KEY` env vars लाई निरन्तर पासथ्रु कुञ्जीहरू ( #1350 मुद्दा) को रूपमा स्वीकार गर्दछ।
 
-### 2. ड्यासबोर्ड सत्र (auth_token cookie)
+### 2. ड्यासबोर्ड सत्र (auth_token कुकी)
 
-ड्यासबोर्ड पृष्ठहरू र admin operations का लागि।
+ड्यासबोर्ड पृष्ठहरू र प्रशासक सञ्चालनहरूको लागि।
 
 ```
 Cookie: auth_token=<JWT signed with JWT_SECRET>
 ```
 
-JWT ले प्रमाणीकरण सफलतापूर्वक पूरा गरेको **र** `authenticated: true` बोकेको अवस्थामा मात्र cookie सत्र हुन्छ
-(`src/shared/utils/dashboardSessionToken.ts` → `verifyDashboardSessionToken`)। Cookie प्रयोग गर्ने प्रत्येक consumer (dashboard route guard (`isDashboardSessionAuthenticated()`), authz pipeline refresh, WebSocket handshake, live
-server, `/api/settings/require-login`, `/api/auth/status`) यही helper मार्फत जान्छ।
-`JWT_SECRET` द्वारा signed गरिएका अन्य JWT हरू पनि हुन्छन् — key holders का लागि Cursor CLI passthrough ले
-`iss "omniroute" / aud "cursor-cli"` token mint गर्छ — र ती कहिल्यै सत्र हुँदैनन्
-(#13298)।
+कुकी एक सत्र हो जब JWT प्रमाणित हुन्छ** र** `authenticated: true` (`src/shared/utils/dashboardSessionToken.ts` → `verifyDashboardSessionToken`) बोक्छ। कुकी (ड्यासबोर्ड रुट गार्ड (`isDashboardSessionAuthenticated()`), authz पाइपलाइन रिफ्रेस, WebSocket ह्यान्डशेक, लाइभ सर्भर, `/api/settings/require-login`, `/api/auth/status`) को प्रत्येक उपभोक्ता त्यो सहायक मार्फत जान्छ। `JWT_SECRET` सँग हस्ताक्षर गरिएका अन्य JWTs — Cursor CLI पासथ्रु mints `iss "omniroute" / aud "cursor-cli"` टोकनहरू — धारकहरूको लागि अवस्थित छन् र कहिल्यै सत्रहरू छैनन् (#13298)।
 
-`src/shared/utils/apiAuth.ts` मा रहेको `isDashboardSessionAuthenticated()` द्वारा प्रमाणीकरण गरिन्छ। 30-दिने lifetime मा 7 दिनभन्दा कम समय बाँकी हुँदा pipeline ले JWT लाई स्वतः refresh गर्छ।
+`src/shared/utils/apiAuth.ts` मा `isDashboardSessionAuthenticated()` द्वारा प्रमाणित। 30-दिनको जीवनकालमा 7 दिन भन्दा कम बाँकी हुँदा पाइपलाइनले JWT लाई स्वत: रिफ्रेस गर्छ।
 
-सत्रको 30 दिन पूरा हुनुअघि पनि समाप्त हुन सक्छ, किनकि प्रत्येक minter `mintDashboardSessionToken` मार्फत जान्छ (issue time `iat` र id `jti` सहित) र verifier ले दुईवटा setting जाँच गर्छ: `sessionsValidAfter`, जुन password परिवर्तनद्वारा सेट गरिन्छ ताकि त्यसअघि जारी भएका प्रत्येक सत्रले प्रमाणीकरण गर्न बन्द गरोस् (password परिवर्तन गरेको browser ले नयाँ cookie पाउँछ), र `revokedDashboardSessions`, जसमा `POST /api/auth/logout` ले sign out गरिएको सत्रको `jti` थप्छ। पुरानो release द्वारा mint गरिएका सत्रहरूमा यीमध्ये कुनै पनि claim हुँदैन र पहिलो password परिवर्तन नभएसम्म मान्य रहन्छन्। यदि settings पढ्न सकिएन भने सत्रलाई विश्वसनीय मानिँदैन।
+एक सत्र यसको 30 दिन पूरा हुनु अघि पनि समाप्त हुन सक्छ, किनभने प्रत्येक minter `mintDashboardSessionToken` (एक मुद्दा समय `iat` र एक id `jti`) मार्फत जान्छ र प्रमाणिकरणकर्ताले दुई सेटिङहरू जाँच गर्दछ: `sessionsValidAfter`, पासवर्ड परिवर्तनद्वारा सेट गरिएको छ त्यसैले यो प्रमाणीकरण बन्द हुनु अघि जारी गरिएको प्रत्येक सत्र (पासवर्ड परिवर्तन गर्ने ब्राउजरले ताजा कुकी प्राप्त गर्दछ), र `revokedDashboardSessions`'s signout सत्र थप्न `jti` `POST /api/auth/logout` पुरानो रिलिज द्वारा मिन्ट गरिएको सत्रहरूले कुनै दाबी गर्दैन र पहिलो पासवर्ड परिवर्तन नभएसम्म मान्य रहन्छ। यदि सेटिङहरू पढ्न सकिँदैन भने, सत्र विश्वसनीय छैन।
 
-केही management route हरूले **कुनै एक** मोड स्वीकार गर्छन्: cookie वा API key मा `manage` (वा `admin`) scope हुँदा `Bearer <key>`। v3.8 मा थपिएको "configurable via API calls" workflow सम्भव बनाउने यही व्यवस्था हो।
+केही व्यवस्थापन मार्गहरू स्वीकार्छन्** या त** मोड: कुकी OR `Bearer <key>` जब API कुञ्जीमा `manage` (वा `admin`) स्कोप हुन्छ। यसले v3.8 मा थपिएको " API कलहरू मार्फत कन्फिगर गर्न मिल्ने" कार्यप्रवाहलाई सक्षम बनाउँछ।
 
-#### वैकल्पिक OIDC login gate (#6973)
+#### वैकल्पिक OIDC लगइन गेट (#6973)
 
-ड्यासबोर्ड admin login ले default password login सँगै **opt-in** OIDC (OpenID Connect) flow पनि समर्थन गर्छ
-— password login कहिल्यै हटाइँदैन, केवल
-पूरक रूपमा थपिन्छ:
+ड्यासबोर्ड प्रशासक लगइनले पनि समर्थन गर्दछ** अप्ट-इन** OIDC (OpenID जडान) पूर्वनिर्धारित पासवर्ड लगइनको साथ प्रवाह — पासवर्ड लगइन कहिल्यै हटाइँदैन, केवल पूरक:
 
-- `settings.oidcEnabled === true` **र** `oidcIssuer` /
-  `oidcClientId` / `oidcClientSecret` सबै कन्फिगर गरिएको अवस्थामा मात्र सक्षम हुन्छ (सेटिङहरू → प्रमाणीकरण)।
-  अन्यथा `GET /api/auth/oidc/login` ले `400` फर्काउँछ।
-- `GET /api/auth/oidc/login` ले issuer को
-  `/.well-known/openid-configuration` बाट `authorization_endpoint` पत्ता लगाउँछ
-  (नभेटिएमा `<issuer>/authorize` मा फर्किन्छ), आगमन अनुरोधबाट रिडाइरेक्ट URI
-  बनाउँछ (`x-forwarded-proto` लाई ध्यानमा राख्दै), र `httpOnly` `oidc_state`
-  कुकीमा भण्डारण गरिएको अनियमित `state` सहित IdP मा रिडाइरेक्ट गर्छ।
-- `GET /api/auth/oidc/callback` ले `state` प्रमाणित गर्छ, authorization
-  code साट्छ, र issuer को JWKS मार्फत ID token को हस्ताक्षर प्रमाणित गर्छ
-  (`jose` को `createRemoteJWKSet`, JWKS URI अनुसार क्यास गरिएको), साथै
-  `issuer`/`audience` जाँच गर्छ। ड्यासबोर्डमा प्रवेशका लागि गैर-रिक्त
-  `oidcAllowedSubjects` सूची, `oidcAdmissionClaim` नीति, वा दुवै आवश्यक हुन्छ।
-  विषय सूचीले `sub` वा `email` सँग त्यतिबेला मात्र मिलान गर्छ जब
-  `email_verified === true` हुन्छ। वैकल्पिक claim नीतिले डटले छुट्याइएको
-  ID-token claim path (उदाहरणका लागि, `realm_access.roles`) र स्वीकार्य
-  मानहरूको array लिन्छ; resolve गरिएको claim strings को array हुनुपर्छ र
-  त्यसमा कम्तीमा एउटा स्वीकार्य मान समावेश हुनुपर्छ। दुवै नीति कन्फिगर गरिएको
-  अवस्थामा दुवै सफल हुनुपर्छ। हराइरहेका वा गलत ढाँचाका claims ले सुरक्षित
-  रूपमा असफल हुन्छन्, र कुनै पनि नीति नभए callback ले login अस्वीकार गर्छ
-  (`not_configured`)। विद्यमान subject-only कन्फिगरेसनहरू अपरिवर्तित रूपमा
-  जारी रहन्छन्।
-- Keycloak ले सामान्यतया realm roles लाई access tokens मा map गर्छ, ID tokens
-  मा अनिवार्य रूपमा होइन। realm role `admin` आवश्यक बनाउन, यो client का लागि
-  `realm_access.roles` लाई यसको **ID token** मा समावेश गर्ने protocol mapper
-  कन्फिगर गर्नुहोस्, त्यसपछि `oidcAdmissionClaim` लाई
-  `{ "path": "realm_access.roles", "values": ["admin"] }` मा सेट गर्नुहोस्।
-  role-only admission सक्षम गर्नुअघि यस client का लागि वास्तविक ID-token claim
-  जाँच गर्नुहोस्; अनुप्रयोगले access-token roles पढ्दैन। IdP-पक्षको token
-  refusal ले यस अनुप्रयोग-पक्षको जाँचलाई थप सहयोग गर्न सक्छ, तर यसको स्थान
-  लिन सक्दैन।
-- सफलतामा यसले password login ले जारी गर्ने **ठ्याक्कै उही** ३०-दिने
-  `auth_token` JWT mint गर्छ (`src/app/api/auth/login/route.ts`), त्यसैले
-  ड्यासबोर्ड session pipeline को बाँकी भाग (auto-refresh, cookie flags)
-  अपरिवर्तित रहन्छ — OIDC ले cookie कसरी mint हुन्छ भन्ने मात्र बदल्छ,
-  यसले cookie ले दिने अधिकार बदल्दैन। IdP roles/groups मा भएका परिवर्तनहरूले
-  विद्यमान OmniRoute sessions अमान्य बनाउँदैनन्; logout, password rotation,
-  वा session expiry ले अझै तिनको अवधि निर्धारण गर्छ।
-- प्रत्येक `oidc*` setting (`oidcEnabled`, `oidcDisablePasswordLogin`,
-  `oidcIssuer`, `oidcClientId`, `oidcClientSecret`, `oidcAllowedSubjects`,
-  `oidcAdmissionClaim`, `oidcRedirectPath`, `oidcScopes`) `SECURITY_IMPACTING_SETTINGS_KEYS`
-  (`src/shared/constants/securityImpactingSettings.ts`) मा समावेश छ:
-  `PATCH /api/settings` ले body मा management password
-  `currentPassword` का रूपमा नआएसम्म `400 PASSWORD_REQUIRED` फर्काउँछ
-  (गलत भएमा `401 PASSWORD_MISMATCH`)। `oidcDisablePasswordLogin` ले
-  password _login_ (`POST /api/auth/login`) अस्वीकार गर्छ, तर भण्डारण गरिएको
-  password hash राखिरहन्छ, र पुनःप्रमाणीकरणले अझै `currentPassword` लाई
-  त्यससँग जाँच गर्छ।
-- `corsOrigins` र `bruteForceProtection` पनि `SECURITY_IMPACTING_SETTINGS_KEYS`
-  मा छन्: दुवैलाई खुकुलो बनाउँदा login सुरक्षा कमजोर हुने भएकाले, तिनले उही
-  `currentPassword` पुनःप्रमाणीकरण माग्छन् (Security tab ले यो माग्छ) र JSON
-  import ले तिनलाई हटाउँछ।
-- प्रत्येक security-policy key — `SECURITY_IMPACTING_SETTINGS_KEYS` का
-  entries, प्रत्येक `oidc*` key र ड्यासबोर्ड session state — `PATCH /api/settings`
-  मा **operator-only** हुन्छ: manage-scoped API key वा `oma_` access token लाई
-  सही `currentPassword` पठाए पनि `403` सहित अस्वीकार गरिन्छ, र यो अस्वीकार
-  `settings.update_failed` का रूपमा `reason: OPERATOR_REQUIRED` सहित audit
-  गरिन्छ (`src/lib/api/operatorCredential.ts` मा
-  `requireOperatorCredential()`)। सामान्य settings (theme, display
-  preferences) भने `manage` key वा `admin` access token का लागि लेख्न योग्य
-  रहन्छन्। `/api/settings` स्वयं (र `/api/settings/require-login`) मा हुने
-  प्रत्येक mutation का लागि `admin` access-token scope पनि आवश्यक हुन्छ
-  (`src/server/authz/accessScopes.ts` मा `ADMIN_MUTATION_EXACT_PATHS`,
-  exact-path match); `GET` मा `read` नै रहन्छ, र अन्य
-  `/api/settings/*` sub-routes (proxies, combo defaults, model aliases,
-  compression, purges…) ले method-inferred `write` scope नै कायम राख्छन्।
-- `POST /api/settings/import-json` ले उक्त पुनःप्रमाणीकरण छोड्छ, त्यसैले
-  लेख्नुअघि `IMPORT_STRIPPED_SETTINGS_KEYS` (उही file) मा भएका सबै key हटाउँछ:
-  password र `currentPassword`, `SECURITY_IMPACTING_SETTINGS_KEYS` का प्रत्येक
-  entry, र ड्यासबोर्ड session state (`sessionsValidAfter`,
-  `revokedDashboardSessions`)। त्यसैले पुरानो backup import गर्दा password
-  परिवर्तन वा sign-out ले अन्त्य गरिसकेको session पुनर्जीवित हुन सक्दैन।
+- `settings.oidcEnabled === true` बाहेक असक्षम** र** `oidcIssuer` / `oidcClientId` / `oidcClientSecret` सबै कन्फिगर गरिएका छन् (सेटिङहरू → Auth)। `GET /api/auth/oidc/login` अन्यथा `400` फर्काउँछ।
+- `GET /api/auth/oidc/login` जारीकर्ताको `/.well-known/openid-configuration` बाट `authorization_endpoint` पत्ता लगाउँदछ ( `<issuer>/authorize` मा फर्कन्छ), आगमन अनुरोध (`x-forwarded-proto` -aware) बाट URI पुनर्निर्देशित बनाउँछ, र `httpOnly` `oidc_state` कुकीमा भण्डार गरिएको अनियमित `state` संग IdP मा रिडिरेक्ट गर्दछ।
+- `GET /api/auth/oidc/callback` `state` प्रमाणित गर्दछ, प्राधिकरण कोड आदानप्रदान गर्दछ, र जारीकर्ताको JWKS (`jose`'s `createRemoteJWKSet`, क्यास प्रति JWKS URI) मार्फत `issuer`/`audience` जाँचहरू मार्फत ID टोकनको हस्ताक्षर प्रमाणित गर्दछ। ड्यासबोर्ड भर्नाको लागि कुनै खाली `oidcAllowedSubjects` सूची, एक `oidcAdmissionClaim` नीति, वा दुबै आवश्यक पर्दछ। `email_verified === true` हुँदा मात्र विषय सूची `sub` वा `email` सँग मेल खान्छ। वैकल्पिक दावी नीतिले डट-पृथक ID-टोकन दावी मार्ग (उदाहरणका लागि, `realm_access.roles`) र स्वीकृत मानहरूको एर्रे लिन्छ; समाधान गरिएको दावी कम्तिमा एउटा स्वीकृत मान समावेश भएको स्ट्रिङको एर्रे हुनुपर्छ। यदि दुवै नीतिहरू कन्फिगर गरिएको छ भने, दुवै पास हुनुपर्छ। Missing/malformed दावी असफल बन्द, र कुनै पनि नीति बिना कलब्याक लगइन अस्वीकार गर्दछ (`not_configured`)। अवस्थित विषय-मात्र कन्फिगरेसनहरू अपरिवर्तित जारी छन्।
+- किक्लोकले सामान्य रूपमा पहुँच टोकनहरूमा क्षेत्र भूमिकाहरू नक्सा गर्दछ, आवश्यक रूपमा ID टोकनहरू होइन। रियल्म रोल `admin` आवश्यक गर्न, यो क्लाइन्टको लागि प्रोटोकल म्यापर कन्फिगर गर्नुहोस् जसले यसमा `realm_access.roles` समावेश गर्दछ।**ID टोकन** , त्यसपछि `oidcAdmissionClaim` लाई `{ "path": "realm_access.roles", "values": ["admin"] }` मा सेट गर्नुहोस्। भूमिका-मात्र प्रवेश सक्षम गर्नु अघि यस ग्राहकको लागि वास्तविक आईडी-टोकन दावी जाँच गर्नुहोस्; अनुप्रयोगले पहुँच-टोकन भूमिकाहरू पढ्दैन। IdP-साइड टोकन अस्वीकारले पूरक हुन सक्छ तर यो अनुप्रयोग-साइड जाँचलाई प्रतिस्थापन गर्दैन।
+- सफलतामा यसले उही 30-दिनको `auth_token` JWT पासवर्ड लगइन समस्याहरू (`src/app/api/auth/login/route.ts`), साथै एक `oidc: true` दाबी गर्दछ जसले सत्र कसरी खोलियो भनेर चिन्ह लगाउँछ। बाँकी ड्यासबोर्ड सत्र पाइपलाइन (स्वत: रिफ्रेस, कुकी फ्ल्यागहरू) अपरिवर्तित छ — OIDC ले कुकी कसरी मिन्ट हुन्छ भनेर मात्र बदल्छ, यसले के दिन्छ भनेर होइन। पूर्वनिर्धारित रूपमा, IdP roles/groups मा परिवर्तनहरूले अवस्थित OmniRoute सत्रहरू अमान्य गर्दैन; लगआउट, पासवर्ड रोटेशन, वा सत्र समाप्ति अझै पनि तिनीहरूको जीवनकाल शासन गर्दछ। त्यो परिवर्तन गर्न [OIDC सत्र पुन: प्रमाणीकरण](#oidc-session-revalidation) हेर्नुहोस्।
+- प्रत्येक `oidc*` सेटिङ् (`oidcEnabled`, `oidcDisablePasswordLogin`, `oidcIssuer`, `oidcClientId`, `oidcClientSecret`, `oidcAllowedSubjects`, `oidcAdmissionClaim`, `oidcRedirectPath`, `oidcScopes`, `oidcSessionRevalidationMinutes`) `SECURITY_IMPACTING_SETTINGS_KEYS` (`src/shared/constants/securityImpactingSettings.ts`) मा छ : `PATCH /api/settings` `400 PASSWORD_REQUIRED` जवाफ दिन्छ जबसम्म व्यवस्थापनले पासवर्डको रूपमा गलत हो भने `currentPassword` `401 PASSWORD_MISMATCH` । `oidcDisablePasswordLogin` पासवर्ड _login_ (`POST /api/auth/login`) लाई अस्वीकार गर्दछ तर भण्डार गरिएको पासवर्ड ह्यास राख्छ, र पुन: प्रमाणीकरणले अझै पनि यसको विरुद्ध `currentPassword` जाँच गर्दछ।
+- `corsOrigins` र `bruteForceProtection` पनि `SECURITY_IMPACTING_SETTINGS_KEYS` मा छन्: ढिलो गर्दा कि त लगइन प्रतिरक्षा कमजोर हुन्छ, त्यसैले तिनीहरूले समान `currentPassword` पुन: प्रमाणीकरण लिन्छन् (सुरक्षा ट्याबले यसको लागि सोध्छ) र JSON आयातले तिनीहरूलाई छोड्छ।
+- प्रत्येक सुरक्षा-नीति कुञ्जी — `SECURITY_IMPACTING_SETTINGS_KEYS` प्रविष्टिहरू, प्रत्येक `oidc*` कुञ्जी र ड्यासबोर्ड सत्र स्थिति — हो।** अपरेटर मात्र** `PATCH /api/settings` मा: एक प्रबन्ध-स्कोप गरिएको API कुञ्जी वा `oma_` पहुँच टोकनलाई `403` सँग अस्वीकार गरिन्छ जब यसले सही `currentPassword` पठाउँछ, र अस्वीकारलाई `reason: OPERATOR_REQUIRED` ( `src/lib/api/operatorCredential.ts` मा`requireOperatorCredential()` ) को रूपमा `settings.update_failed` को रूपमा लेखिएको हुन्छ। साधारण सेटिङहरू (विषयवस्तु, प्रदर्शन प्राथमिकताहरू) `manage` कुञ्जी वा `admin` पहुँच टोकनको लागि लेख्न योग्य रहन्छन्। `/api/settings` को प्रत्येक उत्परिवर्तन (र `/api/settings/require-login` को) लाई पनि `admin` पहुँच-टोकन स्कोप चाहिन्छ ( `src/server/authz/accessScopes.ts` मा`ADMIN_MUTATION_EXACT_PATHS`, सटीक-पथ मिल्दो); `GET` `read` रहन्छ, र अन्य `/api/settings/*` उप-मार्गहरू (प्रोक्सीहरू, कम्बो पूर्वनिर्धारितहरू, मोडेल उपनामहरू, कम्प्रेसन, पर्जेस...) विधि-अनुमानित `write` स्कोप राख्छन्।
+- `POST /api/settings/import-json` त्यो पुन: प्रमाणीकरण छोड्छ, त्यसैले यसले लेख्नु अघि `IMPORT_STRIPPED_SETTINGS_KEYS` (एउटै फाइल) मा प्रत्येक कुञ्जी छोड्छ: पासवर्ड र `currentPassword`, प्रत्येक `SECURITY_IMPACTING_SETTINGS_KEYS` प्रविष्टि, र ड्यासबोर्ड सत्र अवस्था (`sessionsValidAfter`, `oidcSessionsValidAfter`, `revokedDashboardSessions`)। पुरानो ब्याकअप आयात गर्नाले पासवर्ड परिवर्तन वा साइन-आउट पहिले नै समाप्त भएको सत्रलाई पुनर्जीवित गर्न सक्दैन।
 
-#### वैकल्पिक TOTP दुई-कारक login (#16619)
+#### OIDC सत्र पुन: प्रमाणीकरण
 
-Settings → Security बाट enroll गरिन्छ; operator ले यसलाई सक्षम नगरेसम्म
-बन्द हुन्छ (`src/server/auth/dashboardMfa.ts`)।
+`oidcSessionRevalidationMinutes` (पूर्वनिर्धारित `0` = बन्द, धेरैमा `1440`) ले OmniRoute पहिचान प्रदायकलाई OIDC ड्यासबोर्ड सत्र जारी रहन सक्छ कि भनेर सोध्न बनाउँछ। `15` एक उचित सुरुवात हो। यसलाई `PATCH /api/settings` सँग सेट गर्नुहोस्। यसलाई `STORAGE_ENCRYPTION_KEY` चाहिन्छ; एक बिना अनुरोध `OIDC_REVALIDATION_ENCRYPTION_REQUIRED` को साथ असफल हुन्छ। पासवर्ड र पासकुञ्जी सत्रहरू र `/v1/*` मा OIDC टोकनहरू प्रभावित छैनन्।
 
-- **यसले के समेट्छ:** पासवर्ड लगइन (`POST /api/auth/login`, जसपछि
-  `POST /api/auth/mfa/verify` आवश्यक हुन्छ) र `omniroute connect` (`POST /api/cli/connect`,
-  जसले पासवर्ड मात्र भएको आदानप्रदान अस्वीकार गर्छ र कोडलाई `totp` का रूपमा लिन्छ)।
-- **यसले के समेट्दैन:** OIDC / SSO साइन-इन (`/api/auth/oidc/callback`) ले
-  OmniRoute TOTP माग्दैन। यो पहिचान प्रदायकको आफ्नै दोस्रो कारकमा निर्भर हुन्छ,
-  त्यसैले OIDC सक्षम गरिएको छ भने IdP मा MFA लागू गर्नुहोस्।
-- **पुनर्प्राप्ति** (यन्त्र हराएको, कुनै रिकभरी कोड बाँकी नभएको, वा कुनै कारक
-  प्रमाणित गर्न नसकिने भएको अवस्थामा, उदाहरणका लागि `STORAGE_ENCRYPTION_KEY` परिवर्तन
-  भएपछि):
-  1. `OMNIROUTE_DISABLE_MFA=true` सहित सर्भर पुनः सुरु गर्नुहोस्।
-  2. होस्टमै (लूपब्याक पियर र लूपब्याक `Host`, जस्तै
-     `http://localhost:20128`) पासवर्ड प्रयोग गरेर साइन इन गर्नुहोस्। दोस्रो कारक
-     केवल त्यस मूलका लागि छोडिन्छ; अन्य सबै मूलहरूमा अझै कोड आवश्यक हुन्छ।
-  3. सेटिङहरू → सुरक्षा → असक्षममा गएर पासवर्ड प्रविष्ट गर्नुहोस् र कोड खाली
-     छोड्नुहोस्। `POST /api/auth/mfa/disable` ले चर सेट गरिएको र अनुरोध होस्टबाट
-     आएको अवस्थामा मात्र `code` बिनाको बडी स्वीकार गर्छ; यसका लागि अझै
-     ड्यासबोर्ड सत्र र हालको पासवर्ड आवश्यक हुन्छ, र यसलाई
-     `auth.mfa.disabled` का रूपमा `secondFactor: "recovery_switch"` सहित अडिट गरिन्छ।
-  4. `OMNIROUTE_DISABLE_MFA` अनसेट गर्नुहोस्, पुनः सुरु गर्नुहोस्, र आवश्यक भएमा
-     फेरि नामाङ्कन गर्नुहोस्।
+**यसले कसरी काम गर्छ।** साइन-इन गर्दा रिफ्रेस टोकन सर्भरमा भण्डार गरिएको छ, इन्क्रिप्टेड, त्यो सत्रको रेकर्डमा। यसलाई कुकी, लग वा API प्रतिक्रियामा कहिल्यै राखिएको छैन। अन्तराल बितिसक्दा, ड्यासबोर्ड प्रयोग गर्ने व्यक्तिको अर्को अनुरोधले मानक `grant_type=refresh_token` कल (`src/lib/auth/oidcSessionRevalidation.ts`) ट्रिगर गर्छ। समानान्तर अनुरोधहरूले एक कल साझा गर्दछ, र सत्र जारी हुनु अघि घुमाइएको रिफ्रेस टोकन बचत हुन्छ।
+
+| प्रदायक जवाफ                                                                 | नतिजा                                                                                                                            |
+| --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| सफलता, प्रवेश नियमहरू पास गर्ने समान `iss` र `sub` को लागि ID टोकनको साथ         | सत्र जारी छ                                                                                                                       |
+| ID टोकन बिना सफलता                                                          | यदि हालको अनुमति सूची अझै पनि विषय वा साइन-इनमा सुरक्षित गरिएको प्रमाणित इमेलसँग मेल खान्छ भने सत्र जारी रहन्छ;** भूमिकाहरू फेरि जाँच गरिएको छैन** |
+| अवैध ID टोकन, अर्को प्रयोगकर्ता, वा अब प्रवेश पास नगर्ने प्रयोगकर्ता                  | सत्र समाप्त हुन्छ                                                                                                                    |
+| `invalid_grant`                                                             | सत्र समाप्त हुन्छ                                                                                                                    |
+| टाइमआउट, नेटवर्क त्रुटि, 5xx, वा अन्य त्रुटि जस्तै `invalid_client` (गलत ग्राहक गोप्य) | प्रत्येक मिनेट पुन: प्रयास गरियो; सत्र थप 10 मिनेट पछि समाप्त हुन्छ                                                                         |
+
+कुकी स्वीकृत भएको जताततै समाप्त भएको सत्रलाई अस्वीकार गरिन्छ, र `reason` र `sessionFingerprint` सँग `auth.oidc.session_ended` रूपमा अडिट गरिन्छ।
+
+**खारेज ढिलाइ।** प्रदायकमा हटाइएका प्रयोगकर्ताले अर्को जाँच नभएसम्म ड्यासबोर्ड प्रयोग गरिराख्न सक्छन्, त्यसैले अन्तरालसम्म। यदि प्रदायकमा पुग्न सकिँदैन, वा ट्याब मात्र मतदान हो भने, सीमा अन्तराल प्लस 10 मिनेट हो। सामान्य सत्र जीवनकाल अझै पनि लागू हुन्छ: यो मोडले पहिले मात्र सत्र समाप्त गर्न सक्छ।
+
+**सीमा र साइड इफेक्ट:**
+
+- **ताजा टोकन आवश्यक छ।** यदि प्रदायकले कुनै पनि फिर्ता गर्दैन भने, साइन-इन जाँच गर्न नसकिने सत्र खोल्नुको सट्टा `oidc_error=no_refresh_token` सँग असफल हुन्छ। केही प्रदायकहरूलाई `oidcScopes` मा `offline_access` चाहिन्छ। यस्तो टोकन प्रदायकको आफ्नै SSO सत्र भन्दा बाहिर रहन सक्छ, त्यसैले त्यहाँ साइन आउट गर्दा OmniRoute सत्र समाप्त नहुन सक्छ। प्रदायकको ताजा टोकनको जीवनकाल भन्दा छोटो `oidcSessionRevalidationMinutes` सेट गर्नुहोस्; अन्यथा प्रत्येक चेकले म्याद सकिएको टोकन भेट्छ र सत्र समाप्त हुन्छ।
+- **भूमिकाहरूलाई ताजा गरिएको ID टोकन चाहिन्छ।** OpenID Connect ले प्रदायकलाई यसलाई छोड्न दिन्छ। त्यसपछि अनुदानको अन्त्य अझै पनि जाँच गरिएको छ र हालको subject/verified-email अनुमत सूची विषय र प्रमाणित इमेल साइन-इनमा सुरक्षित गरिएकोमा लागू गरिएको छ, तर हटाइएको भूमिका याद गरिएको छैन। तपाईंको भर्ना नियमले पढेको दाबी वा प्रमाणित इमेल नभएको रिफ्रेस गरिएको ID टोकनले यसलाई पास गर्दैन, र सत्र समाप्त हुन्छ।
+- **निष्क्रिय ट्याबहरू।** रिफ्रेसलाई प्रदायकमा गतिविधिको रूपमा गणना गर्न सकिन्छ। केवल एक पृष्ठ खोल्दा, वा सूचक वा किबोर्ड इनपुटको एक मिनेट भित्र अनुरोधले एक ट्रिगर गर्दछ। ड्यासबोर्डले छोटो अवधिको `omniroute_active` कुकीसँग इनपुट संकेत गर्दछ, जसले केही पनि दिँदैन। खुला छोडिएको ट्याबले मतदान जारी राख्छ, तर अन्तराल प्लस १० मिनेट पछि अस्वीकार गरिन्छ। जब व्यक्ति फर्कन्छ, चेक त्यसपछि बनाइन्छ र यदि यो पास भयो भने सत्र जारी रहन्छ। असफल जाँच पछि त्यो म्याद अन्तिम हो।
+- **मोड अन गर्दै** अवस्थित OIDC सत्रहरू समाप्त गर्दछ, किनभने तिनीहरूसँग कुनै भण्डार गरिएको रिफ्रेस टोकन छैन। यो सुविधा बिना रिलीज द्वारा खोलिएको सत्रहरूमा कुनै `oidc` चिन्ह छैन र पासवर्ड सत्रहरू बाहेक भन्न सकिँदैन: तिनीहरू साइन-आउट, पासवर्ड परिवर्तन वा म्याद समाप्त नभएसम्म रहन्छन्। एक प्रयोगमा राखिएको बेला, `DASHBOARD_SESSION_MAX_AGE_HOURS` छोटो निरपेक्ष सीमा सेट नगरेसम्म स्लाइडिङ सत्र नवीकरणले यसको म्याद समाप्त हुन्छ। तिनीहरूलाई एकै पटक अन्त्य गर्न व्यवस्थापन पासवर्ड परिवर्तन गर्नुहोस्। पासवर्ड साइन-इन असक्षम हुँदा मोड अन गर्न अस्वीकार गरिएको छ, किनभने अवस्थित OIDC सत्रहरू समाप्त हुन्छन् र अर्को साइन-इन प्रदायकले रिफ्रेस टोकन फिर्ता गर्नेमा निर्भर गर्दछ।
+- **मोड बन्द गर्दै** सबै भण्डारित ताजा टोकनहरू मेटाउँछ। साइन-आउट, पासवर्ड परिवर्तन र सत्रको अन्त्य तिनीहरूलाई पनि मेटाउनुहोस्। म्याद सकिएको रेकर्ड अर्को सत्र लेख्न वा निर्धारित सफाई (प्रत्येक 6 घण्टा) मा हटाइन्छ, जुन पहिले आउँछ।
+- **`oidcIssuer` वा `oidcClientId` परिवर्तन गर्दै** तिनीहरूको अर्को जाँचमा प्रभावित सत्रहरू समाप्त हुन्छ। टोकन नयाँ प्रदायकलाई कहिल्यै पठाइँदैन।
+- **व्यवस्थापन पासवर्ड परिवर्तन गर्दै** OIDC सत्रबाट त्यो ब्राउजरलाई पनि साइन आउट गर्दछ। यसलाई फेरि प्रदायक मार्फत साइन इन गर्नुपर्छ।
+- **साइन-आउट स्थानीय हो।** यसले भण्डार गरिएको टोकन मेटाउँछ तर प्रदायकमा रद्द गर्दैन।
+- **ब्याकअपहरू।** पूर्ण डाटाबेस ब्याकअपमा अन्य भण्डारण गरिएका प्रमाणहरू जस्तै ईन्क्रिप्टेड टोकनहरू समावेश हुन्छन्। निर्यातको JSON अंश छैन।
+
+#### वैकल्पिक TOTP दुई-कारक लगइन (#16619)
+
+सेटिङ्हरू → सुरक्षाबाट नामांकन गरिएको; अपरेटरले यसलाई सक्रिय नगरेसम्म बन्द गर्नुहोस् (`src/server/auth/dashboardMfa.ts`)।
+
+- **यसले के समावेश गर्दछ:** पासवर्ड लगइन (`POST /api/auth/login`, जसलाई त्यसपछि `POST /api/auth/mfa/verify` चाहिन्छ ) र `omniroute connect` (`POST /api/cli/connect`, जसले पासवर्ड-मात्र आदानप्रदानलाई अस्वीकार गर्दछ र कोडलाई `totp` को रूपमा लिन्छ)।
+- **यसले के कभर गर्दैन:** OIDC / SSO साइन-इन (`/api/auth/oidc/callback`) ले OmniRoute TOTP को लागि सोध्दैन। यो पहिचान प्रदायकको आफ्नै दोस्रो कारकमा निर्भर गर्दछ, त्यसैले OIDC सक्षम छ भने IdP मा MFA लागू गर्नुहोस्।
+- **रिकभरी** (हराएको उपकरण, कुनै रिकभरी कोडहरू बाँकी छैनन्, वा एक कारक जुन अब प्रमाणित गर्न सकिँदैन, उदाहरणका लागि `STORAGE_ENCRYPTION_KEY` परिवर्तन पछि):
+  1. `OMNIROUTE_DISABLE_MFA=true` सँग सर्भर पुन: सुरु गर्नुहोस्।
+  2. होस्टमा नै (loopback peer र loopback `Host`, जस्तै `http://localhost:20128`), पासवर्डको साथ साइन इन गर्नुहोस्। दोस्रो कारक त्यो मूलको लागि मात्र छोडिएको छ; प्रत्येक अन्य मूल अझै पनि कोड चाहिन्छ।
+  3. सेटिङ्हरूमा → Security → असक्षम गर्नुहोस्, पासवर्ड प्रविष्ट गर्नुहोस् र कोड खाली छोड्नुहोस्। `POST /api/auth/mfa/disable` `code` बिना शरीर स्वीकार गर्दछ जब चर सेट हुन्छ र अनुरोध होस्टबाट आउँछ; यसलाई अझै पनि ड्यासबोर्ड सत्र र हालको पासवर्ड चाहिन्छ, र `secondFactor: "recovery_switch"` सँग `auth.mfa.disabled` को रूपमा अडिट गरिन्छ।
+  4. `OMNIROUTE_DISABLE_MFA` अनसेट गर्नुहोस्, पुन: सुरु गर्नुहोस्, र आवश्यक भएमा पुन: दर्ता गर्नुहोस्।
 
 ## रुट वर्गहरू
 
 `src/server/authz/types.ts` ले तीनवटा वर्ग परिभाषित गर्छ; निश्चित रूपमा वर्गीकरण गर्न नसकिने कुनै पनि रुट अन्ततः `MANAGEMENT` मा पर्छ।
 
-| वर्ग         | विवरण                                                                                                                                                       | प्रमाणीकरण आवश्यक                                                     |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| `PUBLIC`     | स्पष्ट रूपमा सुरक्षित रुटहरू — लगइन, लगआउट, स्थिति, स्वास्थ्य, अनबोर्डिङ बुटस्ट्र्याप।                                                                      | कुनै पनि होइन                                                         |
+| वर्ग          | विवरण                                                                                                                                               | प्रमाणीकरण आवश्यक                                              |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| `PUBLIC`     | स्पष्ट रूपमा सुरक्षित रुटहरू — लगइन, लगआउट, स्थिति, स्वास्थ्य, अनबोर्डिङ बुटस्ट्र्याप।                                                                              | कुनै पनि होइन                                                  |
 | `CLIENT_API` | मोडल-सर्भ गर्ने एन्डपोइन्टहरू — `/api/v1/*`, `/api/v1beta/*`, साथै उपनामहरू `/v1/*`, `/v1beta/*`, `/chat/completions`, `/responses`, `/models`, `/codex/*`। | प्रभावकारी `REQUIRE_API_KEY` सुविधा फ्ल्याग सक्षम हुँदा Bearer कुञ्जी |
-| `MANAGEMENT` | ड्यासबोर्ड पृष्ठहरू, सेटिङहरू, प्रदायकहरू, कुञ्जीहरू, एडमिन र डायग्नोस्टिक्स एन्डपोइन्टहरू।                                                                 | ड्यासबोर्ड सेसन वा `manage` स्कोपसहितको Bearer                        |
+| `MANAGEMENT` | ड्यासबोर्ड पृष्ठहरू, सेटिङहरू, प्रदायकहरू, कुञ्जीहरू, एडमिन र डायग्नोस्टिक्स एन्डपोइन्टहरू।                                                                           | ड्यासबोर्ड सेसन वा `manage` स्कोपसहितको Bearer                   |
 
 केही `MANAGEMENT` कार्यहरू **अपरेटर-मात्र** हुन्: `manage` कुञ्जी मात्र पर्याप्त हुँदैन। भण्डारण गरिएका
 प्रमाणपत्रहरू निर्यात गर्ने (`GET /api/settings/export-json`, `GET /api/db-backups/export`,

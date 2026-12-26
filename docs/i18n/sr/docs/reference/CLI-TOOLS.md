@@ -724,7 +724,7 @@ omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` су први АПИ и стога раде против активног локалног или удаљеног контекста. Унос акредитива треба да користи `--credential-stdin` или `--credential-env`; `--dry-run --json` пријављује само редиговано presence/shape. `providers available` чита OmniRoute каталог; `providers list/test/test-all/validate` задржава своје локално SQLite понашање и не захтева да сервер ради.
+`providers add/import/auth/edit/remove` су први АПИ и стога раде против активног локалног или удаљеног контекста. Унос акредитива треба да користи `--credential-stdin` или `--credential-env`; `--dry-run --json` пријављује само редиговано presence/shape. `providers available` чита OmniRoute каталог; `providers list/test/test-all/validate` чита базу података ове машине и не захтева да сервер ради. За удаљени сервер погледајте [Команде које остају на вашој машини](../guides/REMOTE-MODE.md#commands-that-stay-on-your-machine).
 
 За прилагођени чвор компатибилан са ОпенАИ или Антропиц, приложите акредитиве чвору ID који је вратио `omniroute nodes add`, користећи `omniroute keys add "$NODE_ID" --stdin`. Ово захтева покренути сервер и аутентификацију управљања за активни контекст. CLI користи `POST /api/providers`, који валидира чвор и копира његове поставке крајње тачке у везу. Чвор који недостаје, неуспех ауторизације или недоступан сервер враћа грешку без креирања локалног резервног акредитива.
 
@@ -748,7 +748,7 @@ omniroute auth export --force --format env               # Emit OMNIROUTE_<PROVI
 omniroute auth export --force --out creds.json           # Write to a file (created with 0600 permissions)
 ```
 
-`auth export` је** само локално** (директно SQLite читање, без HTTP руте) и намерно prints/writes** отворени текст** `apiKey`/`accessToken`/`refreshToken`/`idToken` вредности — то је карактеристика, а не грешка. Ништа се не чита из базе података и ништа се не дешифрује, без `--force`. стдерр банер упозорења се увек штампа пре него што се емитује било какав отворени текст. Захтева да се подеси `STORAGE_ENCRYPTION_KEY`. Поље које није успело да се дешифрује (застарели кључ, оштећени шифровани текст) се пријављује као `<field>DecryptFailed: true` уместо да прекине цео извоз или да открије основну грешку.
+`auth export` ис** само локално** (директно SQLite читање, без HTTP руте) и намерно prints/writes** отворени текст** `apiKey`/`accessToken`/`refreshToken`/`idToken` вредности — то је карактеристика, а не грешка. Ништа се не чита из базе података и ништа се не дешифрује, без `--force`. стдерр банер упозорења се увек штампа пре него што се емитује било какав отворени текст. Захтева да се подеси `STORAGE_ENCRYPTION_KEY`. Поље које није успело да се дешифрује (застарели кључ, оштећени шифровани текст) се пријављује као `<field>DecryptFailed: true` уместо да прекине цео извоз или да открије основну грешку.
 
 ### Друге подкоманде
 

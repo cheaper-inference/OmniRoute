@@ -724,7 +724,7 @@ omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` API-dir və buna görə də aktiv yerli və ya uzaq kontekstdə işləyir. Etibarnamə daxil etmək `--credential-stdin` və ya `--credential-env` istifadə etməlidir; `--dry-run --json` hesabatları yalnız redaktə edilmiş presence/shape. `providers available` OmniRoute kataloqunu oxuyur; `providers list/test/test-all/validate` yerli SQLite davranışını saxlayır və serverin işləməsini tələb etmir.
+`providers add/import/auth/edit/remove` API-dir və buna görə də aktiv yerli və ya uzaq kontekstdə işləyir. Etibarnamə daxil etmək `--credential-stdin` və ya `--credential-env` istifadə etməlidir; `--dry-run --json` hesabatları yalnız redaktə edilmiş presence/shape. `providers available` OmniRoute kataloqunu oxuyur; `providers list/test/test-all/validate` bu maşının verilənlər bazasını oxuyur və serverin işləməsini tələb etmir. Uzaq server üçün [maşınınızda qalan əmrlərə](../guides/REMOTE-MODE.md#commands-that-stay-on-your-machine) baxın.
 
 Fərdi OpenAI uyğun və ya Antropik uyğun qovşaq üçün `omniroute keys add "$NODE_ID" --stdin` istifadə edərək `omniroute nodes add` tərəfindən qaytarılan ID qovşağına etimadnamələri əlavə edin. Bu, aktiv kontekst üçün işləyən server və idarəetmə identifikasiyası tələb edir. CLI qovşağı təsdiqləyən və son nöqtə parametrlərini əlaqəyə köçürən `POST /api/providers` istifadə edir. Çatışmayan node, avtorizasiya xətası və ya əlçatmaz server yerli ehtiyat etimadnaməsini yaratmadan xətanı qaytarır.
 

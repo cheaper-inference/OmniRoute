@@ -33,13 +33,13 @@ wachtwoord hoeft op te geven.
 
 ## Beveiligingseigenschappen
 
-| Eigenschap                                  | Details                                                                                                                                                                                                                                             |
-| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Alleen loopback**                         | Wordt alleen geaccepteerd wanneer de door de server vertrouwde peer-localiteitsmarkering (afgeleid van het werkelijke TCP-peeradres) loopback aangeeft. De door de client beheerde `Host`-header wordt nooit vertrouwd om de localiteit te bepalen. |
-| **Vergelijking in constante tijd**          | `crypto.timingSafeEqual` voorkomt timingaanvallen.                                                                                                                                                                                                  |
-| **Niet-omkeerbaar**                         | De machine-ID kan niet uit de HMAC-uitvoer worden achterhaald.                                                                                                                                                                                      |
-| **Geen omzeiling van `always`-beveiliging** | `isAlwaysProtectedPath()` wordt vóór de controle van het CLI-token geëvalueerd. `/api/shutdown` en `/api/settings/database` vereisen altijd een JWT.                                                                                                |
-| **Niet-exporteerbaar**                      | Het token wordt nooit naar schijf geschreven of gelogd.                                                                                                                                                                                             |
+| Eigendom                           | Detail                                                                                                                                                                                                      |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Alleen loopback**                | Alleen geaccepteerd als de vertrouwde peer-locality-stempel van de server (afgeleid van het echte TCP peeradres) loopback aangeeft. De clientgestuurde `Host` header wordt nooit vertrouwd voor de locatie. |
+| **Vergelijking in constante tijd** | `crypto.timingSafeEqual` voorkomt timingaanvallen.                                                                                                                                                          |
+| **Niet-omkeerbaar**                | HMAC uitvoer kan de machine-ID niet herstellen.                                                                                                                                                             |
+| **Op `always` -protected -routes** | Geaccepteerd, net als bij de andere beheerroutes: het token wordt vóór `isAlwaysProtectedPath()` gecontroleerd, waardoor deze routes alleen vergrendeld blijven als het inloggen is uitgeschakeld.          |
+| **Niet-exporteerbaar**             | Token wordt nooit naar schijf geschreven of geregistreerd.                                                                                                                                                  |
 
 ## Standaardsalt (willekeurig per installatie)
 

@@ -500,18 +500,18 @@ Ikiwa mtoa huduma anaingia katika hali ya OPEN mara kwa mara:
 
 ---
 
-## Matatizo ya Unukuzi wa Sauti
+## Masuala ya Unukuzi wa Sauti
 
-### Hitilafu ya "Unsupported model"
+### Hitilafu ya "Muundo usiotumika".
 
-- Tumia kitambulisho cha modeli ambacho sehemu yake ya kwanza ni mtoa huduma ambaye una vitambulisho vyake (`openai/whisper-1`, `openrouter/deepgram/nova-3`). `deepgram/nova-3` pekee inahitaji ufunguo asilia wa Deepgram.
-- Thibitisha kuwa mtoa huduma ameunganishwa katika **Dashboard → Providers**
+- Tumia kitambulisho cha kielelezo ambacho sehemu yake ya kwanza ni mtoa huduma una kitambulisho chake (`openai/gpt-transcribe`, `openrouter/deepgram/nova-3`), au kile ambacho mtoa huduma mwingine aliyeunganishwa pia anaorodhesha.
+- Thibitisha kuwa mtoa huduma ameunganishwa** Dashibodi → Watoa huduma**
 
-### Unukuzi unarudisha matokeo matupu au unashindwa
+### Unukuzi hurejesha tupu au kutofaulu
 
-- Kagua miundo ya sauti inayotumika: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
-- Thibitisha kuwa ukubwa wa faili uko ndani ya vikomo vya mtoa huduma (kwa kawaida < 25MB)
-- Kagua uhalali wa ufunguo wa API wa mtoa huduma katika kadi ya mtoa huduma
+- Angalia fomati za sauti zinazotumika: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
+- Thibitisha ukubwa wa faili uko ndani ya vikomo vya mtoa huduma (kawaida < 25MB)
+- Angalia mtoa huduma API uhalali wa ufunguo katika kadi ya mtoa huduma
 
 ---
 

@@ -36,7 +36,7 @@ Quyidagi buyruqlar siz o'zgartirgan xatti-harakatni to'g'ridan-to'g'ri qamrab ol
 
 **Shartnomalar**
 
-- `src/shared/constants/providers/` provayder ta'rifi va `src/shared/constants/providers.ts` uning tarkibi.
+- `src/shared/constants/providers/` provayder ta'rifi va uning `src/shared/constants/providers.ts` tarkibi.
 - `open-sse/config/providerRegistry.ts` yoki undan chiqarilgan registr fayllaridagi modellar va imkoniyatlar.
 - Executor/translator tanlash, OAuth yoki API-kalit konfiguratsiyasi va asboblar paneli aktivlari. Qayta tiklangan `docs/reference/PROVIDER_REFERENCE.md` yoki README diagrammalarini tuzmang: chiqarishni yangilash ularni qayta yozadi (`check:pr-derived-paths` ularni olib yuruvchi PR funksiyasini bajara olmaydi).
 - Umumiy hisobga olish ma'lumotlari `resolvePublicCred()` foydalanishi kerak; xato javoblari umumiy zararsizlantirilgan xato yordamchilaridan foydalanishi kerak. Qarang: `docs/security/PUBLIC_CREDS.md` (git; `/docs` ga kompilyatsiya qilinmagan) va [Xatolarni tozalash](../security/ERROR_SANITIZATION.md).
@@ -46,8 +46,8 @@ Quyidagi buyruqlar siz o'zgartirgan xatti-harakatni to'g'ridan-to'g'ri qamrab ol
 ```bash
 npm run check:provider-consistency
 npm run check:provider-assets
-node --import tsx/esm --test tests/unit/provider-translate-path-golden.test.ts
-node --import tsx/esm --test tests/unit/<provider-or-executor>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/provider-translate-path-golden.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<provider-or-executor>.test.ts
 npm run gen:provider-reference   # preview the generated reference; do not commit it
 npm run lint
 ```
@@ -66,7 +66,7 @@ Shuningdek, har bir ta'sirlangan so'rovlar guruhini sinab ko'ring: chat, Javobla
 **Fokuslangan halqa**
 
 ```bash
-node --import tsx/esm --test tests/unit/combo-<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/combo-<behavior>.test.ts
 npm run test:combo:matrix        # strategy or dispatch changes
 npm run check:known-symbols      # strategy registration changes
 npm run lint
@@ -79,13 +79,13 @@ Mahalliy deterministik masxaralangan yuqori oqim testlaridan foydalaning. Jonli 
 **Shartnomalar**
 
 - Next.js route/page va `src/app/` va `src/shared/components/` ostida umumiy komponent chegaralari.
-- API javob shakllari, loading/empty/error holatlari, klaviatura va ekranni o‘quvchi xatti-harakatlari, sezgir tartib, mavzular va mahalliy sozlamalarni kengaytirish.
+- API javob shakllari, loading/empty/error holatlari, klaviatura va ekranni o‘quvchi harakati, sezgir tartib, mavzular va mahalliy sozlamalarni kengaytirish.
 - Ingliz UI manba satrlari `src/i18n/messages/en.json`; foydalanuvchiga qarashli yangi nusxani qattiq kodlamang.
 
 **Fokuslangan halqa**
 
 ```bash
-node --import tsx --test tests/unit/dashboard/<feature>.test.ts
+node --import tsx --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/dashboard/<feature>.test.ts
 npx vitest run --config vitest.config.ts tests/unit/ui/<component>.test.tsx
 npm run check:dashboard-typecheck
 npm run lint
@@ -115,7 +115,7 @@ npm run i18n:check-glossary
 npm run lint
 ```
 
-`--mode=pr` bo'lmasa, bu eshiklar mahalliy ravishda bo'shatish rejimida ishlaydi va `en.json` da qo'shilgan yoki qayta yozilgan har bir kalit haqida hisobot beradi; Bu sizning PR ning emas, balki relizni yangilashning ishi.
+`--mode=pr` bo'lmasa, bu eshiklar mahalliy ravishda bo'shatish rejimida ishlaydi va `en.json` da qo'shilgan yoki qayta yozilgan har bir kalit haqida hisobot beradi; Bu sizning PR emas, balki relizni yangilashning ishi.
 
 Bu mavjud tizim uchun yo'l-yo'riq, uning asboblari yoki asosiy modelini kengaytirish taklifi emas. O'zgartirish tizimi ishlab chiqilayotganda i18n yamoqlarini jarrohlik holatida saqlang. Tashqi xizmatlarni chaqiradigan tarjima buyruqlarini bajarmang, agar vazifa aniq yaratilgan tarjimalarni talab qilmasa va natijada farqni ko'rib chiqmasangiz.
 
@@ -130,7 +130,7 @@ Bu mavjud tizim uchun yo'l-yo'riq, uning asboblari yoki asosiy modelini kengayti
 **Fokuslangan halqa**
 
 ```bash
-node --import tsx/esm --test tests/unit/cli/<command>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/cli/<command>.test.ts
 node scripts/check/check-cli-i18n.mjs --mode=pr
 npm run build:cli             # generated/bundled CLI changes
 npm run check:pack-policy     # package-surface changes
@@ -152,8 +152,8 @@ Xulq-atvor tahlil qilish, fayllar yoki chiqish holatiga bog'liq bo'lsa, vaqtinch
 ```bash
 npm run check:migration-numbering
 npm run check:db-rules
-node --import tsx/esm --test tests/unit/db/<domain>.test.ts
-node --import tsx/esm --test tests/unit/db/migration-<number>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/<domain>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/migration-<number>.test.ts
 npm run lint
 ```
 
@@ -170,7 +170,7 @@ Yangi ma'lumotlar bazasini sinab ko'ring va migratsiya qo'shayotganda oldingi sx
 **Fokuslangan halqa**
 
 ```bash
-node --import tsx/esm --test tests/unit/build/<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/build/<behavior>.test.ts
 npm run check:build-scope
 npm run check:lockfile         # dependency or lockfile changes
 npm run check:pack-policy      # published package surface changes

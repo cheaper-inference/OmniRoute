@@ -24,47 +24,32 @@
 
 ---
 
-## §1 — การติดตั้ง root CA สำหรับ MITM (`77484.js`)
+## §1 — MITM การติดตั้ง root-CA (`77484.js`)
 
-**ไฟล์ต้นฉบับ**:
+**ไฟล์ต้นฉบับ** : :
 
-- `src/mitm/cert/install.ts` — `installCert()` / `uninstallCert()` แบบสาธารณะ
-  และ `installCertWindows/Mac/Linux` สำหรับแต่ละแพลตฟอร์ม
-- `src/mitm/systemCommands.ts` — ตัวช่วย `execFile` / `spawn` / PowerShell
-  ที่ใช้ร่วมกันโดยพาธการติดตั้งต่างๆ
+- `src/mitm/cert/install.ts` — public `installCert()` / `uninstallCert()` ต่อแพลตฟอร์ม `installCertWindows/Mac/Linux`
+- `src/mitm/systemCommands.ts` — แบ่งปันตัวช่วย `execFile` / `spawn` / PowerShell ที่ใช้โดยเส้นทางการติดตั้ง
 
-**ตัวกระตุ้น**: ผู้ใช้คลิก "เปิดใช้งานพร็อกซี MITM" ในแดชบอร์ดภายในที่
-`/dashboard/cli-tools/mitm` route นี้เข้าถึงได้ผ่าน loopback เท่านั้น — ดูกฎเคร่งครัดข้อ #17 ใน
-`CLAUDE.md` และ `src/server/authz/routeGuard.ts::isLocalOnlyPath()` JWT ที่รั่วไหล
-ผ่าน tunnel **ไม่สามารถ** กระตุ้นให้มีการเรียกใช้พาธโค้ดนี้ได้
+**สิ่งกระตุ้น** : ผู้ใช้เริ่มต้นเซิร์ฟเวอร์ MITM ในแดชบอร์ดในเครื่อง ที่ `/dashboard/tools/agent-bridge` หรือบนการ์ด Antigravity ของ `/dashboard/cli-code/antigravity` หรือคลิก** ใบรับรองความน่าเชื่อถือ** ในหน้าแรก เส้นทางเป็นแบบท้องถิ่นเท่านั้น — ดูกฎยาก #17 ใน `CLAUDE.md` และ `src/server/authz/routeGuard.ts::isLocalOnlyPath()` JWT ที่รั่วไหลออกมาถูกเปิดเผยผ่านอุโมงค์** ไม่สามารถ** ทริกเกอร์เส้นทางรหัสนี้
 
-**การดำเนินการที่ต้องใช้สิทธิ์ระดับสูง (แยกตามแพลตฟอร์ม)**:
+**การดำเนินการที่ได้รับสิทธิพิเศษที่ดำเนินการ (ต่อแพลตฟอร์ม)** : :
 
-| ระบบปฏิบัติการ         | คำสั่ง                                                                                                            |
+| OS                     | คำสั่ง                                                                                                              |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Windows                | `certutil -addstore Root <cert>` ผ่าน UAC                                                                         |
+| Windows                | `certutil -addstore Root <cert>` ผ่าน UAC                                                                          |
 | macOS                  | `sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain <cert>`                     |
-| Linux                  | `sudo cp <cert> <distro-trust-dir>` + `sudo update-ca-certificates` (Debian) / `sudo update-ca-trust` (RHEL/SUSE) |
-| Linux+Firefox/Chromium | อัปเดตฐานข้อมูล NSS แยกตามโปรไฟล์ผ่าน `certutil -d sql:<profile>`                                                 |
+| Linux                  | `sudo cp <cert> <distro-trust-dir>` + `sudo update-ca-certificates` (เดเบียน) / `sudo update-ca-trust` (RHEL/SUSE) |
+| Linux+Firefox/Chromium | อัพเดต NSS ต่อโปรไฟล์ DB ผ่าน `certutil -d sql:<profile>`                                                             |
 
-คำสั่งเหล่านี้เป็นคำสั่งเดียวกับที่ `mitmproxy`, Charles Proxy, Fiddler และ
-Caddy ใช้ การมีอยู่ของคำสั่งเหล่านี้ใน OmniRoute ได้รับการบันทึกไว้ที่
-`docs/security/STEALTH_GUIDE.md`
+เหล่านี้เป็นคำสั่งเดียวกับที่ใช้โดย `mitmproxy`, Charles Proxy, Fiddler และ Caddy ความจริงที่ว่าพวกมันมีอยู่ใน OmniRoute ได้รับการบันทึกไว้ที่ `docs/security/STEALTH_GUIDE.md`
 
-**มาตรการบรรเทาใน v3.8.6**:
+**การบรรเทา v3.8.6** : :
 
-- `runElevatedPowerShell()` ไม่ใช้ `-EncodedCommand <base64utf16le>` อีกต่อไป
-  payload ที่ต้องใช้สิทธิ์ระดับสูงจะถูกเขียนลงในไฟล์ชั่วคราว `.ps1` แยกสำหรับการเรียกแต่ละครั้ง (โหมด 0o600
-  ภายในไดเรกทอรีส่วนตัวที่สร้างด้วย `mkdtempSync`) และถูกอ้างอิงผ่าน `-File`
-  ไฟล์ดังกล่าวจะถูกยกเลิกการเชื่อมโยงใน `finally` วิธีนี้ช่วยลบรูปแบบลักษณะเฉพาะที่พบบ่อยของ
-  การยกระดับสิทธิ์ผ่าน PowerShell โดยใช้ base64 ซึ่งถูกแจ้งเตือนโดยตัวจำแนกประเภท AI
-  ของ Socket.dev
-- `installCertWindows` มีบล็อก `SECURITY-AUDITOR-NOTE:` แบบ inline
-  ที่ชี้มายังเอกสารนี้
+- `runElevatedPowerShell()` ไม่ใช้ `-EncodedCommand <base64utf16le>` อีกต่อไป เพย์โหลดที่ยกระดับจะถูกเขียนลงในไฟล์ temp `.ps1` ต่อการโทร (โหมด 0o600 ภายในไดเร็กทอรี `mkdtempSync` ส่วนตัว) และอ้างอิงผ่าน `-File` ไฟล์ถูกยกเลิกการเชื่อมโยงใน `finally` วิธีนี้จะลบลายนิ้วมือ base64-elevation-via-PowerShell ของตำราเรียนที่ตั้งค่าสถานะโดยตัวแยกประเภท AI ของ Socket.dev
+- `installCertWindows` มีบล็อก `SECURITY-AUDITOR-NOTE:` แบบอินไลน์ชี้มาที่นี่
 
-**เหตุผลที่เรายังคงเก็บไว้**: พร็อกซี MITM เป็นฟีเจอร์ที่มีเอกสารกำกับและถูกใช้โดย
-`docs/security/STEALTH_GUIDE.md` และ `docs/frameworks/MITM-PROXY.md` การลบ
-ฟีเจอร์นี้จะทำให้ชุดฟีเจอร์ agent-bridge ใช้งานไม่ได้
+**ทำไมเราถึงเก็บมันไว้** : พร็อกซี MITM เป็นคุณลักษณะที่บันทึกไว้ซึ่งใช้โดย `docs/security/STEALTH_GUIDE.md` และ `docs/frameworks/AGENTBRIDGE.md` การลบออกจะทำให้ชุดคุณลักษณะของเอเจนต์บริดจ์เสียหาย
 
 ---
 
@@ -192,7 +177,7 @@ OMNIROUTE_BUILD_PROFILE=minimal npm run build
 
 `NormalModuleReplacementPlugin` ของ webpack กำหนดนามแฝงให้โมดูลสี่รายการชี้ไปยังสตับ:
 
-| โมดูล                                       | สตับ                                             |
+| โมดูล                                        | สตับ                                              |
 | ------------------------------------------- | ------------------------------------------------ |
 | `src/mitm/cert/install.ts`                  | `src/mitm/cert/install.stub.ts`                  |
 | `src/lib/zed-oauth/keychain-reader.ts`      | `src/lib/zed-oauth/keychain-reader.stub.ts`      |

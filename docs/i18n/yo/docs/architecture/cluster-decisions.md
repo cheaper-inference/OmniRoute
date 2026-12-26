@@ -35,7 +35,7 @@
 
 | Iṣẹ      | Aworan                  | Awọn ibudo  | Awọn akọsilẹ                                            |
 | -------- | ----------------------- | ----------- | ------------------------------------------------------- |
-| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | atọka HNSW ; jubẹẹlo iwọn didun `omniroute_qdrant_data` |
+| `qdrant` | `qdrant/qdrant:v1.20.4` | `6333` HTTP | atọka HNSW ; jubẹẹlo iwọn didun `omniroute-qdrant-data` |
 
 **Muu ṣiṣẹ:** isipade `qdrantEnabled = true` ninu awọn Eto UI** tabi** ṣeto `QDRANT_HOST=qdrant` env. Wo [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) fun awọn ofin iṣaaju (tabili awọn eto → env var → aiyipada).
 

@@ -4,15 +4,15 @@
 
 ---
 
-OmniRoute മറ്റെവിടെയെങ്കിലും പ്രവർത്തിക്കുമ്പോൾ (ഒരു VPS, ഹോം സർവർ, നിങ്ങളുടെ Tailnet-ലെ മറ്റൊരു മെഷീൻ), നിങ്ങളുടെ ലാപ്ടോപ്പിൽ `omniroute` CLI പ്രവർത്തിപ്പിക്കുക. `omniroute connect` ഉപയോഗിച്ച് ഒരിക്കൽ ലോഗിൻ ചെയ്താൽ, അതിനുശേഷം **എല്ലാ** CLI കമാൻഡുകളും ആ റിമോട്ട് സർവറിനെയാണ് ലക്ഷ്യമിടുക — അതേ കമാൻഡുകൾ, അതേ ഔട്ട്പുട്ട്, പക്ഷേ റിമോട്ടിൽ പ്രവർത്തിപ്പിക്കുന്നു.
+നിങ്ങളുടെ ലാപ്ടോപ്പിൽ `omniroute` CLI പ്രവർത്തിപ്പിക്കുക, അതേസമയം OmniRoute തന്നെ മറ്റെവിടെയെങ്കിലും പ്രവർത്തിക്കുന്നു (ഒരു VPS, ഒരു ഹോം സെർവർ, നിങ്ങളുടെ ടെയിൽനെറ്റിലെ മറ്റൊരു മെഷീൻ). നിങ്ങൾ `omniroute connect` ഉപയോഗിച്ച് ഒരിക്കൽ ലോഗിൻ ചെയ്യുക, അതിനുശേഷം CLI കമാൻഡുകൾ ലക്ഷ്യമിടുന്നത് ആ റിമോട്ട് സെർവർ — അതേ കമാൻഡുകൾ, അതേ ഔട്ട്പുട്ട്, റിമോട്ടിന് നേരെ എക്സിക്യൂട്ട് ചെയ്തിരിക്കുന്നു. ചിലർക്ക് അവർ പ്രവർത്തിപ്പിക്കുന്ന മെഷീനിൽ മാത്രമേ പ്രവർത്തിക്കാൻ കഴിയൂ: [നിങ്ങളുടെ മെഷീനിൽ തുടരുന്ന കമാൻഡുകൾ](#commands-that-stay-on-your-machine) കാണുക.
 
-ഇൻസ്റ്റാൾ ചെയ്യാൻ രണ്ടാമതൊരു ടൂൾ ഇല്ല: റിമോട്ട് മോഡ് എന്നത് സാധാരണ `omniroute` CLI-യും സ്കോപ്പ് ചെയ്ത **ആക്സസ് ടോക്കണുകളും** ചേർന്നതാണ്.
+ഇൻസ്റ്റാൾ ചെയ്യാൻ രണ്ടാമത്തെ ടൂളില്ല: റിമോട്ട് മോഡ് സാധാരണ `omniroute` CLI പ്ലസ് സ്കോപ്പ് ആണ്** ആക്സസ് ടോക്കണുകൾ** .
 
 ```bash
-npm install -g omniroute                 # സാധാരണ CLI
-omniroute connect 192.168.0.15           # ലോഗിൻ ചെയ്യുക (പാസ്വേഡ് → സ്കോപ്പ് ചെയ്ത ടോക്കൺ)
-omniroute models list                    # ← ഇപ്പോൾ റിമോട്ട് സർവറിലെ മോഡലുകൾ പട്ടികപ്പെടുത്തുന്നു
-omniroute configure codex                # ← റിമോട്ട് കാറ്റലോഗിൽനിന്ന് ഒരു ലോക്കൽ Codex പ്രൊഫൈൽ എഴുതുന്നു
+npm install -g omniroute                 # the normal CLI
+omniroute connect 192.168.0.15           # log in (password → scoped token)
+omniroute models list                    # ← now lists the REMOTE server's models
+omniroute configure codex                # ← writes a local Codex profile from the remote catalog
 ```
 
 ---
@@ -76,21 +76,43 @@ CLI അതിനെ `GET /api/cli/whoami` വഴി സാധൂകരിക്�
 
 ## സ്കോപ്പുകൾ
 
-ക്രമാനുഗതമായ മൂന്ന് നിലകൾ (`admin ⊃ write ⊃ read`):
+മൂന്ന് ലെവലുകൾ, ഹൈറാർക്കിക്കൽ (`admin ⊃ write ⊃ read`):
 
-| സ്കോപ്പ് | ചെയ്യാനാകുന്നത്                                                                             |
-| -------- | ------------------------------------------------------------------------------------------- |
-| `read`   | പട്ടികപ്പെടുത്തുക/പരിശോധിക്കുക — `models list`, `providers status`, `logs`, `usage`, `cost` |
-| `write`  | read **+** കോൺഫിഗർ ചെയ്യുക/പ്രയോഗിക്കുക — `setup-codex`, `keys add`, `config set`, കോംബോകൾ  |
-| `admin`  | write **+** നിയന്ത്രിക്കുക — `tokens` CRUD, പ്രൊവൈഡറുകൾ ചേർക്കൽ, സർവീസുകൾ, പോളിസി, oauth    |
+| വ്യാപ്തി  | ചെയ്യാൻ കഴിയും                                                                     |
+| ------- | -------------------------------------------------------------------------------- |
+| `read`  | list/inspect — `models list`, `providers status`, `logs`, `usage`, `cost`        |
+| `write` | വായിച്ചു**+** configure/apply — `setup-codex`, `config set`, കോമ്പോസ്                |
+| `admin` | എഴുതുക**+** — `tokens` CRUD കൈകാര്യം ചെയ്യുക, ദാതാക്കൾ, സേവനങ്ങൾ, നയം, ഔത്ത് എന്നിവ ചേർക്കുക |
 
-HTTP മെത്തഡിൽനിന്ന് (`GET`→read, മാറ്റങ്ങൾ→write) ഓരോ റൂട്ടിനും ആവശ്യമായ സ്കോപ്പ് സർവർ നിർണ്ണയിക്കുന്നു;
-കൂടാതെ സെൻസിറ്റീവ് സർഫേസുകൾക്കായി admin അനുവദനീയ പട്ടികയും ഉപയോഗിക്കുന്നു
-(`/api/cli/tokens`, `/api/providers` മാറ്റങ്ങൾ, `/api/oauth`, `/api/services`, …).
-ആവശ്യമായ സ്കോപ്പില്ലാത്ത ടോക്കണിന് വ്യക്തമായ സന്ദേശത്തോടൊപ്പം `403` ലഭിക്കും.
+HTTP രീതി (`GET` → റീഡ്, മ്യൂട്ടേഷനുകൾ → റൈറ്റ്) കൂടാതെ സെൻസിറ്റീവ് പ്രതലങ്ങൾക്കുള്ള അഡ്മിൻ അനുവദനീയ പട്ടിക (`/api/cli/tokens`, `/api/providers` മ്യൂട്ടേഷനുകൾ, `/api/oauth`, `/api/services`, ...) എന്നിവയിൽ നിന്ന് ഓരോ റൂട്ടിനും ആവശ്യമായ സ്കോപ്പ് സെർവർ അനുമാനിക്കുന്നു. മതിയായ സ്കോപ്പില്ലാത്ത ഒരു ടോക്കണിന് വ്യക്തമായ സന്ദേശമുള്ള `403` ലഭിക്കും.
 
-> പ്രോസസ്സുകൾ ആരംഭിക്കുന്ന റൂട്ടുകൾ (`/api/services/*`, `/api/mcp/*`, …)
-> **loopback-only** ആയി തുടരും — സ്കോപ്പ് ഏതായാലും ഒരു റിമോട്ട് ടോക്കണിന് ഒരിക്കലും അവ ആക്സസ് ചെയ്യാനാകില്ല.
+> പ്രക്രിയകൾ (`/api/services/*`, `/api/mcp/*`, …) നിലകൊള്ളുന്ന വഴികൾ** ലൂപ്പ്ബാക്ക്-മാത്രം** — ഒരു റിമോട്ട് ടോക്കൺ വ്യാപ്തി പരിഗണിക്കാതെ ഒരിക്കലും അവയിൽ എത്തിച്ചേരാൻ കഴിയില്ല.
+
+---
+
+## നിങ്ങളുടെ മെഷീനിൽ നിലനിൽക്കുന്ന കമാൻഡുകൾ
+
+ഈ കമാൻഡുകൾ ഡാറ്റാബേസിലോ ഫയലുകളിലോ അവ പ്രവർത്തിപ്പിക്കുന്ന മെഷീൻ്റെ പ്രക്രിയകളിലോ പ്രവർത്തിക്കുന്നു:
+
+| കമാൻഡ്                                                                                                                                                    | വിദൂര സെർവറിനായി, ഉപയോഗിക്കുക                                      |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| `keys add`, `setup`                                                                                                                                      | `providers add <provider>` (അനുയോജ്യമായ നോഡിനായി`keys add` എത്തുന്നു) |
+| `keys list`, `providers list`                                                                                                                            | `providers status`                                              |
+| `keys remove`                                                                                                                                            | `providers remove <connection>`                                 |
+| `providers rotate`                                                                                                                                       | `providers edit <connection> --credential-stdin`                |
+| `providers test`, `providers test-all`                                                                                                                   | `test <connection>`, `test --all-providers`                     |
+| `serve`, `stop`, `restart`, `update`, `uninstall`, `backup`, `restore`, `providers validate`, `auth export`, `reset-password`, `reset-encrypted-columns` | അതേ കമാൻഡ്, ആ മെഷീനിൽ                                            |
+
+നിങ്ങൾ ഒരു റിമോട്ട് സെർവറിന് `--context` അല്ലെങ്കിൽ `--base-url` എന്ന് പേരിടുമ്പോൾ, അവ നിർത്തുകയും ഒന്നും മാറ്റുകയും പകരം ഉപയോഗിക്കാനുള്ള കമാൻഡ് പ്രിൻ്റ് ചെയ്യുകയും ചെയ്യുന്നു. സജീവമായ സന്ദർഭത്തിൽ നിന്നോ പരിസ്ഥിതിയിൽ നിന്നോ മാത്രം വരുമ്പോൾ, `keys add`, `keys list`, `keys remove`, `providers rotate` എന്നിവയും നിർത്തുന്നു; മറ്റുള്ളവർ നിങ്ങളുടെ മെഷീനിൽ പ്രവർത്തിക്കുകയും അങ്ങനെ പറയുകയും ചെയ്യുന്നു.
+
+`keys add`, `keys list`, `keys remove`, `providers rotate` എന്നിവയും `combo` കമാൻഡുകളും നിങ്ങളുടെ മെഷീൻ്റെ ഡാറ്റാബേസിലേക്ക് തിരിയുന്നത് നിങ്ങളുടെ മെഷീൻ്റെ സ്വന്തം സെർവറായിരിക്കുകയും ആ സെർവർ ഓഫായിരിക്കുകയും ചെയ്യുമ്പോൾ മാത്രം. സെർവറിന് ആവശ്യമായ റൂട്ട് ഇല്ലാത്തപ്പോൾ മൂന്ന് `keys` കമാൻഡുകളും അത് ചെയ്യുന്നു. നിങ്ങളുടെ മെഷീൻ്റെ സ്വന്തം സെർവർ അർത്ഥമാക്കുന്നത് `PORT` (സ്ഥിരസ്ഥിതി `20128`), `DASHBOARD_PORT` അല്ലെങ്കിൽ `API_PORT` എന്നതിലെ ലൂപ്പ്ബാക്ക് വിലാസം എന്നാണ്. മറ്റേതെങ്കിലും ലൂപ്പ്ബാക്ക് പോർട്ട് ഒരു റിമോട്ട് സെർവറിലേക്കുള്ള ഒരു തുരങ്കമായേക്കാം, അതിനാൽ ഇത് ഒന്നായി കണക്കാക്കുന്നു. നിങ്ങളുടെ മെഷീൻ്റെ സ്വന്തം പോർട്ടുകളിലൊന്നിലെ ഒരു തുരങ്കം വേർതിരിച്ചറിയാൻ കഴിയില്ല: നിങ്ങൾ ഈ കമാൻഡുകൾ പ്രവർത്തിപ്പിക്കുന്നതിന് മുമ്പ് അത് അടയ്ക്കുക.
+
+ഒരു സന്ദർഭം സംരക്ഷിച്ചതിന് ശേഷം നിങ്ങൾ `PORT` മാറ്റുകയാണെങ്കിൽ, `default` സന്ദർഭം പഴയ പോർട്ട് നിലനിർത്തുകയും റിമോട്ട് സെർവറായി കണക്കാക്കുകയും ചെയ്യുന്നു. പുതിയ പോർട്ട് ഉപയോഗിച്ച് ഒരു സന്ദർഭം സംരക്ഷിച്ച് അതിലേക്ക് മാറുക:
+
+```bash
+omniroute contexts add local --url http://localhost:3000
+omniroute contexts use local
+```
 
 ---
 
@@ -202,11 +224,11 @@ ssh -L 20128:127.0.0.1:20128 user@your-vps
 
 Codex, xAI (`xai-oauth`), Grok CLI (`grok-cli`) എന്നിവ രജിസ്റ്റർ ചെയ്യുക** നിശ്ചയിച്ചു** അവരുടെ അപ്സ്ട്രീം OAuth ആപ്പ് ഉപയോഗിച്ച് ലൂപ്പ്ബാക്ക് `redirect_uri`. OmniRoute അത് മാറ്റാൻ കഴിയില്ല — ദാതാവ് എല്ലായ്പ്പോഴും ബ്രൗസറിനെ അതേ ഹാർഡ്കോഡ് വിലാസത്തിലേക്ക് തിരികെ അയയ്ക്കുന്നു:
 
-| ദാതാവ്      | ദാതാവ് റീഡയറക്ടുചെയ്യുന്ന സ്ഥിര കോൾബാക്ക് |
-| ----------- | ----------------------------------------- |
-| `codex`     | `http://localhost:1455/auth/callback`     |
-| `xai-oauth` | `http://127.0.0.1:56121/callback`         |
-| `grok-cli`  | `http://127.0.0.1:56122/callback`         |
+| ദാതാവ്       | ദാതാവ് റീഡയറക്ടുചെയ്യുന്ന സ്ഥിര കോൾബാക്ക്      |
+| ----------- | ------------------------------------- |
+| `codex`     | `http://localhost:1455/auth/callback` |
+| `xai-oauth` | `http://127.0.0.1:56121/callback`     |
+| `grok-cli`  | `http://127.0.0.1:56122/callback`     |
 
 `localhost` എന്നതിൻ്റെ അർത്ഥം** ബ്രൗസർ പ്രവർത്തിപ്പിക്കുന്ന യന്ത്രം** , OmniRoute യുടെ PKCE കോൾബാക്ക് സെർവർ കേൾക്കുമ്പോൾ** സെർവറിൻ്റെ** ലൂപ്പ്ബാക്ക്. `http://192.168.0.15:20128` പോലുള്ള ഒരു LAN വിലാസത്തിൽ ഡാഷ്ബോർഡ് തുറക്കുക, അവ രണ്ടും ഒരിക്കലും കണ്ടുമുട്ടില്ല: അംഗീകാര കോഡ് നിങ്ങളുടെ സ്വന്തം ലാപ്ടോപ്പിൻ്റെ `localhost:1455` ലേക്ക് കൈമാറുന്നു, അവിടെ ഒന്നും കേൾക്കുന്നില്ല, കൂടാതെ ദാതാവ് ഒരു പിശകും കൂടാതെ സൈൻ-ഇൻ പരാജയപ്പെടുത്തുകയും ചെയ്യുന്നു.
 
@@ -290,21 +312,21 @@ omniroute run codex --dry-run --json
 
 പിന്തുണയ്ക്കുന്ന ഓരോ CLI-ക്കും റിമോട്ട്-അവബോധമുള്ള ഒരു സജ്ജീകരണ കമാൻഡുണ്ട് (എല്ലാം സജീവ സന്ദർഭം മാനിക്കുന്നു, അല്ലെങ്കിൽ `--remote <url> --api-key <key>`):
 
-| CLI         | കമാൻഡ്                     | അത് എഴുതുന്നത്                                                                                                                                                                                     |
-| ----------- | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Codex       | `omniroute setup-codex`    | `~/.codex/<name>.config.toml` പ്രൊഫൈലുകൾ (ഓരോ മോഡലിനും)                                                                                                                                            |
-| Claude Code | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (ഓരോ മോഡലിനും)                                                                                                                                           |
-| OpenCode    | `omniroute setup-opencode` | `~/.config/opencode/opencode.json` — എല്ലാ കാറ്റലോഗ് മോഡലുകളോടും കൂടിയ `omniroute` openai-അനുയോജ്യ ദാതാവ് (`opencode -m omniroute/<model>` ഓടിക്കുക)                                               |
-| Cline       | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (CLI മോഡ്) + ഒട്ടിക്കാൻ VS Code എക്സ്റ്റൻഷൻ ക്രമീകരണങ്ങൾ അച്ചടിക്കുന്നു (OpenAI-അനുയോജ്യം, Base URL **`/v1` ഇല്ലാതെ**)                                  |
-| Kilo Code   | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + VS Code `kilocode.*` ക്രമീകരണങ്ങൾ — OpenAI-അനുയോജ്യം, Base URL **`/v1` സഹിതം**                                                                             |
-| Continue    | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + `cn` CLI) — `provider: openai`, `apiBase` **`/v1` സഹിതം**, കീ `${{ secrets.OMNIROUTE_API_KEY }}` വഴി                                                |
-| Cursor      | `omniroute setup-cursor`   | ആപ്പിനുള്ളിലെ ഘട്ടങ്ങൾ അച്ചടിക്കുന്നു (Settings → Models → Override OpenAI Base URL **`/v1` സഹിതം** + കീ + മോഡൽ). Cursor കോൺഫിഗ് അതാര്യമായ SQLite ആണ് — ചാറ്റ് പാനൽ മാത്രം                         |
+| CLI         | കമാൻഡ്                      | അത് എഴുതുന്നത്                                                                                                                                                                    |
+| ----------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Codex       | `omniroute setup-codex`    | `~/.codex/<name>.config.toml` പ്രൊഫൈലുകൾ (ഓരോ മോഡലിനും)                                                                                                                         |
+| Claude Code | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (ഓരോ മോഡലിനും)                                                                                                                      |
+| OpenCode    | `omniroute setup-opencode` | `~/.config/opencode/opencode.json` — എല്ലാ കാറ്റലോഗ് മോഡലുകളോടും കൂടിയ `omniroute` openai-അനുയോജ്യ ദാതാവ് (`opencode -m omniroute/<model>` ഓടിക്കുക)                                    |
+| Cline       | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (CLI മോഡ്) + ഒട്ടിക്കാൻ VS Code എക്സ്റ്റൻഷൻ ക്രമീകരണങ്ങൾ അച്ചടിക്കുന്നു (OpenAI-അനുയോജ്യം, Base URL **`/v1` ഇല്ലാതെ**)                            |
+| Kilo Code   | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + VS Code `kilocode.*` ക്രമീകരണങ്ങൾ — OpenAI-അനുയോജ്യം, Base URL **`/v1` സഹിതം**                                                           |
+| Continue    | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + `cn` CLI) — `provider: openai`, `apiBase` **`/v1` സഹിതം**, കീ `${{ secrets.OMNIROUTE_API_KEY }}` വഴി                          |
+| Cursor      | `omniroute setup-cursor`   | ആപ്പിനുള്ളിലെ ഘട്ടങ്ങൾ അച്ചടിക്കുന്നു (Settings → Models → Override OpenAI Base URL **`/v1` സഹിതം** + കീ + മോഡൽ). Cursor കോൺഫിഗ് അതാര്യമായ SQLite ആണ് — ചാറ്റ് പാനൽ മാത്രം                   |
 | Roo Code    | `omniroute setup-roo`      | ഒരു Roo ഇമ്പോർട്ട് JSON (`~/.omniroute/roo-settings.json`) എഴുതുന്നു + `roo-cline.autoImportSettingsPath` സജ്ജമാക്കുന്നു + UI ഘട്ടങ്ങൾ അച്ചടിക്കുന്നു (OpenAI-അനുയോജ്യം, Base URL **`/v1` സഹിതം**) |
-| Crush       | `omniroute setup-crush`    | `~/.config/crush/crush.json` — `openai-compat` ദാതാവ്, `base_url` **`/v1` സഹിതം**, കീ `$OMNIROUTE_API_KEY` വഴി                                                                                     |
-| Zed         | `omniroute setup-zed`      | `~/.config/zed/settings.json` — `language_models.openai_compatible.omniroute`, `api_url` **`/v1` സഹിതം**, കീ Zed `$OMNIROUTE_API_KEY` ൽ നിന്ന് വായിക്കുന്നു (ഒരിക്കലും എഴുതപ്പെടുന്നില്ല)          |
-| Goose       | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `OPENAI_HOST` **`/v1` ഇല്ലാതെ** + `GOOSE_MODEL`) + എൻവയോൺമെന്റ് റെസിപ്പി                                                                  |
-| Aider       | `omniroute setup-aider`    | `~/.aider.conf.yml` (`openai-api-base` **`/v1` ഇല്ലാതെ** + `model: openai/<id>`) + എൻവയോൺമെന്റ് റെസിപ്പി (`aider --message --yes`)                                                                 |
-| Qwen Code   | `omniroute setup-qwen`     | `~/.qwen/settings.json` V4 `modelProviders.openai` എൻട്രി + `~/.qwen/.env` ൽ `OMNIROUTE_API_KEY`                                                                                                   |
+| Crush       | `omniroute setup-crush`    | `~/.config/crush/crush.json` — `openai-compat` ദാതാവ്, `base_url` **`/v1` സഹിതം**, കീ `$OMNIROUTE_API_KEY` വഴി                                                                |
+| Zed         | `omniroute setup-zed`      | `~/.config/zed/settings.json` — `language_models.openai_compatible.omniroute`, `api_url` **`/v1` സഹിതം**, കീ Zed `$OMNIROUTE_API_KEY` ൽ നിന്ന് വായിക്കുന്നു (ഒരിക്കലും എഴുതപ്പെടുന്നില്ല) |
+| Goose       | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `OPENAI_HOST` **`/v1` ഇല്ലാതെ** + `GOOSE_MODEL`) + എൻവയോൺമെന്റ് റെസിപ്പി                                                |
+| Aider       | `omniroute setup-aider`    | `~/.aider.conf.yml` (`openai-api-base` **`/v1` ഇല്ലാതെ** + `model: openai/<id>`) + എൻവയോൺമെന്റ് റെസിപ്പി (`aider --message --yes`)                                               |
+| Qwen Code   | `omniroute setup-qwen`     | `~/.qwen/settings.json` V4 `modelProviders.openai` എൻട്രി + `~/.qwen/.env` ൽ `OMNIROUTE_API_KEY`                                                                              |
 
 ```bash
 # OpenCode (openai-അനുയോജ്യ ദാതാവ്, എല്ലാ കാറ്റലോഗ് മോഡലുകളും, റിമോട്ട് VPS)
@@ -320,62 +342,58 @@ opencode -m omniroute/glm/glm-5.2 "..."          # ആദ്യം OMNIROUTE_API
 
 ---
 
-## കോൺടെക്സ്റ്റുകൾ കൈകാര്യം ചെയ്യുക (സെർവറുകൾക്കിടയിൽ മാറുക)
+## സന്ദർഭങ്ങൾ കൈകാര്യം ചെയ്യുക (സെർവറുകൾക്കിടയിൽ മാറുക)
 
-ഒരു **കോൺടെക്സ്റ്റ്** എന്നത് സംരക്ഷിച്ച ഒരു സെർവറാണ് (baseUrl + credential + scope). `omniroute connect`
-ഒന്ന് സൃഷ്ടിക്കുകയും അത് സജീവമാക്കുകയും ചെയ്യുന്നു; അതിനുശേഷം എല്ലാ കമാൻഡുകളും അതിനെ ലക്ഷ്യമിടുന്നു. `omniroute contexts` ഉപയോഗിച്ച് അവയെ കൈകാര്യം ചെയ്യുകയും അവയ്ക്കിടയിൽ മാറുകയും ചെയ്യുക:
+എ** സന്ദർഭം** സംരക്ഷിച്ച സെർവറാണ് (baseUrl + ക്രെഡൻഷ്യൽ + സ്കോപ്പ്). `omniroute connect` ഒരെണ്ണം സൃഷ്ടിച്ച് സജീവമാക്കുന്നു; അന്നുമുതൽ കമാൻഡുകൾ അതിനെ ലക്ഷ്യമിടുന്നു. `omniroute contexts` ഉപയോഗിച്ച് അവ കൈകാര്യം ചെയ്യുകയും അവയ്ക്കിടയിൽ മാറുകയും ചെയ്യുക:
 
 ```bash
-omniroute contexts list            # എല്ലാ കോൺടെക്സ്റ്റുകളും; സജീവമായത് ● എന്ന് അടയാളപ്പെടുത്തിയിരിക്കുന്നു
-omniroute contexts current         # സജീവമായ സെർവർ, auth സ്റ്റാറ്റസ്, സ്കോപ്പ്
+omniroute contexts list            # all contexts; the active one is marked ●
+omniroute contexts current         # the active server, auth status, scope
 ```
 
 ```text
   | Name    | Base URL                  | Auth  | Scope | Description
-● | vps     | http://100.67.86.91:20128 | token | admin | റിമോട്ട് ഓമ്നിറൂട്ട് (…)
+● | vps     | http://100.67.86.91:20128 | token | admin | Remote OmniRoute (…)
   | default | http://localhost:20128    | ✗     |       |
 ```
 
-**സെർവറുകൾ മാറുക** — തുടർന്നുള്ള എല്ലാ കമാൻഡുകളും സജീവമായ കോൺടെക്സ്റ്റിനെ പിന്തുടരുന്നു:
+**സെർവറുകൾ മാറുക** [നിങ്ങളുടെ മെഷീനിൽ നിലനിൽക്കുന്നവ](#commands-that-stay-on-your-machine) ഒഴികെ, — കമാൻഡുകൾ സജീവ സന്ദർഭം പിന്തുടരുന്നു:
 
 ```bash
-omniroute contexts use vps         # → എല്ലാ കമാൻഡുകളും ഇപ്പോൾ റിമോട്ട് VPS-ൽ എത്തുന്നു
-omniroute tokens list              #   (VPS-നെതിരെ പ്രവർത്തിക്കുന്നു)
+omniroute contexts use vps         # → commands now go to the remote VPS
+omniroute tokens list              #   (runs against the VPS)
 
-omniroute contexts use default     # → ലോക്കൽഹോസ്റ്റിലേക്ക് തിരികെ
-omniroute tokens list              #   (ലോക്കൽ സെർവറിനെതിരെ പ്രവർത്തിക്കുന്നു)
+omniroute contexts use default     # → back to localhost
+omniroute tokens list              #   (runs against the local server)
 ```
 
-**ഒരു കോൺടെക്സ്റ്റ് സ്വമേധയാ ചേർക്കുക** (`connect`-ന് പകരം), പരിശോധിക്കുക, അല്ലെങ്കിൽ പേരുമാറ്റുക:
+**ഒരു സന്ദർഭം സ്വമേധയാ ചേർക്കുക** ( `connect` ന് പകരം), പരിശോധിക്കുക, അല്ലെങ്കിൽ പേരുമാറ്റുക:
 
 ```bash
 omniroute contexts add staging --url https://staging.example.com:20128 \
   --access-token oma_live_xxxx --scope write --description "staging box"
-omniroute contexts show staging    # ഒരു കോൺടെക്സ്റ്റിന്റെ പൂർണ്ണ വിവരങ്ങൾ
+omniroute contexts show staging    # full details for one context
 omniroute contexts rename staging stg
 ```
 
-**ഒരു കോൺടെക്സ്റ്റ് നീക്കം ചെയ്യുക** — സ്ഥിരീകരണത്തിനായി ആവശ്യപ്പെടുന്നു; അത് ഒഴിവാക്കാൻ `--yes` പാസ് ചെയ്യുക
-(സ്ക്രിപ്റ്റുകൾ / നോൺ-ഇന്ററാക്ടീവ് ഷെല്ലുകൾക്ക് ആവശ്യമാണ്, അല്ലാത്തപക്ഷം സുരക്ഷിതമായി നിരസിക്കും):
+**ഒരു സന്ദർഭം നീക്കം ചെയ്യുക** സ്ഥിരീകരണത്തിനായി — ആവശ്യപ്പെടുന്നു; അത് ഒഴിവാക്കാൻ `--yes` പാസ്സ് ചെയ്യുക (സ്ക്രിപ്റ്റുകൾ / നോൺ-ഇൻ്ററാക്ടീവ് ഷെല്ലുകൾക്ക് ആവശ്യമാണ്, അല്ലാത്തപക്ഷം സുരക്ഷിതമായി നിരസിക്കുന്നവ):
 
 ```bash
 omniroute contexts remove stg --yes
 ```
 
-> `default` (localhost) നീക്കം ചെയ്യാൻ കഴിയില്ല. സജീവമായ കോൺടെക്സ്റ്റ് നീക്കം ചെയ്യുന്നത് `default`-ലേക്ക് തിരികെ വരുന്നു. നുറുങ്ങ്: ഒരു കോൺടെക്സ്റ്റ് നീക്കം ചെയ്യുന്നത് **ലോക്കൽ** സംരക്ഷിച്ച ക്രെഡൻഷ്യൽ മാത്രമേ ഇല്ലാതാക്കുകയുള്ളൂ —
-> യഥാർത്ഥത്തിൽ ആക്സസ് ഇല്ലാതാക്കാൻ `omniroute tokens revoke <id>` ഉപയോഗിച്ച് സെർവറിലെ ടോക്കൺ റദ്ദാക്കുക.
+> `default` (ലോക്കൽഹോസ്റ്റ്) നീക്കം ചെയ്യാൻ കഴിയില്ല. സജീവമായ സന്ദർഭം നീക്കം ചെയ്യുന്നത് `default` ലേക്ക് തിരികെ വരുന്നു. നുറുങ്ങ്: ഒരു സന്ദർഭം നീക്കം ചെയ്യുന്നത് ഡ്രോപ്പ് മാത്രമാണ്** പ്രാദേശികമായ** സംരക്ഷിച്ച ക്രെഡൻഷ്യൽ — ആക്സസ് ഇല്ലാതാക്കാൻ സെർവറിലെ ടോക്കൺ `omniroute tokens revoke <id>` ഉപയോഗിച്ച് അസാധുവാക്കുന്നു.
 
-**കോൺടെക്സ്റ്റുകൾ എക്സ്പോർട്ട് / ഇംപോർട്ട് ചെയ്യുക** (ഉദാഹരണത്തിന്, അവ മെഷീനുകൾക്കിടയിൽ മാറ്റാൻ). എക്സ്പോർട്ടുകൾ സ്ഥിരസ്ഥിതിയായി ക്രെഡൻഷ്യലുകൾ ഒഴിവാക്കുന്നു, ഫയൽ ഫാൾബാക്ക് വഴി സംഭരിച്ച ക്രെഡൻഷ്യലുകൾ ഉൾപ്പെടെ. പോർട്ടബിൾ ക്രെഡൻഷ്യൽ-ഉൾപ്പെടുന്ന ബാക്കപ്പ് ആവശ്യമുള്ളപ്പോൾ `--include-secrets` വ്യക്തമായി ഉപയോഗിക്കുക:
+**കയറ്റുമതി / ഇറക്കുമതി** സന്ദർഭങ്ങൾ (ഉദാ: മെഷീനുകൾക്കിടയിൽ അവയെ നീക്കാൻ). ഫയൽ ഫോൾബാക്ക് സംഭരിച്ച ക്രെഡൻഷ്യലുകൾ ഉൾപ്പെടെ, കയറ്റുമതി സ്ഥിരസ്ഥിതിയായി ക്രെഡൻഷ്യലുകൾ ഒഴിവാക്കുന്നു. പോർട്ടബിൾ ക്രെഡൻഷ്യൽ-ബെയറിംഗ് ബാക്കപ്പ് ആവശ്യമുള്ളപ്പോൾ `--include-secrets` വ്യക്തമായി ഉപയോഗിക്കുക:
 
 ```bash
-omniroute contexts export --out contexts.json     # redacted; സ്ഥിരസ്ഥിതി ലക്ഷ്യം: stdout
+omniroute contexts export --out contexts.json     # redacted; default destination: stdout
 omniroute contexts export --include-secrets --out private-contexts.json
-omniroute contexts import contexts.json            # തിരുത്തിയെഴുതുക; നിലവിലുള്ളത് നിലനിർത്താൻ --merge
-omniroute contexts migrate --yes                  # പഴയ പ്ലെയിൻടെക്സ്റ്റ് ടോക്കണുകൾ കീചെയിനിലേക്ക് മാറ്റുക
+omniroute contexts import contexts.json            # overwrite; --merge to keep existing
+omniroute contexts migrate --yes                  # move legacy plaintext tokens to keychain
 ```
 
-`--include-secrets` എക്സ്പോർട്ട് ചെയ്യുന്നതിന് മുമ്പ് കീചെയിൻ റെഫറൻസുകൾ പരിഹരിക്കുന്നു, കൂടാതെ ഏതെങ്കിലും റെഫറൻസ് ചെയ്ത ക്രെഡൻഷ്യൽ വായിക്കാൻ കഴിയുന്നില്ലെങ്കിൽ പരാജയപ്പെടുന്നു. `--no-secrets` എല്ലായ്പ്പോഴും മുൻഗണന നൽകുന്നു.
-എക്സ്പോർട്ട് ഫയലുകൾ `0600` മോഡിൽ ആറ്റോമികമായി എഴുതുന്നു. ഒരു വ്യക്തമായ രഹസ്യം-ഉൾപ്പെടുന്ന എക്സ്പോർട്ടിനെ രഹസ്യ മെറ്റീരിയലായി കണക്കാക്കുക. ഉപയോഗിക്കാവുന്ന OS കീചെയിൻ ഇല്ലാത്ത ഹെഡ്ലെസ് സിസ്റ്റങ്ങളിൽ, CLI `0600` മോഡിൽ `config.json`-ലേക്ക് ഫാൾബാക്ക് ചെയ്യുകയും ഒരു തവണ മുന്നറിയിപ്പ് പ്രിന്റ് ചെയ്യുകയും ചെയ്യുന്നു; ഈ മോഡിൽ ഒരു ഡിഫോൾട്ട് എക്സ്പോർട്ട് redacted ആയി തുടരുന്നു.
+`--include-secrets` കയറ്റുമതി ചെയ്യുന്നതിന് മുമ്പ് കീചെയിൻ റഫറൻസുകൾ പരിഹരിക്കുകയും ഏതെങ്കിലും റഫറൻസ് ക്രെഡൻഷ്യൽ വായിക്കാൻ കഴിയുന്നില്ലെങ്കിൽ പരാജയപ്പെടുകയും ചെയ്യുന്നു. `--no-secrets` എപ്പോഴും മുൻഗണന നൽകുന്നു. കയറ്റുമതി ഫയലുകൾ മോഡ് `0600` ഉപയോഗിച്ച് ആറ്റോമിക് ആയി എഴുതിയിരിക്കുന്നു. വ്യക്തമായ രഹസ്യം വഹിക്കുന്ന കയറ്റുമതിയെ രഹസ്യ മെറ്റീരിയലായി പരിഗണിക്കുക. ഉപയോഗയോഗ്യമായ OS കീചെയിൻ ഇല്ലാത്ത ഹെഡ്ലെസ്സ് സിസ്റ്റങ്ങളിൽ, CLI മോഡ് `0600` ഉപയോഗിച്ച് `config.json` ലേക്ക് മടങ്ങുകയും ഒറ്റത്തവണ മുന്നറിയിപ്പ് പ്രിൻ്റ് ചെയ്യുകയും ചെയ്യുന്നു; ഒരു ഡിഫോൾട്ട് എക്സ്പോർട്ട് ഈ മോഡിൽ റീഡക്റ്റ് ചെയ്തിരിക്കുന്നു.
 
 ---
 
@@ -423,12 +441,12 @@ omniroute contexts remove 192-168-0-15 --yes   # ലോക്കൽ കോൺട
 
 ## API എൻഡ്പോയിന്റുകൾ (റഫറൻസ്)
 
-| Method | Route                 | Auth                                 | Scope                                            |
-| ------ | --------------------- | ------------------------------------ | ------------------------------------------------ |
+| Method | Route                 | Auth                          | Scope                                   |
+| ------ | --------------------- | ----------------------------- | --------------------------------------- |
 | POST   | `/api/cli/connect`    | പാസ്വേഡ്; ഓണാക്കിയിട്ടുണ്ടെങ്കിൽ 2FA | — (പൊതുവായത്, പാസ്വേഡ് ഉപയോഗിച്ച് പരിരക്ഷിച്ചത്) |
-| GET    | `/api/cli/whoami`     | ആക്സസ് ടോക്കൺ                        | read                                             |
-| GET    | `/api/cli/tokens`     | ആക്സസ് ടോക്കൺ                        | admin                                            |
-| POST   | `/api/cli/tokens`     | ആക്സസ് ടോക്കൺ                        | admin                                            |
-| DELETE | `/api/cli/tokens/:id` | ആക്സസ് ടോക്കൺ                        | admin                                            |
+| GET    | `/api/cli/whoami`     | ആക്സസ് ടോക്കൺ                    | read                                    |
+| GET    | `/api/cli/tokens`     | ആക്സസ് ടോക്കൺ                    | admin                                   |
+| POST   | `/api/cli/tokens`     | ആക്സസ് ടോക്കൺ                    | admin                                   |
+| DELETE | `/api/cli/tokens/:id` | ആക്സസ് ടോക്കൺ                    | admin                                   |
 
 പൂർണ്ണ സ്കീമകൾക്കായി [openapi.yaml](../openapi.yaml) കാണുക.

@@ -15,6 +15,7 @@
 - [ಕಂಟೇನರ್ ಗಟ್ಟಿಯಾಗುವುದು](#container-hardening)
 - [OmniRoute Docker ನಲ್ಲಿ ರನ್ ಮಾಡಿದಾಗ ಹೋಸ್ಟ್ CLI ಪರಿಕರಗಳನ್ನು ಕಾನ್ಫಿಗರ್ ಮಾಡಲಾಗುತ್ತಿದೆ](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
 - [Redis ಸೈಡ್ಕಾರ್](#redis-sidecar)
+- [Qdrant ಸೈಡ್ಕಾರ್](#qdrant-sidecar)
 - [ನಿರ್ಮಾಣ ಸಂಯೋಜನೆ](#production-compose)
 - [ಡಾಕರ್ಫೈಲ್ ಹಂತಗಳು](#dockerfile-stages)
 - [ಕ್ರಿಟಿಕಲ್ ಎನ್ವಿರಾನ್ಮೆಂಟ್ ವೇರಿಯಬಲ್ಸ್](#critical-environment-variables)
@@ -23,7 +24,7 @@
 - [ಚಿತ್ರ ಟ್ಯಾಗ್ಗಳು](#image-tags)
 - [Docker ನಲ್ಲಿ ಡ್ಯಾಶ್ಬೋರ್ಡ್ ನವೀಕರಣಗಳು](#dashboard-updates-in-docker)
 - [ಲಭ್ಯತೆ: ಡಿಫಾಲ್ಟ್ SQLite ಏಕ-ಪ್ರತಿಕೃತಿಯಾಗಿದೆ](#availability-default-sqlite-is-single-replica)
-- [Docker ಒಳಗೆGemini ಪ್ರಾದೇಶಿಕ ದೋಷಗಳು](#gemini-regional-errors-inside-docker)
+- [Gemini ಪ್ರಾದೇಶಿಕ ದೋಷಗಳು Docker ಒಳಗೆ](#gemini-regional-errors-inside-docker)
 - [ಪ್ರಮುಖ ಟಿಪ್ಪಣಿಗಳು](#important-notes)
 
 ---
@@ -229,6 +230,49 @@ CLI ಗಳು ನಿಜವಾಗಿಯೂ ಕಂಟೇನರ್ನೊಳಗೇ �
 docker compose up -d --scale redis=0
 ```
 
+## Qdrant ಸೈಡ್ಕಾರ್
+
+`memory` ಪ್ರೊಫೈಲ್ ಐಚ್ಛಿಕ ವೆಕ್ಟರ್ ಸ್ಟೋರ್ ಆಗಿ Qdrant ರನ್ ಮಾಡುತ್ತದೆ. ಇದನ್ನು ಯಾವಾಗ ಬಳಸಬೇಕೆಂದು [ಮೆಮೊರಿ ಸಿಸ್ಟಮ್ ಅನ್ನು](../frameworks/MEMORY.md) ನೋಡಿ.
+
+ಹೊಸ ಅನುಸ್ಥಾಪನೆಗೆ ಯಾವುದೇ ಹೆಚ್ಚುವರಿ ಹಂತದ ಅಗತ್ಯವಿಲ್ಲ: `docker compose --profile memory up -d` ಖಾಲಿ ಪರಿಮಾಣವನ್ನು ರಚಿಸುತ್ತದೆ.
+
+### ಅಸ್ತಿತ್ವದಲ್ಲಿರುವ Qdrant ಪರಿಮಾಣವನ್ನು ನವೀಕರಿಸಲಾಗುತ್ತಿದೆ
+
+ಒಂದೇ ನೋಡ್ನಲ್ಲಿ ಸಣ್ಣ ಆವೃತ್ತಿಗಳನ್ನು ಬಿಟ್ಟುಬಿಡುವುದನ್ನುQdrant ಬೆಂಬಲಿಸುವುದಿಲ್ಲ: ಪ್ರತಿ ಪ್ರಾರಂಭವು ಹಿಂದಿನ ಮೈನರ್ನಿಂದ ಸಂಗ್ರಹಣೆಯನ್ನು ಸ್ಥಳಾಂತರಿಸುತ್ತದೆ. ಹಳೆಯ ವಾಲ್ಯೂಮ್ನಲ್ಲಿ ಪ್ರಸ್ತುತ ಚಿತ್ರವನ್ನು ಪ್ರಾರಂಭಿಸುವುದು `Failed to read segment state` ನೊಂದಿಗೆ ಪ್ರಾರಂಭದಲ್ಲಿ ನಿಲ್ಲಿಸಬಹುದು. ನೀವು ಹೊಸ ಕಂಪೋಸ್ ಫೈಲ್ ಅನ್ನು ಪ್ರಾರಂಭಿಸುವ ಮೊದಲು ಪ್ರತಿ ಮೈನರ್ನ ಇತ್ತೀಚಿನ ಪ್ಯಾಚ್ ಮೂಲಕ `omniroute-qdrant-data` ವಾಲ್ಯೂಮ್ ಅನ್ನು ಹಂತ ಹಂತವಾಗಿ ಮಾಡಿ.
+
+1. ಸೈಡ್ಕಾರ್ ಅನ್ನು ನಿಲ್ಲಿಸಿ ಮತ್ತು ಪ್ರಸ್ತುತ ಡೈರೆಕ್ಟರಿಯಲ್ಲಿ ಪರಿಮಾಣದ ನಕಲನ್ನು ಉಳಿಸಿ:
+
+   ```bash
+   docker compose --profile memory rm --stop --force qdrant
+   docker run --rm --entrypoint tar \
+     -v omniroute-qdrant-data:/qdrant/storage:ro -v "$PWD:/backup" \
+     docker.io/qdrant/qdrant:v1.17.1 czf /backup/qdrant-storage.tgz -C /qdrant/storage .
+   ```
+
+2. ಪ್ರತಿ ಆವೃತ್ತಿಯನ್ನು ಕ್ರಮವಾಗಿ ಒಮ್ಮೆ ಪ್ರಾರಂಭಿಸಿ. ಲೂಪ್ ಪ್ರಾರಂಭವಾಗದ ಅಥವಾ ಸಿದ್ಧವಾಗದ ಮೊದಲ ಆವೃತ್ತಿಯಲ್ಲಿ ನಿಲ್ಲುತ್ತದೆ:
+
+   ```bash
+   for version in v1.17.1 v1.18.3 v1.19.2 v1.20.4; do
+     if ! docker run -d --name qdrant-upgrade -p 127.0.0.1:6333:6333 \
+       -v omniroute-qdrant-data:/qdrant/storage "docker.io/qdrant/qdrant:$version"; then
+       echo "Qdrant $version did not start. Free port 6333 and remove any leftover qdrant-upgrade container."
+       break
+     fi
+     if ! timeout 300 bash -c 'until curl -fs -o /dev/null http://127.0.0.1:6333/readyz; do sleep 2; done'; then
+       docker logs --tail 50 qdrant-upgrade
+       echo "Qdrant $version did not become ready"
+       break
+     fi
+     docker stop qdrant-upgrade && docker rm qdrant-upgrade
+   done
+   ```
+
+3. ಸೈಡ್ಕಾರ್ ಅನ್ನು ಮತ್ತೆ ಪ್ರಾರಂಭಿಸಿ: `docker compose --profile memory up -d`.
+
+ನಿಮ್ಮ ವಾಲ್ಯೂಮ್ ಈಗಾಗಲೇ ರನ್ ಆಗಿರುವ ಆವೃತ್ತಿಗಳನ್ನು ಬಿಟ್ಟುಬಿಡಿ. OmniRoute v3.8.55 ಮತ್ತು ಹಿಂದಿನ Qdrant v1.12.4 ರವಾನೆಯಾಯಿತು, ಮತ್ತು v3.8.56 ರವಾನೆಯಾದ v1.17.1; ಲೂಪ್ v1.17.1 ರಿಂದ ಪ್ರಾರಂಭವಾಗುತ್ತದೆ ಏಕೆಂದರೆ ಇದು v1.12.4 ಬರೆದ ಸಂಗ್ರಹವನ್ನು ತೆರೆಯುತ್ತದೆ.
+
+ಒಂದು ಹಂತ ವಿಫಲವಾದಲ್ಲಿ, ನೀವು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸುವ ಮೊದಲು `qdrant-upgrade` ಕಂಟೇನರ್ ಅನ್ನು ತೆಗೆದುಹಾಕಿ ಮತ್ತು `qdrant-storage.tgz` ವಾಲ್ಯೂಮ್ಗೆ ಮರುಸ್ಥಾಪಿಸಿ. OmniRoute ಏತನ್ಮಧ್ಯೆ ಕೆಲಸ ಮಾಡುತ್ತಿರುತ್ತದೆ: Qdrant ತಲುಪಲು ಸಾಧ್ಯವಾಗದಿದ್ದಾಗ ಮರುಪಡೆಯುವಿಕೆ ಸ್ಥಳೀಯ ಅಂಗಡಿಗೆ ಹಿಂತಿರುಗುತ್ತದೆ.
+
 ## ನಿರ್ಮಾಣ ಸಂಯೋಜನೆ
 
 dev ಜೊತೆಗೆ ಚಾಲನೆಯಲ್ಲಿರುವ ಪ್ರತ್ಯೇಕವಾದ ನಿರ್ಮಾಣ ಸ್ನ್ಯಾಪ್ಶಾಟ್ಗಾಗಿ, `docker-compose.prod.yml` ಬಳಸಿ.
@@ -239,7 +283,7 @@ dev ಜೊತೆಗೆ ಚಾಲನೆಯಲ್ಲಿರುವ ಪ್ರತ್�
 | ಡೀಫಾಲ್ಟ್ ಡ್ಯಾಶ್ಬೋರ್ಡ್ ಪೋರ್ಟ್ | `PROD_DASHBOARD_PORT=20130` (ಆಂತರಿಕ `${DASHBOARD_PORT:-20128}` ಗೆ ಮ್ಯಾಪ್ ಮಾಡಲಾಗಿದೆ)     |
 | ಡೀಫಾಲ್ಟ್ API ಪೋರ್ಟ್      | `PROD_API_PORT=20131`                                                             |
 | ಚಿತ್ರ                  | `omniroute:prod` ( `runner-cli` ಗುರಿಯಿಂದ ನಿರ್ಮಿಸಲಾಗಿದೆ)                                  |
-| Redis ಕಂಟೇನರ್         | `omniroute-redis-prod` (`redis:8.8.5`, ಮೀಸಲಾದ `redis-prod-data` ಪರಿಮಾಣ)            |
+| Redis ಕಂಟೇನರ್         | `omniroute-redis-prod` (`redis:8.8.6`, ಮೀಸಲಾದ `redis-prod-data` ಪರಿಮಾಣ)            |
 | ಡೇಟಾ ಪರಿಮಾಣ           | `omniroute-prod-data` (ಹೆಸರಿಸಲಾಗಿದೆ, ಪುನರ್ನಿರ್ಮಾಣಗಳಾದ್ಯಂತ ಮುಂದುವರಿದಿದೆ)                      |
 | ಆರೋಗ್ಯ ತಪಾಸಣೆ          | `node healthcheck.mjs` + `redis-cli ping`, ಜೊತೆಗೆ `depends_on` gated on Redis ಆರೋಗ್ಯ |
 

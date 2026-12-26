@@ -15,6 +15,7 @@
 - [Ebusija tal-kontenitur](#container-hardening)
 - [Konfigurazzjoni tal-għodda CLI tal-host meta OmniRoute jaħdem Docker](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
 - [Redis Sidecar](#redis-sidecar)
+- [Qdrant Sidecar](#qdrant-sidecar)
 - [Produzzjoni Ikkomponu](#production-compose)
 - [Stadji Dockerfile](#dockerfile-stages)
 - [Varjabbli Kritiċi tal-Ambjent](#critical-environment-variables)
@@ -229,6 +230,49 @@ Varjabbli tal-ambjent relatati:
 docker compose up -d --scale redis=0
 ```
 
+## Qdrant Sidecar
+
+Il-profil `memory` jmexxi Qdrant bħala maħżen tal-vettur fakultattiv. Ara [Sistema tal-memorja](../frameworks/MEMORY.md) għal meta tużaha.
+
+Installazzjoni ġdida ma teħtieġ l-ebda pass żejjed: `docker compose --profile memory up -d` joħloq volum vojt.
+
+### Aġġornament ta 'volum Qdrant eżistenti
+
+Qdrant ma jappoġġjax taqbeż verżjonijiet minuri fuq nodu wieħed: kull bidu jemigra l-ħażna mill-minuri preċedenti. Il-bidu tal-immaġni kurrenti fuq volum anzjani jista 'jieqaf mal-istartjar `Failed to read segment state`. Pass il-volum `omniroute-qdrant-data` permezz ta 'l-aħħar garża ta' kull minuri qabel tibda l-fajl kompost ġdid.
+
+1. Waqqaf is-sidecar u ssejvja kopja tal-volum fid-direttorju kurrenti:
+
+   ```bash
+   docker compose --profile memory rm --stop --force qdrant
+   docker run --rm --entrypoint tar \
+     -v omniroute-qdrant-data:/qdrant/storage:ro -v "$PWD:/backup" \
+     docker.io/qdrant/qdrant:v1.17.1 czf /backup/qdrant-storage.tgz -C /qdrant/storage .
+   ```
+
+2. Ibda kull verżjoni darba, fl-ordni. Il-linja tieqaf fl-ewwel verżjoni li ma tibdax jew ma ssirx lesta:
+
+   ```bash
+   for version in v1.17.1 v1.18.3 v1.19.2 v1.20.4; do
+     if ! docker run -d --name qdrant-upgrade -p 127.0.0.1:6333:6333 \
+       -v omniroute-qdrant-data:/qdrant/storage "docker.io/qdrant/qdrant:$version"; then
+       echo "Qdrant $version did not start. Free port 6333 and remove any leftover qdrant-upgrade container."
+       break
+     fi
+     if ! timeout 300 bash -c 'until curl -fs -o /dev/null http://127.0.0.1:6333/readyz; do sleep 2; done'; then
+       docker logs --tail 50 qdrant-upgrade
+       echo "Qdrant $version did not become ready"
+       break
+     fi
+     docker stop qdrant-upgrade && docker rm qdrant-upgrade
+   done
+   ```
+
+3. Erġa ibda s-sidecar: `docker compose --profile memory up -d`.
+
+Aqbeż il-verżjonijiet li l-volum tiegħek diġà mexa fuqhom. OmniRoute v3.8.55 u preċedenti mibgħuta Qdrant v1.12.4, u v3.8.56 mibgħuta v1.17.1; il-linja tibda f'v1.17.1 minħabba li tiftaħ il-ħażna miktuba minn v1.12.4.
+
+Jekk pass ifalli, neħħi l-kontenitur `qdrant-upgrade` u restawra `qdrant-storage.tgz` fil-volum qabel ma terġa' tipprova. OmniRoute jibqa' jaħdem sadattant: l-irkupru jaqa' lura fil-maħżen lokali meta Qdrant ma jkunx jista' jintlaħaq.
+
 ## Produzzjoni Ikkomponu
 
 Għal stampa ta' produzzjoni iżolata li taħdem flimkien ma' dev, uża `docker-compose.prod.yml`.
@@ -239,7 +283,7 @@ Għal stampa ta' produzzjoni iżolata li taħdem flimkien ma' dev, uża `docker-
 | Port tad-dashboard default | `PROD_DASHBOARD_PORT=20130` (mappat għal `${DASHBOARD_PORT:-20128}` intern)      |
 | Default API port           | `PROD_API_PORT=20131`                                                            |
 | Immaġni                    | `omniroute:prod` (mibnija minn `runner-cli` target)                              |
-| Redis container            | `omniroute-redis-prod` (`redis:8.8.5`, volum dedikat `redis-prod-data` )         |
+| Redis container            | `omniroute-redis-prod` (`redis:8.8.6`, volum dedikat `redis-prod-data` )         |
 | Volum tad-dejta            | `omniroute-prod-data` (imsemmi, ippersisti matul il-bini mill-ġdid)              |
 | Kontrolli tas-saħħa        | `node healthcheck.mjs` + `redis-cli ping`, bi `depends_on` gated on Redis health |
 
@@ -256,7 +300,7 @@ docker compose -f docker-compose.prod.yml logs -f
 docker compose -f docker-compose.prod.yml down
 ```
 
-Il-munzell tal-prod jimxi b'mod parallel mal-komponiment tad-dev (ismijiet ta 'kontenituri, portijiet u volumi differenti), sabiex tkun tista' tibqa' tgħaddi lokalment waqt li l-produzzjoni tibqa' għaddejja.
+Il-munzell tal-prod jimxi b'mod parallel mal-komponiment tad-dev (ismijiet, portijiet u volumi differenti ta' kontenituri), sabiex tkun tista' tibqa' tgħaddi lokalment waqt li l-produzzjoni tibqa' għaddejja.
 
 ## Stadji Dockerfile
 
@@ -442,7 +486,7 @@ volumes:
   omniroute-data:
 ```
 
-Caddy jistabbilixxi l-headers standard tal-kunsinna għall-kontenitur upstream. OmniRoute juża `NEXT_PUBLIC_BASE_URL` bħala l-oriġini pubblika kanonika għal callbacks OAuth u links pubbliċi ġġenerati; kitbiet ta' dashboard awtentikati jużaw talbiet tal-istess oriġini flimkien ma' protezzjoni CSRF marbuta mas-sessjoni. Ippermetti `OMNIROUTE_TRUST_PROXY` biss għal skjeramenti avvanzati fejn intenzjonalment trid li OmniRoute joħroġ l-oriġini pubblika minn headers mgħoddija ta' fiduċja minflok konfigurazzjoni espliċita.
+Caddy jistabbilixxi l-headers standard tal-kunsinna għall-kontenitur upstream. OmniRoute juża `NEXT_PUBLIC_BASE_URL` bħala l-oriġini pubblika kanonika għal callbacks OAuth u links pubbliċi ġġenerati; kitbiet ta' dashboard awtentikati jużaw talbiet tal-istess oriġini flimkien ma' protezzjoni CSRF marbuta mas-sessjoni. Ippermetti `OMNIROUTE_TRUST_PROXY` biss għal skjeramenti avvanzati fejn intenzjonalment trid li OmniRoute joħroġ l-oriġini pubblika minn headers mgħoddija fdati minflok konfigurazzjoni espliċita.
 
 ## Cloudflare Quick Tunnel
 

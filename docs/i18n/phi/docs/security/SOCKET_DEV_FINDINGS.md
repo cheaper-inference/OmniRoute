@@ -24,47 +24,32 @@ palalawakin namin dito ang attestation.
 
 ---
 
-## §1 — Pag-install ng MITM root CA (`77484.js`)
+## §1 — MITM root-CA install (`77484.js`)
 
-**Mga source file**:
+**Pinagmulan ng mga file** :
 
-- `src/mitm/cert/install.ts` — pampublikong `installCert()` / `uninstallCert()`,
-  at `installCertWindows/Mac/Linux` para sa bawat platform.
-- `src/mitm/systemCommands.ts` — mga nakabahaging helper para sa `execFile` / `spawn` / PowerShell
-  na ginagamit ng mga path sa pag-install.
+- `src/mitm/cert/install.ts` — pampublikong `installCert()` / `uninstallCert()`, per-platform `installCertWindows/Mac/Linux`.
+- ibinahagi `src/mitm/systemCommands.ts` — ang mga katulong ng `execFile` / `spawn` / PowerShell na ginagamit ng mga path ng pag-install.
 
-**Trigger**: iki-click ng user ang "Enable MITM proxy" sa lokal na dashboard sa
-`/dashboard/cli-tools/mitm`. Loopback-only ang route — tingnan ang hard rule #17 sa
-`CLAUDE.md` at `src/server/authz/routeGuard.ts::isLocalOnlyPath()`. Ang isang na-leak na
-JWT na nalantad sa pamamagitan ng tunnel ay **hindi** makakapag-trigger sa code path na ito.
+**Trigger** : sinisimulan ng user ang MITM server sa lokal na dashboard, sa `/dashboard/tools/agent-bridge` o sa Antigravity card ng `/dashboard/cli-code/antigravity`, o mga pag-click** Trust Cert** sa unang pahina. Ang mga ruta ay local-only — see hard rule #17 in `CLAUDE.md` at `src/server/authz/routeGuard.ts::isLocalOnlyPath()`. Isang tumagas na JWT ang tumambad sa pamamagitan ng isang tunnel** hindi pwede** i-trigger ang path ng code na ito.
 
-**Mga isinasagawang privileged operation (bawat platform)**:
+**Mga privileged operation na ginawa (bawat platform)** :
 
-| OS                     | (Mga) command                                                                                                     |
+| OS                     | (mga) utos                                                                                                        |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | Windows                | `certutil -addstore Root <cert>` sa pamamagitan ng UAC                                                            |
 | macOS                  | `sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain <cert>`                     |
 | Linux                  | `sudo cp <cert> <distro-trust-dir>` + `sudo update-ca-certificates` (Debian) / `sudo update-ca-trust` (RHEL/SUSE) |
-| Linux+Firefox/Chromium | pag-update sa NSS DB ng bawat profile sa pamamagitan ng `certutil -d sql:<profile>`                               |
+| Linux+Firefox/Chromium | per-profile NSS DB update sa pamamagitan ng `certutil -d sql:<profile>`                                           |
 
-Ito rin ang mga command na ginagamit ng `mitmproxy`, Charles Proxy, Fiddler, at
-Caddy. Ang katunayang umiiral ang mga ito sa OmniRoute ay nakadokumento sa
-`docs/security/STEALTH_GUIDE.md`.
+Ito ang mga parehong command na ginamit ng `mitmproxy`, Charles Proxy, Fiddler, at Caddy. Ang katotohanan na sila ay umiiral sa OmniRoute ay dokumentado sa `docs/security/STEALTH_GUIDE.md`.
 
-**Mitigasyon sa v3.8.6**:
+**v3.8.6 pagpapagaan** :
 
-- Hindi na ginagamit ng `runElevatedPowerShell()` ang `-EncodedCommand <base64utf16le>`.
-  Isinusulat ang elevated payload sa isang pansamantalang `.ps1` file para sa bawat call (mode 0o600,
-  sa loob ng pribadong `mkdtempSync` directory) at tinutukoy sa pamamagitan ng `-File`. Ina-unlink ang
-  file sa `finally`. Inaalis nito ang karaniwang
-  base64-elevation-via-PowerShell fingerprint na na-flag ng AI
-  classifier ng Socket.dev.
-- Naglalaman ang `installCertWindows` ng inline na `SECURITY-AUDITOR-NOTE:` block
-  na tumuturo rito.
+- hindi na gumagamit `runElevatedPowerShell()` `-EncodedCommand <base64utf16le>`. Ang nakataas na payload ay isinusulat sa isang per-call temp `.ps1` file (mode 0o600, sa loob ng pribadong `mkdtempSync` directory) at nire-reference sa pamamagitan ng `-File`. Ang file ay na-unlink sa `finally`. Inaalis nito ang textbook base64-elevation-via-PowerShell fingerprint na na-flag ng AI classifier ng Socket.dev.
+- `installCertWindows` ay may dalang inline `SECURITY-AUDITOR-NOTE:` block na nakaturo dito.
 
-**Bakit namin ito pinapanatili**: ang MITM proxy ay isang dokumentadong feature na ginagamit ng
-`docs/security/STEALTH_GUIDE.md` at `docs/frameworks/MITM-PROXY.md`. Ang pag-aalis
-nito ay sisira sa hanay ng mga feature ng agent bridge.
+**Bakit natin ito itinatago** : ang MITM proxy ay isang dokumentadong tampok na ginagamit ng `docs/security/STEALTH_GUIDE.md` at `docs/frameworks/AGENTBRIDGE.md`. Ang pag-alis nito ay masisira ang hanay ng feature na tulay ng ahente.
 
 ---
 

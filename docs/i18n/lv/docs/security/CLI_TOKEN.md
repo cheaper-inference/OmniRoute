@@ -34,13 +34,13 @@ norādīt JWT vai paroli.
 
 ## Drošības īpašības
 
-| Īpašība                                 | Informācija                                                                                                                                                                                                                                            |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Tikai atgriezeniskā cilpa**           | Tiek pieņemta tikai tad, ja servera uzticamā vienādranga savienojuma lokalitātes atzīme (kas iegūta no faktiskās TCP partnera adreses) norāda uz atgriezenisko cilpu. Lokalizācijas noteikšanai nekad neuzticas klienta kontrolētajai `Host` galvenei. |
-| **Konstanta laika salīdzināšana**       | `crypto.timingSafeEqual` novērš laika analīzes uzbrukumus.                                                                                                                                                                                             |
-| **Neatgriezeniska**                     | No HMAC izvades nevar atgūt ierīces ID.                                                                                                                                                                                                                |
-| **Nav `always` aizsardzības apiešanas** | `isAlwaysProtectedPath()` tiek izvērtēta pirms CLI pilnvaras pārbaudes. `/api/shutdown` un `/api/settings/database` vienmēr pieprasa JWT.                                                                                                              |
-| **Nav eksportējama**                    | Pilnvara nekad netiek ierakstīta diskā vai žurnālos.                                                                                                                                                                                                   |
+| Īpašums                           | Detaļas                                                                                                                                                                                                               |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Tikai cilpa**                   | Tiek pieņemts tikai tad, ja servera uzticamā vienādranga atrašanās vietas zīmogs (kas iegūts no reālās TCP vienādranga adreses) saka cilpu. Klienta kontrolētā `Host` galvene nekad netiek uzticēta atrašanās vietai. |
+| **Pastāvīgā laika salīdzinājums** | `crypto.timingSafeEqual` novērš laika uzbrukumus.                                                                                                                                                                     |
+| **Neatgriezenisks**               | HMAC izvade nevar atgūt mašīnas ID.                                                                                                                                                                                   |
+| **`always` -protected maršrutos** | Pieņemts, tāpat kā citos pārvaldības maršrutos: marķieris tiek pārbaudīts pirms `isAlwaysProtectedPath()`, kas saglabā šos maršrutus bloķētus tikai tad, kad pieteikšanās ir atspējota.                               |
+| **Neeksportējams**                | Tokens nekad netiek ierakstīts diskā vai reģistrēts.                                                                                                                                                                  |
 
 ## Noklusējuma sāls (nejauša katrai instalācijai)
 

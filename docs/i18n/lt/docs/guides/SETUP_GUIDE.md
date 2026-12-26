@@ -144,54 +144,56 @@ omniroute providers validate
 
 ### 1) Prijunkite teikėjus ir sukurkite API raktą
 
-1. Atidarykite Dashboard → `Providers` ir prijunkite bent vieną teikėją („OAuth“ arba API raktu).
-2. Atidarykite Dashboard → `Endpoints` ir sukurkite API raktą.
-3. (Pasirinktinai) atidarykite Dashboard → `Combos` ir nustatykite atsarginę seką.
+1. Atidarykite prietaisų skydelį → `Providers` ir prijunkite bent vieną teikėją (OAuth arba API klavišą).
+2. Atidarykite prietaisų skydelį → `Endpoints` ir sukurkite API raktą.
+3. (Pasirenkama) Atidarykite prietaisų skydelį → `Combos` ir nustatykite atsarginę grandinę.
 
-### 2) Sukonfigūruokite savo programavimo įrankį
-
-```txt
-Bazinis URL: http://localhost:20128/v1
-API raktas:  [nukopijuokite iš Endpoint puslapio]
-Modelis:     if/qwen3.8-max-preview (arba bet koks teikėjo/modelio priešdėlis)
-```
-
-Jei jūsų redaktorius negali siųsti `Authorization: Bearer ...`, vietoj jo naudokite bazinį suderinamumo URL su prieigos raktu:
+### 2) Nurodykite savo kodavimo įrankį
 
 ```txt
-Bazinis URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/
-Modelių URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/models
-Pokalbių URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
-„Ollama“ žymų URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
+Base URL: http://localhost:20128/v1
+API Key:  [copy from Endpoint page]
+Model:    if/qwen3.8-max-preview (or any provider/model prefix)
 ```
 
-Veikia su Claude Code, Codex CLI, Cursor, Cline, OpenClaw, OpenCode ir su OpenAI suderinamais SDK.
+Jei redaktorius negali išsiųsti `Authorization: Bearer ...`, naudokite tokenizuotą suderinamumo bazę:
 
-#### Automatinė konfigūracija naudojant `setup-*`
+```txt
+Base URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/
+Models URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/models
+Chat URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
+Ollama Tags URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
+```
 
-Užuot rankiniu būdu įklijavę bazinį URL ir raktą, leiskite „OmniRoute“ pagal dabartinį modelių katalogą įrašyti kiekvieno įrankio konfigūraciją. Kiekvienam įrankiui skirta viena komanda:
+Užklausų žurnale ir naudojimo istorijoje šie keliai saugomi su `[redacted]` vietoje rakto. Atvirkštinis tarpinis serveris arba prieigos žurnalas priešais OmniRoute vis tiek mato visą URL, todėl rinkitės `Authorization` antraštę, kai tik redaktorius gali ją išsiųsti.
+
+Veikia su Claude Code, Codex CLI, Cursor, Cline, OpenClaw, OpenCode ir su OpenAI suderinamu SDKs.
+
+#### Automatinis konfigūravimas naudojant `setup-*`
+
+Užuot įklijuodami pagrindinį URL ir raktą ranka, leiskite OmniRoute parašyti kiekvieno įrankio konfigūraciją iš tiesioginio modelio katalogo. Viena komanda vienam įrankiui:
 
 ```bash
-omniroute setup-codex        # ~/.codex/<name>.config.toml profiliai
+omniroute setup-codex        # ~/.codex/<name>.config.toml profiles
 omniroute setup-claude       # ~/.claude/profiles/<name>/settings.json
-omniroute setup-opencode     # ~/.config/opencode/opencode.json (suderinama su „OpenAI“)
-omniroute setup-cline        # „Cline CLI“ ir „VS Code“ plėtinio nustatymai
-omniroute setup-kilo         # „Kilo Code“
-omniroute setup-continue     # ~/.continue/config.yaml („Continue“ / cn)
-omniroute setup-cursor       # parodo „Cursor“ programoje atliekamus veiksmus
-omniroute setup-roo          # „Roo Code“ importavimas ir autoImport nuoroda
+omniroute setup-opencode     # ~/.config/opencode/opencode.json (openai-compatible)
+omniroute setup-cline        # Cline CLI + VS Code extension settings
+omniroute setup-kilo         # Kilo Code
+omniroute setup-continue     # ~/.continue/config.yaml (Continue / cn)
+omniroute setup-cursor       # prints Cursor's in-app steps
+omniroute setup-roo          # Roo Code import + autoImport pointer
 omniroute setup-crush        # ~/.config/crush/crush.json
 omniroute setup-zed          # ~/.config/zed/settings.json (openai_compatible)
 omniroute setup-goose        # ~/.config/goose/config.yaml
 omniroute setup-aider        # ~/.aider.conf.yml
-omniroute setup-qwen         # ~/.qwen/settings.json ir ~/.qwen/.env
+omniroute setup-qwen         # ~/.qwen/settings.json + ~/.qwen/.env
 ```
 
-Kiekviena komanda priima `--remote <url> --api-key <key>`, kad vietinis įrankis būtų sukonfigūruotas darbui su **nuotoliniu** „OmniRoute“, taip pat `--dry-run`, kad būtų galima peržiūrėti pakeitimus. Norėdami paleisti CLI su įterptais tinkamais aplinkos kintamaisiais visiškai neįrašant konfigūracijos, naudokite bendrąją paleidimo priemonę `omniroute run <target>` (claude, codex, aider, goose, opencode, qwen, gemini); senesnės konkretiems įrankiams skirtos paleidimo priemonės `omniroute launch` (Claude Code) ir `omniroute launch-codex` (Codex) tebėra prieinamos.
+Kiekvienas priima `--remote <url> --api-key <key>`, kad sukonfigūruotų vietinį įrankį prieš a** nuotoliniu būdu** OmniRoute ir `--dry-run`, kad peržiūrėtumėte. Norėdami paleisti CLI su įvestu teisingu env ir visai neparašyta konfigūracija, naudokite bendrą paleidimo priemonę `omniroute run <target>` (claude, codex, aider, goose, opencode, qwen, gemini); pasenusios kiekvienam įrankiui skirtos paleidimo priemonės `omniroute launch` (Claude Code ) ir `omniroute launch-codex` (Codex) lieka prieinamos.
 
-Visą lentelę (ką kiekviena komanda įrašo, visas žymas, vietinį ir nuotolinį režimus bei bazinio URL `/v1` susitarimus) rasite skiltyje **[CLI integracijos](./CLI-INTEGRATIONS.md)**.
+Visą lentelę (ką rašo kiekviena komanda, kiekvieną vėliavėlę, vietinį ir nuotolinį, bazinio URL `/v1` susitarimus) žr.** [CLI integracijos](./CLI-INTEGRATIONS.md)** .
 
-Išsamią kiekvieno įrankio konfigūraciją (Claude Code, Codex CLI, Cursor, Cline, OpenClaw, Kilo Code, Copilot ir kitų) rasite specialiame **[CLI įrankių vadove](../reference/CLI-TOOLS.md)**.
+Išsamią kiekvieno įrankio konfigūraciją (Claude Code, Codex CLI, Cursor, Cline, OpenClaw, Kilo Code, Copilot ir daugiau), žr.** [CLI įrankių vadovas](../reference/CLI-TOOLS.md)** .
 
 ---
 

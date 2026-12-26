@@ -577,18 +577,18 @@ sqlite3 ~/.omniroute/storage.sqlite "PRAGMA integrity_check;"
 
 ---
 
-## Mweghachi Mgbe Ọdachi Mere
+## Iweghachite Ọdachi
 
-### Ọnọdụ 1: Faịlụ WAL Furu Efu
+### Ihe atụ 1: faịlụ WAL
 
-Faịlụ `-wal` adịghị, mana `-shm` na DB bụ isi ka dị mma:
+Faịlụ `-wal` na-efu mana `-shm` na isi DB adịghị:
 
 ```bash
-# Ọ ga-eweghachi onwe ya ozugbo e meghere ya ọzọ
+# Recovers automatically on next open
 omniroute
 ```
 
-Ọ bụrụ na SQLite enweghị ike iweghachi onwe ya na-akpaghị aka:
+Ọ bụrụ na SQLite enweghị ike weghachite onwe ya:
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite ".recover" > recovered.sql
@@ -596,29 +596,28 @@ sqlite3 recovered.db < recovered.sql
 mv recovered.db ~/.omniroute/storage.sqlite
 ```
 
-### Ọnọdụ 2: Faịlụ DB Bụ Isi Mebiri Emebi
+### Ihe dị n'ọnọdụ 2: Faịlụ DB mebiri emebi
 
-Weghachite ya site na nkwado ndabere:
+Weghachi na ndabere:
 
 ```bash
-omniroute backup restore <backup-id>
+omniroute restore <backup-id>
 ```
 
-`omniroute sync pull [outPath]` na-ebudata naanị ebe nchekwa `.tar.gz` zuru ezu site na sava na-arụ ọrụ
-(`GET /api/db-backups/exportAll`, a chọrọ nzere onye njikwa); ọ naghị eweghachi ihe ọ bụla.
+`omniroute sync pull [outPath]` na-ebudata ebe nchekwa `.tar.gz` zuru ezu site na sava na-agba ọsọ (`GET /api/db-backups/exportAll`, nzere onye ọrụ chọrọ); ọ dịghị eweghachi ihe ọ bụla.
 
-### Ọnọdụ 3: Igodo Izo Ezo Furu Efu
+### Ihe atụ nke 3: Igodo nzuzo furu efu
 
-**Enweghị ike iweghachi ya** ma ọ bụrụ na igodo ahụ adịghị. Enweghị ike ịgụ oghere ndị ezoro ezo. Jiri aka tinye ndị na-eweta ọrụ niile ọzọ site na iji nzere ọhụrụ.
+**Enweghị mgbake ga-ekwe omume** enweghị igodo. Enweghị ike ịgụpụta mpaghara ezoro ezo. Tinyegharịa ndị na-eweta niile na aka jiri nzere ọhụrụ.
 
-> **Mbelata Ihe Ize Ndụ**: Na-edobe nkwado ndabere nke igodo izo ezo iche mgbe niile, ọ kachasị mma n'ime njikwa okwuntughe ma ọ bụ KMS.
+> **Mbelata** : Na-akwado igodo ezoro ezo mgbe ọ bụla iche, dị mma na njikwa okwuntughe ma ọ bụ KMS.
 
-### Ọnọdụ 4: Diski Jupụtara
+### Ihe atụ 4: Disk zuru ezu
 
-SQLite ga-eweghachi njehie `SQLITE_FULL`. Hapụ ohere na diski, wee mee nke a:
+SQLite ga-eweghachite mperi `SQLITE_FULL`. Oghere diski efu, wee:
 
 ```bash
-# Mee checkpoint WAL iji hapụ ohere
+# Checkpoint WAL to free up space
 sqlite3 ~/.omniroute/storage.sqlite "PRAGMA wal_checkpoint(TRUNCATE);"
 ```
 

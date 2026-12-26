@@ -288,12 +288,12 @@ Transportni sozlash va qamrov tayinlovlari uchun [MCP-SERVER.md](./MCP-SERVER.md
 
 ## Operatsion maslahatlar
 
-- **Asosiy kalit:** `settings.skillsEnabled = false` barcha bajarilishlarni bloklaydi va `/api/skills/executions` da HTTP `503` qaytaradi. Reyestr yuklanishda davom etadi.
-- **Chiquvchi trafikni cheklang:** to‘liq tarmoqdan ajratilgan izolyatsiya uchun `SKILLS_SANDBOX_NETWORK_ENABLED` ni o‘rnatilmagan holda qoldiring (standart holat). Har bir chaqiruvdagi `networkEnabled: true` ham asosiy ruxsatni talab qiladi.
-- **Muayyan tasvirlarga ruxsat bering:** ruxsat berilganlar ro‘yxatini kengaytirish uchun `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"` ni o‘rnating.
-- **Bajarilishlarni audit qiling:** `/dashboard/skills/executions` va `omniroute_skills_executions` ikkalasi ham `skill_executions` ga so‘rov yuboradi. Muvaffaqiyatli ishga tushirishlar `durationMs` ni, muvaffaqiyatsizlari esa `errorMessage` ni o‘z ichiga oladi.
-- **Keshni bekor qilish:** ma’lumotlar bazasi qo‘lda tahrirlangandan keyin `skillRegistry.invalidateCache()` ni chaqiring; aks holda 60 s kuting.
-- **Anonim ish maydoni:** `apiKeyId` bo‘sh bo‘lsa, barcha chaqiruvlar bir xil `"anonymous"` ish maydoniga xeshlanadi — ulashishni hisobga oluvchi kod har doim haqiqiy kalitni uzatishi kerak.
+- **Asosiy kalit:** `settings.skillsEnabled = false` barcha bajarilishini bloklaydi va `/api/skills/executions` da HTTP `503` qaytaradi. Ro'yxatga olish kitobi yuklanishda davom etmoqda.
+- **Chiqishni blokirovka qilish:** Toʻliq havo boʻshligʻi boʻlgan sandboxing uchun `SKILLS_SANDBOX_NETWORK_ENABLED` sozlanmagan holda saqlang (standart). Har bir qo'ng'iroq `networkEnabled: true` hali ham asosiy eshikni talab qiladi.
+- **Muayyan rasmlarga ruxsat bering:** ruxsat etilgan ro'yxatni kengaytirish uchun `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"` o'rnating.
+- **Auditning bajarilishi:** `/dashboard/omni-skills` va `omniroute_skills_executions` MCP vositasi `skill_executions` so'rovining ikkalasi ham ijrolar yorlig'i. Muvaffaqiyatli yugurishlar `durationMs`; muvaffaqiyatsizliklar `errorMessage` o'z ichiga oladi.
+- **Keshni bekor qilish:** qo'lda DB tahriridan keyin `skillRegistry.invalidateCache()` qo'ng'iroq qiling; aks holda 60 soniya kuting.
+- **Anonim ish maydoni:** `apiKeyId` bo'sh bo'lsa, barcha qo'ng'iroqlar bir xil `"anonymous"` ish maydoniga — almashishni biladigan kod har doim haqiqiy kalitdan o'tishi kerak.
 
 ---
 

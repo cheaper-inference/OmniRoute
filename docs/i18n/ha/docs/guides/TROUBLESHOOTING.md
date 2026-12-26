@@ -493,18 +493,18 @@ Idan provider yana shiga matsayin OPEN akai-akai:
 
 ---
 
-## Matsalolin Rubuta Sauti Zuwa Rubutu
+## Matsalolin Rubutun Sauti
 
-### Kuskuren "Unsupported model"
+### Kuskuren "samfurin mara tallafi".
 
-- Yi amfani da model id wanda ɓangarensa na farko provider ne da kake da bayanan shiga dominsa (`openai/whisper-1`, `openrouter/deepgram/nova-3`). `deepgram/nova-3` shi kaɗai yana buƙatar maɓallin Deepgram na asali.
-- Tabbatar cewa an haɗa provider ɗin a **Dashboard → Providers**
+- Yi amfani da id ɗin ƙira wanda ɓangaren farko shine mai bayarwa da kuke da takaddun shaida don (`openai/gpt-transcribe`, `openrouter/deepgram/nova-3`), ko ɗaya wanda wani mai haɗin gwiwa shima ya lissafa.
+- Tabbatar an haɗa mai badawa a ciki** Dashboard → Providers**
 
-### Sakamakon rubutawar sauti babu komai ko kuma aikin ya gaza
+### Rubutun ya dawo fanko ko ya kasa
 
-- Duba nau'ikan tsarin sauti da ake tallafawa: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
-- Tabbatar cewa girman fayil ɗin yana cikin iyakokin provider (yawanci < 25MB)
-- Duba ingancin maɓallin API na provider a katin provider ɗin
+- Duba tsarin sauti masu goyan baya: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
+- Tabbatar da girman fayil ɗin yana tsakanin iyakan mai bada (yawanci < 25MB)
+- Bincika ingancin maɓalli na mai bada API a cikin katin mai bayarwa
 
 ---
 

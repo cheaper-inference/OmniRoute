@@ -14,137 +14,86 @@ OmniRoute có một quy trình ủy quyền nhận biết tuyến đường giú
 
 ## Hai chế độ xác thực
 
-### 1. Khóa API (Bearer)
+### 1. Khóa API (Người mang)
 
-Được sử dụng cho các API client tương thích với OpenAI/Anthropic/Gemini và một số route quản lý khi khóa có scope `manage`.
+Được sử dụng cho OpenAI/Anthropic/Gemini-compatible client APIs và một số tuyến quản lý khi khóa có phạm vi `manage`.
 
 ```
 Authorization: Bearer <api-key>
 ```
 
-Được xác thực bởi `isValidApiKey()` / `extractApiKey()` trong `src/sse/services/auth.ts` và được export lại thông qua `src/shared/utils/apiAuth.ts`. Bộ kiểm tra cũng chấp nhận các biến môi trường `OMNIROUTE_API_KEY` / `ROUTER_API_KEY` làm khóa chuyển tiếp lâu dài (issue #1350).
+Được xác thực bởi `isValidApiKey()` / `extractApiKey()` trong `src/sse/services/auth.ts` và được xuất lại thông qua `src/shared/utils/apiAuth.ts`. Trình xác thực cũng chấp nhận các biến `OMNIROUTE_API_KEY` / `ROUTER_API_KEY` env dưới dạng các khóa chuyển tiếp liên tục (vấn đề #1350).
 
-### 2. Phiên Dashboard (cookie auth_token)
+### 2. Phiên bảng điều khiển (cookie auth_token)
 
-Dành cho các trang dashboard và các thao tác quản trị.
+Đối với các trang bảng điều khiển và hoạt động quản trị.
 
 ```
 Cookie: auth_token=<JWT signed with JWT_SECRET>
 ```
 
-Cookie chỉ được xem là một phiên khi JWT được xác minh **và** chứa `authenticated: true`
-(`src/shared/utils/dashboardSessionToken.ts` → `verifyDashboardSessionToken`). Mọi
-thành phần sử dụng cookie (bộ bảo vệ route dashboard (`isDashboardSessionAuthenticated()`), làm mới pipeline phân quyền, bắt tay WebSocket, máy chủ trực tiếp,
-`/api/settings/require-login`, `/api/auth/status`) đều thông qua helper đó.
-Các JWT khác được ký bằng `JWT_SECRET` vẫn tồn tại — Cursor CLI passthrough tạo ra các token
-có `iss "omniroute" / aud "cursor-cli"` cho những người sở hữu khóa — và không bao giờ là phiên
-(#13298).
+Cookie chỉ là phiên khi JWT xác minh** Và** mang `authenticated: true` (`src/shared/utils/dashboardSessionToken.ts` → `verifyDashboardSessionToken`). Mọi người sử dụng cookie (bảo vệ lộ trình bảng điều khiển (`isDashboardSessionAuthenticated()`), làm mới đường dẫn authz, bắt tay WebSocket, máy chủ trực tiếp, `/api/settings/require-login`, `/api/auth/status`) đều đi qua trình trợ giúp đó. JWTs khác được ký với `JWT_SECRET` tồn tại — Cursor CLI truyền qua `iss "omniroute" / aud "cursor-cli"` mã thông báo cho người nắm giữ khóa — và không bao giờ là phiên (#13298).
 
-Được xác minh bởi `isDashboardSessionAuthenticated()` trong `src/shared/utils/apiAuth.ts`. Pipeline tự động làm mới JWT khi thời gian còn lại dưới 7 ngày trong thời hạn 30 ngày của token.
+Được xác minh bởi `isDashboardSessionAuthenticated()` trong `src/shared/utils/apiAuth.ts`. Đường dẫn tự động làm mới JWT khi nó chỉ còn ít hơn 7 ngày trong vòng đời 30 ngày của nó.
 
-Một phiên cũng có thể kết thúc trước khi hết 30 ngày, vì mọi thành phần tạo token đều thông qua `mintDashboardSessionToken` (với thời điểm phát hành `iat` và mã định danh `jti`), đồng thời bộ xác minh kiểm tra hai cài đặt: `sessionsValidAfter`, được thiết lập khi thay đổi mật khẩu để mọi phiên được tạo trước thời điểm đó không còn được xác minh (trình duyệt đã thay đổi mật khẩu sẽ nhận cookie mới), và `revokedDashboardSessions`, nơi `POST /api/auth/logout` thêm `jti` của phiên đã đăng xuất. Các phiên được tạo bởi bản phát hành cũ hơn không chứa hai claim này và vẫn hợp lệ cho đến lần thay đổi mật khẩu đầu tiên. Nếu không thể đọc các cài đặt, phiên sẽ không được tin cậy.
+Một phiên cũng có thể kết thúc trước khi hết 30 ngày, vì mỗi máy đào đều trải qua `mintDashboardSessionToken` (thời gian phát hành `iat` và id `jti`) và trình xác minh sẽ kiểm tra hai cài đặt: `sessionsValidAfter`, được đặt bằng cách thay đổi mật khẩu để mỗi phiên được phát hành trước khi ngừng xác minh (trình duyệt đã thay đổi mật khẩu sẽ nhận được một cookie mới) và `revokedDashboardSessions`, mà `POST /api/auth/logout` sẽ thêm `jti` của phiên đăng xuất. Các phiên được tạo bởi bản phát hành cũ hơn không có yêu cầu và vẫn hợp lệ cho đến khi thay đổi mật khẩu đầu tiên. Nếu không thể đọc được cài đặt thì phiên đó không đáng tin cậy.
 
-Một số route quản lý chấp nhận **một trong hai** chế độ: cookie HOẶC `Bearer <key>` khi khóa API có scope `manage` (hoặc `admin`). Đây là cơ chế cho phép quy trình "có thể cấu hình thông qua các lệnh gọi API" được bổ sung trong v3.8.
+Một số tuyến quản lý chấp nhận** hoặc** chế độ: cookie OR `Bearer <key>` khi khóa API có phạm vi `manage` (hoặc `admin`). Đây là tính năng cho phép quy trình làm việc "có thể định cấu hình thông qua lệnh gọi API " được thêm vào trong v3.8.
 
 #### Cổng đăng nhập OIDC tùy chọn (#6973)
 
-Đăng nhập quản trị dashboard cũng hỗ trợ quy trình OIDC (OpenID Connect) **tùy chọn** bên cạnh phương thức đăng nhập bằng mật khẩu mặc định — đăng nhập bằng mật khẩu không bao giờ bị loại bỏ mà chỉ được
-bổ sung:
+Đăng nhập quản trị viên bảng điều khiển cũng hỗ trợ** chọn tham gia** Luồng OIDC (OpenID Connect) cùng với đăng nhập mật khẩu mặc định — đăng nhập mật khẩu không bao giờ bị xóa, chỉ được bổ sung:
 
-- Bị vô hiệu hóa trừ khi `settings.oidcEnabled === true` **và** `oidcIssuer` /
-  `oidcClientId` / `oidcClientSecret` đều được cấu hình (Cài đặt → Xác thực).
-  `GET /api/auth/oidc/login` trả về `400` trong các trường hợp khác.
-- `GET /api/auth/oidc/login` phát hiện `authorization_endpoint` từ
-  `/.well-known/openid-configuration` của issuer (dự phòng về
-  `<issuer>/authorize`), xây dựng URI chuyển hướng từ request đến (có xét
-  `x-forwarded-proto`), rồi chuyển hướng đến IdP với `state` ngẫu nhiên được
-  lưu trong cookie `oidc_state` `httpOnly`.
-- `GET /api/auth/oidc/callback` xác thực `state`, trao đổi mã ủy quyền và
-  xác minh chữ ký của ID token thông qua JWKS của issuer
-  (`createRemoteJWKSet` của `jose`, được lưu vào bộ nhớ đệm theo URI JWKS),
-  cùng với các kiểm tra `issuer`/`audience`. Để được truy cập dashboard, phải
-  có danh sách `oidcAllowedSubjects` không rỗng, chính sách
-  `oidcAdmissionClaim`, hoặc cả hai. Danh sách subject chỉ khớp với `sub` hoặc
-  `email` khi `email_verified === true`. Chính sách claim tùy chọn nhận một
-  đường dẫn claim ID token phân tách bằng dấu chấm (ví dụ:
-  `realm_access.roles`) và một mảng các giá trị được chấp nhận; claim được phân
-  giải phải là một mảng các chuỗi chứa ít nhất một giá trị được chấp nhận. Nếu
-  cả hai chính sách được cấu hình, cả hai đều phải đạt. Claim bị thiếu/không
-  đúng định dạng sẽ khiến xác thực thất bại an toàn, và nếu không có chính sách
-  nào thì callback từ chối đăng nhập (`not_configured`). Các cấu hình chỉ theo
-  subject hiện có vẫn tiếp tục hoạt động không thay đổi.
-- Keycloak thường ánh xạ các realm role vào access token, không nhất thiết vào
-  ID token. Để yêu cầu realm role `admin`, hãy cấu hình protocol mapper cho
-  client này để đưa `realm_access.roles` vào **ID token**, sau đó đặt
-  `oidcAdmissionClaim` thành `{ "path": "realm_access.roles", "values": ["admin"] }`.
-  Hãy kiểm tra claim ID token thực tế của client này trước khi bật cơ chế cấp
-  quyền chỉ dựa trên role; ứng dụng không đọc các role trong access token. Việc
-  từ chối token ở phía IdP có thể bổ sung nhưng không thay thế cho kiểm tra ở
-  phía ứng dụng này.
-- Khi thành công, hệ thống phát hành **chính xác cùng** JWT `auth_token` có
-  thời hạn 30 ngày mà đăng nhập bằng mật khẩu phát hành
-  (`src/app/api/auth/login/route.ts`), vì vậy toàn bộ pipeline phiên dashboard
-  còn lại (tự động làm mới, cờ cookie) không thay đổi — OIDC chỉ thay thế cách
-  cookie được phát hành, không thay đổi quyền mà nó cấp. Các thay đổi về role/
-  group trên IdP không vô hiệu hóa những phiên OmniRoute hiện có; đăng xuất,
-  thay đổi mật khẩu hoặc phiên hết hạn vẫn quyết định thời gian tồn tại của
-  chúng.
-- Mọi cài đặt `oidc*` (`oidcEnabled`, `oidcDisablePasswordLogin`,
-  `oidcIssuer`, `oidcClientId`, `oidcClientSecret`, `oidcAllowedSubjects`,
-  `oidcAdmissionClaim`, `oidcRedirectPath`, `oidcScopes`) đều nằm trong
-  `SECURITY_IMPACTING_SETTINGS_KEYS`
-  (`src/shared/constants/securityImpactingSettings.ts`): `PATCH /api/settings`
-  trả về `400 PASSWORD_REQUIRED` trừ khi body gửi kèm mật khẩu quản trị dưới
-  dạng `currentPassword` (`401 PASSWORD_MISMATCH` khi mật khẩu không đúng).
-  `oidcDisablePasswordLogin` từ chối đăng nhập bằng mật khẩu
-  (`POST /api/auth/login`) nhưng vẫn giữ hash mật khẩu đã lưu, và việc xác thực
-  lại vẫn kiểm tra `currentPassword` với hash đó.
-- `corsOrigins` và `bruteForceProtection` cũng nằm trong
-  `SECURITY_IMPACTING_SETTINGS_KEYS`: việc nới lỏng một trong hai làm suy yếu
-  các cơ chế phòng vệ đăng nhập, vì vậy chúng cũng yêu cầu xác thực lại bằng
-  `currentPassword` (tab Bảo mật yêu cầu giá trị này) và tính năng nhập JSON
-  sẽ loại bỏ chúng.
-- Mọi khóa chính sách bảo mật — các mục trong
-  `SECURITY_IMPACTING_SETTINGS_KEYS`, mọi khóa `oidc*` và trạng thái phiên
-  dashboard — đều **chỉ dành cho operator** trên `PATCH /api/settings`: API key
-  có phạm vi manage hoặc access token `oma_` đều bị từ chối với `403` ngay cả
-  khi gửi đúng `currentPassword`, và việc từ chối được ghi audit dưới dạng
-  `settings.update_failed` với `reason: OPERATOR_REQUIRED`
-  (`requireOperatorCredential()` trong `src/lib/api/operatorCredential.ts`).
-  Các cài đặt thông thường (chủ đề, tùy chọn hiển thị) vẫn có thể được ghi bởi
-  key `manage` hoặc access token `admin`. Mọi thay đổi đối với chính
-  `/api/settings` (và `/api/settings/require-login`) cũng yêu cầu scope access
-  token `admin` (`ADMIN_MUTATION_EXACT_PATHS` trong
-  `src/server/authz/accessScopes.ts`, khớp đường dẫn chính xác); `GET` vẫn là
-  `read`, còn các route con `/api/settings/*` khác (proxy, giá trị mặc định
-  combo, bí danh model, nén, dọn dẹp…) vẫn giữ scope `write` được suy ra theo
-  phương thức.
-- `POST /api/settings/import-json` bỏ qua bước xác thực lại đó, vì vậy sẽ loại
-  bỏ mọi khóa trong `IMPORT_STRIPPED_SETTINGS_KEYS` (cùng tệp) trước khi ghi:
-  mật khẩu và `currentPassword`, mọi mục trong
-  `SECURITY_IMPACTING_SETTINGS_KEYS` và trạng thái phiên dashboard
-  (`sessionsValidAfter`, `revokedDashboardSessions`). Do đó, việc nhập bản sao
-  lưu cũ hơn không thể khôi phục một phiên mà việc đổi mật khẩu hoặc đăng xuất
-  đã kết thúc.
+- Bị vô hiệu hóa trừ khi `settings.oidcEnabled === true`** Và** `oidcIssuer` / `oidcClientId` / `oidcClientSecret` đều được định cấu hình (Cài đặt → Auth). `GET /api/auth/oidc/login` trả về `400` nếu không.
+- `GET /api/auth/oidc/login` phát hiện ra `authorization_endpoint` từ `/.well-known/openid-configuration` của nhà phát hành (quay trở lại `<issuer>/authorize`), xây dựng URI chuyển hướng từ yêu cầu đến (`x-forwarded-proto` -aware) và chuyển hướng đến IdP với một `state` ngẫu nhiên được lưu trữ trong cookie `httpOnly` `oidc_state`.
+- `GET /api/auth/oidc/callback` xác thực `state`, trao đổi mã ủy quyền và xác minh chữ ký của mã thông báo ID thông qua JWKS của nhà phát hành (`jose`'s `createRemoteJWKSet`, được lưu trong bộ nhớ cache trên mỗi JWKS URI) bằng kiểm tra `issuer`/`audience`. Việc đăng ký trang tổng quan yêu cầu danh sách `oidcAllowedSubjects` không trống, chính sách `oidcAdmissionClaim` hoặc cả hai. Danh sách chủ đề chỉ khớp với `sub` hoặc `email` khi `email_verified === true`. Chính sách xác nhận quyền sở hữu tùy chọn có đường dẫn xác nhận quyền sở hữu mã thông báo ID được phân tách bằng dấu chấm (ví dụ: `realm_access.roles`) và một mảng các giá trị được chấp nhận; xác nhận quyền sở hữu đã được giải quyết phải là một chuỗi các chuỗi chứa ít nhất một giá trị được chấp nhận. Nếu cả hai chính sách đều được định cấu hình thì cả hai đều phải vượt qua. Khiếu nại Missing/malformed không được đóng và không có chính sách nào, lệnh gọi lại sẽ từ chối đăng nhập (`not_configured`). Các cấu hình chỉ dành cho chủ đề hiện tại vẫn tiếp tục không thay đổi.
+- Keycloak thường ánh xạ các vai trò lãnh thổ vào mã thông báo truy cập, không nhất thiết phải là mã thông báo ID. Để yêu cầu vai trò khu vực `admin`, hãy định cấu hình trình ánh xạ giao thức cho ứng dụng khách này bao gồm `realm_access.roles` trong** mã thông báo ID** , sau đó đặt `oidcAdmissionClaim` thành `{ "path": "realm_access.roles", "values": ["admin"] }`. Kiểm tra xác nhận quyền sở hữu mã thông báo ID thực tế cho khách hàng này trước khi cho phép nhập học chỉ có vai trò; ứng dụng không đọc vai trò mã thông báo truy cập. Việc từ chối mã thông báo phía IdP có thể bổ sung nhưng không thay thế việc kiểm tra phía ứng dụng này.
+- Khi thành công, nó sẽ giải quyết vấn đề đăng nhập mật khẩu `auth_token` JWT trong 30 ngày tương tự (`src/app/api/auth/login/route.ts`), cộng với yêu cầu `oidc: true` đánh dấu cách phiên được mở. Phần còn lại của quy trình phiên bảng điều khiển (tự động làm mới, cờ cookie) không thay đổi — OIDC chỉ thay thế cách tạo cookie chứ không thay thế những gì nó cấp. Theo mặc định, các thay đổi đối với IdP roles/groups không làm mất hiệu lực các phiên OmniRoute hiện có; đăng xuất, xoay mật khẩu hoặc hết hạn phiên vẫn chi phối thời gian tồn tại của chúng. Xem [xác nhận lại phiên OIDC](#oidc-session-revalidation) để thay đổi điều đó.
+- Mọi cài đặt `oidc*` (`oidcEnabled`, `oidcDisablePasswordLogin`, `oidcIssuer`, `oidcClientId`, `oidcClientSecret`, `oidcAllowedSubjects`, `oidcAdmissionClaim`, `oidcRedirectPath`, `oidcScopes`, `oidcSessionRevalidationMinutes`) đều ở dạng `SECURITY_IMPACTING_SETTINGS_KEYS` (`src/shared/constants/securityImpactingSettings.ts`): `PATCH /api/settings` trả lời `400 PASSWORD_REQUIRED` trừ khi phần thân mang mật khẩu quản lý là `currentPassword` (`401 PASSWORD_MISMATCH` khi nó sai). `oidcDisablePasswordLogin` từ chối mật khẩu _login_ (`POST /api/auth/login`) nhưng vẫn giữ hàm băm mật khẩu được lưu trữ và xác thực lại vẫn kiểm tra `currentPassword` đối với nó.
+- `corsOrigins` và `bruteForceProtection` cũng nằm trong `SECURITY_IMPACTING_SETTINGS_KEYS` : việc nới lỏng sẽ làm suy yếu khả năng bảo vệ đăng nhập, do đó, chúng thực hiện cùng một xác thực lại `currentPassword` (tab Bảo mật yêu cầu điều đó) và quá trình nhập JSON sẽ loại bỏ chúng.
+- Mọi khóa chính sách bảo mật — các mục nhập `SECURITY_IMPACTING_SETTINGS_KEYS`, mọi khóa `oidc*` và trạng thái phiên bảng điều khiển — là** chỉ dành cho người vận hành** trên `PATCH /api/settings`: khóa API trong phạm vi quản lý hoặc mã thông báo truy cập `oma_` bị từ chối với `403` ngay cả khi nó gửi đúng `currentPassword` và việc từ chối được kiểm tra là `settings.update_failed` với `reason: OPERATOR_REQUIRED` (`requireOperatorCredential()` trong `src/lib/api/operatorCredential.ts`). Các cài đặt thông thường (chủ đề, tùy chọn hiển thị) vẫn có thể ghi được đối với khóa `manage` hoặc mã thông báo truy cập `admin`. Mọi đột biến của chính `/api/settings` (và của `/api/settings/require-login`) cũng cần phạm vi mã thông báo truy cập `admin` (`ADMIN_MUTATION_EXACT_PATHS` trong `src/server/authz/accessScopes.ts`, khớp đường dẫn chính xác); `GET` vẫn giữ nguyên `read` và các tuyến phụ `/api/settings/*` khác (proxy, mặc định kết hợp, bí danh mô hình, nén, thanh lọc…) giữ phạm vi `write` được suy ra theo phương thức.
+- `POST /api/settings/import-json` bỏ qua quá trình xác thực lại đó, do đó, nó bỏ mọi khóa trong `IMPORT_STRIPPED_SETTINGS_KEYS` (cùng một tệp) trước khi ghi: mật khẩu và `currentPassword`, mọi mục nhập `SECURITY_IMPACTING_SETTINGS_KEYS` và trạng thái phiên bảng điều khiển (`sessionsValidAfter`, `oidcSessionsValidAfter`, `revokedDashboardSessions`). Do đó, việc nhập bản sao lưu cũ hơn không thể phục hồi phiên đã thay đổi mật khẩu hoặc đăng xuất đã kết thúc.
+
+#### xác nhận lại phiên OIDC
+
+`oidcSessionRevalidationMinutes` (mặc định `0` = tắt, nhiều nhất `1440`) khiến OmniRoute hỏi lại nhà cung cấp danh tính xem phiên bảng điều khiển OIDC có thể tiếp tục hay không. `15` là một khởi đầu hợp lý. Đặt nó với `PATCH /api/settings`. Nó cần `STORAGE_ENCRYPTION_KEY`; không có yêu cầu nào thì thất bại với `OIDC_REVALIDATION_ENCRYPTION_REQUIRED`. Phiên mật khẩu và mật mã cũng như mã thông báo OIDC trên `/v1/*` không bị ảnh hưởng.
+
+**Nó hoạt động như thế nào.** Khi đăng nhập, mã thông báo làm mới được lưu trữ trên máy chủ, được mã hóa, trong bản ghi của phiên đó. Nó không bao giờ được đưa vào cookie, nhật ký hoặc phản hồi API. Sau khi khoảng thời gian trôi qua, yêu cầu tiếp theo từ một người sử dụng trang tổng quan sẽ kích hoạt lệnh gọi `grant_type=refresh_token` tiêu chuẩn (`src/lib/auth/oidcSessionRevalidation.ts`). Các yêu cầu song song chia sẻ một cuộc gọi và mã thông báo làm mới xoay vòng sẽ được lưu trước khi phiên tiếp tục.
+
+| Câu trả lời của nhà cung cấp                                                                         | Kết quả                                                                                                                                               |
+| ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Thành công, với mã thông báo ID cho cùng một `iss` và `sub` vượt qua các quy tắc nhập học            | Phiên tiếp tục                                                                                                                                        |
+| Thành công mà không cần mã thông báo ID                                                              | Phiên tiếp tục nếu danh sách cho phép hiện tại vẫn khớp với chủ đề hoặc email đã xác minh được lưu khi đăng nhập;** vai trò không được kiểm tra lại** |
+| Mã thông báo ID không hợp lệ, người dùng khác hoặc người dùng không còn vượt qua được quyền truy cập | Phiên kết thúc                                                                                                                                        |
+| `invalid_grant`                                                                                      | Phiên kết thúc                                                                                                                                        |
+| Hết thời gian chờ, lỗi mạng, 5xx hoặc một lỗi khác như `invalid_client` (sai bí mật ứng dụng khách)  | Đã thử lại mỗi phút; phiên kết thúc sau 10 phút nữa                                                                                                   |
+
+Phiên kết thúc bị từ chối ở mọi nơi cookie được chấp nhận và được kiểm tra dưới dạng `auth.oidc.session_ended` với `reason` và `sessionFingerprint`.
+
+**Trì hoãn thu hồi.** Người dùng bị xóa tại nhà cung cấp có thể tiếp tục sử dụng trang tổng quan cho đến lần kiểm tra tiếp theo, cứ như vậy trong khoảng thời gian đó. Nếu không thể liên hệ được với nhà cung cấp hoặc tab chỉ đang thăm dò ý kiến, giới hạn là khoảng thời gian cộng thêm 10 phút. Thời gian tồn tại của phiên bình thường vẫn được áp dụng: chế độ này chỉ có thể kết thúc phiên sớm hơn.
+
+**Hạn chế và tác dụng phụ:**
+
+- **Yêu cầu làm mới mã thông báo.** Nếu nhà cung cấp không trả về kết quả nào thì việc đăng nhập không thành công bằng `oidc_error=no_refresh_token` thay vì mở một phiên không thể kiểm tra được. Một số nhà cung cấp cần `offline_access` trong `oidcScopes`. Mã thông báo như vậy có thể tồn tại lâu hơn phiên SSO của chính nhà cung cấp, vì vậy việc đăng xuất khỏi đó có thể không kết thúc phiên OmniRoute. Đặt `oidcSessionRevalidationMinutes` ngắn hơn thời gian tồn tại của mã thông báo làm mới của nhà cung cấp; nếu không, mỗi lần kiểm tra sẽ gặp một mã thông báo đã hết hạn và kết thúc phiên.
+- **Các vai trò cần có mã thông báo ID được làm mới.** OpenID Connect cho phép nhà cung cấp bỏ qua nó. Sau đó, thời điểm kết thúc cấp phép vẫn được kiểm tra và danh sách cho phép subject/verified-email hiện tại được áp dụng cho chủ đề và email đã xác minh được lưu khi đăng nhập nhưng không nhận thấy vai trò đã xóa. Mã thông báo ID được làm mới thiếu xác nhận quyền sở hữu hoặc email đã xác minh mà quy tắc nhập học của bạn đọc sẽ không vượt qua được và phiên kết thúc.
+- **Các tab nhàn rỗi.** Việc làm mới có thể được tính là hoạt động tại nhà cung cấp. Chỉ mở một trang hoặc một yêu cầu trong vòng một phút sau khi nhập con trỏ hoặc bàn phím, sẽ kích hoạt một trang. Trang tổng quan gửi tín hiệu đầu vào bằng cookie `omniroute_active` tồn tại trong thời gian ngắn, không mang lại kết quả gì. Một tab còn mở sẽ tiếp tục bỏ phiếu nhưng bị từ chối sau khoảng thời gian cộng thêm 10 phút. Khi người đó quay lại, việc kiểm tra sẽ được thực hiện sau đó và phiên tiếp tục nếu nó thành công. Sau khi kiểm tra không thành công, thời hạn đó là cuối cùng.
+- **Bật chế độ** kết thúc các phiên OIDC hiện có vì chúng không có mã thông báo làm mới được lưu trữ. Các phiên được mở bằng bản phát hành không có tính năng này không có dấu `oidc` và không thể phân biệt được với các phiên mật khẩu: chúng kéo dài cho đến khi đăng xuất, thay đổi mật khẩu hoặc hết hạn. Trong khi một phiên vẫn được sử dụng, việc gia hạn phiên trượt sẽ chuyển thời hạn hết hạn về phía trước, trừ khi `DASHBOARD_SESSION_MAX_AGE_HOURS` đặt giới hạn tuyệt đối ngắn hơn. Thay đổi mật khẩu quản lý để kết thúc chúng cùng một lúc. Việc bật chế độ này bị từ chối trong khi tính năng đăng nhập bằng mật khẩu bị tắt vì các phiên OIDC hiện tại kết thúc và lần đăng nhập tiếp theo sẽ phụ thuộc vào việc nhà cung cấp trả lại mã thông báo làm mới.
+- **Tắt chế độ** xóa tất cả các mã thông báo làm mới được lưu trữ. Đăng xuất, thay đổi mật khẩu và kết thúc phiên cũng xóa chúng. Một bản ghi đã hết hạn sẽ bị xóa ở phiên ghi tiếp theo hoặc dọn dẹp theo lịch trình (6 giờ một lần), tùy điều kiện nào đến trước.
+- **Thay đổi `oidcIssuer` hoặc `oidcClientId`** kết thúc các phiên bị ảnh hưởng ở lần kiểm tra tiếp theo. Mã thông báo không bao giờ được gửi đến nhà cung cấp mới.
+- **Thay đổi mật khẩu quản lý** từ một phiên OIDC cũng sẽ đăng xuất trình duyệt đó. Nó phải đăng nhập lại thông qua nhà cung cấp.
+- **Đăng xuất là địa phương.** Nó xóa mã thông báo được lưu trữ nhưng không thu hồi mã thông báo đó tại nhà cung cấp.
+- **Sao lưu.** Bản sao lưu cơ sở dữ liệu đầy đủ chứa các mã thông báo được mã hóa, giống như các thông tin xác thực được lưu trữ khác. Phần JSON của xuất khẩu thì không.
 
 #### Đăng nhập hai yếu tố TOTP tùy chọn (#16619)
 
-Được đăng ký từ Cài đặt → Bảo mật; bị tắt cho đến khi operator bật lên
-(`src/server/auth/dashboardMfa.ts`).
+Đã đăng ký từ Cài đặt → Security; tắt cho đến khi người vận hành bật nó lên (`src/server/auth/dashboardMfa.ts`).
 
-- **Nội dung bao gồm:** đăng nhập bằng mật khẩu (`POST /api/auth/login`, sau đó cần
-  `POST /api/auth/mfa/verify`) và `omniroute connect` (`POST /api/cli/connect`,
-  từ chối trao đổi chỉ bằng mật khẩu và nhận mã dưới dạng `totp`).
-- **Nội dung không bao gồm:** đăng nhập OIDC / SSO (`/api/auth/oidc/callback`) không
-  yêu cầu TOTP của OmniRoute. Tính năng này dựa vào yếu tố thứ hai của chính nhà
-  cung cấp danh tính, vì vậy hãy thực thi MFA tại IdP nếu OIDC được bật.
-- **Khôi phục** (mất thiết bị, không còn mã khôi phục hoặc không thể xác minh yếu tố
-  nữa, chẳng hạn sau khi `STORAGE_ENCRYPTION_KEY` thay đổi):
-  1. Khởi động lại máy chủ với `OMNIROUTE_DISABLE_MFA=true`.
-  2. Trên chính máy chủ (peer loopback và `Host` loopback, chẳng hạn
-     `http://localhost:20128`), đăng nhập bằng mật khẩu. Yếu tố thứ hai chỉ được bỏ
-     qua cho origin đó; mọi origin khác vẫn cần mã.
-  3. Trong Cài đặt → Bảo mật → Tắt, nhập mật khẩu và để trống mã. `POST /api/auth/mfa/disable` chỉ chấp nhận body không có `code` khi biến này được đặt và yêu cầu đến từ máy chủ; endpoint này vẫn yêu cầu phiên dashboard và mật khẩu hiện tại, đồng thời được ghi nhật ký kiểm toán với `auth.mfa.disabled` và `secondFactor: "recovery_switch"`.
+- **Nó bao gồm những gì:** đăng nhập mật khẩu (`POST /api/auth/login`, sau đó cần `POST /api/auth/mfa/verify`) và `omniroute connect` (`POST /api/cli/connect`, từ chối trao đổi chỉ bằng mật khẩu và lấy mã là `totp`).
+- **Những gì nó không bao gồm:** đăng nhập OIDC / SSO (`/api/auth/oidc/callback`) không yêu cầu OmniRoute TOTP. Nó dựa vào yếu tố thứ hai của chính nhà cung cấp danh tính, vì vậy hãy thực thi MFA trong IdP nếu OIDC được bật.
+- **Sự hồi phục** (thiết bị bị mất, không còn mã khôi phục hoặc yếu tố không thể xác minh được nữa, chẳng hạn như sau khi `STORAGE_ENCRYPTION_KEY` thay đổi):
+  1. Khởi động lại máy chủ bằng `OMNIROUTE_DISABLE_MFA=true`.
+  2. Trên chính máy chủ (loopback ngang hàng và loopback `Host`, chẳng hạn như `http://localhost:20128`), đăng nhập bằng mật khẩu. Yếu tố thứ hai chỉ được bỏ qua đối với nguồn gốc đó; mọi nguồn gốc khác vẫn cần mã.
+  3. Trong Cài đặt → Security → Tắt, nhập mật khẩu và để trống mã. `POST /api/auth/mfa/disable` chỉ chấp nhận phần thân không có `code` trong khi biến được đặt và yêu cầu đến từ máy chủ; nó vẫn yêu cầu phiên bảng điều khiển và mật khẩu hiện tại và được kiểm tra dưới dạng `auth.mfa.disabled` với `secondFactor: "recovery_switch"`.
   4. Bỏ đặt `OMNIROUTE_DISABLE_MFA`, khởi động lại và đăng ký lại nếu cần.
 
 ## Lớp tuyến đường
@@ -192,7 +141,7 @@ Chính sách thành công trả về `AuthSubject` với `kind ∈ { client_api_
 
 `src/shared/constants/publicApiRoutes.ts` là danh sách cho phép rõ ràng:
 
-Danh sách được chia theo** hình dạng** và phần phân tách có tính chất chịu tải (GHSA-74g9-q8f6-793h): tiền tố được khớp với `startsWith()`, do đó, nó cũng khớp với mọi đường dẫn liền kề có chung các ký tự đầu của nó. `/api/usage/om-usage` dưới dạng tiền tố được đánh dấu `/api/usage/om-usage<anything>` PUBLIC và Next giải quyết điều đó thành `/api/usage/[connectionId]` — một trình xử lý không có xác thực riêng.
+Danh sách được chia theo** hình dạng** và phần phân tách có tính chất chịu tải (GHSA-74g9-q8f6-793h): tiền tố được khớp với `startsWith()`, do đó, nó cũng khớp với mọi đường dẫn liền kề có chung các ký tự đầu của nó. `/api/usage/om-usage` làm tiền tố được đánh dấu `/api/usage/om-usage<anything>` PUBLIC và Next giải quyết điều đó thành `/api/usage/[connectionId]` — một trình xử lý không có xác thực riêng.
 
 ```ts
 // Genuine subtrees. Every entry MUST end in "/" (asserted by a unit test).

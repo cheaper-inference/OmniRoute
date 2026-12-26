@@ -652,126 +652,104 @@ uchun**Kiro IDE** ish stoli ilovasi uchun `/dashboard/cli-tools → Kiro` ostida
 
 ## 10. Ichki OmniRoute CLI
 
-`omniroute` bajariluvchi fayli serverning hayotiy sikli, sozlash, diagnostika va provayderlarni boshqarish uchun buyruqlarni taqdim etadi. Kirish nuqtasi: `bin/omniroute.mjs`.
+`omniroute` binari serverning ishlash davri, sozlash, diagnostika va provayderni boshqarish uchun buyruqlar beradi. Kirish nuqtasi: `bin/omniroute.mjs`.
 
 ```bash
-omniroute                              # Serverni ishga tushirish (standart port 20128)
-omniroute setup                        # Interaktiv sozlash ustasi
-omniroute doctor                       # Konfiguratsiya, DB, portlar va bajarilish muhitini tekshirish
-omniroute providers list               # Sozlangan provayder ulanishlari
-omniroute providers test-all           # Har bir faol ulanishni sinash
-omniroute reset-password               # Administrator parolini tiklash
-omniroute logs                         # Soʻrov jurnallarini uzatish
-omniroute health                       # Batafsil holat (uzgichlar, kesh, xotira)
-omniroute --version                    # Versiyani chiqarish
-omniroute --help                       # Barcha buyruqlarni koʻrsatish
+omniroute                              # Start server (default port 20128)
+omniroute setup                        # Interactive setup wizard
+omniroute doctor                       # Check config, DB, ports, runtime
+omniroute providers list               # Configured provider connections
+omniroute providers test-all           # Test every active connection
+omniroute reset-password               # Reset the admin password
+omniroute logs                         # Stream request logs
+omniroute health                       # Detailed health (breakers, cache, memory)
+omniroute --version                    # Print version
+omniroute --help                       # Show all commands
 ```
 
-### Sozlash va ishga tayyorlash
+### Sozlash va ishga tushirish
 
 ```bash
-omniroute setup                        # Interaktiv sozlash ustasi
-omniroute setup --non-interactive      # CI/avtomatlashtirish rejimi (muhit oʻzgaruvchilari va bayroqlarni oʻqiydi)
-omniroute setup --password '<value>'   # Administrator parolini bevosita oʻrnatish
+omniroute setup                        # Interactive setup wizard
+omniroute setup --non-interactive      # CI/automation mode (reads env vars + flags)
+omniroute setup --password '<value>'   # Set admin password directly
 omniroute setup --add-provider \
   --provider openai \
   --api-key '<value>' \
-  --test-provider                      # Provayderni bir urinishda qoʻshish va sinash
+  --test-provider                      # Add and test a provider in one shot
 ```
 
-Interaktiv boʻlmagan sozlash uchun tan olinadigan muhit oʻzgaruvchilari:
+Interaktiv bo'lmagan sozlash uchun tan olingan muhit o'zgaruvchilari:
 
-| Oʻzgaruvchi         | Maqsad                                                                        |
-| ------------------- | ----------------------------------------------------------------------------- |
-| `OMNIROUTE_API_KEY` | Provayder API kaliti (Commander `.env()` orqali `--api-key` bilan bogʻlangan) |
-| `DATA_DIR`          | OmniRoute maʼlumotlar katalogini almashtirish                                 |
+| Var                 | Maqsad                                                                     |
+| ------------------- | -------------------------------------------------------------------------- |
+| `OMNIROUTE_API_KEY` | Provayder API kaliti (Commander `.env()` orqali `--api-key` ga bog'langan) |
+| `DATA_DIR`          | OmniRoute ma'lumotlar katalogini bekor qiling                              |
 
-Boshqa barcha interaktiv boʻlmagan kirish maʼlumotlari muhit oʻzgaruvchilari emas, balki bayroqlar sifatida uzatiladi:
-`--password`, `--provider`, `--provider-name`, `--provider-base-url`, `--default-model`
-(yuqoridagi `omniroute setup` parametrlariga qarang).
+Boshqa barcha interaktiv bo'lmagan kirishlar muhit o'zgaruvchilari emas, balki bayroqlar sifatida uzatiladi: `--password`, `--provider`, `--provider-name`, `--provider-base-url`, `--default-model` (yuqoridagi `omniroute setup` opsiyalariga qarang).
 
 ### Diagnostika
 
 ```bash
-omniroute doctor                       # Konfiguratsiya, DB, portlar, bajarilish muhiti, xotira va ishlayotganlikni tekshirish
-omniroute doctor --json                # Mashina oʻqiy oladigan JSON
-omniroute doctor --no-liveness         # HTTP holat tekshiruvini oʻtkazib yuborish
-omniroute doctor --host 0.0.0.0        # Ishlayotganlik xostini almashtirish
-omniroute doctor --liveness-url <url>  # Toʻliq holat yakuniy nuqtasi URL manzilini almashtirish
+omniroute doctor                       # Check config, DB, ports, runtime, memory, liveness
+omniroute doctor --json                # Machine-readable JSON
+omniroute doctor --no-liveness         # Skip the HTTP health probe
+omniroute doctor --host 0.0.0.0        # Override liveness host
+omniroute doctor --liveness-url <url>  # Full health endpoint URL override
 ```
 
-doctor quyidagi tekshiruvlarni bajaradi: `Config`, `Database`, `Storage/encryption`,
-`Port availability`, `Node runtime`, `Native binary` (better-sqlite3),
-`Memory` va `Server liveness`. Agar biror tekshiruv natijasi `fail` boʻlsa, u noldan farqli kod bilan yakunlanadi.
+Shifokor bu tekshiruvlarni o'tkazadi: `Config`, `Database`, `Storage/encryption`, `Port availability`, `Node runtime`, `Native binary` (better-sqlite3), `Memory` va `Server liveness`. Agar biron bir tekshiruv `fail` bo'lsa, u noldan farq qiladi.
 
-### Provayderlarni boshqarish
+### Provayder boshqaruvi
 
 ```bash
-omniroute providers available                       # OmniRoute provayderlar katalogi
-omniroute providers available --search openai       # Katalogni id/nom/taxallus/toifa boʻyicha filtrlash
-omniroute providers available --category api-key    # Toifa boʻyicha filtrlash (api-key, oauth, free, ...)
-omniroute providers available --json                # Mashina oʻqiy oladigan JSON
+omniroute providers available                       # OmniRoute provider catalog
+omniroute providers available --search openai       # Filter catalog by id/name/alias/category
+omniroute providers available --category api-key    # Filter by category (api-key, oauth, free, ...)
+omniroute providers available --json                # Machine-readable JSON
 
-omniroute providers list                            # Sozlangan provayder ulanishlari
+omniroute providers list                            # Configured provider connections
 omniroute providers list --json
 
-omniroute providers test <id|name>                  # Bitta sozlangan ulanishni sinash
-omniroute providers test-all                        # Har bir faol ulanishni sinash
-omniroute providers validate                        # Faqat mahalliy tuzilmaviy tekshiruv
+omniroute providers test <id|name>                  # Test one configured connection
+omniroute providers test-all                        # Test every active connection
+omniroute providers validate                        # Local-only structural validation
 omniroute providers add <provider> --credential-env PROVIDER_KEY
 omniroute providers import ./providers.json --dry-run --json
-omniroute providers auth <provider>                 # Mavjud OAuth jarayoni
+omniroute providers auth <provider>                 # Existing OAuth flow
 omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` birinchi navbatda API orqali ishlaydi va shu sababli
-faol mahalliy yoki masofaviy kontekst bilan ishlaydi. Hisob maʼlumotlarini kiritish uchun
-`--credential-stdin` yoki `--credential-env` ishlatilishi kerak; `--dry-run --json` faqat
-tahrirlangan mavjudlik/shaklni bildiradi. `providers available` OmniRoute katalogini oʻqiydi;
-`providers list/test/test-all/validate` oʻzining mahalliy SQLite xatti-harakatini saqlab qoladi va
-server ishlayotgan boʻlishini talab qilmaydi.
+`providers add/import/auth/edit/remove` API-da birinchi bo'lib, shuning uchun faol mahalliy yoki uzoq kontekstga qarshi ishlaydi. Hisob maʼlumotlarini kiritish `--credential-stdin` yoki `--credential-env` foydalanishi kerak; `--dry-run --json` xabarlar faqat tahrirlangan presence/shape. `providers available` OmniRoute katalogini o'qiydi; `providers list/test/test-all/validate` ushbu mashinaning ma'lumotlar bazasini o'qiydi va serverning ishlashini talab qilmaydi. Masofaviy server uchun [kompyuteringizda qoladigan buyruqlar](../guides/REMOTE-MODE.md#commands-that-stay-on-your-machine) boʻlimiga qarang.
 
-Maxsus OpenAI-mos yoki Anthropic-mos tugun uchun hisob maʼlumotlarini
-`omniroute nodes add` qaytargan tugun ID raqamiga `omniroute keys add "$NODE_ID" --stdin` yordamida biriktiring.
-Buning uchun faol kontekstda ishlayotgan server va boshqaruv autentifikatsiyasi talab qilinadi.
-CLI `POST /api/providers` dan foydalanadi; u tugunni tekshiradi va uning yakuniy nuqta
-sozlamalarini ulanishga nusxalaydi. Tugun mavjud boʻlmasa, avtorizatsiya muvaffaqiyatsiz tugasa yoki
-server mavjud boʻlmasa, mahalliy zaxira hisob maʼlumotlari yaratilmasdan xato qaytariladi.
+Maxsus OpenAI-mos keluvchi yoki Antropik-mos keluvchi tugun uchun `omniroute keys add "$NODE_ID" --stdin` yordamida `omniroute nodes add` tomonidan qaytarilgan ID tuguniga hisob maʼlumotlarini biriktiring. Bu faol kontekst uchun ishlaydigan server va boshqaruv autentifikatsiyasini talab qiladi. CLI tugunni tasdiqlovchi va uning so'nggi nuqta sozlamalarini ulanishga ko'chiradigan `POST /api/providers` foydalanadi. Yo'qolgan tugun, avtorizatsiya xatosi yoki mavjud bo'lmagan server mahalliy zaxira hisob ma'lumotlarini yaratmasdan xatoni qaytaradi.
 
-`nodes add --base-url` tugun yakuniy nuqtasini oʻrnatadi; u `OMNIROUTE_BASE_URL` dagi server manzilidan
-farq qiladi. OpenAPI fayllari uchun
-`omniroute openapi dump --format json --out ./openapi.json` dan foydalaning; global `--output`
-manzil fayli nomini emas, CLI koʻrsatish formatini tanlaydi.
+`nodes add --base-url` tugunning so'nggi nuqtasini o'rnatadi; `OMNIROUTE_BASE_URL` server manzilidan farq qiladi. OpenAPI fayllari uchun `omniroute openapi dump --format json --out ./openapi.json` foydalaning; global `--output` maqsad fayl nomini emas, balki CLI displey formatini tanlaydi.
 
-### Tiklash va qayta oʻrnatish
+### Qayta tiklash va tiklash
 
 ```bash
-omniroute reset-password                # Administrator parolini tiklash (shuningdek: omniroute-reset-password)
-omniroute reset-encrypted-columns       # Shifrlangan hisob maʼlumotlarini tiklash uchun ogohlantirish va sinov rejimini koʻrsatish
-omniroute reset-encrypted-columns --force  # SQLite ichidagi shifrlangan hisob maʼlumotlarini haqiqatan ham null qilish
+omniroute reset-password                # Reset the admin password (also: omniroute-reset-password)
+omniroute reset-encrypted-columns       # Show warning + dry-run for encrypted credential reset
+omniroute reset-encrypted-columns --force  # Actually null out encrypted credentials in SQLite
 ```
 
-### Hisob maʼlumotlarini eksport qilish (⚠ ehtiyotkorlik bilan ishlating)
+### Hisob ma'lumotlarini eksport qilish (⚠ ehtiyotkorlik bilan)
 
 ```bash
-omniroute auth export                                 # Ogohlantirish va tasdiqlash toʻsigʻini koʻrsatish — DB ga kirilmaydi
-omniroute auth export --force                          # BARCHA ulanishlarning SHIFRI YECHILGAN hisob maʼlumotlarini stdout ga JSON sifatida eksport qilish
-omniroute auth export --force --id <id>                 # Faqat mos keladigan ulanishni eksport qilish
-omniroute auth export --force --format env               # OMNIROUTE_<PROVIDER>_<FIELD>=<value> qatorlarini chiqarish
-omniroute auth export --force --out creds.json           # Faylga yozish (0600 ruxsatlari bilan yaratiladi)
+omniroute auth export                                 # Show warning + confirmation gate — no DB access
+omniroute auth export --force                          # Export ALL connections' DECRYPTED credentials to stdout as JSON
+omniroute auth export --force --id <id>                 # Export only the matching connection
+omniroute auth export --force --format env               # Emit OMNIROUTE_<PROVIDER>_<FIELD>=<value> lines
+omniroute auth export --force --out creds.json           # Write to a file (created with 0600 permissions)
 ```
 
-`auth export` **faqat mahalliy rejimda** ishlaydi (SQLiteʼdan bevosita oʻqiydi, HTTP marshruti yoʻq) va ataylab
-`apiKey`/`accessToken`/`refreshToken`/`idToken` qiymatlarini **ochiq matn** koʻrinishida chiqaradi/yozadi — bu xato emas,
-balki funksiyaning maqsadidir. `--force` parametrisiz maʼlumotlar bazasidan hech narsa oʻqilmaydi va hech narsa shifrdan chiqarilmaydi. Har qanday ochiq matn chiqarilishidan oldin stderrʼga
-har doim ogohlantirish banneri chiqariladi. `STORAGE_ENCRYPTION_KEY` sozlangan boʻlishi
-talab qilinadi. Shifrdan chiqarib boʻlmaydigan maydon (eskirgan kalit, buzilgan shifrlangan matn) butun eksportni
-toʻxtatish yoki asosiy xatoni oshkor qilish oʻrniga `<field>DecryptFailed: true` sifatida qayd etiladi.
+`auth export` hisoblanadi** faqat mahalliy** (to'g'ridan-to'g'ri SQLite o'qiladi, HTTP marshruti yo'q) va ataylab prints/writes** ochiq matn** `apiKey`/`accessToken`/`refreshToken`/`idToken` — qiymatlari xato emas, balki xususiyatdir. Ma'lumotlar bazasidan hech narsa o'qilmaydi va `--force` holda hech narsa shifrlanmagan. Stderr ogohlantirish banneri har doim ochiq matn chiqarilishidan oldin chop etiladi. `STORAGE_ENCRYPTION_KEY` o'rnatilishini talab qiladi. Shifrni hal qila olmaydigan maydon (eskirgan kalit, buzilgan shifrlangan matn) butun eksportni to'xtatish yoki asosiy xatoni chiqarib yuborish o'rniga `<field>DecryptFailed: true` sifatida xabar qilinadi.
 
-### Boshqa quyi buyruqlar
+### Boshqa kichik buyruqlar
 
-Alohida qayd etilmagan boʻlsa, ular ishlayotgan OmniRoute serverini talab qiladi:
+Agar boshqacha ko'rsatilmagan bo'lsa, ular ishlaydigan OmniRoute serverini nazarda tutadi:
 
 ```bash
 omniroute status                       # Comprehensive runtime status
@@ -809,15 +787,15 @@ omniroute completion                   # Generate shell completion
 
 ### Umumiy bayroqlar
 
-| Bayroq              | Tavsif                                                                |
-| ------------------- | --------------------------------------------------------------------- |
-| `--no-open`         | Ishga tushganda brauzerni avtomatik ochmaslik                         |
-| `--port <n>`        | API portini almashtirish (standart qiymat: 20128)                     |
-| `--mcp`             | stdio orqali MCP serveri sifatida ishga tushirish (IDEʼlar uchun)     |
-| `--non-interactive` | CI rejimi (soʻrovlar yoʻq; muhit/bayroqlardan oʻqiydi)                |
-| `--json`            | Mashina oʻqiy oladigan JSON chiqishi (doctor, providers va boshqalar) |
-| `--help`, `-h`      | Buyruqqa xos yordamni koʻrsatish                                      |
-| `--version`, `-v`   | Oʻrnatilgan versiyani chiqarish                                       |
+| Bayroq              | Tavsif                                                                            |
+| ------------------- | --------------------------------------------------------------------------------- |
+| `--no-open`         | Brauzerni ishga tushganda avtomatik ochmang                                       |
+| `--port <n>`        | API portini bekor qilish (standart 20128)                                         |
+| `--mcp`             | Stdio orqali MCP serveri sifatida ishga tushirish ( IDEs uchun)                   |
+| `--non-interactive` | CI rejimi (so'rovlar yo'q; env/flags dan o'qiydi)                                 |
+| `--json`            | Mashina tomonidan o'qiladigan JSON chiqishi (shifokor, provayderlar va boshqalar) |
+| `--help`, `-h`      | Buyruqlar uchun maxsus yordamni ko'rsatish                                        |
+| `--version`, `-v`   | O'rnatilgan versiyani chop eting                                                  |
 
 ---
 

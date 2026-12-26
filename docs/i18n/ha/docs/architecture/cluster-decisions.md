@@ -35,7 +35,7 @@ Profiles guda biyun nan **zaɓuɓɓukan faɗaɗa ma'auni ne ga tsarin turawa da 
 
 | Sabis    | Hoto                    | Tashoshi    | Bayanan kula                                |
 | -------- | ----------------------- | ----------- | ------------------------------------------- |
-| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | HNSW index; m girma `omniroute_qdrant_data` |
+| `qdrant` | `qdrant/qdrant:v1.20.4` | `6333` HTTP | HNSW index; m girma `omniroute-qdrant-data` |
 
 **Kunnawa:** juya `qdrantEnabled = true` a cikin Saitunan UI** ko** saita `QDRANT_HOST=qdrant` env. Duba [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) don ƙa'idodin fifiko (jerin saituna → env var → tsoho).
 

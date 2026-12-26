@@ -251,7 +251,7 @@ Anlık görüntüler alınır** her istek üzerine** > 0 maliyetini kullanır ve
 
 ## SenseNova Token Planı kotası
 
-SenseNova Token Planı bakiyesi yalnızca API çıkarım anahtarını reddeden SenseNova konsolu tarafından açığa çıkarılır. Bunu okumak için OmniRoute, bağlantıda depolanan konsol oturum açma bilgisinden (`signin.sensecore.cn`) bir yenileme belirtecine ihtiyacı vardır. Kota olmadan bağlantı için kota gösterilmez.
+SenseNova Token Planı bakiyesi yalnızca çıkarım API anahtarını reddeden SenseNova konsolu tarafından açığa çıkarılır. Bunu okumak için OmniRoute, bağlantıda depolanan konsol girişinden (`signin.sensecore.cn`) bir yenileme belirtecine ihtiyacı vardır. Kota olmadan bağlantı için kota gösterilmez.
 
 **Hangi bağlantılar:** yerleşik `sensenova` sağlayıcısı ve `providerSpecificData.baseUrl` ana bilgisayarı `token.sensenova.cn` (`open-sse/services/usage/sensenovaTokenPlan.ts`) olan OpenAI veya Anthropic uyumlu özel bağlantılar.
 
@@ -264,7 +264,7 @@ curl -X PUT http://localhost:20128/api/providers/<connection-id> \
   -d '{"providerSpecificData": {"sensenovaRefreshToken": "<console refresh token>"}}'
 ```
 
-`sensenovaRefreshToken` ve `sensenovaAccessToken`, `PROVIDER_SPECIFIC_SECRET_FIELDS` (`src/lib/db/providers/providerSpecificDataSecrets.ts`) içinde listelenir, dolayısıyla kullanımda değilken şifrelenir ve sağlayıcının API yanıtlarından çıkarılır.
+`sensenovaRefreshToken` ve `sensenovaAccessToken`, `PROVIDER_SPECIFIC_SECRET_FIELDS` (`src/lib/db/providers/providerSpecificDataSecrets.ts`) içinde listelenir, dolayısıyla beklemedeyken şifrelenirler ve sağlayıcının API yanıtlarından çıkarılırlar.
 
 **Sonra ne olacak?** (`open-sse/services/sensenovaQuotaFetcher.ts`):
 
@@ -382,7 +382,7 @@ Kullanım geçmişinin saklanması, UI Veritabanı Ayarları veya `/api/settings
 
 Varsayılan olarak kullanım geçmişi saklanır** 90 gün** .
 
-Provider quota snapshots are swept separately, with a built-in cutoff of 90 days. A saved value replaces it: **Quota Snapshots (days)** in the Database Settings accepts 1 to 365, and `retention.quotaSnapshots` in the API accepts 1 to 3650. Any save on that dashboard page also stores the value shown in the field.
+Provider quota snapshots are swept separately, with a built-in cutoff of 90 days. A saved value replaces it: **Quota Snapshots (days)** in the Database Settings accepts 1 to 365, and `retention.quotaSnapshots` in the API accepts 1 to 3650. Saving the Database Settings in the dashboard also stores the value shown in that field.
 
 ### Temizlemek
 
@@ -397,7 +397,7 @@ Eski kayıtlar `src/lib/db/cleanup.ts` tarafından temizlenir:
 | Talep oranı     | 30 günlük depolama | 90 günlük depolama |
 | --------------- | ------------------ | ------------------ |
 | 100 req/day     | ~ 3MB              | ~ 9 MB             |
-| 1,000 req/day   | ~ 30MB             | ~ 90MB             |
+| 1,000 req/day   | ~ 30 MB            | ~ 90MB             |
 | 10,000 req/day  | ~ 300MB            | ~ 900MB            |
 | 100,000 req/day | ~ 3GB              | ~ 9GB              |
 

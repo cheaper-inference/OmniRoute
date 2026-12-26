@@ -24,50 +24,32 @@ my zde toto potvrzení rozšíříme.
 
 ---
 
-## §1 — Instalace kořenové CA pro MITM (`77484.js`)
+## §1 instalace — MITM root-CA (`77484.js`)
 
-**Zdrojové soubory**:
+**Zdrojové soubory** :
 
-- `src/mitm/cert/install.ts` — veřejné `installCert()` / `uninstallCert()`,
-  platformně specifické `installCertWindows/Mac/Linux`.
-- `src/mitm/systemCommands.ts` — sdílené pomocné funkce `execFile` / `spawn` /
-  PowerShell používané instalačními cestami.
+- `src/mitm/cert/install.ts` — veřejné `installCert()` / `uninstallCert()`, `installCertWindows/Mac/Linux` pro jednotlivé platformy.
+- `src/mitm/systemCommands.ts` — sdílené pomocníky `execFile` / `spawn` / PowerShell používané instalačními cestami.
 
-**Spouštěč**: uživatel klikne na „Povolit MITM proxy“ v místním řídicím panelu
-na `/dashboard/cli-tools/mitm`. Trasa je dostupná pouze přes loopback — viz
-pevné pravidlo č. 17 v `CLAUDE.md` a
-`src/server/authz/routeGuard.ts::isLocalOnlyPath()`. Uniklý JWT zpřístupněný
-prostřednictvím tunelu **nemůže** tuto cestu kódu spustit.
+**Spoušť** : uživatel spustí server MITM na místním řídicím panelu, na `/dashboard/tools/agent-bridge` nebo na kartě Antigravity `/dashboard/cli-code/antigravity` nebo klikne** Trust Cert** na první stránce. Trasy jsou pouze místní — viz pevné pravidlo #17 v `CLAUDE.md` a `src/server/authz/routeGuard.ts::isLocalOnlyPath()`. Uniklá JWT vystavená tunelem** nemůže** spustit tuto cestu kódu.
 
-**Prováděné privilegované operace (podle platformy)**:
+**Provedené privilegované operace (na platformě)** :
 
-| OS                     | Příkaz(y)                                                                                                         |
+| OS                     | příkaz(y)                                                                                                         |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Windows                | `certutil -addstore Root <cert>` prostřednictvím UAC                                                              |
+| Windows                | `certutil -addstore Root <cert>` přes UAC                                                                         |
 | macOS                  | `sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain <cert>`                     |
 | Linux                  | `sudo cp <cert> <distro-trust-dir>` + `sudo update-ca-certificates` (Debian) / `sudo update-ca-trust` (RHEL/SUSE) |
-| Linux+Firefox/Chromium | aktualizace databáze NSS pro jednotlivé profily prostřednictvím `certutil -d sql:<profile>`                       |
+| Linux+Firefox/Chromium | aktualizace NSS DB podle profilu prostřednictvím `certutil -d sql:<profile>`                                      |
 
-Jde o stejné příkazy, jaké používají `mitmproxy`, Charles Proxy, Fiddler a
-Caddy. Jejich přítomnost v OmniRoute je zdokumentována v
-`docs/security/STEALTH_GUIDE.md`.
+Jsou to stejné příkazy, jaké používají `mitmproxy`, Charles Proxy, Fiddler a Caddy. Skutečnost, že existují v OmniRoute je dokumentována v `docs/security/STEALTH_GUIDE.md`.
 
-**Nápravná opatření ve v3.8.6**:
+**v3.8.6 zmírnění** :
 
-- `runElevatedPowerShell()` již nepoužívá `-EncodedCommand <base64utf16le>`.
-  Payload se zvýšenými oprávněními se zapisuje do dočasného souboru `.ps1`
-  vytvořeného pro každé volání (režim 0o600, uvnitř soukromého adresáře
-  `mkdtempSync`) a odkazuje se na něj pomocí `-File`. Soubor je odstraněn v
-  bloku `finally`. Tím se odstraňuje učebnicový vzorec zvyšování oprávnění
-  prostřednictvím PowerShellu a base64, který označil AI klasifikátor
-  Socket.dev.
-- `installCertWindows` obsahuje vložený blok `SECURITY-AUDITOR-NOTE:`
-  odkazující sem.
+- `runElevatedPowerShell()` již nepoužívá `-EncodedCommand <base64utf16le>`. Zvýšená užitečná zátěž je zapsána do dočasného `.ps1` souboru pro jednotlivá volání (režim 0o600, uvnitř soukromého adresáře `mkdtempSync` ) a odkazována přes `-File`. Soubor je odpojen v `finally`. Tím se odstraní otisk base64-elevation-via-PowerShell učebnice označený klasifikátorem AI Socket.dev.
+- `installCertWindows` nese vložený blok `SECURITY-AUDITOR-NOTE:` ukazující sem.
 
-**Proč tuto funkcionalitu zachováváme**: MITM proxy je zdokumentovaná funkce
-používaná v `docs/security/STEALTH_GUIDE.md` a
-`docs/frameworks/MITM-PROXY.md`. Její odstranění by narušilo sadu funkcí
-agent-bridge.
+**Proč to držíme** : proxy MITM je zdokumentovaná funkce používaná `docs/security/STEALTH_GUIDE.md` a `docs/frameworks/AGENTBRIDGE.md`. Jeho odstranění by narušilo sadu funkcí agent-bridge.
 
 ---
 
@@ -133,38 +115,26 @@ MITM (§1) a prostřednictvím `execFileWithPassword` ke spouštění příkazů
 
 ---
 
-## §4 / §6 — Správce služby 9router (`api/services/9router/{start,restart}/route.js`)
+## §4 / §6 — 9 vedoucí služby směrovače (`api/services/9router/{start,restart}/route.js`)
 
-**Zdrojové soubory**:
+**Zdrojové soubory** :
 
-- `src/app/api/services/9router/_lib.ts` — továrna správce.
+- `src/app/api/services/9router/_lib.ts` — dozorčí továrna.
 - `src/app/api/services/9router/{start,stop,restart,status,install,update,auto-start}/route.ts`.
-- `src/lib/services/ServiceSupervisor.ts` — obecné spouštění / dotazování na stav / vyrovnávací paměť protokolů.
+- `src/lib/services/ServiceSupervisor.ts` — generic spawn / health-poll / log-buffer.
 
-**Spouštěč**: uživatel klikne na „Instalovat“ / „Spustit“ na stránce vložených služeb
-v místním řídicím panelu.
+**Spoušť** : uživatel klepne na "Instalovat" / "Start" na stránce vestavěných služeb v místním řídicím panelu.
 
-**Již zavedená ochranná opatření**:
+**Již nasazené ochrany** :
 
-- Všechny trasy `/api/services/*` mají podle
-  `src/server/authz/routeGuard.ts` přístup pouze `LOCAL_ONLY` (pevné pravidlo č. 17). Vynucení
-  přístupu přes loopback proběhne před jakoukoli kontrolou ověření — uniklý token JWT se k nim nedostane.
-- Řádek databáze pro 9router je vytvořen s hodnotami `status='not_installed', auto_start=0` (viz
-  `src/lib/db/migrations/071_services.sql:19`). Služba se při prvním spuštění
-  **nespustí**.
-- Funkce `spawn()` je volána s cestou k binárnímu souboru vrácenou funkcí
-  `resolveSpawnArgs(apiKey, PORT)` v `src/lib/services/installers/ninerouter.ts`,
-  která představuje pevný seznam podporovaných binárních souborů.
-- Stdout/stderr se ukládá do vyrovnávací paměti v paměti (limit 5 MB, viz `_lib.ts`) — na disk
-  se nic nezapisuje, pokud uživatel nepovolí protokolování v řídicím panelu.
+- Všechny cesty `/api/services/*` jsou LOCAL_ONLY za `src/server/authz/routeGuard.ts` (tvrdé pravidlo #17). K vynucení zpětné smyčky dojde předtím, než se k nim nemůže dostat žádná kontrola ověření — a uniklý JWT.
+- Řádek 9router DB je nasazen jako `status='not_installed', auto_start=0` (viz `src/lib/db/migrations/071_services.sql:19`). Služba ano** ne** začněte při prvním spuštění.
+- `spawn()` se volá s binární cestou vrácenou `resolveSpawnArgs(apiKey, PORT)` v `src/lib/services/installers/ninerouter.ts`, což je pevný seznam povolených podporovaných binárních souborů.
+- Stdout/stderr je uložen v paměti (5 MB cap, viz `_lib.ts`) — žádný zápis na disk, pokud uživatel nepovolí protokolování z řídicího panelu.
 
-**Zmírnění rizika ve v3.8.6**: žádná funkční změna. Minimální profil sestavení
-(`OMNIROUTE_BUILD_PROFILE=minimal`) nahrazuje soubor
-`src/lib/services/installers/ninerouter.ts` zástupnou implementací pro uživatele, kteří chtějí
-cesty vyžadující zvýšená oprávnění fyzicky odstranit z balíčku.
+**v3.8.6 zmírnění** : žádná funkční změna. Minimální profil sestavení (`OMNIROUTE_BUILD_PROFILE=minimal`) nahrazuje `src/lib/services/installers/ninerouter.ts` útržkem pro uživatele, kteří chtějí privilegované cesty fyzicky odstranit z balíčku.
 
-**Proč tuto funkci ponecháváme**: 9router je volitelná, místně instalovatelná doprovodná
-služba (podobná zásuvnému modulu pro WordPress) — aktivuje se výhradně na základě výslovné volby.
+**Proč to držíme** : 9router je volitelná lokálně instalovatelná doprovodná služba (myslím: plugin ve stylu WordPress) — striktně přihlášen.
 
 ---
 

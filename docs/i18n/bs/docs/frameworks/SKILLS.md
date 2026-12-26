@@ -288,12 +288,14 @@ Pogledajte [MCP-SERVER.md](./MCP-SERVER.md) za podešavanje transporta i dodjelu
 
 ## Operativni savjeti
 
-- **Glavni prekidač:** `settings.skillsEnabled = false` blokira sva izvršenja i vraća HTTP `503` na `/api/skills/executions`. Registar nastavlja sa učitavanjem.
-- **Zaključavanje izlaznog saobraćaja:** ostavite `SKILLS_SANDBOX_NETWORK_ENABLED` nepostavljenim (podrazumijevano) za potpuno izolovani (air-gapped) sandbox. `networkEnabled: true` po pozivu i dalje zahtijeva glavnu kapiju.
-- **Dozvolite specifične slike:** postavite `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"` da proširite listu dozvoljenih.
-- **Revizija izvršenja:** `/dashboard/skills/executions` i `omniroute_skills_executions` oba upituju `skill_executions`. Uspješna pokretanja uključuju `durationMs`; neuspjesi uključuju `errorMessage`.
-- **Invalidacija keša:** pozovite `skillRegistry.invalidateCache()` nakon ručnih izmjena baze podataka; u suprotnom sačekajte 60 s.
-- **Anonimni radni prostor:** kada je `apiKeyId` prazan, svi pozivi se heširaju u isti `"anonymous"` radni prostor — kod koji je svjestan dijeljenja (share-aware) treba uvijek da proslijedi pravi ključ.
+- **Glavni prekidač:** `settings.skillsEnabled = false` blokira svo izvršenje i vraća HTTP `503` na `/api/skills/executions`. Registar se nastavlja učitavati.
+- **Zaključajte izlaz:** neka `SKILLS_SANDBOX_NETWORK_ENABLED` nije postavljena (podrazumevano) za sandboxing sa potpuno vazdušnim razmakom. `networkEnabled: true` po pozivu i dalje zahtijeva glavnu kapiju.
+- **Dozvoli određene slike:** postavite `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"` da proširite listu dozvoljenih.
+- **Izvršenje revizije:** kartica Izvršenja u `/dashboard/omni-skills` i alatu MCP `omniroute_skills_executions` postavljaju upit `skill_executions`. Uspješno pokretanje uključuje `durationMs`; kvarovi uključuju `errorMessage`.
+- **Poništenje predmemorije:** pozvati `skillRegistry.invalidateCache()` nakon ručnih DB uređivanja; inače sačekajte 60 s.
+- **Anonimni radni prostor:** kada je `apiKeyId` prazan, svi pozivi heširaju isti `"anonymous"` radni prostor — share-aware kod uvijek treba proći pravi ključ.
+
+---
 
 ## Životni ciklus izvršenja (v3.8.16 +)
 

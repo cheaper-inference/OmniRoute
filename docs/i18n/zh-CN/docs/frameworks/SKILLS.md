@@ -286,14 +286,14 @@ curl -X POST http://localhost:20128/api/skills/install \
 
 ---
 
-## 运维提示
+## 操作技巧
 
-- **总开关：** `settings.skillsEnabled = false` 会阻止所有执行，并使 `/api/skills/executions` 返回 HTTP `503`。注册表仍会继续加载。
-- **限制出站访问：** 保持 `SKILLS_SANDBOX_NETWORK_ENABLED` 未设置（默认），以实现完全隔离网络的沙箱。每次调用设置 `networkEnabled: true` 时，仍需通过总开关。
-- **允许特定镜像：** 设置 `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"` 以扩展允许列表。
-- **审计执行记录：** `/dashboard/skills/executions` 和 `omniroute_skills_executions` 都会查询 `skill_executions`。成功运行的记录包含 `durationMs`；失败记录包含 `errorMessage`。
-- **缓存失效：** 手动编辑数据库后调用 `skillRegistry.invalidateCache()`；否则需等待 60 秒。
-- **匿名工作区：** 当 `apiKeyId` 为空时，所有调用都会哈希到同一个 `"anonymous"` 工作区——涉及共享感知的代码应始终传入真实密钥。
+- **主控开关：** `settings.skillsEnabled = false`阻止所有执行并在`/api/skills/executions`上返回HTTP `503` 。注册表继续加载。
+- **封锁出口：**保持`SKILLS_SANDBOX_NETWORK_ENABLED`未设置（默认）以实现完全气隙沙箱。每次调用`networkEnabled: true`仍然需要主门。
+- **允许特定图像：**设置`SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"`以扩展允许列表。
+- **审计执行情况：** `/dashboard/omni-skills`和`omniroute_skills_executions` MCP工具的“执行”选项卡均查询`skill_executions`。成功运行包括`durationMs`；失败包括`errorMessage`。
+- **缓存失效：**手动DB编辑后调用`skillRegistry.invalidateCache()` ；否则等待 60 秒。
+- **匿名工作区：**当`apiKeyId`为空时，对同一`"anonymous"`工作区的所有调用散列—共享感知代码应始终传递真实密钥。
 
 ---
 

@@ -156,7 +156,7 @@ enum SkillStatus {
 | ---------------- | --------------- | ----------------------------------------------------------- |
 | `cpuLimit`       | 100 (= 0.1 CPU) | `--cpus` کو پاس کرنے سے پہلے 1000 سے تقسیم کیا جاتا ہے      |
 | `memoryLimit`    | 256 MB          | قطعی حد                                                     |
-| `timeout`        | 30000 ms        | `SIGTERM` + `docker kill` کے ذریعے سافٹ کِل                 |
+| `timeout`        | 30000 ms        | `SIGTERM` + `docker kill` کے ذریعے سافٹ کِل                  |
 | `networkEnabled` | `false`         | `--network none` بن جاتا ہے                                 |
 | `readOnly`       | `true`          | روٹ FS صرف پڑھنے کے لیے؛ `/tmp` اور `/workspace`، tmpfs ہیں |
 
@@ -166,14 +166,14 @@ enum SkillStatus {
 
 `src/lib/skills/builtins.ts` میں `process.env` کے ذریعے کنفیگر کیے گئے ہیں:
 
-| ماحولیاتی متغیر                   | ڈیفالٹ           | مقصد                                                                                |
-| --------------------------------- | ---------------- | ----------------------------------------------------------------------------------- |
-| `SKILLS_MAX_FILE_BYTES`           | `1048576` (1 MB) | `file_read` اور `file_write` کے لیے حد                                              |
-| `SKILLS_MAX_HTTP_RESPONSE_BYTES`  | `256000`         | `http_request` کے رسپانس باڈی کے لیے حد                                             |
-| `SKILLS_MAX_SANDBOX_OUTPUT_CHARS` | `100000`         | کالر کو واپس کیے جانے والے stdout/stderr کے لیے حد                                  |
-| `SKILLS_SANDBOX_TIMEOUT_MS`       | `10000`          | سینڈ باکس کمانڈز کے لیے ڈیفالٹ ٹائم آؤٹ؛ زیادہ سے زیادہ 60 s                        |
+| ماحولیاتی متغیر                   | ڈیفالٹ           | مقصد                                                                               |
+| --------------------------------- | ---------------- | ---------------------------------------------------------------------------------- |
+| `SKILLS_MAX_FILE_BYTES`           | `1048576` (1 MB) | `file_read` اور `file_write` کے لیے حد                                             |
+| `SKILLS_MAX_HTTP_RESPONSE_BYTES`  | `256000`         | `http_request` کے رسپانس باڈی کے لیے حد                                            |
+| `SKILLS_MAX_SANDBOX_OUTPUT_CHARS` | `100000`         | کالر کو واپس کیے جانے والے stdout/stderr کے لیے حد                                 |
+| `SKILLS_SANDBOX_TIMEOUT_MS`       | `10000`          | سینڈ باکس کمانڈز کے لیے ڈیفالٹ ٹائم آؤٹ؛ زیادہ سے زیادہ 60 s                       |
 | `SKILLS_SANDBOX_NETWORK_ENABLED`  | `false`          | ایگریس کے لیے ماسٹر گیٹ۔ فی کال آپٹ اِن کی اجازت دینے کے لیے `1` یا `true` سیٹ کریں |
-| `SKILLS_ALLOWED_SANDBOX_IMAGES`   | (ذیل میں دیکھیں) | Docker امیجز کی کوما سے علیحدہ کردہ اجازت فہرست                                     |
+| `SKILLS_ALLOWED_SANDBOX_IMAGES`   | (ذیل میں دیکھیں) | Docker امیجز کی کوما سے علیحدہ کردہ اجازت فہرست                                    |
 
 ڈیفالٹ مجاز امیجز: `alpine:3.20`, `node:22-alpine`, `python:3.12-alpine`۔ `SKILLS_ALLOWED_SANDBOX_IMAGES` کے ذریعے کیے گئے اضافے ڈیفالٹس کے ساتھ ضم کر دیے جاتے ہیں؛ نامعلوم امیجز کو `normalizeImage()` مسترد کر دیتا ہے۔
 
@@ -288,12 +288,12 @@ curl -X POST http://localhost:20128/api/skills/install \
 
 ## آپریشنل تجاویز
 
-- **ماسٹر سوئچ:** `settings.skillsEnabled = false` تمام ایگزیکیوشن کو بلاک کرتا ہے اور `/api/skills/executions` پر HTTP `503` واپس کرتا ہے۔ رجسٹری لوڈ ہوتی رہتی ہے۔
-- **ایگریس کو لاک ڈاؤن کریں:** مکمل طور پر ایئر گیپڈ سینڈ باکسنگ کے لیے `SKILLS_SANDBOX_NETWORK_ENABLED` کو غیر سیٹ رکھیں (ڈیفالٹ)۔ فی کال `networkEnabled: true` کے لیے بھی ماسٹر گیٹ درکار ہوتا ہے۔
-- **مخصوص امیجز کی اجازت دیں:** الاو لسٹ کو وسیع کرنے کے لیے `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"` سیٹ کریں۔
-- **ایگزیکیوشنز کا آڈٹ کریں:** `/dashboard/skills/executions` اور `omniroute_skills_executions` دونوں `skill_executions` کو کوئری کرتے ہیں۔ کامیاب رنز میں `durationMs` شامل ہوتا ہے؛ ناکامیوں میں `errorMessage` شامل ہوتا ہے۔
-- **کیش اِن ویلیڈیشن:** دستی DB ترامیم کے بعد `skillRegistry.invalidateCache()` کال کریں؛ بصورت دیگر 60 s انتظار کریں۔
-- **گمنام ورک اسپیس:** جب `apiKeyId` خالی ہو، تو تمام کالز ایک ہی `"anonymous"` ورک اسپیس پر ہیش ہوتی ہیں — شیئر سے آگاہ کوڈ کو ہمیشہ حقیقی کلید پاس کرنی چاہیے۔
+- **ماسٹر سوئچ:** `settings.skillsEnabled = false` تمام عملدرآمد کو روکتا ہے اور `/api/skills/executions` پر HTTP `503` واپس کرتا ہے۔ رجسٹری لوڈ ہوتی رہتی ہے۔
+- **باہر نکلنے کو بند کریں:** مکمل طور پر ایئر گیپڈ سینڈ باکسنگ کے لیے `SKILLS_SANDBOX_NETWORK_ENABLED` غیر سیٹ (پہلے سے طے شدہ) رکھیں۔ فی کال `networkEnabled: true` ابھی بھی ماسٹر گیٹ کی ضرورت ہے۔
+- **مخصوص تصاویر کی اجازت دیں:** اجازت کی فہرست کو بڑھانے کے لیے `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"` سیٹ کریں۔
+- **آڈٹ کے عمل:** `/dashboard/omni-skills` کا Executions ٹیب اور `omniroute_skills_executions` MCP ٹول دونوں `skill_executions` استفسار کرتے ہیں۔ کامیاب رنز میں شامل ہیں `durationMs`; ناکامیوں میں `errorMessage` شامل ہیں۔
+- **کیشے کی غلط کاری:** دستی DB ترمیم کے بعد `skillRegistry.invalidateCache()` کال کریں۔ بصورت دیگر 60 سیکنڈ انتظار کریں۔
+- **گمنام ورک اسپیس:** جب `apiKeyId` خالی ہوتا ہے، — `"anonymous"` ورک اسپیس پر تمام کالز ہیش کو ہمیشہ ایک اصلی کلید پاس کرنی چاہیے۔
 
 ---
 
@@ -416,7 +416,7 @@ enum SkillMode {
 
 ### ہر Mode کب استعمال کریں
 
-| Mode     | LLM کا طرزِ عمل                                                                     | استعمال کی صورت                                       |
+| Mode     | LLM کا طرزِ عمل                                                                      | استعمال کی صورت                                       |
 | -------- | ----------------------------------------------------------------------------------- | ----------------------------------------------------- |
 | `AUTO`   | جب LLM ضروری سمجھے تو skill کو call کر سکتا ہے                                      | عمومی مقاصد کی skills (فائل پڑھنا، HTTP درخواستیں)    |
 | `MANUAL` | LLM skill کو call نہیں کر سکتا؛ صرف واضح `executeSkill` API call اسے invoke کرتی ہے | حساس کارروائیاں (database writes، payments)           |

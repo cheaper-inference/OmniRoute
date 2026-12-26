@@ -764,7 +764,7 @@ Ovi ključevi idu u `providerSpecificData` veze (na primjer putem `PUT /api/prov
 
 - `toolNameMaxLength` (cijeli broj, 1–1024) — za veze kompatibilne sa OpenAI chat formatom čiji pristupnik odbija duga imena alata. Dulja imena šalju se kao kratki aliasi i vraćaju u odgovor. OpenAI, Azure OpenAI, Azure AI Foundry, Mistral, NVIDIA, OpenCode Zen/Go i Muse Code već imaju pseudonime preko 64 znaka bez postavke. Vrijednost veze zamjenjuje zadanu vrijednost Azure OpenAI / Azure AI Foundry (Azure veza iza strožeg pristupnika) i postavlja ograničenje za prilagođeni kompatibilni čvor; OpenAI, Mistral, NVIDIA, OpenCode Zen/Go i Muse Code zadržavaju svoje ograničenje registra i ignoriraju ga.
 - `quotaEndpoint` — krajnja točka quota/credits pristupnika, pročitajte za traku kvota nadzorne ploče i usmjeravanje s obzirom na kvote. Radi na OpenAI- i Anthropic-kompatibilnim vezama; puni oblik je dokumentiran u `open-sse/services/usage/openaiCompatible.ts`.
-- `cache.cacheControlPassthrough`: postavite ga na `"openai-format"` da zadržite `cache_control` markere klijenta u zahtjevima OpenAI-formata, za uzlazne kanale koji ih prihvaćaju, kao što su LiteLLM ili Anthropic-kompatibilni proxyji. Isključeno je prema zadanim postavkama. OpenAI-kompatibilne veze također ga imaju na nadzornoj ploči, kao** Prolaz kontrole predmemorije** u dijaloškim okvirima Dodaj i Uredi vezu. Ta opcija sama po sebi nije dovoljna. S** Kontrola predmemorije klijenta** na automatsko (zadano), markeri se čuvaju samo za zahtjeve Claude koda, i samo kada veza također postavlja `cache.supportsPromptCaching` na `true`, kao u primjeru ispod. Kako biste ih sačuvali za svakog klijenta, odaberite** Uvijek čuvaj** umjesto toga. `PUT` zamjenjuje cijeli `cache` objekt, pa pošalji oba ključa.
+- `cache.cacheControlPassthrough`: postavite ga na `"openai-format"` da zadržite `cache_control` markere klijenta u zahtjevima OpenAI-formata, za uzlazne kanale koji ih prihvaćaju, kao što su LiteLLM ili Anthropic-kompatibilni proxyji. Isključeno je prema zadanim postavkama. OpenAI-kompatibilne veze također ga imaju na nadzornoj ploči, kao** Prolaz kontrole predmemorije** u dijaloškim okvirima Dodaj i Uredi vezu. Ta opcija sama po sebi nije dovoljna. S** Kontrola predmemorije klijenta** na automatsko (zadano), markeri se čuvaju samo za zahtjeve Claude koda, i samo kada veza također postavlja `cache.supportsPromptCaching` na `true`, kao u primjeru ispod. Kako biste ih zadržali za svakog klijenta, ostavite uključen prolaz i postavite ga** Kontrola predmemorije klijenta** do** Uvijek čuvaj** . `PUT` zamjenjuje cijeli `cache` objekt, pa pošalji oba ključa.
 
 ```json
 {
@@ -802,7 +802,7 @@ OMNIROUTE_PEER_MAX_HOPS=4
 
 Samo zahtjevi poslani izričito dopuštenom peer URL primaju `X-OmniRoute-Peer-Trace` zaglavlje. Gateway odbija ponovljenu instancu ID ili iscrpljeni proračun skoka sa HTTP `508 Loop Detected`; obični uzvodni pružatelji usluga ne primaju ravnopravne metapodatke.
 
-Peer lančano nije replikacija baze podataka ili failover hosta. Svaki gateway čuva neovisno SQLite stanje, predmemorije, brojače stopa i sesije. Za dostupnost active/passive ili active/active koristite provjereni obrnuti proxy ili klijentski failover i nikad ne montirajte jednu SQLite bazu podataka u više pokrenutih OmniRoute instanci.
+Peer lančano nije replikacija baze podataka ili failover hosta. Svaki gateway čuva neovisno SQLite stanje, predmemorije, brojače stopa i sesije. Za dostupnost active/passive ili active/active koristite provjereni obrnuti proxy ili klijentski failover i nikada ne montirajte jednu SQLite bazu podataka u više pokrenutih OmniRoute instanci.
 
 ### Namjenske rute pružatelja usluga
 
@@ -1088,7 +1088,7 @@ curl -X POST http://localhost:20128/api/db-backups/import \
 
 Stranica postavki organizirana je u** 7 kartica** za jednostavnu navigaciju:
 
-| Tab              | Sadržaj                                                                                                                                                                          |
+| tab              | Sadržaj                                                                                                                                                                          |
 | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **General**      | Alati za pohranu sustava, zadano ponašanje, vidljivost tunela krajnje točke                                                                                                      |
 | **Izgled**       | Kontrole teme (light/dark/system), vidljivost bočne trake, prekidači panela za kartice Cloudflare/Tailscale/ngrok tunela                                                         |
@@ -1106,7 +1106,7 @@ Općenito više ne duplira zapise samo za čitanje i predmemoriju bilješki. Zad
 
 Pristup putem** Nadzorna ploča → Troškovi** .
 
-| Tab          | Svrha                                                                                                            |
+| tab          | Svrha                                                                                                            |
 | ------------ | ---------------------------------------------------------------------------------------------------------------- |
 | **Proračun** | Postavite ograničenja potrošnje po API ključu sa daily/weekly/monthly proračunima i praćenjem u stvarnom vremenu |
 | **Cijene**   | Pregledajte i uredite unose cijena modela — cijene po 1K input/output tokena po pružatelju                       |
@@ -1138,10 +1138,10 @@ Content-Type: multipart/form-data
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@audio.mp3" \
-  -F "model=openai/whisper-1"
+  -F "model=openai/gpt-transcribe"
 ```
 
-`deepgram/nova-3` je izvorni Deepgramov put i treba Deepgram API ključ. Ako je konfiguriran samo OpenRouter, koristite `openrouter/deepgram/nova-3`.
+Prefiks odabire pružatelja usluga. Kada taj pružatelj nema ključ, zahtjev ide prvom povezanom pružatelju koji navodi isti model, tako da `deepgram/nova-3` prolazi kroz OpenRouter ako samo OpenRouter ima ključ.
 
 **Govor u tekst (transkripcija)** pružatelji usluga:
 
@@ -1201,7 +1201,7 @@ Pristup putem** Nadzorna ploča → Zdravlje** . Pregled stanja sustava u stvarn
 
 | Kartica                        | Što pokazuje                                                                |
 | ------------------------------ | --------------------------------------------------------------------------- |
-| **Status sustava**             | Vrijeme rada, verzija, upotreba memorije, direktorij podataka               |
+| **Status sustava**             | Vrijeme rada, verzija, korištenje memorije, direktorij podataka             |
 | **Zdravlje pružatelja usluga** | Stanje izvođenja prekidača globalnog dobavljača                             |
 | **Ograničenja stope**          | Hlađenja aktivne veze po računu s preostalim vremenom                       |
 | **Aktivna zaključavanja**      | Aktivna zaključavanja i privremena isključenja na temelju modela            |

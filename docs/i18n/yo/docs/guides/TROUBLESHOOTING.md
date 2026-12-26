@@ -499,18 +499,18 @@ Tí olùpèsè kan bá ń wọ ipò OPEN léraléra:
 
 ---
 
-## Àwọn Ìṣòro Ìkọ̀wé Ohùn sí Ọ̀rọ̀
+## Awọn ọrọ Igbasilẹ ohun
 
-### Àṣìṣe "Àwòṣe tí kò ní àtìlẹ́yìn"
+### "Awoṣe ti ko ni atilẹyin" aṣiṣe
 
-- Lo model id kan tí abala àkọ́kọ́ rẹ̀ jẹ́ olùpèsè tí o ní ẹ̀rí ìfàṣẹ̀sí fún (`openai/whisper-1`, `openrouter/deepgram/nova-3`). `deepgram/nova-3` lásán nílò kọ́kọ́rọ́ Deepgram àbínibí.
-- Rí i dájú pé olùpèsè náà ti sopọ̀ ní **Dashboard → Providers**
+- Lo id awoṣe kan ti apakan akọkọ jẹ olupese ti o ni awọn iwe-ẹri fun (`openai/gpt-transcribe`, `openrouter/deepgram/nova-3`), tabi ọkan ti olupese ti o ni asopọ miiran tun ṣe atokọ.
+- Rii daju pe olupese ti sopọ ni** Dasibodu → Awọn olupese**
 
-### Ìkọ̀wé ohùn sí ọ̀rọ̀ dá àbájáde òfo padà tàbí ó kùnà
+### Transcription pada sofo tabi kuna
 
-- Ṣàyẹ̀wò àwọn fọ́ọ̀mù fáìlì ohùn tó ní àtìlẹ́yìn: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
-- Rí i dájú pé ìwọ̀n fáìlì náà wà láàárín àwọn òpin olùpèsè (ní ọ̀pọ̀ ìgbà < 25MB)
-- Ṣàyẹ̀wò ìmúlòye kọ́kọ́rọ́ API olùpèsè nínú káàdì olùpèsè náà
+- Ṣayẹwo awọn ọna kika ohun ti o ni atilẹyin: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
+- Daju iwọn faili wa laarin awọn opin olupese (ni deede < 25MB)
+- Ṣayẹwo ifọwọsi bọtini API olupese ninu kaadi olupese
 
 ---
 

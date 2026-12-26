@@ -91,7 +91,7 @@ Gbogbo ara àṣìṣe ni `createErrorResponse()` ń ṣe ní ìrísí →
 
 ## Axis B — relay afisona backend (ẹgbẹ fifiranṣẹ)
 
-Nikan ọna aṣoju yii `/api/v1/relay/chat/completions` yan ẹhin ifiranšẹ; dada `/api/v1/chat/completions` akọkọ ko kan si `routingBackend.ts`.
+Ọna-aṣoju yii `/api/v1/relay/chat/completions` yan ẹhin ifiranšẹ. `/v1/chat/completions` ati `/v1/messages` ka eto kanna nipasẹ `src/shared/services/bifrost/bifrostRouting.ts` ati tọju diẹ ninu awọn ibeere lori opo gigun ti ara abinibi: wo [awọn aaye ipari Bifrost](../frameworks/EMBEDDED-SERVICES.md#44-bifrost-endpoints-8-routes).
 
 - **Aṣayan** (`resolveRelayRoutingBackend`): env agbaye kan toggle — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. Ti a ko ba ṣeto, `auto` nigbati Bifrost ti wa ni atunto + ṣiṣẹ, miiran `ts`.
 - **Iwa:**

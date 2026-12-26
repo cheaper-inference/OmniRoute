@@ -4,19 +4,15 @@
 
 ---
 
-`omniroute` CLI તમારા લેપટોપ પર ચલાવો, જ્યારે OmniRoute પોતે અન્ય કોઈ જગ્યાએ ચાલતું હોય
-(VPS, હોમ સર્વર, તમારા Tailnet પરનું બીજું મશીન). તમે `omniroute connect` વડે
-એકવાર લૉગ ઇન કરો છો અને ત્યારથી **દરેક** CLI કમાન્ડ તે રિમોટ સર્વરને લક્ષ્ય બનાવે
-છે — એ જ કમાન્ડ્સ, એ જ આઉટપુટ, ફક્ત રિમોટ પર ચલાવવામાં આવે છે.
+તમારા લેપટોપ પર `omniroute` CLI ચલાવો જ્યારે OmniRoute પોતે બીજે ક્યાંક ચાલે છે (એક VPS, હોમ સર્વર, તમારા ટેલનેટ પર અન્ય મશીન). તમે `omniroute connect` સાથે એકવાર લોગ ઇન કરો છો અને ત્યારથી CLI આદેશો લક્ષ્ય બનાવે છે કે રિમોટ સર્વર — સમાન આદેશો, સમાન આઉટપુટ, ફક્ત રિમોટ સામે એક્ઝિક્યુટ થાય છે. કેટલાક તેઓ જે મશીન પર ચાલે છે તેના પર જ કાર્ય કરી શકે છે: [તમારા મશીન પર રહેલ આદેશો](#commands-that-stay-on-your-machine) જુઓ.
 
-ઇન્સ્ટોલ કરવા માટે કોઈ બીજું ટૂલ નથી: રિમોટ મોડ એટલે નિયમિત `omniroute` CLI
-વત્તા મર્યાદિત કાર્યક્ષેત્રવાળા **ઍક્સેસ ટોકન્સ**.
+ઇન્સ્ટોલ કરવા માટે કોઈ બીજું સાધન નથી: રિમોટ મોડ એ નિયમિત `omniroute` CLI પ્લસ સ્કોપ્ડ છે** ઍક્સેસ ટોકન્સ** .
 
 ```bash
-npm install -g omniroute                 # સામાન્ય CLI
-omniroute connect 192.168.0.15           # લૉગ ઇન કરો (પાસવર્ડ → મર્યાદિત કાર્યક્ષેત્રવાળો ટોકન)
-omniroute models list                    # ← હવે રિમોટ સર્વરના મોડલ્સ સૂચિબદ્ધ કરે છે
-omniroute configure codex                # ← રિમોટ કૅટલૉગમાંથી સ્થાનિક Codex પ્રોફાઇલ લખે છે
+npm install -g omniroute                 # the normal CLI
+omniroute connect 192.168.0.15           # log in (password → scoped token)
+omniroute models list                    # ← now lists the REMOTE server's models
+omniroute configure codex                # ← writes a local Codex profile from the remote catalog
 ```
 
 ---
@@ -78,23 +74,45 @@ CLI તેને `GET /api/cli/whoami` દ્વારા માન્ય કર
 
 ---
 
-## કાર્યક્ષેત્રો
+## અવકાશ
 
 ત્રણ સ્તરો, અધિક્રમિક (`admin ⊃ write ⊃ read`):
 
-| કાર્યક્ષેત્ર | શું કરી શકાય                                                                   |
-| ------------ | ------------------------------------------------------------------------------ |
-| `read`       | સૂચિ/નિરીક્ષણ — `models list`, `providers status`, `logs`, `usage`, `cost`     |
-| `write`      | read **+** કન્ફિગર/લાગુ — `setup-codex`, `keys add`, `config set`, સંયોજનો     |
-| `admin`      | write **+** વ્યવસ્થાપન — `tokens` CRUD, પ્રોવાઇડર્સ ઉમેરવા, સેવાઓ, નીતિ, oauth |
+| અવકાશ   | કરી શકે છે                                                                  |
+| ------- | ------------------------------------------------------------------------- |
+| `read`  | list/inspect — `models list`, `providers status`, `logs`, `usage`, `cost` |
+| `write` | વાંચો**+** configure/apply — `setup-codex`, `config set`, કોમ્બોઝ           |
+| `admin` | લખો**+** — `tokens` CRUD મેનેજ કરો, પ્રદાતાઓ, સેવાઓ, નીતિ, ઓથ ઉમેરો            |
 
-સર્વર HTTP મેથડ પરથી દરેક રૂટ માટે જરૂરી કાર્યક્ષેત્રનું અનુમાન કરે છે
-(`GET`→read, ફેરફારો→write), ઉપરાંત સંવેદનશીલ ક્ષેત્રો માટે admin અનુમતિસૂચિ
-(`/api/cli/tokens`, `/api/providers` ફેરફારો, `/api/oauth`, `/api/services`, …).
-અપૂરતું કાર્યક્ષેત્ર ધરાવતા ટોકનને સ્પષ્ટ સંદેશ સાથે `403` મળે છે.
+સર્વર દરેક રૂટને HTTP પદ્ધતિ (`GET` → રીડ, મ્યુટેશન → રાઇટ) વત્તા સંવેદનશીલ સપાટીઓ (`/api/cli/tokens`, `/api/providers` મ્યુટેશન્સ, `/api/oauth`, `/api/services`, …) માટે એડમિન મંજૂર સૂચિમાંથી જરૂરી અવકાશનું અનુમાન કરે છે. અપૂરતા અવકાશ સાથેનું ટોકન સ્પષ્ટ સંદેશ સાથે `403` મેળવે છે.
 
-> જે રૂટ્સ પ્રોસેસ શરૂ કરે છે (`/api/services/*`, `/api/mcp/*`, …) તેઓ
-> **ફક્ત loopback** માટે જ રહે છે — કાર્યક્ષેત્ર ગમે તે હોય, રિમોટ ટોકન ક્યારેય તેમના સુધી પહોંચી શકતું નથી.
+> માર્ગો કે જે પ્રક્રિયાઓને જન્મ આપે છે (`/api/services/*`, `/api/mcp/*`, …) રહે છે** માત્ર-લૂપબેક** — રિમોટ ટોકન તેમના સુધી ક્યારેય પહોંચી શકતું નથી, અવકાશને ધ્યાનમાં લીધા વિના.
+
+---
+
+## આદેશો કે જે તમારા મશીન પર રહે છે
+
+આ આદેશો ડેટાબેઝ, ફાઇલો અથવા તેઓ જે મશીન પર ચાલે છે તેની પ્રક્રિયાઓ પર કામ કરે છે:
+
+| આદેશ                                                                                                                                                      | રીમોટ સર્વર માટે, ઉપયોગ કરો                                      |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| `keys add`, `setup`                                                                                                                                      | `providers add <provider>` (`keys add` તેને સુસંગત નોડ માટે પહોંચે છે) |
+| `keys list`, `providers list`                                                                                                                            | `providers status`                                             |
+| `keys remove`                                                                                                                                            | `providers remove <connection>`                                |
+| `providers rotate`                                                                                                                                       | `providers edit <connection> --credential-stdin`               |
+| `providers test`, `providers test-all`                                                                                                                   | `test <connection>`, `test --all-providers`                    |
+| `serve`, `stop`, `restart`, `update`, `uninstall`, `backup`, `restore`, `providers validate`, `auth export`, `reset-password`, `reset-encrypted-columns` | તે જ આદેશ, તે મશીન પર                                             |
+
+જ્યારે તમે રિમોટ સર્વરને `--context` અથવા `--base-url` સાથે નામ આપો છો, ત્યારે તે બંધ થાય છે, કંઈપણ બદલતું નથી અને તેના બદલે વાપરવા માટે આદેશ છાપે છે. જ્યારે તે માત્ર સક્રિય સંદર્ભ અથવા પર્યાવરણમાંથી આવે છે, ત્યારે `keys add`, `keys list`, `keys remove` અને `providers rotate` પણ બંધ થાય છે; અન્ય તમારા મશીન પર કાર્ય કરે છે અને કહે છે.
+
+`keys add`, `keys list`, `keys remove`, `providers rotate` અને `combo` આદેશો તમારા મશીનના ડેટાબેઝ પર ત્યારે જ વળે છે જ્યારે લક્ષ્ય તમારા મશીનનું પોતાનું સર્વર હોય અને તે સર્વર બંધ હોય. ત્રણ `keys` આદેશો પણ તે કરે છે જ્યારે તે સર્વર પાસે જરૂરી રૂટ ન હોય. તમારા મશીનના પોતાના સર્વરનો અર્થ `PORT` (ડિફોલ્ટ `20128`), `DASHBOARD_PORT` અથવા `API_PORT` પર લૂપબેક સરનામું છે. કોઈપણ અન્ય લૂપબેક પોર્ટ દૂરસ્થ સર્વર માટે ટનલ હોઈ શકે છે, તેથી તે એક તરીકે ગણવામાં આવે છે. તમારા મશીનના પોતાના બંદરોમાંથી એક પરની ટનલને અલગથી કહી શકાતી નથી: તમે આ આદેશો ચલાવો તે પહેલાં તેને બંધ કરો.
+
+જો તમે સંદર્ભ સાચવ્યા પછી `PORT` બદલો છો, તો `default` સંદર્ભ જૂના પોર્ટને જાળવી રાખે છે અને રિમોટ સર્વર તરીકે પણ ગણાય છે. નવા પોર્ટ સાથે સંદર્ભ સાચવો અને તેના પર સ્વિચ કરો:
+
+```bash
+omniroute contexts add local --url http://localhost:3000
+omniroute contexts use local
+```
 
 ---
 
@@ -198,11 +216,11 @@ Antigravity કૉલબૅક ડૅશબોર્ડ પોર્ટનો �
 
 Codex, xAI (`xai-oauth`) અને Grok CLI (`grok-cli`) રજીસ્ટર a** નિશ્ચિત** તેમની અપસ્ટ્રીમ OAuth એપ્લિકેશન સાથે લૂપબેક `redirect_uri`. OmniRoute તેને બદલી શકતું નથી — પ્રદાતા હંમેશા બ્રાઉઝરને તે જ હાર્ડકોડ એડ્રેસ પર પાછા મોકલે છે:
 
-| પ્રદાતા     | પ્રદાતા રીડાયરેક્ટ કરે છે તે સ્થિર કૉલબેક |
-| ----------- | ----------------------------------------- |
-| `codex`     | `http://localhost:1455/auth/callback`     |
-| `xai-oauth` | `http://127.0.0.1:56121/callback`         |
-| `grok-cli`  | `http://127.0.0.1:56122/callback`         |
+| પ્રદાતા      | પ્રદાતા રીડાયરેક્ટ કરે છે તે સ્થિર કૉલબેક     |
+| ----------- | ------------------------------------- |
+| `codex`     | `http://localhost:1455/auth/callback` |
+| `xai-oauth` | `http://127.0.0.1:56121/callback`     |
+| `grok-cli`  | `http://127.0.0.1:56122/callback`     |
 
 `localhost` ત્યાં અર્થ છે** બ્રાઉઝર ચલાવતું મશીન** , જ્યારે OmniRoute નું PKCE કૉલબેક સર્વર આ પર સાંભળે છે** સર્વરનું** લૂપબેક ડેશબોર્ડને `http://192.168.0.15:20128` જેવા LAN સરનામાં પર ખોલો અને બંને ક્યારેય મળતા નથી: અધિકૃતતા કોડ તમારા પોતાના લેપટોપના `localhost:1455` પર વિતરિત કરવામાં આવે છે, જ્યાં કંઈ સાંભળતું નથી, અને પ્રદાતા ભૂલ સામે આવ્યા વિના સાઇન-ઇનને નિષ્ફળ કરે છે.
 
@@ -287,21 +305,21 @@ omniroute run codex --dry-run --json
 
 દરેક સમર્થિત CLI પાસે રિમોટ-જાગૃત સેટઅપ કમાન્ડ છે (બધા સક્રિય સંદર્ભનો આદર કરે છે, અથવા `--remote <url> --api-key <key>`):
 
-| CLI         | કમાન્ડ                     | શું લખે છે                                                                                                                                                              |
-| ----------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Codex       | `omniroute setup-codex`    | `~/.codex/<name>.config.toml` પ્રોફાઇલ્સ (દરેક મોડેલ માટે)                                                                                                              |
-| Claude Code | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (દરેક મોડેલ માટે)                                                                                                             |
+| CLI         | કમાન્ડ                      | શું લખે છે                                                                                                                                                           |
+| ----------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Codex       | `omniroute setup-codex`    | `~/.codex/<name>.config.toml` પ્રોફાઇલ્સ (દરેક મોડેલ માટે)                                                                                                            |
+| Claude Code | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (દરેક મોડેલ માટે)                                                                                                         |
 | OpenCode    | `omniroute setup-opencode` | `~/.config/opencode/opencode.json` — `omniroute` openai-સુસંગત પ્રદાતા, દરેક કૅટલૉગ મોડેલ સાથે (`opencode -m omniroute/<model>` ચલાવો)                                  |
-| Cline       | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (CLI મોડ) + પેસ્ટ કરવા VS Code એક્સટેન્શન સેટિંગ્સ છાપે છે (OpenAI-સુસંગત, Base URL **વગર** `/v1`)                           |
-| Kilo Code   | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + VS Code `kilocode.*` સેટિંગ્સ — OpenAI-સુસંગત, Base URL **સાથે** `/v1`                                                          |
-| Continue    | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + `cn` CLI) — `provider: openai`, `apiBase` **સાથે** `/v1`, કી `${{ secrets.OMNIROUTE_API_KEY }}` દ્વારા                   |
-| Cursor      | `omniroute setup-cursor`   | એપમાંના પગલાં છાપે છે (Settings → Models → Override OpenAI Base URL **સાથે** `/v1` + કી + મોડેલ). Cursor કૉન્ફિગ અપારદર્શક SQLite છે — ફક્ત ચેટ પેનલ                    |
-| Roo Code    | `omniroute setup-roo`      | Roo ઇમ્પોર્ટ JSON લખે છે (`~/.omniroute/roo-settings.json`) + `roo-cline.autoImportSettingsPath` સેટ કરે છે + UI પગલાં છાપે છે (OpenAI-સુસંગત, Base URL **સાથે** `/v1`) |
-| Crush       | `omniroute setup-crush`    | `~/.config/crush/crush.json` — `openai-compat` પ્રદાતા, `base_url` **સાથે** `/v1`, કી `$OMNIROUTE_API_KEY` દ્વારા                                                       |
+| Cline       | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (CLI મોડ) + પેસ્ટ કરવા VS Code એક્સટેન્શન સેટિંગ્સ છાપે છે (OpenAI-સુસંગત, Base URL **વગર** `/v1`)                                |
+| Kilo Code   | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + VS Code `kilocode.*` સેટિંગ્સ — OpenAI-સુસંગત, Base URL **સાથે** `/v1`                                                         |
+| Continue    | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + `cn` CLI) — `provider: openai`, `apiBase` **સાથે** `/v1`, કી `${{ secrets.OMNIROUTE_API_KEY }}` દ્વારા              |
+| Cursor      | `omniroute setup-cursor`   | એપમાંના પગલાં છાપે છે (Settings → Models → Override OpenAI Base URL **સાથે** `/v1` + કી + મોડેલ). Cursor કૉન્ફિગ અપારદર્શક SQLite છે — ફક્ત ચેટ પેનલ                         |
+| Roo Code    | `omniroute setup-roo`      | Roo ઇમ્પોર્ટ JSON લખે છે (`~/.omniroute/roo-settings.json`) + `roo-cline.autoImportSettingsPath` સેટ કરે છે + UI પગલાં છાપે છે (OpenAI-સુસંગત, Base URL **સાથે** `/v1`)       |
+| Crush       | `omniroute setup-crush`    | `~/.config/crush/crush.json` — `openai-compat` પ્રદાતા, `base_url` **સાથે** `/v1`, કી `$OMNIROUTE_API_KEY` દ્વારા                                                   |
 | Zed         | `omniroute setup-zed`      | `~/.config/zed/settings.json` — `language_models.openai_compatible.omniroute`, `api_url` **સાથે** `/v1`, કી Zed `$OMNIROUTE_API_KEY` માંથી વાંચે છે (ક્યારેય લખાતી નથી) |
-| Goose       | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `OPENAI_HOST` **વગર** `/v1` + `GOOSE_MODEL`) + env રેસિપી                                                      |
-| Aider       | `omniroute setup-aider`    | `~/.aider.conf.yml` (`openai-api-base` **વગર** `/v1` + `model: openai/<id>`) + env રેસિપી (`aider --message --yes`)                                                     |
-| Qwen Code   | `omniroute setup-qwen`     | `~/.qwen/settings.json` V4 `modelProviders.openai` એન્ટ્રી + `~/.qwen/.env` માં `OMNIROUTE_API_KEY`                                                                     |
+| Goose       | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `OPENAI_HOST` **વગર** `/v1` + `GOOSE_MODEL`) + env રેસિપી                                                |
+| Aider       | `omniroute setup-aider`    | `~/.aider.conf.yml` (`openai-api-base` **વગર** `/v1` + `model: openai/<id>`) + env રેસિપી (`aider --message --yes`)                                               |
+| Qwen Code   | `omniroute setup-qwen`     | `~/.qwen/settings.json` V4 `modelProviders.openai` એન્ટ્રી + `~/.qwen/.env` માં `OMNIROUTE_API_KEY`                                                                 |
 
 ```bash
 # OpenCode (openai-સુસંગત પ્રદાતા, બધા કૅટલૉગ મોડેલ, રિમોટ VPS)
@@ -317,65 +335,58 @@ opencode -m omniroute/glm/glm-5.2 "..."          # પહેલા OMNIROUTE_API
 
 ---
 
-## સંદર્ભોનું સંચાલન (સર્વર વચ્ચે સ્વિચ કરો)
+## સંદર્ભો મેનેજ કરો (સર્વર વચ્ચે સ્વિચ કરો)
 
-એક **સંદર્ભ** એ સાચવેલ સર્વર છે (baseUrl + ઓળખપત્ર + સ્કોપ). `omniroute connect`
-એક બનાવે છે અને તેને સક્રિય કરે છે; ત્યારથી દરેક કમાન્ડ તેને લક્ષ્ય બનાવે છે. `omniroute contexts` વડે
-તેમનું સંચાલન કરો અને તેમની વચ્ચે સ્વિચ કરો:
+એ** સંદર્ભ** એ સાચવેલ સર્વર છે (baseUrl + ઓળખપત્ર + સ્કોપ). `omniroute connect` એક બનાવે છે અને તેને સક્રિય બનાવે છે; ત્યારથી આદેશો તેને લક્ષ્ય બનાવે છે. `omniroute contexts` સાથે તેમની વચ્ચે મેનેજ કરો અને સ્વિચ કરો:
 
 ```bash
-omniroute contexts list            # બધા સંદર્ભો; સક્રિય એક ● વડે ચિહ્નિત થયેલ છે
-omniroute contexts current         # સક્રિય સર્વર, પ્રમાણીકરણ સ્થિતિ, સ્કોપ
+omniroute contexts list            # all contexts; the active one is marked ●
+omniroute contexts current         # the active server, auth status, scope
 ```
 
 ```text
-  | નામ    | બેઝ URL                  | પ્રમાણીકરણ  | સ્કોપ | વર્ણન
-● | vps     | http://100.67.86.91:20128 | token | admin | રીમોટ ઓમ્નીરૂટ (…)
+  | Name    | Base URL                  | Auth  | Scope | Description
+● | vps     | http://100.67.86.91:20128 | token | admin | Remote OmniRoute (…)
   | default | http://localhost:20128    | ✗     |       |
 ```
 
-**સર્વર સ્વિચ કરો** — દરેક અનુગામી કમાન્ડ સક્રિય સંદર્ભને અનુસરે છે:
+**સર્વર્સ સ્વિચ કરો** — આદેશો સક્રિય સંદર્ભને અનુસરે છે, સિવાય [કે જે તમારા મશીન પર રહે છે](#commands-that-stay-on-your-machine) :
 
 ```bash
-omniroute contexts use vps         # → હવે બધા કમાન્ડ રીમોટ VPS પર લાગુ પડશે
-omniroute tokens list              #   (VPS સામે ચાલે છે)
+omniroute contexts use vps         # → commands now go to the remote VPS
+omniroute tokens list              #   (runs against the VPS)
 
-omniroute contexts use default     # → લોકલહોસ્ટ પર પાછા
-omniroute tokens list              #   (સ્થાનિક સર્વર સામે ચાલે છે)
+omniroute contexts use default     # → back to localhost
+omniroute tokens list              #   (runs against the local server)
 ```
 
-**મેન્યુઅલી સંદર્ભ ઉમેરો** (`connect` ને બદલે), તપાસો, અથવા નામ બદલો:
+**મેન્યુઅલી એક સંદર્ભ ઉમેરો** ( `connect` ને બદલે), તપાસો અથવા નામ બદલો:
 
 ```bash
 omniroute contexts add staging --url https://staging.example.com:20128 \
-  --access-token oma_live_xxxx --scope write --description "સ્ટેજીંગ બોક્સ"
-omniroute contexts show staging    # એક સંદર્ભ માટે સંપૂર્ણ વિગતો
+  --access-token oma_live_xxxx --scope write --description "staging box"
+omniroute contexts show staging    # full details for one context
 omniroute contexts rename staging stg
 ```
 
-**સંદર્ભ દૂર કરો** — પુષ્ટિ માટે પૂછે છે; તેને છોડવા માટે `--yes` પાસ કરો
-(સ્ક્રિપ્ટ્સ / નોન-ઇન્ટરેક્ટિવ શેલ્સ માટે જરૂરી છે, જે અન્યથા સુરક્ષિત રીતે ના પાડે છે):
+**સંદર્ભ દૂર કરો** — પુષ્ટિ માટે પૂછે છે; તેને અવગણવા માટે `--yes` પાસ કરો (સ્ક્રીપ્ટ્સ / નોન-ઇન્ટરેક્ટિવ શેલ્સ માટે જરૂરી છે, જે અન્યથા સુરક્ષિત રીતે નકારે છે):
 
 ```bash
 omniroute contexts remove stg --yes
 ```
 
-> `default` (લોકલહોસ્ટ) ને દૂર કરી શકાતું નથી. સક્રિય સંદર્ભને દૂર કરવાથી
-> `default` પર પાછા ફરે છે. ટીપ: સંદર્ભને દૂર કરવાથી ફક્ત **સ્થાનિક** સાચવેલ ઓળખપત્ર જ દૂર થાય છે —
-> ઍક્સેસને ખરેખર સમાપ્ત કરવા માટે સર્વર પર `omniroute tokens revoke <id>` વડે ટોકનને રદ કરો.
+> `default` (લોકલહોસ્ટ) દૂર કરી શકાતું નથી. સક્રિય સંદર્ભને દૂર કરવાનું `default` પર પાછું આવે છે. ટીપ: સંદર્ભને દૂર કરવાથી માત્ર ડ્રોપ થાય છે** સ્થાનિક** સેવ કરેલ ઓળખપત્ર — વાસ્તવમાં ઍક્સેસને નષ્ટ કરવા માટે `omniroute tokens revoke <id>` સાથે સર્વર પર ટોકન રદ કરે છે.
 
-**સંદર્ભો નિકાસ / આયાત કરો** (દા.ત. તેમને મશીનો વચ્ચે ખસેડવા માટે). નિકાસો
-ડિફોલ્ટ રૂપે ઓળખપત્રોને છોડી દે છે, જેમાં ફાઇલ ફોલબેક દ્વારા સંગ્રહિત ઓળખપત્રોનો સમાવેશ થાય છે.
-જ્યારે પોર્ટેબલ ઓળખપત્ર-ધારક બેકઅપની જરૂર હોય ત્યારે સ્પષ્ટપણે `--include-secrets` નો ઉપયોગ કરો:
+**નિકાસ / આયાત** સંદર્ભો (દા.ત. તેમને મશીનો વચ્ચે ખસેડવા માટે). નિકાસ ડિફૉલ્ટ રૂપે ઓળખપત્રોને છોડી દે છે, જેમાં ફાઇલ ફોલબેક દ્વારા સંગ્રહિત ઓળખપત્રોનો સમાવેશ થાય છે. જ્યારે પોર્ટેબલ ઓળખપત્ર-બેરિંગ બેકઅપની જરૂર હોય ત્યારે સ્પષ્ટપણે `--include-secrets` ઉપયોગ કરો:
 
 ```bash
-omniroute contexts export --out contexts.json     # સંપાદિત; ડિફોલ્ટ ગંતવ્ય: stdout
+omniroute contexts export --out contexts.json     # redacted; default destination: stdout
 omniroute contexts export --include-secrets --out private-contexts.json
-omniroute contexts import contexts.json            # ઓવરરાઇટ કરો; હાલનાને રાખવા માટે --merge
-omniroute contexts migrate --yes                  # જૂના પ્લેનટેક્સ્ટ ટોકન્સને કીચેનમાં ખસેડો
+omniroute contexts import contexts.json            # overwrite; --merge to keep existing
+omniroute contexts migrate --yes                  # move legacy plaintext tokens to keychain
 ```
 
-`--include-secrets` નિકાસ કરતા પહેલા કીચેન સંદર્ભોને ઉકેલે છે અને જો કોઈ સંદર્ભિત ઓળખપત્ર વાંચી શકાતું નથી તો નિષ્ફળ જાય છે. `--no-secrets` હંમેશા પ્રાધાન્ય લે છે. નિકાસ ફાઇલો `0600` મોડ સાથે અણુરૂપે લખાય છે. સ્પષ્ટ ગુપ્ત-ધારક નિકાસને ગુપ્ત સામગ્રી તરીકે ગણો. ઉપયોગી OS કીચેન વિનાના હેડલેસ સિસ્ટમ્સ પર, CLI `0600` મોડ સાથે `config.json` પર પાછા ફરે છે અને એક-વખતની ચેતવણી છાપે છે; આ મોડમાં ડિફોલ્ટ નિકાસ સંપાદિત રહે છે.
+`--include-secrets` નિકાસ કરતા પહેલા કીચેન સંદર્ભોને ઉકેલે છે અને જો કોઈ સંદર્ભિત ઓળખપત્ર વાંચી શકાતું નથી તો નિષ્ફળ જાય છે. `--no-secrets` હંમેશા અગ્રતા લે છે. નિકાસ ફાઇલો મોડ `0600` સાથે પરમાણુ રીતે લખવામાં આવે છે. સ્પષ્ટ ગુપ્ત-બેરિંગ નિકાસને ગુપ્ત સામગ્રી તરીકે ગણો. ઉપયોગ કરી શકાય તેવી OS કીચેન વિના હેડલેસ સિસ્ટમ પર, CLI મોડ `0600` સાથે `config.json` પર પાછા આવે છે અને એક વખતની ચેતવણી છાપે છે; ડિફૉલ્ટ નિકાસ આ મોડમાં રીડેક્ટેડ રહે છે.
 
 ---
 
@@ -429,12 +440,12 @@ omniroute contexts remove 192-168-0-15 --yes   # લોકલ કૉન્ટે
 
 ## API એન્ડપૉઇન્ટ્સ (સંદર્ભ)
 
-| પદ્ધતિ | રૂટ                   | પ્રમાણીકરણ               | સ્કોપ                             |
-| ------ | --------------------- | ------------------------ | --------------------------------- |
+| પદ્ધતિ  | રૂટ                    | પ્રમાણીકરણ              | સ્કોપ                          |
+| ------ | --------------------- | ---------------------- | ----------------------------- |
 | POST   | `/api/cli/connect`    | પાસવર્ડ; ચાલુ હોય તો 2FA | — (સાર્વજનિક, પાસવર્ડથી સુરક્ષિત) |
-| GET    | `/api/cli/whoami`     | ઍક્સેસ ટોકન              | વાંચન                             |
-| GET    | `/api/cli/tokens`     | ઍક્સેસ ટોકન              | એડમિન                             |
-| POST   | `/api/cli/tokens`     | ઍક્સેસ ટોકન              | એડમિન                             |
-| DELETE | `/api/cli/tokens/:id` | ઍક્સેસ ટોકન              | એડમિન                             |
+| GET    | `/api/cli/whoami`     | ઍક્સેસ ટોકન              | વાંચન                          |
+| GET    | `/api/cli/tokens`     | ઍક્સેસ ટોકન              | એડમિન                         |
+| POST   | `/api/cli/tokens`     | ઍક્સેસ ટોકન              | એડમિન                         |
+| DELETE | `/api/cli/tokens/:id` | ઍક્સેસ ટોકન              | એડમિન                         |
 
 સંપૂર્ણ સ્કીમા માટે [openapi.yaml](../openapi.yaml) જુઓ.

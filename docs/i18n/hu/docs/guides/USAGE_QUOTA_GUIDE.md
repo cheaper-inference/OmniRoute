@@ -153,7 +153,7 @@ Az árképzési adatokkal nem rendelkező modellek esetén az OmniRoute belső �
 
 ## Dátumtartomány összesítése
 
-A `usageAnalytics.ts` modul a műszerfali widgeteket a nyers használati adatokból számítja ki. 7 időtartományt támogat:
+A `usageAnalytics.ts` modul a műszerfal widgeteket számítja ki a nyers használati adatokból. 7 időtartományt támogat:
 
 | Hatótávolság | Ablak                                 | Használati eset                     |
 | ------------ | ------------------------------------- | ----------------------------------- |
@@ -382,7 +382,7 @@ A használati előzmények megőrzése a UI vagy `/api/settings/database` adatb�
 
 Alapértelmezés szerint a használati előzmények megőrződnek** 90 nap** .
 
-A szolgáltatói kvóta pillanatképeit külön söpörjük, a beépített 90 napos határidővel. Egy mentett érték helyettesíti:** Kvóta pillanatképek (nap)** Az Adatbázisbeállításokban az 1-től 365-ig terjedő értéket fogadja el, `retention.quotaSnapshots` a API -ben pedig az 1-től 3650-ig terjedő értéket. Minden mentés az irányítópult oldalon a mezőben látható értéket is tárolja.
+A szolgáltatói kvóta-pillanatképek külön söpörnek, 90 napos beépített határidõvel. Egy mentett érték helyettesíti:** Kvóta pillanatképek (nap)** az Adatbázisbeállításokban az 1-től 365-ig terjedő értéket fogadja el, `retention.quotaSnapshots` a API -ben pedig az 1-től 3650-ig terjedő értéket. Az adatbázis-beállítások irányítópulton történő mentése szintén tárolja a mezőben látható értéket.
 
 ### Tisztítás
 
@@ -475,7 +475,7 @@ GET /api/usage/analytics?groupBy=apiKey
 ### "Hiányzó rekordok"
 
 - Ellenőrizze DB megőrzési beállításokat az Irányítópult alatt → Database → Cleanup — régi rekordokat törli az időszakos tisztítási feladat (`src/lib/db/cleanup.ts`)
-- Ellenőrizze a hibákat `src/lib/db/usage*.ts` — -ben. A DB írási hibák naplózásra kerülnek, de nem jelennek meg
+- `src/lib/db/usage*.ts` — hibáinak ellenőrzése DB írási hibák naplózásra kerülnek, de nem jelennek meg
 - Ellenőrizze, hogy a kérés valóban elérte `chatCore` — check combo routing-ot
 
 ### "A kvóta nem érvényesül"

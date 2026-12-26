@@ -784,19 +784,18 @@ Marsruut → CORS-i eelkontroll → Keha valideerimine (Zod) → Autentimine (ex
 
 ## MCP tööriistad (8)
 
-Registreeritud kataloogis `open-sse/mcp-server/` koos olemasolevate tööriistadega. Piiratud
-õiguste ulatusega `gamification`.
+Registreeritud [gamificationTools.ts](../../open-sse/mcp-server/tools/gamificationTools.ts). Register deklareerib lugemistööriistade jaoks `read:gamification` ja edastamise ja kutse loomise jaoks `write:gamification`. `?` tähistab sisendit, mille võib ära jätta.
 
-| Tööriist                   | Kirjeldus                                             | Sisendskeem                  |           |
-| -------------------------- | ----------------------------------------------------- | ---------------------------- | --------- |
-| `gamification_leaderboard` | Hangi ulatuse/perioodi edetabel                       | `{ scope, period?, limit? }` |
-| `gamification_rank`        | Hangi kutsuja koht ja naaberkohad                     | `{ scope }`                  |
-| `gamification_profile`     | Hangi XP, tase, tiitel ja seeria kokkuvõte            | `{}`                         |
-| `gamification_badges`      | Loetle teenitud märgid või kõik definitsioonid        | `{ earned?: boolean }`       |
-| `gamification_transfer`    | Saada teisele kasutajale tokeneid                     | `{ to, amount }`             |
-| `gamification_invite`      | Loo või loetle kutsekoode                             | `{ action: "create"          | "list" }` |
-| `gamification_servers`     | Loetle kogukonnaservereid või loo nendega ühendus     | `{ action, token? }`         |
-| `gamification_anomalies`   | Vaata anomaaliate aruandeid (administraatori õigused) | `{ limit?, since? }`         |
+| Tööriist                   | Kirjeldus                                                       | Sisestusskeem                                                                                                                |
+| -------------------------- | --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `gamification_leaderboard` | Hankige ulatuse jaoks edetabeli edetabel                        | `scope?` (enum: `global`, `weekly`, `monthly`, `tokens_shared`; vaikeseade `global`), `limit?` (arv, 1–100; vaikeväärtus 50) |
+| `gamification_rank`        | Hankige API võtme auaste edetabelis                             | `apiKeyId` (string), `scope?` (enum: `global`, `weekly`, `monthly`, `tokens_shared`; vaikeseade `global`)                    |
+| `gamification_profile`     | Hankige API -klahvi jaoks XP, tase, tiitel, jada ja märgid      | `apiKeyId` (string)                                                                                                          |
+| `gamification_badges`      | Loetlege API -võtme märgi määratlused või teenitud märgid       | `apiKeyId?` (string), `category?` (string)                                                                                   |
+| `gamification_transfer`    | Teisaldage žetoonid API klahvide vahel                          | `fromApiKeyId` (string), `toApiKeyId` (string), `amount` (positiivne arv), `reason?` (string)                                |
+| `gamification_invite`      | Looge serveriühenduse jaoks kutseluba                           | `apiKeyId` (string), `serverUrl?` (string), `maxUses?` (positiivne arv; vaikeväärtus 1)                                      |
+| `gamification_servers`     | Loetlege ühendatud kogukonna serverid                           | `{}`                                                                                                                         |
+| `gamification_anomalies`   | Saate märgistatud anomaalse XP tegevuse (ainult administraator) | `{}`                                                                                                                         |
 
 ---
 

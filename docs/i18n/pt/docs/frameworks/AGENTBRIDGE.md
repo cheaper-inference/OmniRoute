@@ -189,14 +189,14 @@ lista de exclusão partilhada de cabeçalhos hop-by-hop/enquadramento (incluindo
 
 Utilize a placa do servidor AgentBridge em `/dashboard/tools/agent-bridge`:
 
-| Ação                     | Descrição                                                                                                                                                                                                                                                                                                                                                                                     |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Iniciar servidor         | Gera `src/mitm/server.cjs` na porta 443. No modelo root-CA, cria `ca.crt` no primeiro arranque e confia no certificado ativo quando uma palavra-passe sudo está disponível                                                                                                                                                                                                                    |
-| Parar servidor           | Encerra normalmente o processo filho                                                                                                                                                                                                                                                                                                                                                          |
-| Reinicie o servidor      | Stop + start (capta as alterações de destino e um certificado regenerado)                                                                                                                                                                                                                                                                                                                     |
-| Certificado de confiança | Instala o certificado ativo no armazenamento fidedigno OS : `DATA_DIR/mitm/ca.crt` no modelo root-CA, `DATA_DIR/mitm/server.crt` numa instalação legacy-leaf                                                                                                                                                                                                                                  |
-| Baixar certificado       | Descarrega o certificado ativo para instalação manual (`omniroute-mitm-ca.crt` = `ca.crt` ou `omniroute-mitm.crt` = `server.crt` numa instalação de folha herdada)                                                                                                                                                                                                                            |
-| Regenerar certificado    | Nunca altera o modelo de certificado. Instalação Legacy-leaf: cria um novo `server.crt`/`server.key` (reinicie o servidor para o servir). Modelo Root-CA: roda `ca.crt`/`ca.key`, recusado enquanto o servidor é executado; um CA antigo fidedigno não é fidedigno primeiro (precisa da password sudo) ou a rotação é abortada. Os clientes devem confiar novamente no novo CA posteriormente |
+| Ação                     | Descrição                                                                                                                                                                                                                                                                                                                                                                                 |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Iniciar servidor         | Gera `src/mitm/server.cjs` na porta 443. No modelo root-CA, cria `ca.crt` no primeiro arranque e confia no certificado ativo quando uma palavra-passe sudo está disponível                                                                                                                                                                                                                |
+| Parar servidor           | Encerra normalmente o processo filho                                                                                                                                                                                                                                                                                                                                                      |
+| Reinicie o servidor      | Stop + start (capta as alterações de destino e um certificado regenerado)                                                                                                                                                                                                                                                                                                                 |
+| Certificado de confiança | Instala o certificado ativo no armazenamento fidedigno OS : `DATA_DIR/mitm/ca.crt` no modelo root-CA, `DATA_DIR/mitm/server.crt` numa instalação legacy-leaf                                                                                                                                                                                                                              |
+| Baixar certificado       | Descarrega o certificado ativo para instalação manual (`omniroute-mitm-ca.crt` = `ca.crt` ou `omniroute-mitm.crt` = `server.crt` numa instalação de folha herdada)                                                                                                                                                                                                                        |
+| Regenerar certificado    | Nunca altera o modelo de certificado. Instalação Legacy-leaf: cria um novo `server.crt`/`server.key` (reinicie o servidor para o servir). Modelo Root-CA: roda `ca.crt`/`ca.key`, recusado enquanto o servidor é executado; um CA antigo fidedigno não é fidedigno primeiro (precisa da password sudo) ou a rotação é abortada. Os clientes devem confiar novamente no novo CA mais tarde |
 
 ### 3.2 Confie no certificado
 
@@ -248,7 +248,7 @@ Exemplos de entradas `/etc/hosts` para GitHub Copilot:
 
 ### 3.4 Mapeamento do modelo
 
-Utilize a Tabela de Mapeamento de Modelos em cada cartão de agente para definir os mapeamentos de destino → de origem:
+Utilize a Tabela de Mapeamento de Modelo em cada cartão de agente para definir os mapeamentos de destino → de origem:
 
 | Modelo de origem (agente nativo) | Modelo de destino (OmniRoute) |
 | -------------------------------- | ----------------------------- |
@@ -313,7 +313,7 @@ A exportação inclui exatamente três peças (os padrões integrados são inten
 }
 ```
 
-**Comportamento de importação** (`POST /api/tools/agent-bridge/config`): padrões de bypass e mapeamentos por agente** substituir atacado** ; Os hosts personalizados são adicionados** idempotentemente** (`INSERT OR IGNORE`). A resposta informa quantos de cada foram aplicados:
+**Comportamento de importação** (`POST /api/tools/agent-bridge/config`): padrões de bypass e mapeamentos por agente** substituir atacado** ; Os hosts personalizados são adicionados** idempotentemente** (`INSERT OR IGNORE`). Um ficheiro que mapeia o mesmo modelo mais do que uma vez para um agente é recusado com `400` e nada é armazenado. A resposta informa quantos de cada foram aplicados:
 
 ```jsonc
 { "ok": true, "bypassPatterns": 1, "customHosts": 1, "agents": 1 }
@@ -472,42 +472,42 @@ Se AgentBridge intercetar, mas todas as solicitações falharem:
 
 ---
 
-## §7 Referência da API
+## §7 referência API
 
-Todas as rotas são `LOCAL_ONLY` (apenas loopback, imposto antes da autenticação) e `SPAWN_CAPABLE`. Consulte `src/server/authz/routeGuard.ts`.
+Todas as rotas são `LOCAL_ONLY` (apenas loopback, aplicadas antes da autenticação) e `SPAWN_CAPABLE`. Ver `src/server/authz/routeGuard.ts`.
 
 Caminho base: `/api/tools/agent-bridge/`
 
-| Método              | Caminho                                        | Descrição                                                                                                                               |
-| ------------------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| GET                 | `/api/tools/agent-bridge/state`                | Estado global do servidor + deteção/estado por agente                                                                                   |
-| GET                 | `/api/tools/agent-bridge/agents`               | Lista os agentes registados (id, nome, anfitriões, viabilidade, estado)                                                                 |
-| GET                 | `/api/tools/agent-bridge/agents/{id}`          | Estado de um agente (configuração de destino + deteção + estado armazenado)                                                             |
-| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | Atualiza `setup_completed` para o agente                                                                                                |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | Executa a sonda de deteção para o agente (`installed`, `version?`, `path?`)                                                             |
-| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | Ativa/desativa o DNS para o agente (`{enabled: boolean}`)                                                                               |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Mapeamentos de modelos para o agente                                                                                                    |
-| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Substitui os mapeamentos de modelos                                                                                                     |
-| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | Repõe a predefinição: anula a falsificação do DNS deste agente, limpa os respetivos mapeamentos e repõe o seu estado (consulte §3.6)    |
-| POST                | `/api/tools/agent-bridge/server`               | Inicia/para/reinicia o servidor (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)                                 |
-| GET                 | `/api/tools/agent-bridge/cert`                 | Estado do certificado (`exists`, `trusted`, `path`)                                                                                     |
-| POST                | `/api/tools/agent-bridge/cert`                 | Confia na AC raiz MITM (instala-a)                                                                                                      |
-| DELETE              | `/api/tools/agent-bridge/cert`                 | Deixa de confiar na AC raiz MITM (remove-a) — idempotente (consulte §3.6)                                                               |
-| POST                | `/api/tools/agent-bridge/cert/regenerate`      | Regenera o certificado ativo sem alterar o modelo de certificados (folha legada ou rotação da AC raiz — consulte §3.1)                  |
-| GET                 | `/api/tools/agent-bridge/cert/download`        | Transmite o certificado PEM ativo para transferência (`ca.crt` no modelo de AC raiz, `server.crt` numa instalação de folha legada)      |
-| GET                 | `/api/tools/agent-bridge/bypass`               | Lista os padrões de desvio (`default` + `user`)                                                                                         |
-| POST                | `/api/tools/agent-bridge/bypass`               | Substitui integralmente os padrões de desvio definidos pelo utilizador                                                                  |
-| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | Remove um único padrão de desvio definido pelo utilizador                                                                               |
-| GET                 | `/api/tools/agent-bridge/diagnose`             | Autoteste do pipeline de captura (consulte §3.6)                                                                                        |
-| POST                | `/api/tools/agent-bridge/repair`               | Reverte o estado de sistema MITM órfão (consulte §3.6)                                                                                  |
-| GET                 | `/api/tools/agent-bridge/config`               | Exporta a configuração JSON portátil (consulte §3.7)                                                                                    |
-| POST                | `/api/tools/agent-bridge/config`               | Importa a configuração JSON portátil (consulte §3.7)                                                                                    |
-| GET                 | `/api/tools/agent-bridge/upstream-ca`          | Obtém o caminho configurado da AC a montante                                                                                            |
-| POST                | `/api/tools/agent-bridge/upstream-ca`          | Valida + guarda o caminho da AC a montante                                                                                              |
-| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | Apenas valida (simulação) um caminho da AC a montante — não o guarda                                                                    |
-| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | Modo de captura de desencriptação transparente TPROXY — consulte `docs/security/MITM-TPROXY-DECRYPT.md` (git; não compilado em `/docs`) |
+| Método              | Percurso                                       | Descrição                                                                                                                          |
+| ------------------- | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| GET                 | `/api/tools/agent-bridge/state`                | Estado global do servidor + por agente detection/status                                                                            |
+| GET                 | `/api/tools/agent-bridge/agents`               | Listar agentes registados (id, nome, hosts, viabilidade, estado)                                                                   |
+| GET                 | `/api/tools/agent-bridge/agents/{id}`          | Estado de um agente (configuração de destino + deteção + estado armazenado)                                                        |
+| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | Atualizar `setup_completed` para agente                                                                                            |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | Execute a investigação de deteção para o agente (`installed`, `version?`, `path?`)                                                 |
+| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | Enable/disable DNS para agente (`{enabled: boolean}`)                                                                              |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Mapeamentos de modelo para agente                                                                                                  |
+| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Substituir os mapeamentos de modelo                                                                                                |
+| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | Restaurar padrão: desfalsificar DNS deste agente, limpar os seus mapeamentos, repor o seu estado (ver §3.6)                        |
+| POST                | `/api/tools/agent-bridge/server`               | servidor Start/stop/restart (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)                                |
+| GET                 | `/api/tools/agent-bridge/cert`                 | Estado do certificado (`exists`, `trusted`, `path`)                                                                                |
+| POST                | `/api/tools/agent-bridge/cert`                 | Confie (instale) o MITM root CA                                                                                                    |
+| DELETE              | `/api/tools/agent-bridge/cert`                 | Não confie (remova) a raiz MITM CA — idempotente (ver §3.6)                                                                        |
+| POST                | `/api/tools/agent-bridge/cert/regenerate`      | Gere novamente o certificado ativo sem alterar o modelo do certificado (folha herdada ou rotação da CA raiz — ver §3.1)            |
+| GET                 | `/api/tools/agent-bridge/cert/download`        | Transmitir o certificado PEM ativo para download (`ca.crt` no modelo root-CA, `server.crt` numa instalação legacy-leaf)            |
+| GET                 | `/api/tools/agent-bridge/bypass`               | Listar padrões de desvio (`default` + `user`)                                                                                      |
+| PUT / POST          | `/api/tools/agent-bridge/bypass`               | Substituir padrões de desvio definidos pelo utilizador no comércio grossista; o servidor lê-os quando inicia                       |
+| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | Remover um único padrão de desvio definido pelo utilizador                                                                         |
+| GET                 | `/api/tools/agent-bridge/diagnose`             | Autoteste do pipeline de captura (ver §3.6)                                                                                        |
+| POST                | `/api/tools/agent-bridge/repair`               | Anular o estado órfão do sistema MITM (ver §3.6)                                                                                   |
+| GET                 | `/api/tools/agent-bridge/config`               | Exportar configuração portátil JSON (ver §3.7)                                                                                     |
+| POST                | `/api/tools/agent-bridge/config`               | Importar configuração portátil JSON (ver §3.7)                                                                                     |
+| GET                 | `/api/tools/agent-bridge/upstream-ca`          | Obter o caminho CA upstream configurado                                                                                            |
+| POST                | `/api/tools/agent-bridge/upstream-ca`          | Validar + persistir caminho CA upstream                                                                                            |
+| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | Apenas a validação (simulação) de um caminho CA upstream — não persiste                                                            |
+| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | TPROXY modo de captura de desencriptação transparente — ver `docs/security/MITM-TPROXY-DECRYPT.md` (git; não compilado em `/docs`) |
 
-Esquemas OpenAPI completos: `docs/openapi.yaml` → etiqueta `AgentBridge`.
+Esquemas completos OpenAPI : `docs/openapi.yaml` → tag `AgentBridge`.
 
 ---
 

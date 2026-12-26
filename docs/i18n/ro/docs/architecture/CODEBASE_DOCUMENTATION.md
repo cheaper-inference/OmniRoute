@@ -636,28 +636,28 @@ Două fișiere binare sunt expuse în `package.json` → `bin`:
 
 ## 7. `tests/`
 
-| Director                                             | Tip                                                                                                                 |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `tests/unit/`                                        | Teste unitare prin executorul de teste nativ Node (1821 de fișiere, plus subdirectoarele `api/`, `auth/`, `authz/`) |
-| `tests/integration/`                                 | Teste între module și teste ale stării bazei de date                                                                |
-| `tests/e2e/`                                         | Teste UI Playwright                                                                                                 |
-| `tests/e2e/protocol-clients.test.ts`                 | Teste e2e pentru protocoalele MCP/A2A                                                                               |
-| `tests/translator/`                                  | Teste specifice traducătorului                                                                                      |
-| `tests/security/`                                    | Teste de regresie pentru securitate                                                                                 |
-| `tests/load/`                                        | Teste de încărcare/stres                                                                                            |
-| `tests/golden-set/`                                  | Rezultate de referință pentru regresiile traducătorului                                                             |
-| `tests/helpers/`, `tests/fixtures/`, `tests/manual/` | Suport                                                                                                              |
+| Director                                             | Tip                                                                                                            |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `tests/unit/`                                        | Teste unitare prin rulerul de testare nativ Node (1821 de fișiere, plus subdir-uri `api/`, `auth/`, `authz/` ) |
+| `tests/integration/`                                 | Teste încrucișate + DB-state                                                                                   |
+| `tests/e2e/`                                         | teste Playwright UI                                                                                            |
+| `tests/e2e/protocol-clients.test.ts`                 | protocolul MCP/A2A e2e                                                                                         |
+| `tests/translator/`                                  | Teste specifice traducătorului                                                                                 |
+| `tests/security/`                                    | Regresiuni de securitate                                                                                       |
+| `tests/load/`                                        | Teste de sarcină/stres                                                                                         |
+| `tests/golden-set/`                                  | Ieșiri de referință pentru regresiile translator                                                               |
+| `tests/helpers/`, `tests/fixtures/`, `tests/manual/` | Sprijin                                                                                                        |
 
-Comenzi uzuale:
+Comenzi comune:
 
-| Comandă                                                  | Ce execută                                                                         |
-| -------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `npm run test:unit`                                      | Toate testele `tests/unit/*.test.ts` prin executorul de teste Node (concurență 10) |
-| `npm run test:vitest`                                    | Suita Vitest (MCP, autoCombo, cache)                                               |
-| `npm run test:e2e`                                       | Suita UI Playwright                                                                |
-| `npm run test:protocols:e2e`                             | Teste e2e pentru protocoalele MCP + A2A                                            |
-| `npm run test:coverage`                                  | Prag de acoperire (≥60% linii/instrucțiuni/funcții/ramuri)                         |
-| `node --import tsx/esm --test tests/unit/<file>.test.ts` | Executarea unui singur fișier                                                      |
+| Comanda                                                                                                                                       | Ce rulează                                                               |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `npm run test:unit`                                                                                                                           | Toate `tests/unit/*.test.ts` prin runner de testare Node (concurență 10) |
+| `npm run test:vitest`                                                                                                                         | Vitest suite (MCP, autoCombo, cache)                                     |
+| `npm run test:e2e`                                                                                                                            | Playwright UI suite                                                      |
+| `npm run test:protocols:e2e`                                                                                                                  | MCP + A2A protocol e2e                                                   |
+| `npm run test:coverage`                                                                                                                       | Poarta de acoperire (≥ 60% lines/statements/functions/branches)          |
+| `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts` | Executare un singur fișier                                               |
 
 ---
 

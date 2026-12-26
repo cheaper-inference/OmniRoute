@@ -33,9 +33,9 @@ OmniRoute ನ ಪ್ರಸ್ತುತ ನಿಯೋಜನಾ ವಿನ್ಯಾ�
 
 **ಇದು ಏನು ಸೇರಿಸುತ್ತದೆ:**
 
-| ಸೇವೆ     | ಚಿತ್ರ                   | ಬಂದರುಗಳು    | ಟಿಪ್ಪಣಿಗಳು                                          |
-| -------- | ----------------------- | ----------- | --------------------------------------------------- |
-| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | HNSW ಸೂಚ್ಯಂಕ; ನಿರಂತರ ಪರಿಮಾಣ `omniroute_qdrant_data` |
+| ಸೇವೆ      | ಚಿತ್ರ                     | ಬಂದರುಗಳು    | ಟಿಪ್ಪಣಿಗಳು                                          |
+| -------- | ----------------------- | ----------- | ------------------------------------------------ |
+| `qdrant` | `qdrant/qdrant:v1.20.4` | `6333` HTTP | HNSW ಸೂಚ್ಯಂಕ; ನಿರಂತರ ಪರಿಮಾಣ `omniroute-qdrant-data` |
 
 **ಸಕ್ರಿಯಗೊಳಿಸುವಿಕೆ:** ಸೆಟ್ಟಿಂಗ್ಸ್ UI ನಲ್ಲಿ `qdrantEnabled = true` ತಿರುಗಿಸಿ** ಅಥವಾ** `QDRANT_HOST=qdrant` env ಅನ್ನು ಹೊಂದಿಸಿ. ಆದ್ಯತೆಯ ನಿಯಮಗಳಿಗಾಗಿ [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) ನೋಡಿ (ಸೆಟ್ಟಿಂಗ್ಗಳ ಟೇಬಲ್ → env var → ಡೀಫಾಲ್ಟ್).
 
@@ -51,8 +51,8 @@ OmniRoute ನ ಪ್ರಸ್ತುತ ನಿಯೋಜನಾ ವಿನ್ಯಾ�
 
 **ಇದು ಏನು ಸೇರಿಸುತ್ತದೆ:**
 
-| ಸೇವೆ      | ಚಿತ್ರ                             | ಬಂದರುಗಳು | ಟಿಪ್ಪಣಿಗಳು                                                             |
-| --------- | --------------------------------- | -------- | ---------------------------------------------------------------------- |
+| ಸೇವೆ       | ಚಿತ್ರ                               | ಬಂದರುಗಳು | ಟಿಪ್ಪಣಿಗಳು                                                           |
+| --------- | --------------------------------- | -------- | ----------------------------------------------------------------- |
 | `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080`   | ಗೋ-ಆಧಾರಿತ Tier-1 ರೂಟರ್; ನಿರಂತರ ದಾಖಲೆಗಳ ಪರಿಮಾಣ `omniroute_bifrost_logs` |
 
 **ಸಕ್ರಿಯಗೊಳಿಸುವಿಕೆ:** `BIFROST_BASE_URL=http://bifrost:8080` `.env.example` ನಲ್ಲಿ ಹೊಂದಿಸಿ. [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) ನಲ್ಲಿ ಅಸ್ತಿತ್ವದಲ್ಲಿರುವ ಸೈಡ್ಕಾರ್ ಪ್ರಾಕ್ಸಿ ಮಾರ್ಗವು ( PR #4381 ನಲ್ಲಿ ಸೇರಿಸಲಾಗಿದೆ) ಇದನ್ನು ಸ್ವಯಂಚಾಲಿತವಾಗಿ ತೆಗೆದುಕೊಳ್ಳುತ್ತದೆ.
@@ -63,15 +63,15 @@ OmniRoute ನ ಪ್ರಸ್ತುತ ನಿಯೋಜನಾ ವಿನ್ಯಾ�
 
 ಮೂಲ issue thread ದೊಡ್ಡ ಮಟ್ಟದ cluster ಮರುರಚನೆಯನ್ನು ಪ್ರಸ್ತಾಪಿಸಿತ್ತು. ವಾಸ್ತವಿಕ workload ಸ್ವರೂಪವನ್ನು ಪರಿಶೀಲಿಸಿದ ನಂತರ, ನೀಡಿರುವ ಕಾರಣಗಳಿಗಾಗಿ ಕೆಳಗಿನವುಗಳನ್ನು **ತಿರಸ್ಕರಿಸಲಾಗಿದೆ**:
 
-| ಘಟಕ                                  | ತೀರ್ಪು     | ಕಾರಣ                                                                                                                      |
-| ------------------------------------ | ---------- | ------------------------------------------------------------------------------------------------------------------------- |
-| **Dragonfly**                        | **ಕೈಬಿಡಿ** | production ಪ್ರಮಾಣದ rate-limit workloadಗೆ `redis:7-alpine` ಈಗಾಗಲೇ ಸಾಕಾಗುತ್ತದೆ; ಮೀರಿಸಬೇಕಾದ ಯಾವುದೇ ಮಿತಿ ಇಲ್ಲ.                |
-| **NATS**                             | **ಕೈಬಿಡಿ** | ಪ್ರತಿ `omniroute` replica ಒಂದೇ Node.js process ಆಗಿದೆ; ಯಾವುದೇ multi-process pub/sub workload ಅಸ್ತಿತ್ವದಲ್ಲಿಲ್ಲ.             |
+| ಘಟಕ                                  | ತೀರ್ಪು    | ಕಾರಣ                                                                                                             |
+| ------------------------------------ | -------- | ---------------------------------------------------------------------------------------------------------------- |
+| **Dragonfly**                        | **ಕೈಬಿಡಿ** | production ಪ್ರಮಾಣದ rate-limit workloadಗೆ `redis:7-alpine` ಈಗಾಗಲೇ ಸಾಕಾಗುತ್ತದೆ; ಮೀರಿಸಬೇಕಾದ ಯಾವುದೇ ಮಿತಿ ಇಲ್ಲ.               |
+| **NATS**                             | **ಕೈಬಿಡಿ** | ಪ್ರತಿ `omniroute` replica ಒಂದೇ Node.js process ಆಗಿದೆ; ಯಾವುದೇ multi-process pub/sub workload ಅಸ್ತಿತ್ವದಲ್ಲಿಲ್ಲ.              |
 | **PostgreSQL**                       | **ಕೈಬಿಡಿ** | SQLite + sqlite-vec + FTS5 ಎಲ್ಲಾ 3 use caseಗಳನ್ನು ಪೂರೈಸುತ್ತವೆ; 97 migrationಗಳು + Electron packaging ವಲಸೆಯನ್ನು ತಡೆಯುತ್ತವೆ. |
-| **Neo4j**                            | **ಕೈಬಿಡಿ** | Routing 5-table join ಆಗಿದೆ; SQLiteನ recursive CTE ಸಾಕಾಗುತ್ತದೆ.                                                            |
-| **MinIO**                            | **ಕೈಬಿಡಿ** | multi-MB blob workload ಇಲ್ಲ; images/audio passthrough proxyಗಳಾಗಿವೆ.                                                       |
-| **pgvector / pg_ai / pg_textsearch** | **ಕೈಬಿಡಿ** | PostgreSQLನಂತೆಯೇ SQLite ಮಿತಿಯ ಕಾರಣ; pgvector ecosystem ವಿಭಜಿತವಾಗಿದೆ.                                                      |
-| **HAProxy / Envoy**                  | **ಕೈಬಿಡಿ** | Caddy ಈಗಾಗಲೇ LB + TLS ನಿರ್ವಹಿಸುತ್ತದೆ; ಎರಡನ್ನೂ Tier-1 routerಗಳಾಗಿ ಸ್ಪಷ್ಟವಾಗಿ ತಿರಸ್ಕರಿಸಲಾಗಿದೆ (`AGENTS.md` ನೋಡಿ).           |
+| **Neo4j**                            | **ಕೈಬಿಡಿ** | Routing 5-table join ಆಗಿದೆ; SQLiteನ recursive CTE ಸಾಕಾಗುತ್ತದೆ.                                                       |
+| **MinIO**                            | **ಕೈಬಿಡಿ** | multi-MB blob workload ಇಲ್ಲ; images/audio passthrough proxyಗಳಾಗಿವೆ.                                                 |
+| **pgvector / pg_ai / pg_textsearch** | **ಕೈಬಿಡಿ** | PostgreSQLನಂತೆಯೇ SQLite ಮಿತಿಯ ಕಾರಣ; pgvector ecosystem ವಿಭಜಿತವಾಗಿದೆ.                                                    |
+| **HAProxy / Envoy**                  | **ಕೈಬಿಡಿ** | Caddy ಈಗಾಗಲೇ LB + TLS ನಿರ್ವಹಿಸುತ್ತದೆ; ಎರಡನ್ನೂ Tier-1 routerಗಳಾಗಿ ಸ್ಪಷ್ಟವಾಗಿ ತಿರಸ್ಕರಿಸಲಾಗಿದೆ (`AGENTS.md` ನೋಡಿ).                  |
 
 ಭವಿಷ್ಯದ use case ಇವುಗಳಲ್ಲಿ ಒಂದರ ಅಗತ್ಯವನ್ನು ಸಾಬೀತುಪಡಿಸಿದರೆ, ತಿದ್ದುಪಡಿ ಮಾಡಬೇಕಾದ ಸ್ಥಳ ಈ doc ಆಗಿದೆ.
 
@@ -85,13 +85,13 @@ OmniRoute ನ ಪ್ರಸ್ತುತ ನಿಯೋಜನಾ ವಿನ್ಯಾ�
 ## ಈ PR ನಲ್ಲಿ ಬದಲಾಯಿಸಲಾದ fileಗಳು
 
 | File                                              | ಬದಲಾವಣೆ                                                                                                                                                                                                        |
-| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `docker-compose.yml`                              | +30 ಸಾಲುಗಳು: `memory` profile (Qdrant), `bifrost` profile (Bifrost), persistent volumeಗಳು, healthcheckಗಳು.                                                                                                     |
-| `.env.example`                                    | +24 ಸಾಲುಗಳು: `QDRANT_*` (6 varಗಳು), `BIFROST_*` (4 varಗಳು).                                                                                                                                                    |
-| `docs/reference/ENVIRONMENT.md`                   | `QDRANT_*` env varಗಳಿಗಾಗಿ section 25ರಲ್ಲಿ +6 rowಗಳು.                                                                                                                                                           |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `docker-compose.yml`                              | +30 ಸಾಲುಗಳು: `memory` profile (Qdrant), `bifrost` profile (Bifrost), persistent volumeಗಳು, healthcheckಗಳು.                                                                                                    |
+| `.env.example`                                    | +24 ಸಾಲುಗಳು: `QDRANT_*` (6 varಗಳು), `BIFROST_*` (4 varಗಳು).                                                                                                                                                   |
+| `docs/reference/ENVIRONMENT.md`                   | `QDRANT_*` env varಗಳಿಗಾಗಿ section 25ರಲ್ಲಿ +6 rowಗಳು.                                                                                                                                                              |
 | `src/lib/memory/qdrant.ts`                        | +33 ಸಾಲುಗಳು: `QDRANT_HOST`/`QDRANT_PORT`/`QDRANT_API_KEY`/`QDRANT_COLLECTION`/`QDRANT_VECTOR_SIZE`/`QDRANT_HNSW_EF_CONSTRUCT`/`QDRANT_EMBEDDING_MODEL` ಗಾಗಿ env-var fallback chain (settings → env → default). |
-| `src/lib/memory/__tests__/qdrant-wiring.test.ts`  | +88 ಸಾಲುಗಳು: env-var fallback ಆದ್ಯತೆಯನ್ನು ಸ್ಥಿರಗೊಳಿಸುವ 9 ಹೊಸ test caseಗಳು.                                                                                                                                     |
-| `docs/architecture/cluster-decisions.md` (ಈ file) | ಹೊಸದು — opt-in profileಗಳಿಗಾಗಿನ decision record.                                                                                                                                                                |
-| `AGENTS.md`                                       | +1 ಸಾಲು: reference documentation tableನಲ್ಲಿ ಈ docಗೆ pointer.                                                                                                                                                   |
+| `src/lib/memory/__tests__/qdrant-wiring.test.ts`  | +88 ಸಾಲುಗಳು: env-var fallback ಆದ್ಯತೆಯನ್ನು ಸ್ಥಿರಗೊಳಿಸುವ 9 ಹೊಸ test caseಗಳು.                                                                                                                                          |
+| `docs/architecture/cluster-decisions.md` (ಈ file) | ಹೊಸದು — opt-in profileಗಳಿಗಾಗಿನ decision record.                                                                                                                                                                 |
+| `AGENTS.md`                                       | +1 ಸಾಲು: reference documentation tableನಲ್ಲಿ ಈ docಗೆ pointer.                                                                                                                                                     |
 
 **ಒಟ್ಟಾರೆ ಸ್ಪರ್ಶಿಸಲಾದ code:** 4 production fileಗಳು (`docker-compose.yml`, `qdrant.ts`, `.env.example`, `ENVIRONMENT.md`), 1 test file (`qdrant-wiring.test.ts`), 2 doc fileಗಳು (`cluster-decisions.md`, `AGENTS.md`).

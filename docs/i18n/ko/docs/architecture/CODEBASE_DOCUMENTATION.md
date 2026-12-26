@@ -589,28 +589,28 @@ bin/
 
 ## 7. `tests/`
 
-| 디렉터리                                             | 유형                                                                                             |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `tests/unit/`                                        | Node 기본 테스트 러너를 통한 단위 테스트(1821개 파일 및 `api/`, `auth/`, `authz/` 하위 디렉터리) |
-| `tests/integration/`                                 | 모듈 간 + DB 상태 테스트                                                                         |
-| `tests/e2e/`                                         | Playwright UI 테스트                                                                             |
-| `tests/e2e/protocol-clients.test.ts`                 | MCP/A2A 프로토콜 e2e                                                                             |
-| `tests/translator/`                                  | 번역기 전용 테스트                                                                               |
-| `tests/security/`                                    | 보안 회귀 테스트                                                                                 |
-| `tests/load/`                                        | 부하 / 스트레스 테스트                                                                           |
-| `tests/golden-set/`                                  | 번역기 회귀 테스트용 참조 출력                                                                   |
-| `tests/helpers/`, `tests/fixtures/`, `tests/manual/` | 지원                                                                                             |
+| 예배 규칙서                                          | 유형                                                                                               |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `tests/unit/`                                        | 노드 기본 테스트 실행기를 통한 단위 테스트(파일 1821개 및 `api/`, `auth/`, `authz/` 하위 디렉터리) |
+| `tests/integration/`                                 | 모듈 간 + DB 상태 테스트                                                                           |
+| `tests/e2e/`                                         | Playwright UI 테스트                                                                               |
+| `tests/e2e/protocol-clients.test.ts`                 | MCP/A2A 프로토콜 e2e                                                                               |
+| `tests/translator/`                                  | 번역사별 테스트                                                                                    |
+| `tests/security/`                                    | 보안 회귀                                                                                          |
+| `tests/load/`                                        | 부하/스트레스 테스트                                                                               |
+| `tests/golden-set/`                                  | 변환기 회귀에 대한 참조 출력                                                                       |
+| `tests/helpers/`, `tests/fixtures/`, `tests/manual/` | 지원하다                                                                                           |
 
-자주 사용하는 명령:
+일반적인 명령:
 
-| 명령                                                     | 실행 내용                                                                 |
-| -------------------------------------------------------- | ------------------------------------------------------------------------- |
-| `npm run test:unit`                                      | Node 테스트 러너를 통해 모든 `tests/unit/*.test.ts` 실행(동시 실행 수 10) |
-| `npm run test:vitest`                                    | Vitest 테스트 스위트(MCP, autoCombo, cache)                               |
-| `npm run test:e2e`                                       | Playwright UI 테스트 스위트                                               |
-| `npm run test:protocols:e2e`                             | MCP + A2A 프로토콜 e2e                                                    |
-| `npm run test:coverage`                                  | 커버리지 게이트(라인/구문/함수/분기 ≥60%)                                 |
-| `node --import tsx/esm --test tests/unit/<file>.test.ts` | 단일 파일 실행                                                            |
+| 명령                                                                                                                                          | 실행 대상                                                         |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `npm run test:unit`                                                                                                                           | 노드 테스트 실행기를 통한 모든 `tests/unit/*.test.ts` (동시성 10) |
+| `npm run test:vitest`                                                                                                                         | Vitest 제품군(MCP, autoCombo, 캐시)                               |
+| `npm run test:e2e`                                                                                                                            | Playwright UI 스위트                                              |
+| `npm run test:protocols:e2e`                                                                                                                  | MCP + A2A 프로토콜 e2e                                            |
+| `npm run test:coverage`                                                                                                                       | 커버리지 게이트 (≥ 60% lines/statements/functions/branches)       |
+| `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts` | 단일 파일 실행                                                    |
 
 ---
 

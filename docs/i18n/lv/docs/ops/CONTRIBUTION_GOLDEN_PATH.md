@@ -47,8 +47,8 @@ Tālāk norādītās komandas ir minimālās mērķtiecīgās pārbaudes, nevis 
 ```bash
 npm run check:provider-consistency
 npm run check:provider-assets
-node --import tsx/esm --test tests/unit/provider-translate-path-golden.test.ts
-node --import tsx/esm --test tests/unit/<provider-or-executor>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/provider-translate-path-golden.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<provider-or-executor>.test.ts
 npm run gen:provider-reference   # preview the generated reference; do not commit it
 npm run lint
 ```
@@ -67,7 +67,7 @@ Pārbaudiet arī katru ietekmēto pieprasījumu saimi: tērzēšanu, atbildes, a
 **Fokusēta cilpa**
 
 ```bash
-node --import tsx/esm --test tests/unit/combo-<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/combo-<behavior>.test.ts
 npm run test:combo:matrix        # strategy or dispatch changes
 npm run check:known-symbols      # strategy registration changes
 npm run lint
@@ -86,7 +86,7 @@ Izmantojiet deterministiskus izsmietus augšupējās plūsmas testus lokāli. Ti
 **Fokusēta cilpa**
 
 ```bash
-node --import tsx --test tests/unit/dashboard/<feature>.test.ts
+node --import tsx --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/dashboard/<feature>.test.ts
 npx vitest run --config vitest.config.ts tests/unit/ui/<component>.test.tsx
 npm run check:dashboard-typecheck
 npm run lint
@@ -116,7 +116,7 @@ npm run i18n:check-glossary
 npm run lint
 ```
 
-Bez `--mode=pr` šie vārti darbojas lokāli atbrīvošanas režīmā un ziņo par katru atslēgu, kas pievienots vai pārrakstīts `en.json`; tas ir laidiena atsvaidzināšanas darbs, nevis jūsu PR.
+Bez `--mode=pr` šie vārti lokāli darbojas atbrīvošanas režīmā un ziņo par katru atslēgu, kas pievienots vai pārrakstīts `en.json`; tas ir laidiena atsvaidzināšanas darbs, nevis jūsu PR.
 
 Šie ir norādījumi esošajai sistēmai, nevis aicinājums paplašināt tās rīkus vai galveno modeli. Kamēr tiek izstrādāta nomaiņas sistēma, saglabājiet i18n ielāpus. Nepalaidiet tulkošanas komandas, kas izsauc ārējos pakalpojumus, ja vien uzdevumam nav skaidri nepieciešami ģenerēti tulkojumi un ja esat pārskatījis iegūto atšķirību.
 
@@ -131,7 +131,7 @@ Bez `--mode=pr` šie vārti darbojas lokāli atbrīvošanas režīmā un ziņo p
 **Fokusēta cilpa**
 
 ```bash
-node --import tsx/esm --test tests/unit/cli/<command>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/cli/<command>.test.ts
 node scripts/check/check-cli-i18n.mjs --mode=pr
 npm run build:cli             # generated/bundled CLI changes
 npm run check:pack-policy     # package-surface changes
@@ -153,8 +153,8 @@ Izmantojiet precīzu komandu pagaidu datu direktorijā, ja darbība ir atkarīga
 ```bash
 npm run check:migration-numbering
 npm run check:db-rules
-node --import tsx/esm --test tests/unit/db/<domain>.test.ts
-node --import tsx/esm --test tests/unit/db/migration-<number>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/<domain>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/migration-<number>.test.ts
 npm run lint
 ```
 
@@ -171,7 +171,7 @@ Pievienojot migrāciju, pārbaudiet gan jaunu datubāzi, gan jaunināšanu no ie
 **Fokusēta cilpa**
 
 ```bash
-node --import tsx/esm --test tests/unit/build/<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/build/<behavior>.test.ts
 npm run check:build-scope
 npm run check:lockfile         # dependency or lockfile changes
 npm run check:pack-policy      # published package surface changes

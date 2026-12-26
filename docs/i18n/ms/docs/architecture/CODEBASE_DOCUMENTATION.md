@@ -532,28 +532,28 @@ Dua perduaan didedahkan dalam `package.json` → `bin`:
 
 ## 7. `tests/`
 
-| Direktori                                            | Jenis                                                                                                   |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `tests/unit/`                                        | Ujian unit melalui pelaksana ujian natif Node (1821 fail, serta subdirektori `api/`, `auth/`, `authz/`) |
-| `tests/integration/`                                 | Ujian rentas modul + keadaan DB                                                                         |
-| `tests/e2e/`                                         | Ujian UI Playwright                                                                                     |
-| `tests/e2e/protocol-clients.test.ts`                 | E2E protokol MCP/A2A                                                                                    |
-| `tests/translator/`                                  | Ujian khusus penterjemah                                                                                |
-| `tests/security/`                                    | Regresi keselamatan                                                                                     |
-| `tests/load/`                                        | Ujian beban / tekanan                                                                                   |
-| `tests/golden-set/`                                  | Output rujukan untuk regresi penterjemah                                                                |
-| `tests/helpers/`, `tests/fixtures/`, `tests/manual/` | Sokongan                                                                                                |
+| Direktori                                            | taip                                                                                           |
+| ---------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `tests/unit/`                                        | Ujian unit melalui pelari ujian asli Node (1821 fail, serta subdir `api/`, `auth/`, `authz/` ) |
+| `tests/integration/`                                 | Ujian keadaan DB + modul silang                                                                |
+| `tests/e2e/`                                         | ujian Playwright UI                                                                            |
+| `tests/e2e/protocol-clients.test.ts`                 | protokol MCP/A2A e2e                                                                           |
+| `tests/translator/`                                  | Ujian khusus penterjemah                                                                       |
+| `tests/security/`                                    | Regresi keselamatan                                                                            |
+| `tests/load/`                                        | Ujian beban / tekanan                                                                          |
+| `tests/golden-set/`                                  | Output rujukan untuk regresi penterjemah                                                       |
+| `tests/helpers/`, `tests/fixtures/`, `tests/manual/` | Sokongan                                                                                       |
 
-Perintah lazim:
+Perintah biasa:
 
-| Perintah                                                 | Perkara yang dijalankan                                                     |
-| -------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `npm run test:unit`                                      | Semua `tests/unit/*.test.ts` melalui pelaksana ujian Node (keserentakan 10) |
-| `npm run test:vitest`                                    | Suit Vitest (MCP, autoCombo, cache)                                         |
-| `npm run test:e2e`                                       | Suit UI Playwright                                                          |
-| `npm run test:protocols:e2e`                             | E2E protokol MCP + A2A                                                      |
-| `npm run test:coverage`                                  | Ambang liputan (≥60% baris/pernyataan/fungsi/cabang)                        |
-| `node --import tsx/esm --test tests/unit/<file>.test.ts` | Pelaksanaan satu fail                                                       |
+| Perintah                                                                                                                                      | Apa yang dijalankan                                                    |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `npm run test:unit`                                                                                                                           | Semua `tests/unit/*.test.ts` melalui pelari ujian Nod (concurrency 10) |
+| `npm run test:vitest`                                                                                                                         | suite Vitest (MCP, autoCombo, cache)                                   |
+| `npm run test:e2e`                                                                                                                            | Playwright UI suite                                                    |
+| `npm run test:protocols:e2e`                                                                                                                  | protokol MCP + A2A e2e                                                 |
+| `npm run test:coverage`                                                                                                                       | Pintu liputan (≥ 60% lines/statements/functions/branches)              |
+| `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts` | Fail tunggal dijalankan                                                |
 
 ---
 

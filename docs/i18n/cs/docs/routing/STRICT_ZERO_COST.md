@@ -60,97 +60,51 @@ bezprostředně za `filterPaidOnlyCandidates`):
      číslo) a uvádí `remainingFreeAllowance` vyšší než malá bezpečnostní rezerva.
 4. **`freeType: "discontinued"`** → vždy vyloučen.
 
-## Bezpečnost připojení (ověření pro každé připojení, nikdy pro každého kandidáta)
+## Bezpečnost připojení (ověření pro jednotlivá připojení, nikdy pro každého kandidáta)
 
-Kandidát ve fondu automatických kombinací není vždy svázán s jedním připojením. „Logický“ kandidát
-(`connectionId: null`) nese seznam povolených `allowedConnectionIds` — jedno nebo více skutečných
-připojení/účtů poskytovatele, z nichž kterýkoli může požadavek obsloužit — a skutečně použitý účet
-je zvolen později, při odeslání, pomocí `open-sse/services/combo/autoStrategy.ts`
-(průnikem `allowedConnectionIds` s vlastní logikou výběru připojení, přibližně na řádcích 315–331).
+Kandidát ve fondu automatických kombinací není vždy vázán na jedno připojení. "Logický" kandidát (`connectionId: null`) nese seznam povolených `allowedConnectionIds` — jednoho nebo více skutečných poskytovatelů connections/accounts z nichž kterýkoli by mohl obsloužit požadavek — a o skutečně použitém účtu se rozhodne později, v době odeslání, pomocí `open-sse/services/combo/autoStrategy.ts` (protínající `allowedConnectionIds` s jeho vlastní logikou výběru připojení, řádek ~ 315-331).
 
-STRICT_ZERO_COST ověřuje stav bezplatného přístupu **každého připojení v tomto seznamu povolených
-položek samostatně** (`evaluateCandidateConnections()` v `strictZeroCostFilter.ts`) a zúží
-`allowedConnectionIds` přesně na podmnožinu, která vrátila stav `SAFE` — nikdy na celý
-původní seznam ani na jediného libovolně zvoleného člena. Konkrétně:
+STRICT_ZERO_COST ověřuje stav volného přístupu** každé připojení v tomto seznamu povolených jednotlivě** (`evaluateCandidateConnections()` v `strictZeroCostFilter.ts`) a přepíše `allowedConnectionIds` dolů přesně na podmnožinu, která se vrátila `SAFE` — nikdy na celý původní seznam a nikdy na jediný libovolně zvolený člen. konkrétně:
 
-- Účet A je `SAFE`, účet B je `UNKNOWN`/vyčerpaný/zpoplatněný → vybrat lze pouze A.
-- Všechny účty jsou `UNKNOWN` → kandidát je zcela vyřazen (prázdná bezpečná množina).
-- Kandidát s jediným připojením (`connectionId` je nastaveno přímo, bez seznamu povolených položek), který neprojde,
-  je rovnou vyřazen a nikdy není vrácen s prázdným `allowedConnectionIds`.
+- Účet A `SAFE`, účet B `UNKNOWN`/vyčerpaný/fakturovatelný → pouze A zůstává volitelný.
+- Všechny účty `UNKNOWN` → kandidát je zcela zrušen (prázdná bezpečnostní sada).
+- Kandidát na jedno připojení (`connectionId` nastaven přímo, žádný seznam povolených), který selže, je přímo vyřazen a nikdy se nevrátí s prázdným `allowedConnectionIds`.
 
-Protože `autoStrategy.ts` už před výběrem připojení, na které se má požadavek odeslat,
-vynucuje `allowedConnectionIds` jako závazný seznam povolených položek, jeho zúžení na ověřenou podmnožinu `SAFE` stačí
-k zajištění, že připojení skutečně použité při odeslání bude vždy jedním z těch, která tento filtr sám ověřil —
-nikdy jiným, neověřeným účtem téhož kandidáta. Regresní důkaz najdete v
-`tests/unit/autoCombo/strict-zero-cost-connection-safety.test.ts`
-(případy obejití bez klíče A/B/C, případy s více účty 1–5).
+Protože `autoStrategy.ts` již vynucuje `allowedConnectionIds` jako pevný seznam povolených před výběrem připojení k odeslání, jeho přepsání do podmnožiny ověřeného BEZPEČNÉHO postačuje k tomu, aby bylo zaručeno, že připojení skutečně použité při odeslání bude vždy takové, že tento filtr sám ověřil — nikdy jiný, neověřený účet na stejném kandidátovi. Viz `tests/unit/autoCombo/strict-zero-cost-connection-safety.test.ts` pro důkaz regrese (případy bezklíčového bypassu A/B/C, případy více účtů 1-5).
 
-`objeveno automaticky`: poskytovatele/model vydaný zítra se správnými metadaty (v
-katalogu, s adaptérem využití, `hardStopGuaranteed: true`) lze použít v okamžiku, kdy se o něm OmniRoute
-dozví — bez změny kódu, bez položky na seznamu povolených, bez nutnosti cokoli v tomto modulu upravovat. Model odstraněný
-z katalogu stejným způsobem zmizí. Regresní důkaz najdete v
-`tests/unit/autoCombo/strict-zero-cost-autodiscovery.test.ts` (prostřednictvím
-vložitelných testovacích dat, nikoli úpravou skutečného katalogu).
+`discovered automatically`: provider/model dodaný zítra se správnými metadaty (v katalogu, s adaptérem pro použití, `hardStopGuaranteed: true`) je použitelný v okamžiku, kdy o něm OmniRoute ví — žádná změna kódu, žádná položka na whitelistu, nic k úpravě v tomto modulu. Jeden odstraněný z katalogu zmizí stejným způsobem. Viz `tests/unit/autoCombo/strict-zero-cost-autodiscovery.test.ts` pro důkaz regrese (prostřednictvím injekčních přípravků, nikoli mutací skutečného katalogu).
 
 ## Ukládání kvót do mezipaměti (`open-sse/services/autoCombo/freeAccessQuota.ts`)
 
-Znovu používá `getUsageForProvider()` — žádný druhý systém kvót. Před ním se nachází krátkodobá
-mezipaměť v paměti s životností procesu (TTL odpovídá výchozí hodnotě
-`autoRefreshProviderQuotaInterval`), takže četnost požadavků v měřítku Telegramu nikdy nevyvolá živé
-volání fakturačního API pro každého kandidáta a každý požadavek. Čtení jsou synchronní: při nenalezení položky v mezipaměti se vrátí
-`undefined` (→ vyloučeno, bezpečné selhání) a spustí se aktualizace na pozadí pro _následující_ čtení —
-žádná část procesu sestavování fondu kandidátů nikdy nečeká na dokončení síťového volání.
+Znovu používá `getUsageForProvider()` — bez druhého systému kvót. Před ním je umístěna krátká mezipaměť v paměti (TTL se rovná výchozímu `autoRefreshProviderQuotaInterval`), takže rychlost požadavků na úrovni telegramu nikdy nespustí živé volání billing-API na kandidáta na požadavek. Čtení jsou synchronní: chyba cache vrátí `undefined` (→ vyloučeno, selhání uzavřeno) a spustí aktualizaci na pozadí pro _další_ čtení — nic v cestě sestavení fondu kandidátů nikdy nečeká síťové volání. Požadavek samotný čeká jednou: když je chybějící čtení jediné, co ponechává uzavřenou trasu prázdnou, `buildAutoRoute()` (`src/sse/handlers/autoRouting.ts`) jej čte po dobu až 2,5 sekundy a znovu vytvoří fond, než je trasa [odmítnuta](./AUTO-COMBO.md#when-an-auto-route-is-refused-http-503). Toto čtení nejprve obnoví token OAuth jehož platnost vypršela; ty pozadí nikdy nedělají.
 
-`invalidateFreeAccessState(provider, connectionId)` je volána z
-`src/sse/services/auth.ts::markAccountUnavailable()` v okamžiku, kdy připojení z jakéhokoli
-důvodu selže, takže hned následující sestavení fondu zaznamená čisté nenalezení položky v mezipaměti namísto zastaralé položky `SAFE` —
-po odpovědi 402/403 nebo odpovědi oznamující vyčerpání kvóty není nutné čekat na vypršení TTL.
+`invalidateFreeAccessState(provider, connectionId)` je volána ze `src/sse/services/auth.ts::markAccountUnavailable()` v okamžiku, kdy se spojení z nějakého důvodu nezdaří, takže hned další sestavení fondu čte místo zastaralého záznamu `SAFE` — žádné čekání na TTL po odpovědi 402/403/quota-exhausted.
 
-## Ochrana ToS (nezávislá na ekonomické bezpečnosti)
+## stráž ToS (nezávislá na ekonomické bezpečnosti)
 
-`excludeTosAvoid` (výchozí hodnota `false`) vyřadí každého kandidáta, jehož spravovaný verdikt `tos`
-(`FreeModelBudget.tos`) je `"avoid"` — používá stejné pole, které již vyplňuje související dokumentace k `hidePaidModels`
-(`docs/reference/FREE_TIERS.md`). Záměrně je oddělená od
-`freeAccessPolicy`: kandidát může být ekonomicky `SAFE`, a přesto zde být vyloučen ze
-smluvních důvodů, nebo může zůstat zahrnutý, když je tato ochrana vypnutá, i když je zapnuté `freeAccessPolicy: "strict"`.
+`excludeTosAvoid` (výchozí `true`) vyřadí každého kandidáta, jehož kurátorský verdikt `tos` (`FreeModelBudget.tos`) je `"avoid"` — znovu použije stejné pole, které již obsahuje sourozenecké dokumenty `hidePaidModels`(`docs/reference/FREE_TIERS.md`). Záměrně oddělené od `freeAccessPolicy`: kandidát může být ekonomicky `SAFE` a přesto zde ze smluvních důvodů vyloučen, nebo může být ponechán, když je tato ochrana vypnutá, i když je `freeAccessPolicy: "strict"` zapnutý.
 
-## Jak zjistit, co ochrana vylučuje
+## Vidíte, co strážce vylučuje
 
-`GET /v1/auto-combo/{channel}/candidates` vypíše všechny kandidáty včetně těch, které by tato ochrana
-vyřadila z odesílání, a každý obsahuje `freeAccessExclusion` — `null`, pokud jsou podmínky ochrany
-splněny, jinak důvod. Výpis pouze informuje; nikdy nic nevynucuje. Vypnutí této zásady
-ponechá pole všude nastavené na `null` a nic nestojí.
+`GET /v1/auto-combo/{channel}/candidates` uvádí všechny kandidáty, včetně těch, které by tento strážce nechal mimo odeslání, a každý nese `freeAccessExclusion` — `null` když je strážce spokojen, jinak důvod. Seznam hlásí; nikdy nevynucuje. Vypnutím politiky zůstane pole `null` všude a nic nestojí.
 
-| `freeAccessExclusion`  | Co to znamená                                                                                                                    | Co s tím dělat                                                                                                                  |
-| :--------------------- | :------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------ |
-| `not-in-catalog`       | Dvojice poskytovatel/model není uvedena v `FREE_MODEL_BUDGETS`.                                                                  | Přidejte spravovanou položku, nebo přijměte, že nové dvojice jsou zpočátku vyloučené — tak je to navrženo.                      |
-| `regime-not-free`      | Je uvedena v katalogu, ale její `freeType` nepatří mezi typy poskytující bezplatný přístup (například ukončený tarif).           | Není co opravovat. Model stojí peníze.                                                                                          |
-| `no-hard-stop`         | Bezplatný režim, ale `hardStopGuaranteed` není `true`, takže překročení limitu může bez upozornění spustit účtování.             | Ověřte podmínky poskytovatele a nastavte příznak se zdrojem v komentáři — nikdy ne pouze kvůli rozšíření katalogu.              |
-| `contradictory-noauth` | Kandidát bez ověření, jehož položka v katalogu není `keyless`. Při nekonzistentních metadatech se vše ve výchozím stavu zamítne. | Opravte položku v katalogu; tyto dvě informace si odporují.                                                                     |
-| `exhausted`            | Aktuální údaj uvádí, že limit byl vyčerpán.                                                                                      | Počkejte na obnovení limitu. Tento stav se vyřeší sám.                                                                          |
-| `state-unknown`        | Údaj o kvótě chybí nebo je příliš starý, než aby mu bylo možné důvěřovat.                                                        | Prověřte to: poskytovatel možná nemá zaregistrovaný adaptér využití nebo načítání kvóty selhává.                                |
-| `no-connection`        | Kandidát nemá žádný účet, který by bylo možné zkontrolovat.                                                                      | Nejde o problém s kvótou: kandidát byl vytvořen bez připojení, takže se nic nevyhledávalo. Zkontrolujte, jak byl fond sestaven. |
+| `freeAccessExclusion`  | Co to znamená                                                                                                      | co s tím dělat                                                                                                                       |
+| :--------------------- | :----------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------- |
+| `not-in-catalog`       | Pár provider/model chybí v `FREE_MODEL_BUDGETS`.                                                                   | Přidejte kurátorský záznam nebo přijměte, že nové páry začínají s vyloučeným —, který je návrhem.                                    |
+| `regime-not-free`      | Katalogizováno, ale jeho `freeType` není takové, které poskytuje bezplatný přístup (například ukončená úroveň).    | Není co opravovat. Model stojí peníze.                                                                                               |
+| `no-hard-stop`         | Volný režim, ale `hardStopGuaranteed` není `true`, takže překročení povolenky může tiše začít účtovat.             | Ověřte podmínky poskytovatele a nastavte příznak se zdrojem v komentáři — aby se katalog nikdy nerozrostl.                           |
+| `contradictory-noauth` | Kandidát bez autorizace, jehož záznam v katalogu není `keyless`. Selhání uzavřeno kvůli nekonzistentním metadatům. | Opravte položku katalogu; tyto dvě skutečnosti nesouhlasí.                                                                           |
+| `exhausted`            | Nové čtení říká, že příspěvek je vyčerpán.                                                                         | Počkejte na reset. Tohle se řeší samo.                                                                                               |
+| `state-unknown`        | Žádné čtení kvót, nebo je příliš starý na to, aby se dal věřit.                                                    | Podívejte se: poskytovatel možná nemá zaregistrovaný žádný adaptér využití nebo načítání kvóty selhává.                              |
+| `no-connection`        | Kandidát nenese vůbec žádný účet ke kontrole.                                                                      | Není problém s kvótami: kandidát byl sestaven bez připojení, takže se nikdy nic nevyhledávalo. Zkontrolujte, jak byl bazén sestaven. |
 
-Poslední dva případy je důležité rozlišovat. Vyčerpaný limit se obnoví sám; pokud však údaj
-nikdy nedorazí, znamená to, že je nefunkční samotné vyhledávání. Až dosud vypadaly oba případy
-zvenčí stejně — kandidát jednoduše zmizel.
+Poslední dva jsou dvojice, která stojí za to oddělit. Vyčerpaná povolenka se sama resetuje; čtení, které nikdy nedorazí, znamená, že samotné vyhledávání je přerušené a až dosud vypadaly obě zvenčí identicky — kandidát prostě zmizel.
 
-**Jedna mezera zůstává, a to záměrně.** `excludeTosAvoid` stále odstraňuje kandidáty před
-sestavením výpisu, takže model se spravovaným `tos: "avoid"` v něm chybí bez uvedení důvodu — jde o stejnou
-neviditelnost, kterou tato část právě odstranila u ochrany nulových nákladů. Její odstranění by také vyžadovalo rozhodnout,
-co má vyloučení na základě ToS hlásit, což je samostatná otázka odlišná od ekonomické bezpečnosti; tato stránka
-na mezeru upozorňuje, místo aby předstírala, že neexistuje.
+**Zbývá jedna mezera a je to záměrné.** `excludeTosAvoid` stále odstraňuje kandidáty před vytvořením nabídky, takže model kurátoru `tos: "avoid"` chybí bez udání důvodu — stejná neviditelnost, tato sekce je právě uzavřena pro strážce nulových nákladů. Uzavření také znamená rozhodnutí o tom, co by mělo hlásit vyloučení ToS, což je jiná otázka než ekonomická bezpečnost; tato stránka mezeru spíše pojmenovává, než aby předstírala, že tam není.
 
-Pro offline porovnání stavu před a po lze stále použít `npx tsx scripts/ad-hoc/dry-run-strict-zero-cost.ts`
-proti výstupu kandidátů živé instance; skript čte skutečné `connectionId` každého kandidáta, takže
-prověřuje také cestu zabezpečení připojení. Kandidáti `keyless` musí přicházet se syntetickým
-`connectionId` bez ověření, nikdy se skutečným připojením. přesné počty kandidátů
-stále závisejí na živém zjišťování modelů a měly by být změřeny v cílovém nasazení, nikoli
-zkopírovány ze staršího spuštění. Kandidát `recurring-*` projde pouze tehdy, pokud má zaregistrovaný
-adaptér využití a zároveň `hardStopGuaranteed: true`; neúplná metadata zůstávají ve výchozím stavu zamítnuta.
+Pro offline before/after `npx tsx scripts/ad-hoc/dry-run-strict-zero-cost.ts` stále funguje proti výstupu kandidátů živé instance; čte skutečné `connectionId` každého kandidáta, takže také cvičí cestu zabezpečení připojení. Bezklíčoví kandidáti musí dorazit se syntetickým no-auth `connectionId`, nikdy skutečné spojení. Přesné počty kandidátů stále závisejí na objevu živého modelu a měly by být měřeny na cílovém nasazení namísto zkopírování ze staršího běhu. Kandidát `recurring-*` projde pouze v případě, že má adaptér registrovaného použití i `hardStopGuaranteed: true`; neúplná metadata zůstávají zavřená.
 
-Při `excludeTosAvoid: true` je odstraněn každý kandidát se spravovaným `tos: "avoid"`. Jde o očekávaný kompromis spojený se zapnutím ochrany ToS, nikoli o chybu: právě
-z tohoto důvodu je výchozí hodnotou ochrany `false` (viz „Ochrana ToS“ výše).
+Při výchozím nastavení `excludeTosAvoid: true` je každý kandidát označený jako `tos: "avoid"` odstraněn, což může vyprázdnit zbývající bezklíčový fond nasazení. Toto je očekávaný kompromis ochrany ToS, nikoli chyba. Chcete-li tyto poskytovatele přijmout v trasách `auto`, zapněte na stránce Kombinace možnost „Zahrnout poskytovatele označené ToS: vyhnout se automaticky“ nebo uložte `excludeTosAvoid: false`.
 
 ## Povolení
 
@@ -159,5 +113,4 @@ PUT /api/settings
 { "freeAccessPolicy": "strict", "excludeTosAvoid": false }
 ```
 
-Výchozí hodnoty obou nových nastavení odpovídají hodnotám používaným před zavedením této funkce (`"off"` / `false`) — pokud nepovolíte ani jedno,
-stávající chování směrování `auto/*` se nijak nezmění.
+`freeAccessPolicy` je výchozí `"off"`, což nemění nic ve směrování `auto/*`. `excludeTosAvoid` výchozí `true`; výše uvedený příklad jej vypne.

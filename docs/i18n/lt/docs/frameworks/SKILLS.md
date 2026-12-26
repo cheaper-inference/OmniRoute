@@ -286,14 +286,14 @@ Transporto konfigūravimą ir aprėpties priskyrimus žr. [MCP-SERVER.md](./MCP-
 
 ---
 
-## Eksploatavimo patarimai
+## Veiklos patarimai
 
-- **Pagrindinis jungiklis:** `settings.skillsEnabled = false` blokuoja visų įgūdžių vykdymą, o `/api/skills/executions` grąžina HTTP `503`. Registras ir toliau įkeliamas.
-- **Apribokite išeinantį srautą:** palikite `SKILLS_SANDBOX_NETWORK_ENABLED` nenustatytą (numatytoji nuostata), kad izoliuota aplinka būtų visiškai atjungta nuo tinklo. Kiekvieno iškvietimo `networkEnabled: true` vis tiek priklauso nuo pagrindinio leidimo.
-- **Leiskite konkrečius atvaizdus:** nustatykite `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"`, kad išplėstumėte leidžiamų elementų sąrašą.
-- **Audituokite vykdymus:** tiek `/dashboard/skills/executions`, tiek `omniroute_skills_executions` pateikia užklausas į `skill_executions`. Sėkminguose vykdymuose pateikiamas `durationMs`, o nesėkminguose – `errorMessage`.
-- **Podėlio panaikinimas:** po neautomatinių DB pakeitimų iškvieskite `skillRegistry.invalidateCache()`; kitu atveju palaukite 60 s.
-- **Anoniminė darbo sritis:** kai `apiKeyId` yra tuščias, visų iškvietimų maišos reikšmės nurodo į tą pačią `"anonymous"` darbo sritį — bendrinimą palaikantis kodas visada turėtų perduoti tikrą raktą.
+- **Pagrindinis jungiklis:** `settings.skillsEnabled = false` blokuoja visą vykdymą ir grąžina HTTP `503` `/api/skills/executions`. Registras toliau įkeliamas.
+- **Užrakinti išėjimą:** palikti `SKILLS_SANDBOX_NETWORK_ENABLED` nenustatytą (numatytąjį), kad būtų sukurtas visiškai oro tarpas. Už skambutį `networkEnabled: true` vis tiek reikia pagrindinių vartų.
+- **Leisti konkrečius vaizdus:** nustatykite `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"` kad išplėstumėte leidžiamųjų sąrašą.
+- **Audito vykdymas:** `/dashboard/omni-skills` skirtukas Vykdymai ir `omniroute_skills_executions` MCP įrankis pateikia užklausą `skill_executions`. Sėkmingi bėgimai apima `durationMs`; gedimai apima `errorMessage`.
+- **Talpyklos negaliojimas:** skambinkite `skillRegistry.invalidateCache()` po rankinio DB redagavimo; kitu atveju palaukite 60 s.
+- **Anoniminė darbo sritis:** kai `apiKeyId` yra tuščias, visi skambučiai turi maišą į tą pačią `"anonymous"` darbo sritį — share-aware kodas visada turi perduoti tikrąjį raktą.
 
 ---
 

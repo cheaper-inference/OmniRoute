@@ -577,18 +577,18 @@ Kui see tagastab midagi muud kui `ok`, **lõpetage kohe andmebaasi kasutamine** 
 
 ---
 
-## Taaste pärast avariid
+## Katastroofitaaste
 
-### Stsenaarium 1: WAL-fail on kadunud
+### 1. stsenaarium: WAL fail on kadunud
 
-Fail `-wal` puudub, kuid `-shm` ja põhiandmebaas on alles:
+`-wal` fail puudub, kuid `-shm` ja peamine DB on puutumata:
 
 ```bash
-# Taastub järgmisel avamisel automaatselt
+# Recovers automatically on next open
 omniroute
 ```
 
-Kui SQLite ei suuda automaatselt taastuda:
+Kui SQLite ei saa automaatset taastamist:
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite ".recover" > recovered.sql
@@ -596,29 +596,28 @@ sqlite3 recovered.db < recovered.sql
 mv recovered.db ~/.omniroute/storage.sqlite
 ```
 
-### Stsenaarium 2: Põhiandmebaasi fail on rikutud
+### 2. stsenaarium: DB põhifail on rikutud
 
-Taastage varukoopiast:
+Taastamine varukoopiast:
 
 ```bash
-omniroute backup restore <backup-id>
+omniroute restore <backup-id>
 ```
 
-`omniroute sync pull [outPath]` laadib töötavast serverist alla ainult täieliku `.tar.gz`-arhiivi
-(`GET /api/db-backups/exportAll`, nõutav on operaatori autentimisteave); see ei taasta midagi.
+`omniroute sync pull [outPath]` laadib töötavast serverist alla ainult täieliku `.tar.gz` arhiivi (`GET /api/db-backups/exportAll`, nõutav operaatori mandaat); see ei taasta midagi.
 
-### Stsenaarium 3: Krüpteerimisvõti on kadunud
+### 3. stsenaarium: krüpteerimisvõti on kadunud
 
-Ilma võtmeta **pole taastamine võimalik**. Krüpteeritud väljad on loetamatud. Lisage kõik teenusepakkujad uute autentimisandmetega käsitsi uuesti.
+**Taastumine pole võimalik** ilma võtmeta. Krüpteeritud väljad on loetamatud. Lisage kõik pakkujad uute mandaatidega käsitsi uuesti.
 
-> **Leevendus**: Varundage krüpteerimisvõti alati eraldi, eelistatavalt paroolihalduris või KMS-is.
+> **Leevendus** : varundage krüpteerimisvõti alati eraldi, ideaaljuhul paroolihalduris või KMS.
 
-### Stsenaarium 4: Ketas on täis
+### 4. stsenaarium: ketas on täis
 
-SQLite tagastab vead `SQLITE_FULL`. Vabastage kettaruumi ja seejärel käivitage:
+SQLite tagastab `SQLITE_FULL` vead. Vaba kettaruumi, siis:
 
 ```bash
-# Tehke WAL-i kontrollpunkt, et ruumi vabastada
+# Checkpoint WAL to free up space
 sqlite3 ~/.omniroute/storage.sqlite "PRAGMA wal_checkpoint(TRUNCATE);"
 ```
 

@@ -15,6 +15,7 @@
 - [Akpa ike siri ike](#container-hardening)
 - [Na-ahazi ngwa CLI onye ọbịa mgbe OmniRoute na-agba na Docker](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
 - [Redis Sidecar](#redis-sidecar)
+- [Qdrant Sidecar](#qdrant-sidecar)
 - [Mepụta dee](#production-compose)
 - [Usoro Dockerfile](#dockerfile-stages)
 - [Mgbanwe gburugburu ebe obibi dị egwu](#critical-environment-variables)
@@ -229,6 +230,49 @@ A naghị atụ aro **ịkwụsị Redis** (ihe mgbochi ọnụego ga-adalata ga
 docker compose up -d --scale redis=0
 ```
 
+## Qdrant Sidecar
+
+Profaịlụ `memory` na-agba Qdrant dị ka ụlọ ahịa vector nhọrọ. Hụ [sistemu ebe nchekwa](../frameworks/MEMORY.md) maka mgbe ị ga-eji ya.
+
+Nwụnye ọhụrụ achọghị mgbakwunye ọzọ: `docker compose --profile memory up -d` na-emepụta olu efu.
+
+### Na-akwalite olu Qdrant dị adị
+
+Qdrant anaghị akwado ịwụpụ obere ụdị n'otu ọnụ: mmalite ọ bụla na-akwaga ebe nchekwa site na nwata gara aga. Ịmalite onyonyo dị ugbu a na olu ochie nwere ike ịkwụsị na mmalite na `Failed to read segment state`. Kwụpụ olu `omniroute-qdrant-data` site na patch kacha ọhụrụ nke nwatakịrị ọ bụla tupu ịmalite faịlụ mezie ọhụrụ.
+
+1. Kwụsị ụgbọ ala dị n'akụkụ ma chekwaa nnomi nke olu na ndekọ aha ugbu a:
+
+   ```bash
+   docker compose --profile memory rm --stop --force qdrant
+   docker run --rm --entrypoint tar \
+     -v omniroute-qdrant-data:/qdrant/storage:ro -v "$PWD:/backup" \
+     docker.io/qdrant/qdrant:v1.17.1 czf /backup/qdrant-storage.tgz -C /qdrant/storage .
+   ```
+
+2. Malite ụdị ọ bụla otu ugboro, n'usoro. Loop na-akwụsị na ụdị nke mbụ na-amaliteghị ma ọ bụ na-adịghị adị njikere:
+
+   ```bash
+   for version in v1.17.1 v1.18.3 v1.19.2 v1.20.4; do
+     if ! docker run -d --name qdrant-upgrade -p 127.0.0.1:6333:6333 \
+       -v omniroute-qdrant-data:/qdrant/storage "docker.io/qdrant/qdrant:$version"; then
+       echo "Qdrant $version did not start. Free port 6333 and remove any leftover qdrant-upgrade container."
+       break
+     fi
+     if ! timeout 300 bash -c 'until curl -fs -o /dev/null http://127.0.0.1:6333/readyz; do sleep 2; done'; then
+       docker logs --tail 50 qdrant-upgrade
+       echo "Qdrant $version did not become ready"
+       break
+     fi
+     docker stop qdrant-upgrade && docker rm qdrant-upgrade
+   done
+   ```
+
+3. Malite sidecar ọzọ: `docker compose --profile memory up -d`.
+
+Mafee nsụgharị ndị olu gị agbagorolarị. OmniRoute v3.8.55 na mbu ebupu Qdrant v1.12.4, na v3.8.56 bugoro v1.17.1; loop na-amalite na v1.17.1 n'ihi na ọ na-emepe nchekwa nke v1.12.4 dere.
+
+Ọ bụrụ na nzọụkwụ daa, wepụ akpa `qdrant-upgrade` wee weghachi `qdrant-storage.tgz` n'ime olu tupu ị nwaa ọzọ. OmniRoute na-aga n'ihu na-arụ ọrụ ka ọ dị ugbu a: iweghachite na-adaghachi na ụlọ ahịa mpaghara mgbe Qdrant enweghị ike iru.
+
 ## Mepụta dee
 
 Maka foto mmepụta dịpụrụ adịpụ na-agba n'akụkụ dev, jiri `docker-compose.prod.yml`.
@@ -236,10 +280,10 @@ Maka foto mmepụta dịpụrụ adịpụ na-agba n'akụkụ dev, jiri `docker
 | Nkọwa                    | Uru                                                                              |
 | ------------------------ | -------------------------------------------------------------------------------- |
 | Faịlụ                    | `docker-compose.prod.yml`                                                        |
-| ọdụ ụgbọ mmiri dashboard | `PROD_DASHBOARD_PORT=20130` (mapụtara ya na `${DASHBOARD_PORT:-20128}` ime)      |
+| ọdụ ụgbọ mmiri dashboard | `PROD_DASHBOARD_PORT=20130` (mapụtara ya na `${DASHBOARD_PORT:-20128}` nke ime)  |
 | ọdụ ụgbọ mmiri API       | `PROD_API_PORT=20131`                                                            |
 | Onyonyo                  | `omniroute:prod` (wuru site na `runner-cli` target)                              |
-| Redis akpa               | `omniroute-redis-prod` (`redis:8.8.5`, olu `redis-prod-data` raara onwe ya nye)  |
+| Redis akpa               | `omniroute-redis-prod` (`redis:8.8.6`, olu `redis-prod-data` raara onwe ya nye)  |
 | Olu data                 | `omniroute-prod-data` (aha ya, nọgidere na-ewughachi)                            |
 | Nyocha ahụike            | `node healthcheck.mjs` + `redis-cli ping`, na `depends_on` gated na Redis ahụike |
 

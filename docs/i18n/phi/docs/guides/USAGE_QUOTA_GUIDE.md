@@ -276,7 +276,7 @@ curl -X PUT http://localhost:20128/api/providers/<connection-id> \
 
 ## OpenAdapter plan quota
 
-Ipinapakita ng mga koneksyon OpenAdapter ang kanilang quota sa plano** Paggamit ng → Provider Limits** , basahin mula sa `https://api.openadapter.in/v1/usage` na may parehong API key bilang chat (`open-sse/services/usage/openadapter.ts`). OpenAdapter ay nag-uulat ng mga porsyento, hindi bilang ng mga kahilingan, para sa apat na window: 5 oras, araw-araw, lingguhan at buwanan. Ang pang-araw-araw na window ay ipinapakita lamang at hindi kailanman inaalis ang isang account mula sa pagruruta. Ang isang koneksyon sa isang custom na base URL sa isa pang host ay nagpapakita ng walang quota, dahil ang susi nito ay hindi kailanman ipinadala sa OpenAdapter.
+Ipinapakita ng mga koneksyon OpenAdapter ang kanilang quota sa plano** Paggamit ng → Provider Limits** , basahin mula sa `https://api.openadapter.in/v1/usage` na may parehong API key bilang chat (`open-sse/services/usage/openadapter.ts`). OpenAdapter ay nag-uulat ng mga porsyento, hindi bilang ng mga kahilingan, para sa apat na bintana: 5 oras, araw-araw, lingguhan at buwanan. Ang pang-araw-araw na window ay ipinapakita lamang at hindi kailanman inaalis ang isang account sa pagruruta. Ang isang koneksyon sa isang custom na base URL sa isa pang host ay nagpapakita ng walang quota, dahil ang susi nito ay hindi kailanman ipinadala sa OpenAdapter.
 
 ---
 
@@ -382,7 +382,7 @@ Ang pagpapanatili ng kasaysayan ng paggamit ay na-configure sa pamamagitan ng Mg
 
 Bilang default, ang kasaysayan ng paggamit ay pinapanatili para sa** 90 araw** .
 
-Ang mga snapshot ng quota ng provider ay hiwalay na winalis, na may built-in na cutoff na 90 araw. Pinapalitan ito ng naka-save na halaga:** Quota Snapshots (mga araw)** sa Mga Setting ng Database ay tumatanggap ng 1 hanggang 365, at `retention.quotaSnapshots` sa API ay tumatanggap ng 1 hanggang 3650. Ang anumang pag-save sa pahina ng dashboard na iyon ay nag-iimbak din ng halaga na ipinapakita sa field.
+Ang mga snapshot ng quota ng provider ay hiwalay na winalis, na may built-in na cutoff na 90 araw. Pinapalitan ito ng naka-save na halaga:** Quota Snapshots (mga araw)** sa Mga Setting ng Database ay tumatanggap ng 1 hanggang 365, at `retention.quotaSnapshots` sa API ay tumatanggap ng 1 hanggang 3650. Ang pag-save ng Mga Setting ng Database sa dashboard ay nag-iimbak din ng value na ipinapakita sa field na iyon.
 
 ### Paglilinis
 

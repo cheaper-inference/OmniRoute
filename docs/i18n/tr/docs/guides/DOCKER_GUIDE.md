@@ -14,7 +14,8 @@
 - [Mevcut Profiller](#available-profiles)
 - [Konteyner sertleştirme](#container-hardening)
 - [OmniRoute Docker çalıştığında ana bilgisayar CLI araçlarını yapılandırma](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
-- [Redis Sepeti](#redis-sidecar)
+- [Redis Sepet](#redis-sidecar)
+- [Qdrant Sepet](#qdrant-sidecar)
 - [Üretim Oluşturma](#production-compose)
 - [Docker Dosyası Aşamaları](#dockerfile-stages)
 - [Kritik Ortam Değişkenleri](#critical-environment-variables)
@@ -229,6 +230,49 @@ OmniRoute, dağıtık hız sınırlayıcıyı ve paylaşılan önbelleği destek
 docker compose up -d --scale redis=0
 ```
 
+## Qdrant Sepet
+
+`memory` profili, Qdrant isteğe bağlı bir vektör deposu olarak çalıştırır. Ne zaman kullanılacağını öğrenmek için [Bellek sistemi konusuna](../frameworks/MEMORY.md) bakın.
+
+Yeni bir kurulumun ekstra bir adıma ihtiyacı yoktur: `docker compose --profile memory up -d` boş bir birim oluşturur.
+
+### Mevcut bir Qdrant birimini yükseltme
+
+Qdrant tek bir düğümde küçük sürümlerin atlanmasını desteklemez: her başlangıç, depolamayı önceki küçükten geçirir. Geçerli görüntünün daha eski bir birimde başlatılması, başlangıçta `Failed to read segment state` ile durdurulabilir. Yeni oluşturma dosyasını başlatmadan önce `omniroute-qdrant-data` birimini her küçük öğenin en son yamasına doğru yönlendirin.
+
+1. Sepeti durdurun ve birimin bir kopyasını geçerli dizine kaydedin:
+
+   ```bash
+   docker compose --profile memory rm --stop --force qdrant
+   docker run --rm --entrypoint tar \
+     -v omniroute-qdrant-data:/qdrant/storage:ro -v "$PWD:/backup" \
+     docker.io/qdrant/qdrant:v1.17.1 czf /backup/qdrant-storage.tgz -C /qdrant/storage .
+   ```
+
+2. Her sürümü sırayla bir kez başlatın. Döngü, başlamayan veya hazır olmayan ilk sürümde durur:
+
+   ```bash
+   for version in v1.17.1 v1.18.3 v1.19.2 v1.20.4; do
+     if ! docker run -d --name qdrant-upgrade -p 127.0.0.1:6333:6333 \
+       -v omniroute-qdrant-data:/qdrant/storage "docker.io/qdrant/qdrant:$version"; then
+       echo "Qdrant $version did not start. Free port 6333 and remove any leftover qdrant-upgrade container."
+       break
+     fi
+     if ! timeout 300 bash -c 'until curl -fs -o /dev/null http://127.0.0.1:6333/readyz; do sleep 2; done'; then
+       docker logs --tail 50 qdrant-upgrade
+       echo "Qdrant $version did not become ready"
+       break
+     fi
+     docker stop qdrant-upgrade && docker rm qdrant-upgrade
+   done
+   ```
+
+3. Sepeti tekrar başlatın: `docker compose --profile memory up -d`.
+
+Biriminizin halihazırda çalıştığı sürümleri atlayın. OmniRoute v3.8.55 ve daha önce gönderilen Qdrant v1.12.4 ve v3.8.56, v1.17.1 ile birlikte gönderildi; döngü v1.17.1'de başlar çünkü v1.12.4 tarafından yazılan depolamayı açar.
+
+Bir adım başarısız olursa `qdrant-upgrade` kapsayıcısını çıkarın ve tekrar denemeden önce `qdrant-storage.tgz` birime geri yükleyin. Bu arada OmniRoute çalışmaya devam ediyor: Qdrant ulaşılamadığında geri alma işlemi yerel depoya düşüyor.
+
 ## Üretim Oluşturma
 
 Dev ile birlikte çalışan yalıtılmış bir üretim anlık görüntüsü için `docker-compose.prod.yml` kullanın.
@@ -239,7 +283,7 @@ Dev ile birlikte çalışan yalıtılmış bir üretim anlık görüntüsü içi
 | Varsayılan kontrol paneli bağlantı noktası | `PROD_DASHBOARD_PORT=20130` (dahili `${DASHBOARD_PORT:-20128}` ile eşlendi)          |
 | Varsayılan API bağlantı noktası            | `PROD_API_PORT=20131`                                                                |
 | Resim                                      | `omniroute:prod` ( `runner-cli` hedefinden oluşturulmuştur)                          |
-| Redis konteyneri                           | `omniroute-redis-prod` (`redis:8.8.5`, ayrılmış `redis-prod-data` birimi)            |
+| Redis konteyneri                           | `omniroute-redis-prod` (`redis:8.8.6`, ayrılmış `redis-prod-data` birimi)            |
 | Veri hacmi                                 | `omniroute-prod-data` (adlandırıldı, yeniden oluşturmalarda kalıcı oldu)             |
 | Durum kontrolleri                          | `node healthcheck.mjs` + `redis-cli ping`, `depends_on` Redis sağlığına bağlı olduğu |
 
@@ -411,7 +455,7 @@ Orkestratörler için (Kubernetes, Nomad vb.):
 
 ## Docker Caddy ile Oluşturun (HTTPS Auto-TLS)
 
-OmniRoute Caddy'nin otomatik SSL provizyonu kullanılarak güvenli bir şekilde açığa çıkarılabilir. Etki alanınızın DNS A kaydının sunucunuzun IP işaret ettiğinden emin olun.
+OmniRoute Caddy'nin otomatik SSL provizyonu kullanılarak güvenli bir şekilde açığa çıkarılabilir. Alan adınızın DNS A kaydının sunucunuzun IP kaydına işaret ettiğinden emin olun.
 
 ```yaml
 services:

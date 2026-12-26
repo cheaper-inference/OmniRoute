@@ -717,7 +717,7 @@ omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` 는 API 우선이므로 활성 로컬 또는 원격 컨텍스트에 대해 작동합니다. 자격 증명 입력은 `--credential-stdin` 또는 `--credential-env` 사용해야 합니다. `--dry-run --json` 수정된 presence/shape. 만 보고합니다. `providers available` OmniRoute 카탈로그를 읽습니다. `providers list/test/test-all/validate` 로컬 SQLite 동작을 유지하며 서버를 실행할 필요가 없습니다.
+`providers add/import/auth/edit/remove` 는 API 우선이므로 활성 로컬 또는 원격 컨텍스트에 대해 작동합니다. 자격 증명 입력은 `--credential-stdin` 또는 `--credential-env` 사용해야 합니다. `--dry-run --json` 수정된 presence/shape. 만 보고합니다. `providers available` OmniRoute 카탈로그를 읽습니다. `providers list/test/test-all/validate` 이 시스템의 데이터베이스를 읽고 서버가 실행될 필요가 없습니다. 원격 서버의 경우 [컴퓨터에 유지되는 명령을](../guides/REMOTE-MODE.md#commands-that-stay-on-your-machine) 참조하세요.
 
 사용자 정의 OpenAI 호환 또는 Anthropic 호환 노드의 경우 `omniroute keys add "$NODE_ID" --stdin` 사용하여 `omniroute nodes add` 에서 반환된 ID 노드에 자격 증명을 연결합니다. 이를 위해서는 활성 컨텍스트에 대한 실행 중인 서버 및 관리 인증이 필요합니다. CLI 는 노드의 유효성을 검사하고 해당 끝점 설정을 연결에 복사하는 `POST /api/providers` 사용합니다. 누락된 노드, 권한 부여 실패 또는 사용할 수 없는 서버는 로컬 대체 자격 증명을 생성하지 않고 오류를 반환합니다.
 
@@ -741,11 +741,11 @@ omniroute auth export --force --format env               # Emit OMNIROUTE_<PROVI
 omniroute auth export --force --out creds.json           # Write to a file (created with 0600 permissions)
 ```
 
-`auth export` 는** 로컬 전용** (직접 SQLite 읽기, HTTP 경로 없음) 및 의도적으로 prints/writes** 일반 텍스트** `apiKey`/`accessToken`/`refreshToken`/`idToken` 값 — 버그가 아닌 기능입니다. `--force` 없이는 데이터베이스에서 아무것도 읽히지 않으며 해독되지 않습니다. 일반 텍스트가 방출되기 전에 항상 stderr 경고 배너가 인쇄됩니다. `STORAGE_ENCRYPTION_KEY` 설정해야 합니다. 해독에 실패한 필드(오래된 키, 손상된 암호문)는 전체 내보내기를 중단하거나 기본 오류를 유출하는 대신 `<field>DecryptFailed: true` 로 보고됩니다.
+`auth export` 는** 로컬 전용** (직접 SQLite 읽기, HTTP 경로 없음) 및 의도적으로 prints/writes** 일반 텍스트** `apiKey`/`accessToken`/`refreshToken`/`idToken` 값 — 버그가 아닌 기능입니다. `--force` 없이는 데이터베이스에서 아무것도 읽히지 않으며, 아무것도 해독되지 않습니다. 일반 텍스트가 방출되기 전에 항상 stderr 경고 배너가 인쇄됩니다. `STORAGE_ENCRYPTION_KEY` 설정해야 합니다. 해독에 실패한 필드(오래된 키, 손상된 암호문)는 전체 내보내기를 중단하거나 기본 오류를 유출하는 대신 `<field>DecryptFailed: true` 로 보고됩니다.
 
 ### 기타 하위 명령
 
-달리 명시하지 않는 한, 이는 실행 중인 OmniRoute 서버를 가정합니다.
+별도로 명시하지 않는 한, 이는 실행 중인 OmniRoute 서버를 가정합니다.
 
 ```bash
 omniroute status                       # Comprehensive runtime status

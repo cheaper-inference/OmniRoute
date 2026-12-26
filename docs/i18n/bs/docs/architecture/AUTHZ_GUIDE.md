@@ -14,109 +14,87 @@ OmniRoute ima cjevovod za autorizaciju svjestan rute koji zatvara svaki API zaht
 
 ## Dva načina autentifikacije
 
-### 1. API ključ (Bearer)
+### 1. API ključ (nosilac)
 
-Koristi se za klijentske API-je kompatibilne s OpenAI/Anthropic/Gemini i nekoliko ruta za upravljanje kada ključ ima opseg `manage`.
+Koristi se za OpenAI/Anthropic/Gemini-compatible klijent APIs i nekoliko ruta upravljanja kada ključ ima `manage` opseg.
 
 ```
 Authorization: Bearer <api-key>
 ```
 
-Provjerava ga `isValidApiKey()` / `extractApiKey()` u `src/sse/services/auth.ts`, a ponovo se izvozi kroz `src/shared/utils/apiAuth.ts`. Validator također prihvata varijable okruženja `OMNIROUTE_API_KEY` / `ROUTER_API_KEY` kao trajne ključeve za prosljeđivanje (issue #1350).
+Validirano od strane `isValidApiKey()` / `extractApiKey()` u `src/sse/services/auth.ts` i ponovno izvezeno kroz `src/shared/utils/apiAuth.ts`. Validator takođe prihvata `OMNIROUTE_API_KEY` / `ROUTER_API_KEY` env vars kao trajne prolazne ključeve (problem #1350).
 
-### 2. Sesija nadzorne ploče (kolačić auth_token)
+### 2. Sesija kontrolne ploče (kolačić auth_token)
 
-Za stranice nadzorne ploče i administratorske operacije.
+Za stranice kontrolne table i administrativne operacije.
 
 ```
 Cookie: auth_token=<JWT signed with JWT_SECRET>
 ```
 
-Kolačić predstavlja sesiju samo kada JWT prođe provjeru **i** sadrži `authenticated: true`
-(`src/shared/utils/dashboardSessionToken.ts` → `verifyDashboardSessionToken`). Svaki
-potrošač kolačića (zaštita rute nadzorne ploče (`isDashboardSessionAuthenticated()`), osvježavanje authz cjevovoda, WebSocket rukovanje, live
-server, `/api/settings/require-login`, `/api/auth/status`) prolazi kroz taj pomoćni alat.
-Postoje i drugi JWT-ovi potpisani pomoću `JWT_SECRET` — Cursor CLI passthrough izdaje
-tokene `iss "omniroute" / aud "cursor-cli"` za vlasnike ključeva — i oni nikada nisu sesije
-(#13298).
+Kolačić je sesija samo kada JWT potvrdi** i** nosi `authenticated: true` (`src/shared/utils/dashboardSessionToken.ts` → `verifyDashboardSessionToken`). Svaki potrošač kolačića (čuvar rute na kontrolnoj tabli (`isDashboardSessionAuthenticated()`), authz osvježavanje cjevovoda, WebSocket rukovanje, živi server, `/api/settings/require-login`, `/api/auth/status`) prolazi kroz taj pomoćnik. Ostali JWTs potpisani sa `JWT_SECRET` postoje — Cursor CLI prolaz kuje `iss "omniroute" / aud "cursor-cli"` tokene za držače ključeva — i nikada nisu sesije (#13298).
 
-Provjerava ga `isDashboardSessionAuthenticated()` u `src/shared/utils/apiAuth.ts`. Cjevovod automatski osvježava JWT kada mu preostaje manje od 7 dana u okviru njegovog životnog vijeka od 30 dana.
+Provjerio `isDashboardSessionAuthenticated()` u `src/shared/utils/apiAuth.ts`. Cjevovod automatski osvježava JWT kada mu je preostalo manje od 7 dana u njegovom 30-dnevnom vijeku trajanja.
 
-Sesija se također može završiti prije isteka tih 30 dana, jer svaki izdavač prolazi kroz `mintDashboardSessionToken` (vrijeme izdavanja `iat` i identifikator `jti`), a verifikator provjerava dvije postavke: `sessionsValidAfter`, koju postavlja promjena lozinke tako da svaka sesija izdana prije nje prestaje prolaziti provjeru (preglednik koji je promijenio lozinku dobija novi kolačić), i `revokedDashboardSessions`, u koju `POST /api/auth/logout` dodaje `jti` odjavljene sesije. Sesije izdane starijom verzijom nemaju nijednu od tih tvrdnji i ostaju važeće do prve promjene lozinke. Ako se postavke ne mogu pročitati, sesija se ne smatra pouzdanom.
+Sesija se također može završiti prije isteka svojih 30 dana, jer svaki minter prolazi kroz `mintDashboardSessionToken` (vrijeme problema `iat` i id `jti`) i verifikator provjerava dvije postavke: `sessionsValidAfter`, postavljenu promjenom lozinke tako da svaka sesija izdata prije nego što prestane s verifikacijom (pregledač koji je promijenio lozinku dobija novi kolačić) i `revokedDashboardSessions`, kojem `POST /api/auth/logout` sesija dodaje `jti`. Sesije koje je stvorilo starije izdanje ne nose nijedan zahtjev i ostaju važeće do prve promjene lozinke. Ako se postavke ne mogu pročitati, sesija nije pouzdana.
 
-Neke rute za upravljanje prihvataju **bilo koji** način: kolačić ILI `Bearer <key>` kada API ključ ima opseg `manage` (ili `admin`). To omogućava radni tok „konfigurabilno putem API poziva“ uveden u v3.8.
+Neke rute upravljanja prihvataju** bilo** način rada: kolačić OR `Bearer <key>` kada ključ API ima `manage` (ili `admin`) opseg. To je ono što omogućava radni tok koji se može konfigurirati putem API poziva koji je dodat u v3.8.
 
-#### Opcionalna OIDC prijavna kontrola (#6973)
+#### Opcioni OIDC login gate (#6973)
 
-Prijava administratora na nadzornoj ploči također podržava **opt-in** OIDC (OpenID Connect) tok
-uz zadanu prijavu lozinkom — prijava lozinkom se nikada ne uklanja, već se samo
-dopunjuje:
+Administratorska prijava na kontrolnoj tabli takođe podržava an** opt-in** OIDC (OpenID Connect) tok uz zadanu prijavu lozinkom — prijava lozinkom se nikada ne uklanja, samo se dopunjuje:
 
-- Onemogućeno osim ako je `settings.oidcEnabled === true` **i** ako su `oidcIssuer` /
-  `oidcClientId` / `oidcClientSecret` sve podešene (Postavke → Autentikacija).
-  `GET /api/auth/oidc/login` u suprotnom vraća `400`.
-- `GET /api/auth/oidc/login` pronalazi `authorization_endpoint` iz `/.well-known/openid-configuration` izdavaoca (vraća se na `<issuer>/authorize` ako to nije moguće), sastavlja URI za preusmjeravanje iz dolaznog zahtjeva (uz podršku za `x-forwarded-proto`) i preusmjerava na IdP s nasumičnim `state` parametrom pohranjenim u `httpOnly` kolačiću `oidc_state`.
-- `GET /api/auth/oidc/callback` provjerava `state`, razmjenjuje autorizacijski kod i provjerava potpis ID tokena putem JWKS-a izdavaoca (`createRemoteJWKSet` iz `jose`, keširanog po JWKS URI-ju), uz provjere `issuer`/`audience`. Pristup kontrolnoj tabli zahtijeva nepraznu listu `oidcAllowedSubjects`, politiku `oidcAdmissionClaim` ili oboje. Lista subjekata podudara `sub` ili `email` samo kada je `email_verified === true`. Opcionalna politika zahtjeva prima putanju do zahtjeva ID tokena odvojenu tačkama (na primjer, `realm_access.roles`) i niz prihvaćenih vrijednosti; razriješeni zahtjev mora biti niz stringova koji sadrži najmanje jednu prihvaćenu vrijednost. Ako su obje politike podešene, obje moraju proći. Nedostajući ili neispravno oblikovani zahtjevi podrazumijevano se odbijaju, a bez ijedne politike povratni poziv odbija prijavu (`not_configured`). Postojeće konfiguracije koje koriste samo subjekt nastavljaju raditi nepromijenjeno.
-- Keycloak obično mapira uloge domena u pristupne tokene, ne nužno u ID tokene. Da biste zahtijevali ulogu domena `admin`, konfigurišite protokolni mapper za ovog klijenta koji uključuje `realm_access.roles` u njegov **ID token**, a zatim postavite `oidcAdmissionClaim` na `{ "path": "realm_access.roles", "values": ["admin"] }`.
-  Provjerite stvarni zahtjev ID tokena za ovog klijenta prije nego što omogućite pristup samo na osnovu uloge; aplikacija ne čita uloge iz pristupnog tokena. Odbijanje tokena na strani IdP-a može biti dodatna provjera, ali ne zamjenjuje ovu provjeru na strani aplikacije.
-- Nakon uspjeha izdaje **potpuno isti** JWT `auth_token` važeći 30 dana koji izdaje prijava lozinkom (`src/app/api/auth/login/route.ts`), tako da ostatak toka sesije kontrolne table (automatsko osvježavanje, zastavice kolačića) ostaje nepromijenjen — OIDC samo zamjenjuje način izdavanja kolačića, a ne ono što on omogućava. Promjene ulogâ/grupa na IdP-u ne poništavaju postojeće OmniRoute sesije; odjava, promjena lozinke ili istek sesije i dalje određuju njihovo trajanje.
-- Svaka postavka `oidc*` (`oidcEnabled`, `oidcDisablePasswordLogin`,
-  `oidcIssuer`, `oidcClientId`, `oidcClientSecret`, `oidcAllowedSubjects`,
-  `oidcAdmissionClaim`, `oidcRedirectPath`, `oidcScopes`) nalazi se u `SECURITY_IMPACTING_SETTINGS_KEYS`
-  (`src/shared/constants/securityImpactingSettings.ts`): `PATCH /api/settings`
-  vraća `400 PASSWORD_REQUIRED` osim ako tijelo zahtjeva sadrži administratorsku
-  lozinku kao `currentPassword` (`401 PASSWORD_MISMATCH` kada je netačna).
-  `oidcDisablePasswordLogin` odbija prijavu lozinkom (`POST /api/auth/login`),
-  ali zadržava pohranjeni hash lozinke, a ponovna autentikacija i dalje provjerava
-  `currentPassword` u odnosu na njega.
-- `corsOrigins` i `bruteForceProtection` su takođe u `SECURITY_IMPACTING_SETTINGS_KEYS`:
-  popuštanje bilo koje od njih slabi zaštitu prijave, pa zahtijevaju istu ponovnu
-  autentikaciju pomoću `currentPassword` (kartica Sigurnost to traži), a JSON uvoz ih
-  uklanja.
-- Svaki ključ sigurnosne politike — unosi u `SECURITY_IMPACTING_SETTINGS_KEYS`,
-  svaki ključ `oidc*` i stanje sesije kontrolne table — ima status **samo za operatera**
-  na `PATCH /api/settings`: API ključ s opsegom manage ili pristupni token `oma_` se
-  odbija s `403` čak i kada šalje ispravan `currentPassword`, a odbijanje se bilježi
-  kao `settings.update_failed` s `reason: OPERATOR_REQUIRED`
-  (`requireOperatorCredential()` u `src/lib/api/operatorCredential.ts`).
-  Obične postavke (tema, postavke prikaza) i dalje može mijenjati ključ s opsegom
-  `manage` ili pristupni token s opsegom `admin`. Svaka izmjena samog `/api/settings`
-  (kao i `/api/settings/require-login`) takođe zahtijeva opseg `admin` pristupnog
-  tokena (`ADMIN_MUTATION_EXACT_PATHS` u `src/server/authz/accessScopes.ts`, podudaranje
-  tačne putanje); `GET` i dalje koristi `read`, a ostale pod-rute `/api/settings/*`
-  (proxyji, zadane kombinacije, aliasi modela, kompresija, čišćenja…) zadržavaju opseg
-  `write` određen metodom.
-- `POST /api/settings/import-json` preskače tu ponovnu autentikaciju, pa prije upisa
-  uklanja svaki ključ iz `IMPORT_STRIPPED_SETTINGS_KEYS` (ista datoteka): lozinku i
-  `currentPassword`, svaki unos iz `SECURITY_IMPACTING_SETTINGS_KEYS` i stanje sesije
-  kontrolne table (`sessionsValidAfter`, `revokedDashboardSessions`).
-  Uvoz starije sigurnosne kopije stoga ne može ponovo aktivirati sesiju koju su promjena
-  lozinke ili odjava već prekinule.
+- Onemogućeno osim ako `settings.oidcEnabled === true`** i** `oidcIssuer` / `oidcClientId` / `oidcClientSecret` su svi konfigurisani (Postavke → Auth). `GET /api/auth/oidc/login` vraća `400` inače.
+- `GET /api/auth/oidc/login` otkriva `authorization_endpoint` iz `/.well-known/openid-configuration` izdavaoca (vraća se na `<issuer>/authorize`), gradi preusmjeravanje URI iz dolaznog zahtjeva (`x-forwarded-proto` -aware) i preusmjerava na IdP sa slučajnim `state` pohranjenim u kolačiću `httpOnly` `oidc_state`.
+- `GET /api/auth/oidc/callback` potvrđuje `state`, razmjenjuje autorizacijski kod i provjerava potpis ID tokena preko JWKS izdavaoca (`jose` `createRemoteJWKSet`, keširano po JWKS URI) sa `issuer`/`audience` provjerama. Prijem kontrolne ploče zahtijeva nepraznu `oidcAllowedSubjects` listu, `oidcAdmissionClaim` politiku ili oboje. Lista predmeta odgovara `sub` ili `email` samo kada `email_verified === true`. Opciona politika zahteva uzima tačku odvojenu putanju zahteva ID-tokena (na primer, `realm_access.roles`) i niz prihvaćenih vrednosti; riješen zahtjev mora biti niz stringova koji sadrži najmanje jednu prihvaćenu vrijednost. Ako su obje politike konfigurirane, oba moraju proći. Missing/malformed tvrdnje nisu zatvorene, a bez bilo koje politike povratni poziv odbija prijavu (`not_configured`). Postojeće konfiguracije samo za predmet ostaju nepromijenjene.
+- Keycloak obično mapira uloge područja u pristupne tokene, ne nužno ID tokene. Da biste zahtijevali ulogu područja `admin`, konfigurirajte maper protokola za ovog klijenta koji uključuje `realm_access.roles` u svom**ID token** , zatim postavite `oidcAdmissionClaim` na `{ "path": "realm_access.roles", "values": ["admin"] }`. Provjerite stvarni ID-token zahtjev za ovog klijenta prije nego što omogućite pristup samo ulozi; aplikacija ne čita uloge tokena pristupa. Odbijanje tokena na strani IdP-a može dopuniti, ali ne zamijeniti ovu provjeru na strani aplikacije.
+- Nakon uspjeha, ispisuje isti 30-dnevni `auth_token` JWT problem sa lozinkom (`src/app/api/auth/login/route.ts`), plus `oidc: true` zahtjev koji označava kako je sesija otvorena. Ostatak cevovoda sesije kontrolne table (automatsko osvježavanje, zastavice kolačića) je nepromijenjen — OIDC samo zamjenjuje kako se kolačić kuje, a ne ono što daje. Po defaultu, promjene u IdP roles/groups ne poništavaju postojeće OmniRoute sesije; odjava, rotacija lozinke ili istek sesije još uvijek određuju njihov vijek trajanja. Pogledajte [provjeru valjanosti OIDC sesije](#oidc-session-revalidation) da to promijenite.
+- Svaka `oidc*` postavka (`oidcEnabled`, `oidcDisablePasswordLogin`, `oidcIssuer`, `oidcClientId`, `oidcClientSecret`, `oidcAllowedSubjects`, `oidcAdmissionClaim`, `oidcRedirectPath`, `oidcScopes`, `oidcSessionRevalidationMinutes`) je u `SECURITY_IMPACTING_SETTINGS_KEYS` (`src/shared/constants/securityImpactingSettings.ts`): `PATCH /api/settings` odgovara `400 PASSWORD_REQUIRED` osim ako tijelo ne nosi lozinku upravljanja kao `currentPassword` (`401 PASSWORD_MISMATCH` kada je pogrešna). `oidcDisablePasswordLogin` odbija lozinku _login_ (`POST /api/auth/login`), ali čuva pohranjeni hash lozinke, a ponovna autentizacija i dalje provjerava `currentPassword` u odnosu na njega.
+- `corsOrigins` i `bruteForceProtection` su također u `SECURITY_IMPACTING_SETTINGS_KEYS` : popuštanje ili slabljenje odbrambe za prijavu, tako da oni uzimaju istu `currentPassword` ponovnu autu (kartica Sigurnost to traži) i JSON import ih odbacuje.
+- Svaki ključ sigurnosne politike — `SECURITY_IMPACTING_SETTINGS_KEYS` unose, svaki `oidc*` ključ i stanje sesije kontrolne ploče — je** samo za operatera** na `PATCH /api/settings`: API ključ sa opsegom upravljanja ili `oma_` pristupni token se odbija sa `403` čak i kada pošalje pravi `currentPassword`, a odbijanje se revidira kao `settings.update_failed` sa `reason: OPERATOR_REQUIRED` (`requireOperatorCredential()` u `src/lib/api/operatorCredential.ts`). Uobičajene postavke (tema, postavke prikaza) ostaju upisane za `manage` ključ ili `admin` pristupni token. Svaka mutacija samog `/api/settings` a (i `/api/settings/require-login`-a) takođe treba `admin` opseg tokena pristupa (`ADMIN_MUTATION_EXACT_PATHS` u `src/server/authz/accessScopes.ts`, podudaranje tačnog puta); `GET` ostaje `read`, a druge `/api/settings/*` podrute (proksiji, kombinovane postavke, pseudonimi modela, kompresija, čistke...) zadržavaju `write` opseg na osnovu metode.
+- `POST /api/settings/import-json` preskače tu ponovnu autentifikaciju, tako da ispušta svaki ključ u `IMPORT_STRIPPED_SETTINGS_KEYS` (ista datoteka) prije pisanja: lozinku i `currentPassword`, svaki `SECURITY_IMPACTING_SETTINGS_KEYS` unos i stanje sesije kontrolne table (`sessionsValidAfter`, `oidcSessionsValidAfter`, `revokedDashboardSessions`). Uvoz starije sigurnosne kopije stoga ne može oživjeti sesiju koju je već završila promjena lozinke ili odjava.
 
-#### Opcionalna prijava s TOTP dvofaktorskom autentikacijom (#16619)
+#### provjera valjanosti OIDC sesije
 
-Postavlja se iz Postavke → Sigurnost; isključeno je dok ga operater ne uključi
-(`src/server/auth/dashboardMfa.ts`).
+`oidcSessionRevalidationMinutes` (podrazumevano `0` = isključen, najviše `1440`) čini da OmniRoute ponovo pita provajdera identiteta da li se sesija OIDC kontrolne table može nastaviti. `15` je razuman početak. Postavite ga sa `PATCH /api/settings`. Potreban je `STORAGE_ENCRYPTION_KEY`; bez jednog zahtjev ne uspijeva sa `OIDC_REVALIDATION_ENCRYPTION_REQUIRED`. To ne utiče na sesije lozinke i lozinke i OIDC tokene na `/v1/*`.
 
-- **Šta obuhvata:** prijavu lozinkom (`POST /api/auth/login`, nakon čega je
-  potreban `POST /api/auth/mfa/verify`) i `omniroute connect` (`POST /api/cli/connect`,
-  koji odbija razmjenu samo lozinkom i prihvata kôd kao `totp`).
-- **Šta ne obuhvata:** OIDC / SSO prijavu (`/api/auth/oidc/callback`) koja ne
-  traži OmniRoute TOTP. Oslanja se na vlastiti drugi faktor dobavljača identiteta,
-  zato nametnite MFA u IdP-u ako je OIDC omogućen.
-- **Oporavak** (izgubljen uređaj, nema preostalih kodova za oporavak ili faktor koji se više
-  ne može potvrditi, na primjer nakon promjene `STORAGE_ENCRYPTION_KEY`):
+**Kako to radi.** Prilikom prijave, token za osvježavanje se pohranjuje na serveru, šifriran, u zapisu te sesije. Nikada se ne stavlja u kolačić, dnevnik ili API odgovor. Kada interval prođe, sljedeći zahtjev od osobe koja koristi kontrolnu tablu pokreće standardni `grant_type=refresh_token` poziv (`src/lib/auth/oidcSessionRevalidation.ts`). Paralelni zahtjevi dijele jedan poziv, a rotirani token za osvježavanje se čuva prije nego što se sesija nastavi.
+
+| Odgovor provajdera                                                                                 | Rezultat                                                                                                                                                        |
+| -------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Uspjeh, sa ID tokenom za iste `iss` i `sub` koji ispunjavaju pravila prijema                       | Sjednica se nastavlja                                                                                                                                           |
+| Uspjeh bez ID tokena                                                                               | Sesija se nastavlja ako trenutna lista dozvoljenih i dalje odgovara temi ili potvrđenoj e-pošti sačuvanoj prilikom prijave;** uloge se ne provjeravaju ponovo** |
+| Nevažeći ID token, drugi korisnik ili korisnik koji više ne prolazi pristup                        | Sesija se završava                                                                                                                                              |
+| `invalid_grant`                                                                                    | Sesija se završava                                                                                                                                              |
+| Timeout, mrežna greška, 5xx ili druga greška kao što je `invalid_client` (pogrešna tajna klijenta) | Ponovljeno svake minute; sesija se završava nakon još 10 minuta                                                                                                 |
+
+Završena sesija se odbija svuda gdje je kolačić prihvaćen i revidira se kao `auth.oidc.session_ended` sa `reason` i `sessionFingerprint`.
+
+**Odgoda opoziva.** Korisnik koji je uklonjen kod provajdera može nastaviti koristiti kontrolnu ploču do sljedeće provjere, dakle do intervala. Ako se ne može doći do provajdera, ili se kartica samo proziva, ograničenje je interval plus 10 minuta. Uobičajeni vijek trajanja sesije se i dalje primjenjuje: ovaj način može završiti samo sesiju ranije.
+
+**Ograničenja i neželjeni efekti:**
+
+- **Potreban je token za osvježavanje.** Ako dobavljač ne vrati ništa, prijava ne uspijeva sa `oidc_error=no_refresh_token` umjesto otvaranja sesije koja se ne može provjeriti. Neki provajderi trebaju `offline_access` u `oidcScopes`. Takav token može nadživjeti vlastitu SSO sesiju provajdera, tako da odjavljivanje tamo možda neće završiti OmniRoute sesiju. Postavite `oidcSessionRevalidationMinutes` kraće od životnog vijeka tokena za osvježavanje dobavljača; inače svaka provjera ispunjava istekli token i završava sesiju.
+- **Za uloge je potreban osvježeni ID token.** OpenID Connect omogućava provajderu da ga izostavi. Zatim se kraj dodjele još uvijek provjerava i trenutna subject/verified-email lista dopuštenja se primjenjuje na temu i verifikovanu e-poštu sačuvanu pri prijavi, ali se uklonjena uloga ne primjećuje. Osvježeni ID token kojem nedostaje zahtjev za polaganje prava ili potvrđena e-pošta koju glasi vaše pravilo prijema ne prolazi ga i sesija se završava.
+- **Idle tabs.** Osvježavanje se može računati kao aktivnost kod provajdera. Samo otvaranje stranice ili zahtjev u roku od jedne minute nakon unosa pokazivača ili tastature, pokreće je. Kontrolna tabla signalizira unos kratkotrajnim `omniroute_active` kolačićem, koji ništa ne daje. Kartica ostavljena otvorena nastavlja sa ispitivanjem, ali je odbijena nakon intervala plus 10 minuta. Kada se osoba vrati, tada se vrši provjera i sesija se nastavlja ako prođe. Nakon neuspjele provjere taj rok je konačan.
+- **Uključivanje režima** završava postojeće OIDC sesije, jer nemaju pohranjeni token za osvježavanje. Sesije otvorene izdanjem bez ove funkcije nemaju `oidc` oznaku i ne mogu se razlikovati od sesija lozinke: traju do odjave, promjene lozinke ili isteka. Dok se jedna održava u upotrebi, klizna obnova sesije pomera njen istek unapred, osim ako `DASHBOARD_SESSION_MAX_AGE_HOURS` ne postavi kraće apsolutno ograničenje. Promijenite lozinku za upravljanje kako biste ih odmah prekinuli. Uključivanje režima se odbija dok je prijava lozinkom onemogućena, jer se postojeće OIDC sesije završavaju i sledeća prijava zavisi od provajdera koji vraća token za osvežavanje.
+- **Isključivanje režima** briše sve pohranjene tokene za osvježavanje. Odjava, promjena lozinke i kraj sesije također ih brišu. Zapis koji je istekao se uklanja prilikom sljedećeg pisanja sesije ili planiranog čišćenja (svakih 6 sati), što god nastupi prije.
+- **Promjena `oidcIssuer` ili `oidcClientId`** završava pogođene sesije prilikom njihove sljedeće provjere. Token se nikada ne šalje novom provajderu.
+- **Promjena upravljačke lozinke** iz OIDC sesije odjavljuje i taj pretraživač. Mora se ponovo prijaviti preko provajdera.
+- **Odjava je lokalna.** Briše pohranjeni token, ali ga ne opoziva kod provajdera.
+- **Sigurnosne kopije.** Potpuna sigurnosna kopija baze podataka sadrži šifrirane tokene, kao i druge pohranjene vjerodajnice. JSON dio izvoza nije.
+
+#### Opciona TOTP dvofaktorska prijava (#16619)
+
+Prijavljen iz Postavke → Security; isključen dok ga operater ne uključi (`src/server/auth/dashboardMfa.ts`).
+
+- **Šta pokriva:** login lozinke (`POST /api/auth/login`, kojem je tada potreban `POST /api/auth/mfa/verify`) i `omniroute connect` (`POST /api/cli/connect`, koji odbija razmjenu samo lozinke i uzima kod kao `totp`).
+- **Šta ne pokriva:** OIDC / SSO prijava (`/api/auth/oidc/callback`) ne traži OmniRoute TOTP. Oslanja se na drugi faktor provajdera identiteta, tako da nametnite MFA u IdP ako je OIDC omogućen.
+- **Oporavak** (izgubljeni uređaj, nema preostalih kodova za oporavak ili faktor koji se više ne može provjeriti, na primjer nakon promjene `STORAGE_ENCRYPTION_KEY` ):
   1. Ponovo pokrenite server sa `OMNIROUTE_DISABLE_MFA=true`.
-  2. Na samom hostu (loopback peer i loopback `Host`, kao što je
-     `http://localhost:20128`), prijavite se lozinkom. Drugi faktor se preskače
-     samo za to porijeklo; svako drugo porijeklo i dalje zahtijeva kôd.
-  3. U Postavke → Sigurnost → Onemogući unesite lozinku i ostavite kôd
-     prazan. `POST /api/auth/mfa/disable` prihvata tijelo bez `code` samo dok je
-     varijabla postavljena i zahtjev dolazi sa hosta; i dalje zahtijeva sesiju
-     kontrolne ploče i trenutnu lozinku, a bilježi se u reviziji kao
-     `auth.mfa.disabled` sa `secondFactor: "recovery_switch"`.
-  4. Uklonite `OMNIROUTE_DISABLE_MFA`, ponovo pokrenite server i ponovo se
-     registrujte ako je potrebno.
+  2. Na samom hostu (loopback peer i loopback `Host`, kao što je `http://localhost:20128`), prijavite se sa lozinkom. Drugi faktor je preskočen samo za to porijeklo; svakom drugom porijeklu je i dalje potreban kod.
+  3. U Settings → Security → Disable, unesite lozinku i ostavite kod prazan. `POST /api/auth/mfa/disable` prihvata tijelo bez `code` samo dok je varijabla postavljena i zahtjev dolazi od hosta; i dalje zahtijeva sesiju kontrolne ploče i trenutnu lozinku, a revidira se kao `auth.mfa.disabled` sa `secondFactor: "recovery_switch"`.
+  4. Poništite `OMNIROUTE_DISABLE_MFA`, ponovo pokrenite i ponovo se prijavite ako je potrebno.
 
 ## Rute Classes
 

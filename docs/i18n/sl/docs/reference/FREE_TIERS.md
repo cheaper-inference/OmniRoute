@@ -230,7 +230,7 @@ Večina številk "brezplačnih žetonov na mesec" v tem prostoru je vsota oznak 
 
 ## tabela pozornosti ToS
 
-> **Zastavica ToS je svetovalna in ne usmerjevalna vrata.** Ponudniki z oznako `tos` so privzeto še vedno vključeni v usmerjanje in combo/fallback ; zastava se pojavlja samo na `/dashboard/free-tiers` in `/api/free-tier/summary`. Poizvedbeni parameter `excludeTosAvoid` vpliva samo na pogled povzetka, ne na globalno usmerjanje. Razsodba je v `open-sse/config/freeTierCatalog.ts` (informativno, usmerjevalni motorji je ne berejo).
+> **`avoid` tudi prepreči ponudniku dostop do poti `auto`.** Privzeto (`excludeTosAvoid`) samodejno usmerjanje preskoči ponudnike z oznako `avoid`, tudi če je račun povezan; neposredna zahteva po modelu še vedno deluje. Če jih želite vključiti, vklopite »Vključi ponudnike z oznako ToS: izogibaj se samodejno« na strani Kombinacije. Druge sodbe so svetovalne in se nanašajo le na `/dashboard/free-tiers` in `/api/free-tier/summary`. Poizvedbeni parameter `excludeTosAvoid` te končne točke filtrira samo povzetek, ne pa usmerjanja. Razsodba živi v `open-sse/config/freeTierCatalog.ts`.
 
 > Hitro branje pogojev vsakega ponudnika za osebni proxy, ki ga gosti sam in za enega uporabnika. `caution` = klavzula o osebni uporabi ali proxy, ki jo je vredno preveriti; `ambiguous` = nejasno; `ok` = izrecno dovoljeno. Informativni, ne pravni nasvet — se odločite vi.
 
@@ -240,7 +240,7 @@ Večina številk "brezplačnih žetonov na mesec" v tem prostoru je vsota oznak 
 
 | Ponudnik         | Opomba                                                                                                                                                                                        |
 | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `agy`            | Google Antigravity ToS izrecno prepoveduje uporabo programske opreme, orodij ali storitev tretjih oseb (vključno s posredniki) za dostop do storitve prek OAuth; delam ...                    |
+| `agy`            | Google Antigravity ToS izrecno prepoveduje uporabo programske opreme, orodij ali storitev tretjih oseb (vključno s posredniki) za dostop do storitve prek OAuth; delam …                      |
 | `ai21`           | ToS §4.2/§8.2 prepoveduje podlicenciranje ali distribucijo dostopa do API tretjim osebam; §3.3 omejuje izdelke trial/evaluation na "notranje ocenjevanje na ...                               |
 | `amazon-q`       | Izdelek je ukinjen za nove prijave; za obstoječe uporabnike velja pogodba s stranko AWS, ki ureja uporabo upravljanih storitev — self-hosted pro…                                             |
 | `blackbox`       | ToS izrecno prepoveduje podlicenciranje, nadaljnjo prodajo, dajanje storitve na voljo tretjim osebam in ustvarjanje izpeljanih storitev — kot samostojno gostovanje na...                     |
@@ -267,7 +267,7 @@ Večina številk "brezplačnih žetonov na mesec" v tem prostoru je vsota oznak 
 | `doubao`         | dvoumen    | V javno indeksirani dokumentaciji ni izrecne prepovedi proxy/resale ; Volcengine je razvijalsko usmerjen oblak ...                                                          |
 | `gitlawb-gmi`    | dvoumen    | Najdena ni bila nobena eksplicitna klavzula ToS, ki bi prepovedovala uporabo lastnega gostujočega osebnega posrednika; brezplačen model Nemotron nosi disk NVIDIA...        |
 | `monsterapi`     | dvoumen    | MonsterAPI-jeva stran ToS (monsterapi.ai/terms-of-service) med raziskavo ni bila dosegljiva; brez posebnega proxy/resale/person...                                          |
-| `nous-research`  | dvoumen    | Sam portal Nous je storitev aggregator/proxy ; če ga uporabite kot zaledje za drug samogostiteljski proxy, ustvarite proxy-...                                              |
+| `nous-research`  | dvoumen    | Sam portal Nous je storitev aggregator/proxy ; če ga uporabite kot zaledje za drug strežnik proxy, ki ga sami gostite, ustvarite proxy-...                                  |
 | `stepfun`        | dvoumen    | Eksplicitne prepovedi osebnega proxyja, ki ga gosti sam, ni bilo mogoče najti, vendar je načrt korakov ToS namenjen razvijalcem, ki uporabljajo posebne ko...               |
 | `api-airforce`   | previdnost | ToS izrecno prepoveduje "izgradnjo konkurenčnih storitev brez dovoljenja" in "deljenje poverilnic" — oseba, ki sama gostuje ...                                             |
 | `arcee-ai`       | previdnost | Brezplačen dostop je prek sloja :free usmerjanja OpenRouter(ne Arceejevih neposrednih pogojev API ); OpenRouter ToS dovoljuje osebni razvoj ...                             |
@@ -288,13 +288,13 @@ Večina številk "brezplačnih žetonov na mesec" v tem prostoru je vsota oznak 
 | `groq`           | previdnost | Pogodba o storitvah §6.3 prepoveduje preprodajo, podlicenciranje ali distribucijo dostopa API ; §3.2 takta reselling/leasing po ...                                         |
 | `huggingchat`    | previdnost | Hugging Face ToS ne prepoveduje izrecno osebnih proxyjev, ki jih sami gostujete, ampak dodatne pogoje (navedene, vendar ne v celoti ...                                     |
 | `huggingface`    | previdnost | ToS podeljuje omejeno licenco za storitev access/use ; dokument izrecno ne dovoljuje ali prepoveduje enega uporabnika...                                                    |
-| `hyperbolic`     | previdnost | ToS podeljuje API dostop "samo za vaše osebne ali interne poslovne namene" in izrecno prepoveduje licenciranje, …                                                           |
+| `hyperbolic`     | previdnost | ToS podeljuje API dostop "samo za vaše osebne ali notranje poslovne namene" in izrecno prepoveduje licenciranje, …                                                          |
 | `inference-net`  | previdnost | ToS izrecno prepoveduje "podlicenciranje, preprodajo, distribucijo" in prenos ključev API brez pisnega soglasja; en sam...                                                  |
 | `jina-ai`        | previdnost | Brezplačni 10M žetoni so izrecno nekomercialni (licenca modela CC-BY-NC 4.0); osebni proxy za enega uporabnika za osebne L...                                               |
 | `jina-reader`    | previdnost | ToS prepoveduje uporabo izhodov za gradnjo konkurenčnih storitev in prepoveduje "avtomatizirane metode za pridobivanje informacij s strganjem ...                           |
 | `llm7`           | previdnost | ToS postavlja storitev kot "eksperimentiranje, razvoj in raziskave"; ni izrecne prepovedi samostojnih osebnih ...                                                           |
 | `longcat`        | previdnost | Pogodba o storitvi platforme API (longcat.chat/platform/private/) dovoljuje komercialno integracijo in aplikacije, ki jih sami gostite…                                     |
-| `mistral`        | previdnost | Potrošniška ToS izrecno navaja, da se APIs lahko uporablja le za "osebne potrebe" in prepoveduje dajanje ključev API na voljo th...                                         |
+| `mistral`        | previdnost | Potrošniška ToS izrecno navaja, da se APIs lahko uporablja samo za "osebne potrebe" in prepoveduje dajanje ključev API na voljo th...                                       |
 | `morph`          | previdnost | ToS dovoljuje komercialno uporabo na splošno; samostojne uvedbe proxyja zahtevajo izrecno dogovor s prodajo. Oddelek 18.…                                                   |
 | `nebius`         | previdnost | ToS (razdelek 5f) izrecno prepoveduje nadaljnjo prodajo, redistribucijo ali ponujanje storitve "na samostojni osnovi" — samo...                                             |
 | `nomic`          | previdnost | ToS podeljuje neizključno, neprenosljivo licenco API ; Oddelek 6.b prepoveduje ustvarjanje konkurenčne storitve. Uporaba t…                                                 |
@@ -306,7 +306,7 @@ Večina številk "brezplačnih žetonov na mesec" v tem prostoru je vsota oznak 
 | `predibase`      | previdnost | Predibase je postavljen kot podjetniška platforma fine-tuning/serving ; brezplačna preskusna različica je izrecno namenjena raziskovanju in ...                             |
 | `publicai`       | previdnost | ToS (publicai.co/tc) označuje storitve kot "predvsem za raziskovalno in izobraževalno uporabo"; brez eksplicitnega posrednika ali p…                                        |
 | `qoder`          | previdnost | stran ToS ni vrnila berljive vsebine; Qoder je odjemalec IDE za kodiranje (ne javni API) in ovoji posrednikov tretjih oseb ...                                              |
-| `reka`           | previdnost | Poslovni pogoji prepovedujejo podlicenciranje ali distribucijo dostopa tretjim osebam; osebni proxy za enega uporabnika je verjetno primeren ...                            |
+| `reka`           | previdnost | Poslovni pogoji prepovedujejo podlicenciranje ali distribucijo dostopa tretjim osebam; osebni proxy za enega uporabnika je verjetno fi...                                   |
 | `sambanova`      | previdnost | ToS Razdelek 1.5(c) izrecno prepoveduje preprodajo, podlicenciranje ali dajanje storitve na voljo tretjim osebam; a se…                                                     |
 | `sensenova`      | previdnost | V pregledanem ToS ni bilo mogoče najti nobene izrecne prepovedi proxy ali nadaljnje prodaje, vendar je brezplačna stopnja promocijska beta brez SLA, Sen…                   |
 | `serper-search`  | previdnost | ToS izrecno prepoveduje "zrcaljenje materialov na katerem koli drugem strežniku, kakršen je, brez dodane vrednosti" — preprosto prehodno pr…                                |

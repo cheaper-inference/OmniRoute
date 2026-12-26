@@ -653,7 +653,7 @@ Untuk**Kiro IDE** aplikasi desktop, gunakan titik akhir MITM yang diekspos oleh 
 
 ---
 
-## 10. OmniRoute CLI internal
+## 10. OmniRoute CLI dalam
 
 Biner `omniroute` menyediakan perintah untuk siklus hidup server, pengaturan, diagnostik, dan manajemen penyedia. Titik masuk: `bin/omniroute.mjs`.
 
@@ -724,7 +724,7 @@ omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` adalah API-first dan oleh karena itu bekerja melawan konteks lokal atau jarak jauh yang aktif. Masukan kredensial harus menggunakan `--credential-stdin` atau `--credential-env`; laporan `--dry-run --json` hanya disunting presence/shape. `providers available` membaca katalog OmniRoute ; `providers list/test/test-all/validate` mempertahankan perilaku SQLite lokalnya dan tidak memerlukan server untuk berjalan.
+`providers add/import/auth/edit/remove` adalah API-first dan oleh karena itu bekerja melawan konteks lokal atau jarak jauh yang aktif. Masukan kredensial harus menggunakan `--credential-stdin` atau `--credential-env`; laporan `--dry-run --json` hanya disunting presence/shape. `providers available` membaca katalog OmniRoute ; `providers list/test/test-all/validate` membaca database mesin ini dan tidak memerlukan server untuk berjalan. Untuk server jarak jauh, lihat [Perintah yang ada di mesin Anda](../guides/REMOTE-MODE.md#commands-that-stay-on-your-machine).
 
 Untuk node kustom yang kompatibel dengan OpenAI atau Anthropic, lampirkan kredensial ke node ID yang dikembalikan oleh `omniroute nodes add`, menggunakan `omniroute keys add "$NODE_ID" --stdin`. Ini memerlukan server yang berjalan dan otentikasi manajemen untuk konteks aktif. CLI menggunakan `POST /api/providers`, yang memvalidasi node dan menyalin pengaturan titik akhirnya ke dalam koneksi. Node yang hilang, kegagalan otorisasi, atau server yang tidak tersedia mengembalikan kesalahan tanpa membuat kredensial cadangan lokal.
 

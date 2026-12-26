@@ -532,28 +532,28 @@ E gosipụtara binary abụọ na `package.json` → `bin`:
 
 ## 7. `tests/`
 
-| Ndekọ                                                | Ụdị                                                                                                       |
-| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `tests/unit/`                                        | Nnwale unit site na ihe na-agba nnwale nke Node (faịlụ 1821, tinyere ndekọ nta `api/`, `auth/`, `authz/`) |
-| `tests/integration/`                                 | Nnwale gafee modulu dị iche iche + ọnọdụ DB                                                               |
-| `tests/e2e/`                                         | Nnwale UI Playwright                                                                                      |
-| `tests/e2e/protocol-clients.test.ts`                 | Nnwale e2e protocol MCP/A2A                                                                               |
-| `tests/translator/`                                  | Nnwale ndị metụtara onye ntụgharị kpọmkwem                                                                |
-| `tests/security/`                                    | Nnwale nlọghachi azụ nchekwa                                                                              |
-| `tests/load/`                                        | Nnwale ibu / nrụgide                                                                                      |
-| `tests/golden-set/`                                  | Nsonaazụ ntụaka maka nlọghachi azụ nke onye ntụgharị                                                      |
-| `tests/helpers/`, `tests/fixtures/`, `tests/manual/` | Nkwado                                                                                                    |
+| Akwụkwọ ndekọ aha                                    | Ụdị                                                                                                               |
+| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `tests/unit/`                                        | Nnwale nkeji site na onye na-agba ọsọ nwa amaala Node (faịlụ 1821, gbakwunyere `api/`, `auth/`, `authz/` subdirs) |
+| `tests/integration/`                                 | Cross-modul + DB-steeti ule                                                                                       |
+| `tests/e2e/`                                         | Playwright UI                                                                                                     |
+| `tests/e2e/protocol-clients.test.ts`                 | MCP/A2A protocol e2e                                                                                              |
+| `tests/translator/`                                  | Nnwale akọwapụtara nke ntụgharị asụsụ                                                                             |
+| `tests/security/`                                    | Nchekwa regressions                                                                                               |
+| `tests/load/`                                        | Nnwale ibu / nrụgide nrụgide                                                                                      |
+| `tests/golden-set/`                                  | Nsonaazụ nrụtụaka maka ntụgharị ntụgharị asụsụ                                                                    |
+| `tests/helpers/`, `tests/fixtures/`, `tests/manual/` | Nkwado                                                                                                            |
 
-Iwu ndị a na-ejikarị:
+Iwu nkịtị:
 
-| Iwu                                                      | Ihe ọ na-agba                                                                 |
-| -------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| `npm run test:unit`                                      | `tests/unit/*.test.ts` niile site na ihe na-agba nnwale Node (concurrency 10) |
-| `npm run test:vitest`                                    | Otu nnwale Vitest (MCP, autoCombo, cache)                                     |
-| `npm run test:e2e`                                       | Otu nnwale UI Playwright                                                      |
-| `npm run test:protocols:e2e`                             | Nnwale e2e protocol MCP + A2A                                                 |
-| `npm run test:coverage`                                  | Ọnụ ụzọ coverage (≥60% ahịrị/nkwupụta/function/alaka)                         |
-| `node --import tsx/esm --test tests/unit/<file>.test.ts` | Ịgba otu faịlụ                                                                |
+| Iwu                                                                                                                                           | Ihe ọ na-agba                                                   |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| `npm run test:unit`                                                                                                                           | All `tests/unit/*.test.ts` na Node test runner (concurrency 10) |
+| `npm run test:vitest`                                                                                                                         | Vitest suite (MCP, autoCombo, cache)                            |
+| `npm run test:e2e`                                                                                                                            | Playwright UI suite                                             |
+| `npm run test:protocols:e2e`                                                                                                                  | MCP + A2A protocol e2e                                          |
+| `npm run test:coverage`                                                                                                                       | Ọnụ ụzọ mkpuchi (≥ 60% lines/statements/functions/branches)     |
+| `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts` | Otu faịlụ na-agba ọsọ                                           |
 
 ---
 

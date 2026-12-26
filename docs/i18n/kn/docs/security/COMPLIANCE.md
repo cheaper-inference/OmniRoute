@@ -12,71 +12,57 @@ OmniRoute ಆಡಳಿತಾತ್ಮಕ ಕ್ರಮಗಳು, ದೃಢೀಕ�
 
 ## ಏನು ಲಾಗ್ ಆಗುತ್ತದೆ
 
-### ಆಡಳಿತಾತ್ಮಕ ಆಡಿಟ್ ಈವೆಂಟ್ಗಳು (`audit_log`)
+### ಆಡಳಿತಾತ್ಮಕ ಆಡಿಟ್ ಘಟನೆಗಳು (`audit_log`)
 
-`logAuditEvent({ action, actor, target, details, ... })` ಗೆ ಮಾಡುವ ಪ್ರತಿಯೊಂದು ಕರೆಯೂ
-ಒಂದು ಸಾಲನ್ನು ಸೃಷ್ಟಿಸುತ್ತದೆ. ಆಕ್ಷನ್ ಸ್ಟ್ರಿಂಗ್ಗಳು `domain.verb` (ಅಥವಾ
-`domain.verb.outcome`) ಮಾದರಿಯನ್ನು ಅನುಸರಿಸುತ್ತವೆ. ಟ್ರೀನಲ್ಲಿ ದೃಢೀಕರಿಸಲಾದ
-ಆಕ್ಷನ್ ಪ್ರಕಾರಗಳು:
+`logAuditEvent({ action, actor, target, details, ... })` ಗೆ ಪ್ರತಿ ಕರೆಯು ಒಂದು ಸಾಲನ್ನು ಉತ್ಪಾದಿಸುತ್ತದೆ. ಆಕ್ಷನ್ ಸ್ಟ್ರಿಂಗ್ಗಳು `domain.verb` (ಅಥವಾ `domain.verb.outcome`) ಮಾದರಿಯನ್ನು ಅನುಸರಿಸುತ್ತವೆ. ದೃಢೀಕರಿಸಿದ ಇನ್-ಟ್ರೀ ಕ್ರಿಯೆಯ ಪ್ರಕಾರಗಳು ಸೇರಿವೆ:
 
-| ಆಕ್ಷನ್                               | ಮೂಲ                                      |
-| ------------------------------------ | ---------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
-| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
+| ಕ್ರಿಯೆ                                  | ಮೂಲ                                                                 |
+| ------------------------------------ | ------------------------------------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`                                   |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`                                  |
+| `auth.oidc.session_ended`            | `src/lib/auth/oidcSessionRevalidation.ts`, `src/lib/db/settings.ts` |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`                                    |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`                                    |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`                                  |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`                             |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`                                       |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts`                            |
 
-ಪ್ರತಿಯೊಂದು ನಮೂದು `action`, `actor` (ಡೀಫಾಲ್ಟ್ ಆಗಿ `"system"`), `target`,
-`details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`,
-`request_id`, ಮತ್ತು `timestamp` ಅನ್ನು ದಾಖಲಿಸುತ್ತದೆ. ಸೂಕ್ಷ್ಮ ಕೀಗಳನ್ನು
-(`apiKey`, `accessToken`, `refreshToken`, `password`, `*token`/`*secret`/`*apikey`
-ಗೆ ಹೊಂದಿಕೆಯಾಗುವ ಯಾವುದಾದರೂ ಕೀ ಇತ್ಯಾದಿ) ಸಾಲನ್ನು ಬರೆಯುವ ಮೊದಲು ಪುನರಾವರ್ತಿತವಾಗಿ
-`"[redacted]"` ಆಗಿ ಮರೆಮಾಡಲಾಗುತ್ತದೆ.
+ಪ್ರತಿ ನಮೂದು `action`, `actor` ( `"system"` ಗೆ ಡೀಫಾಲ್ಟ್), `target`, `details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`, `request_id` ಮತ್ತು `timestamp` ಅನ್ನು ಸೆರೆಹಿಡಿಯುತ್ತದೆ. ಸೆನ್ಸಿಟಿವ್ ಕೀಗಳನ್ನು (`apiKey`, `accessToken`, `refreshToken`, `password`, ಯಾವುದಾದರೂ ಹೊಂದಾಣಿಕೆ `*token`/`*secret`/`*apikey`, ಇತ್ಯಾದಿ.) ಸಾಲು ಬರೆಯುವ ಮೊದಲು `"[redacted]"` ಗೆ ಪುನರಾವರ್ತಿತವಾಗಿ ಮರುಸಂಪಾದಿಸಲಾಗುತ್ತದೆ.
 
-`api_key.auth.touch` ಸಾಲುಗಳು ಯಶಸ್ವಿಯಾದ API ಕೀ ಮೆಟಾಡೇಟಾ ಮತ್ತು ವಿನಂತಿ ಲಾಗ್ಗೆ
-ತಲುಪದ ಡಿಸ್ಕವರಿ ರೀಡ್ಗಳನ್ನು (GET/HEAD) ದಾಖಲಿಸುತ್ತವೆ: ಯಾವ ಕೀ, ಯಾವಾಗ, ಮತ್ತು
-ಸಾಮಾನ್ಯೀಕರಿಸಿದ ಪಥ; ಇವುಗಳನ್ನು ಒಟ್ಟುಗೂಡಿಸಿ ಗರಿಷ್ಠ 1,000 ಸಾಲುಗಳಿಗೆ ಮಿತಿಗೊಳಿಸಲಾಗುತ್ತದೆ.
-`noLog` ಹೊಂದಿರುವ ಕీలు ಮತ್ತು ಪರಿಸರ ಕೀಯನ್ನು ಬಿಟ್ಟುಬಿಡಲಾಗುತ್ತದೆ. ಕರೆಮಾಡುವವರ IP
-ವಿಳಾಸ ಮತ್ತು user-agent ಅನ್ನು `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` ಫೀಚರ್
-ಫ್ಲ್ಯಾಗ್ ಆನ್ ಇರುವಾಗ ಮಾತ್ರ ಸೇರಿಸಲಾಗುತ್ತದೆ (ಡೀಫಾಲ್ಟ್ ಆಗಿ ಆಫ್).
+`api_key.auth.touch` ಸಾಲುಗಳು ಯಶಸ್ವಿ API-ಕೀ ಮೆಟಾಡೇಟಾವನ್ನು ರೆಕಾರ್ಡ್ ಮಾಡುತ್ತವೆ ಮತ್ತು ಡಿಸ್ಕವರಿ ರೀಡ್ಗಳು (GET/HEAD) ಅದು ವಿನಂತಿಯ ಲಾಗ್ ಅನ್ನು ಎಂದಿಗೂ ತಲುಪುವುದಿಲ್ಲ: ಯಾವ ಕೀ, ಯಾವಾಗ, ಮತ್ತು ಸಾಮಾನ್ಯೀಕರಿಸಿದ ಮಾರ್ಗವನ್ನು 1,000 ಸಾಲುಗಳಲ್ಲಿ ಒಟ್ಟುಗೂಡಿಸಲಾಗುತ್ತದೆ ಮತ್ತು ಮುಚ್ಚಲಾಗುತ್ತದೆ. `noLog` ಮತ್ತು ಪರಿಸರದ ಕೀಲಿಯೊಂದಿಗೆ ಕೀಗಳನ್ನು ಬಿಟ್ಟುಬಿಡಲಾಗಿದೆ. `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` ವೈಶಿಷ್ಟ್ಯದ ಫ್ಲ್ಯಾಗ್ ಆನ್ ಆಗಿರುವಾಗ (ಡೀಫಾಲ್ಟ್ ಆಗಿ) ಮಾತ್ರ ಕಾಲರ್ನ IP ವಿಳಾಸ ಮತ್ತು ಬಳಕೆದಾರ-ಏಜೆಂಟ್ ಅನ್ನು ಸೇರಿಸಲಾಗುತ್ತದೆ.
 
 ### MCP ಟೂಲ್ ಕರೆಗಳು (`mcp_tool_audit`)
 
-ಪ್ರತಿಯೊಂದು MCP ಟೂಲ್ ಆವಾಹನೆಯೂ `open-sse/mcp-server/audit.ts` ಮೂಲಕ ಒಂದು ಸಾಲನ್ನು
-ಬರೆಯುತ್ತದೆ. ಸ್ಕೀಮಾ (`src/lib/db/migrations/002_mcp_a2a_tables.sql` ನಿಂದ):
+ಪ್ರತಿ MCP ಟೂಲ್ ಆಹ್ವಾನವು `open-sse/mcp-server/audit.ts` ಮೂಲಕ ಸಾಲನ್ನು ಬರೆಯುತ್ತದೆ. ಸ್ಕೀಮಾ ( `src/lib/db/migrations/002_mcp_a2a_tables.sql` ನಿಂದ):
 
-| ಕಾಲಮ್            | ಟಿಪ್ಪಣಿಗಳು                                   |
-| ---------------- | -------------------------------------------- |
-| `id`             | ಸ್ವಯಂ-ವರ್ಧನೆ                                 |
-| `tool_name`      | MCP ಟೂಲ್ ಗುರುತಿಸುವಿಕೆ                        |
-| `input_hash`     | ಇನ್ಪುಟ್ನ sha256 (ಪೇಲೋಡ್ ಸಂಗ್ರಹಿಸಲಾಗುವುದಿಲ್ಲ) |
-| `output_summary` | ಚಿಕ್ಕದಾದ, ಕತ್ತರಿಸಲಾದ ಸಾರಾಂಶ                  |
-| `duration_ms`    | ಒಟ್ಟು ಕಳೆದ ಸಮಯ                               |
-| `api_key_id`     | ಕರೆಮಾಡುವವರು (ಶೂನ್ಯವಾಗಿರಬಹುದು)                |
-| `success`        | `1` / `0`                                    |
-| `error_code`     | ವಿಫಲವಾದಾಗ ಅಂತಿಮ ದೋಷ ಕೋಡ್                     |
+| ಅಂಕಣ             | ಟಿಪ್ಪಣಿಗಳು                                  |
+| ---------------- | ---------------------------------------- |
+| `id`             | ಸ್ವಯಂ ಹೆಚ್ಚಳ                                |
+| `tool_name`      | MCP ಉಪಕರಣ ಗುರುತಿಸುವಿಕೆ                      |
+| `input_hash`     | ಇನ್ಪುಟ್ನ sha256 (ಯಾವುದೇ ಪೇಲೋಡ್ ಸಂಗ್ರಹಿಸಲಾಗಿಲ್ಲ) |
+| `output_summary` | ಚಿಕ್ಕದಾದ, ಮೊಟಕುಗೊಳಿಸಿದ ಸಾರಾಂಶ                |
+| `duration_ms`    | ಗೋಡೆಯ ಸಮಯ                                 |
+| `api_key_id`     | ಕರೆ ಮಾಡುವವರು (ಶೂನ್ಯಗೊಳಿಸಬಹುದಾದ)             |
+| `success`        | `1` / `0`                                |
+| `error_code`     | ವೈಫಲ್ಯದ ಮೇಲೆ ಟರ್ಮಿನಲ್ ದೋಷ ಕೋಡ್                 |
 | `created_at`     | ISO ಟೈಮ್ಸ್ಟ್ಯಾಂಪ್                            |
 
-### ವಿನಂತಿ / ಬಳಕೆ ಲಾಗ್ಗಳು
+### ವಿನಂತಿ / ಬಳಕೆಯ ದಾಖಲೆಗಳು
 
-ಇವು ಕಾರ್ಯಾಚರಣಾತ್ಮಕ ಟೆಲಿಮೆಟ್ರಿಯಾಗಿದ್ದು (ಕಟ್ಟುನಿಟ್ಟಾಗಿ ಆಡಳಿತಾತ್ಮಕ ಆಡಿಟ್ ಅಲ್ಲ), ಆದರೆ
-ಅದೇ ಉಳಿವಿನ ಪೈಪ್ಲೈನ್ ಅನ್ನು ಹಂಚಿಕೊಳ್ಳುತ್ತವೆ:
+ಇವು ಕಾರ್ಯಾಚರಣೆಯ ಟೆಲಿಮೆಟ್ರಿ (ಕಟ್ಟುನಿಟ್ಟಾಗಿ ನಿರ್ವಾಹಕ ಲೆಕ್ಕಪರಿಶೋಧನೆ ಅಲ್ಲ) ಆದರೆ ಅದೇ ಧಾರಣ ಪೈಪ್ಲೈನ್ ಅನ್ನು ಹಂಚಿಕೊಳ್ಳುತ್ತವೆ:
 
-- `usage_history` — ಪ್ರತಿ ವಿನಂತಿಯ ಬಳಕೆಯ ಒಟ್ಟುಗೂಡಿಕೆ
-- `call_logs` — ಪ್ರತಿ ವಿನಂತಿಯ ಸಂಪೂರ್ಣ ಲಾಗ್ (ಸಾಲು-ಮಿತಿಗೆ ಒಳಪಟ್ಟಿದೆ, ಕೆಳಗೆ ನೋಡಿ)
-- `proxy_logs` — ಪ್ರಾಕ್ಸಿ ಟ್ರಾಫಿಕ್ ಲಾಗ್ (ಸಾಲು-ಮಿತಿಗೆ ಒಳಪಟ್ಟಿದೆ)
-- `request_detail_logs` — ಪರಂಪರೆಯ ವಿವರವಾದ ವಿನಂತಿ ಲಾಗ್ (ಇದ್ದರೆ ಇನ್ನೂ ಶುದ್ಧೀಕರಿಸಲಾಗುತ್ತದೆ)
+- `usage_history` — ಪ್ರತಿ ವಿನಂತಿಯ ಬಳಕೆಯ ರೋಲ್-ಅಪ್
+- `call_logs` — ಪೂರ್ಣ ಪ್ರತಿ ವಿನಂತಿ ಲಾಗ್ (ರೋ-ಕ್ಯಾಪ್ಗೆ ಒಳಪಟ್ಟಿರುತ್ತದೆ, ಕೆಳಗೆ ನೋಡಿ)
+- `proxy_logs` — ಪ್ರಾಕ್ಸಿ ಟ್ರಾಫಿಕ್ ಲಾಗ್ (ರೋ-ಕ್ಯಾಪ್ಗೆ ಒಳಪಟ್ಟಿರುತ್ತದೆ)
+- `request_detail_logs` — ಪರಂಪರೆಯ ವಿವರವಾದ ವಿನಂತಿ ಲಾಗ್ (ಇದ್ದರೆ ಇನ್ನೂ ಕತ್ತರಿಸಲಾಗುತ್ತದೆ)
 
 ## ಸಂಗ್ರಹಣೆ ಸ್ಕೀಮಾ
 
@@ -104,12 +90,12 @@ CREATE TABLE IF NOT EXISTS audit_log (
 
 ಎರಡು ಪ್ರತ್ಯೇಕ ಧಾರಣ ವಿಂಡೋಗಳನ್ನು ಗೌರವಿಸಲಾಗಿದೆ:
 
-| ಎನ್ವಿ ವರ್                   | ಡೀಫಾಲ್ಟ್ | ಗೆ ಅನ್ವಯಿಸುತ್ತದೆ                                                  |
+| ಎನ್ವಿ ವರ್                      | ಡೀಫಾಲ್ಟ್   | ಗೆ ಅನ್ವಯಿಸುತ್ತದೆ                                                       |
 | --------------------------- | -------- | ----------------------------------------------------------------- |
 | `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                                     |
 | `CALL_LOG_RETENTION_DAYS`   | `7`      | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | `call_logs` ಗಾಗಿ ರೋ-ಕ್ಯಾಪ್ ಟ್ರಿಮ್                                 |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | `proxy_logs` ಗಾಗಿ ರೋ-ಕ್ಯಾಪ್ ಟ್ರಿಮ್                                |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | `call_logs` ಗಾಗಿ ರೋ-ಕ್ಯಾಪ್ ಟ್ರಿಮ್                                       |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | `proxy_logs` ಗಾಗಿ ರೋ-ಕ್ಯಾಪ್ ಟ್ರಿಮ್                                      |
 
 `cleanupExpiredLogs()` ಧಾರಣ ಪಾಸ್ ಅನ್ನು ನಡೆಸುತ್ತದೆ. ನಿರೀಕ್ಷಿಸದೆಯೇ `src/instrumentation-node.ts` ನಿಂದ ಸರ್ವರ್ ಪ್ರಾರಂಭದ ನಂತರ ಇದನ್ನು ನಿಗದಿಪಡಿಸಲಾಗಿದೆ, ಆದ್ದರಿಂದ ಪ್ರಾರಂಭವು ದೊಡ್ಡ ಅವಧಿ ಮುಗಿದ `usage_history` ಬ್ಯಾಕ್ಲಾಗ್ ಅನ್ನು ರೋಲ್ ಅಪ್ ಮಾಡಲು ಮತ್ತು ಅಳಿಸಲು ಕಾಯುವುದಿಲ್ಲ. ಪಾಸ್ ಪ್ರತಿ ಹೇಳಿಕೆಗೆ ಒಂದು UTC ದಿನದ ಹಿನ್ನೆಲೆಯಲ್ಲಿ ಚಲಿಸುತ್ತದೆ ಮತ್ತು ದಿನಗಳ ನಡುವೆ ಇಳುವರಿ ನೀಡುತ್ತದೆ (ಪ್ರತಿ ದಿನದ ರೋಲ್ಅಪ್ ಮತ್ತು ಅಳಿಸುವಿಕೆ ಇನ್ನೂ SQLite ನಲ್ಲಿ ಸಿಂಕ್ರೊನಸ್ ಆಗಿ ಕಾರ್ಯಗತಗೊಳ್ಳುತ್ತದೆ), ಮತ್ತು ನಿಗದಿತ ಧಾರಣ ಪಾಸ್ ಅತಿಕ್ರಮಿಸುವ ಬದಲು ಅದರ ಹಿಂದೆ ಧಾರಾವಾಹಿಯಾಗುತ್ತದೆ. ಪ್ರತಿ ರನ್ ಪ್ರತಿ-ಟೇಬಲ್ ಅಳಿಸುವಿಕೆ ಎಣಿಕೆಗಳೊಂದಿಗೆ `compliance.cleanup` ಆಡಿಟ್ ಈವೆಂಟ್ ಅನ್ನು ಲಾಗ್ ಮಾಡುತ್ತದೆ ಮತ್ತು ಬಳಕೆ-ಇತಿಹಾಸ ಪಾಸ್ ಅಳಿಸಿದ ದಿನಕ್ಕೆ ಒಂದು ಪ್ರಗತಿ ಸಾಲನ್ನು ಲಾಗ್ ಮಾಡುತ್ತದೆ. ದೀರ್ಘ ಬರವಣಿಗೆ ಲಾಕ್ಗಳನ್ನು ತಪ್ಪಿಸಲು ಪ್ರಾಕ್ಸಿ ಲಾಗ್ ಟ್ರಿಮ್ಮಿಂಗ್ ಅನ್ನು ಬ್ಯಾಚ್ ಮಾಡಲಾಗಿದೆ (`BATCH_SIZE = 5000`). ಅವಧಿ ಮುಗಿದ `call_logs` ಸಾಲುಗಳು ಮತ್ತು `call_logs` ಕ್ಯಾಪ್ ಮೇಲಿನ ಸಾಲುಗಳನ್ನು ಒಂದು ಬಾರಿಗೆ 500 ಅಳಿಸಲಾಗುತ್ತದೆ. ಈ ಪ್ರತಿಯೊಂದು ಬ್ಯಾಚ್ಗಳ ನಂತರ ಈವೆಂಟ್ ಲೂಪ್ಗೆ ಪಾಸ್ ನೀಡುತ್ತದೆ, ಆದ್ದರಿಂದ ವಿನಂತಿಗಳನ್ನು ನಡುವೆ ನೀಡಲಾಗುತ್ತದೆ.
 
@@ -147,11 +133,11 @@ curl -X POST http://localhost:20128/api/keys \
 
 ## REST API
 
-| ಎಂಡ್ಪಾಯಿಂಟ್                 | ವಿಧಾನ | ವಿವರಣೆ                                             | ದೃಢೀಕರಣ    |
-| --------------------------- | ----- | -------------------------------------------------- | ---------- |
-| `/api/compliance/audit-log` | `GET` | ಫಿಲ್ಟರ್ಗಳೊಂದಿಗೆ ಪುಟೀಕರಿಸಿದ ನಿರ್ವಾಹಕ ಆಡಿಟ್ ನಮೂದುಗಳು | ನಿರ್ವಹಣೆ   |
-| `/api/mcp/audit`            | `GET` | ಪುಟೀಕರಿಸಿದ MCP ಪರಿಕರ ಆಡಿಟ್ ನಮೂದುಗಳು                | (open-sse) |
-| `/api/mcp/audit/stats`      | `GET` | ಒಟ್ಟುಗೂಡಿಸಿದ MCP ಆಡಿಟ್ ಅಂಕಿಅಂಶಗಳು                  | (open-sse) |
+| ಎಂಡ್ಪಾಯಿಂಟ್                    | ವಿಧಾನ  | ವಿವರಣೆ                                    | ದೃಢೀಕರಣ    |
+| --------------------------- | ----- | --------------------------------------- | ---------- |
+| `/api/compliance/audit-log` | `GET` | ಫಿಲ್ಟರ್ಗಳೊಂದಿಗೆ ಪುಟೀಕರಿಸಿದ ನಿರ್ವಾಹಕ ಆಡಿಟ್ ನಮೂದುಗಳು | ನಿರ್ವಹಣೆ      |
+| `/api/mcp/audit`            | `GET` | ಪುಟೀಕರಿಸಿದ MCP ಪರಿಕರ ಆಡಿಟ್ ನಮೂದುಗಳು          | (open-sse) |
+| `/api/mcp/audit/stats`      | `GET` | ಒಟ್ಟುಗೂಡಿಸಿದ MCP ಆಡಿಟ್ ಅಂಕಿಅಂಶಗಳು             | (open-sse) |
 
 ಪ್ರಸ್ತುತ ಯಾವುದೇ CSV ರಫ್ತು ಎಂಡ್ಪಾಯಿಂಟ್ ಒದಗಿಸಲಾಗಿಲ್ಲ — ಡ್ಯಾಶ್ಬೋರ್ಡ್ನಿಂದ ರಫ್ತು ಮಾಡಿ ಅಥವಾ
 SQLite ಡೇಟಾಬೇಸ್ ಅನ್ನು ನೇರವಾಗಿ ಪ್ರಶ್ನಿಸಿ.

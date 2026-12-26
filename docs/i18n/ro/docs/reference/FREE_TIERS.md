@@ -220,7 +220,7 @@ Majoritatea cifrelor „jetoane gratuite pe lună” din acest spațiu sunt sume
 
 ## ToS masa de atentie
 
-> **Steagul ToS este consultativ, nu o poartă de rutare.** Furnizorii marcați `tos` sunt încă incluși în rutare și combo/fallback în mod implicit; steagul apare doar pe `/dashboard/free-tiers` și `/api/free-tier/summary`. Parametrul de interogare `excludeTosAvoid` afectează numai vizualizarea rezumată, nu rutarea globală. Verdictul trăiește în `open-sse/config/freeTierCatalog.ts` (informațional, nu citit de motoarele de rutare).
+> **`avoid` ține, de asemenea, un furnizor departe de rutele `auto`.** În mod implicit (`excludeTosAvoid`), rutarea automată omite furnizorii marcați `avoid`, chiar și cu un cont conectat; solicitarea directă a modelului încă funcționează. Pentru a le include, activați „Includeți furnizorii marcați ToS: evitați în automat” pe pagina Combo. Celelalte verdicte sunt consultative și apar numai pe `/dashboard/free-tiers` și `/api/free-tier/summary`. Parametrul de interogare `excludeTosAvoid` al acelui punct final filtrează numai rezumatul, nu rutarea. Verdictul locuiește în `open-sse/config/freeTierCatalog.ts`.
 
 > O citire rapidă a termenilor fiecărui furnizor pentru un proxy personal auto-găzduit, pentru un singur utilizator. `caution` = o clauză de utilizare personală sau proxy care merită verificată; `ambiguous` = neclar; `ok` = permis în mod explicit. Informațional, nu consiliere juridică — tu hotărăști.
 
@@ -279,12 +279,12 @@ Majoritatea cifrelor „jetoane gratuite pe lună” din acest spațiu sunt sume
 | `huggingchat`    | Atenţie    | Hugging Face ToS nu interzice în mod explicit proxy-urile personale auto-găzduite, ci termeni suplimentari (referiți, dar nu complet...                                       |
 | `huggingface`    | Atenţie    | ToS acordă o licență limitată pentru a access/use serviciul; documentul nu permite sau interzice în mod explicit un singur utilizator...                                      |
 | `hyperbolic`     | Atenţie    | ToS acordă acces API „numai în scopuri personale sau interne de afaceri” și interzice în mod explicit acordarea de licențe, …                                                 |
-| `inference-net`  | Atenţie    | ToS interzice în mod explicit „sublicenția, revânzarea, distribuirea” și transferul cheilor API fără acordul scris; un singur-u...                                            |
+| `inference-net`  | Atenţie    | ToS interzice în mod explicit „sublicenția, revânzarea, distribuirea” și transferul cheilor API fără consimțământul scris; un singur-u...                                     |
 | `jina-ai`        | Atenţie    | Jetoanele gratuite de 10 milioane sunt în mod explicit necomerciale (licență model CC-BY-NC 4.0); un proxy personal pentru un singur utilizator pentru L personal...          |
 | `jina-reader`    | Atenţie    | ToS interzice utilizarea ieșirilor pentru a construi servicii concurente și interzice „metodele automate de extragere a informațiilor prin scraping...                        |
 | `llm7`           | Atenţie    | ToS poziționează serviciul ca pentru „experimentare, dezvoltare și cercetare”; nicio interdicție explicită asupra personalului auto-găzduit...                                |
 | `longcat`        | Atenţie    | Acordul de serviciu al platformei API (longcat.chat/platform/private/) permite integrarea comercială și aplicațiile auto-găzduite...                                          |
-| `mistral`        | Atenţie    | Consumatorul ToS afirmă în mod explicit că APIs poate fi folosit numai pentru „trebunțe personale” și interzice punerea la dispoziție a cheilor API pentru...                 |
+| `mistral`        | Atenţie    | Consumatorul ToS afirmă în mod explicit că APIs poate fi folosit numai pentru „treburile personale” și interzice să pună la dispoziție cheile API...                          |
 | `morph`          | Atenţie    | ToS permite utilizarea comercială în general; implementările de proxy auto-găzduite necesită un acord explicit cu vânzările. Secțiunea 18...                                  |
 | `nebius`         | Atenţie    | ToS (Secțiunea 5f) interzice în mod explicit revânzarea, redistribuirea sau oferirea serviciului „în mod independent” — a self-...                                            |
 | `nomic`          | Atenţie    | ToS acordă o licență API neexclusivă, netransferabilă; Secțiunea 6.b interzice construirea unui serviciu competitiv. Folosind t…                                              |
@@ -313,11 +313,11 @@ Majoritatea cifrelor „jetoane gratuite pe lună” din acest spațiu sunt sume
 | `360ai`          | necunoscut | ToS pentru dezvoltatorul API nu este accesibil public fără înregistrare; accesul necesită aprobarea aplicației, ceea ce implică...                                            |
 | `chutes`         | necunoscut | Pagina ToS există la chutes.ai/terms, dar conținutul nu a fost accesibil prin preluare; nu s-au găsit clauze proxy/resale explicite în...                                     |
 | `freemodel-dev`  | necunoscut | Pagina Termeni și condiții (freemodel.dev/terms) a returnat doar un antet fără conținut care poate fi citit prin WebFetch; nicio clauza...                                    |
-| `gitlawb`        | necunoscut | Nu a fost găsită nicio politică ToS sau de utilizare acceptabilă; restricții proxy/resale necunoscute — își asumă precauție pentru utilizarea proxy-ului auto-găzduit.        |
-| `liquid`         | necunoscut | Nu există API găzduit pentru proxy; Utilizarea comercială a modelului open source este gratuită pentru organizațiile sub venituri anuale de 10 milioane USD. Fara auto-hos... |
+| `gitlawb`        | necunoscut | Nu a fost găsită nicio politică ToS sau de utilizare acceptabilă; restricții proxy/resale necunoscute — își asumă prudență pentru utilizarea proxy-ului auto-găzduit.         |
+| `liquid`         | necunoscut | Nu există API găzduit pentru proxy; Utilizarea comercială a modelului open-source este gratuită pentru organizațiile sub venituri anuale de 10 milioane USD. Fara auto-hos... |
 | `yi`             | necunoscut | ToS nu este accesibil public fără autentificare; nicio clauză proxy/resale nu a putut fi revizuită. Utilizați proxy personal găzduit de sine stăt...                          |
 | `comfyui`        | Bine       | Licența open-source GPL-3.0 permite în mod explicit utilizarea proxy personală auto-găzduită; Comfy Org ToS confirmă utilizarea comercială a...                               |
-| `scaleway`       | Bine       | Termenii generali ai serviciilor Scaleway sunt un acord comercial standard de cloud, fără interdicție explicită privind auto-hoz...                                           |
+| `scaleway`       | Bine       | Termenii Generali ai Serviciilor Scaleway sunt un acord comercial standard de cloud, fără interdicție explicită privind auto-hoz...                                           |
 | `sdwebui`        | Bine       | Licență AGPL-3.0: gratuit pentru auto-găzduire pentru uz personal, fără restricții privind volumul de utilizare; un proxy personal care folosește acest...                    |
 | `searxng-search` | Bine       | Licența open-source AGPL-3.0 permite în mod explicit utilizarea proxy-ului personal găzduit de sine, fără restricții privind tipul de utilizare, revanzare...                 |
 

@@ -140,47 +140,48 @@ omniroute providers validate
 
 ---
 
-## CLI-tööriista seadistamine
+## CLI tööriista konfiguratsioon
 
-### 1) Ühendage teenusepakkujad ja looge API-võti
+### 1) Ühendage pakkujad ja looge API võti
 
-1. Avage Dashboard → `Providers` ja ühendage vähemalt üks teenusepakkuja (OAuth või API-võti).
-2. Avage Dashboard → `Endpoints` ja looge API-võti.
-3. (Valikuline) Avage Dashboard → `Combos` ja määrake varuahel.
+1. Avage armatuurlaud → `Providers` ja ühendage vähemalt üks pakkuja (klahv OAuth või API ).
+2. Avage armatuurlaud → `Endpoints` ja looge API -võti.
+3. (Valikuline) Avage armatuurlaud → `Combos` ja määrake varukett.
 
-### 2) Suunake oma programmeerimistööriist
-
-```txt
-Baas-URL: http://localhost:20128/v1
-API-võti: [kopeerige lehelt Endpoint]
-Mudel:    if/qwen3.8-max-preview (või mis tahes teenusepakkuja/mudeli prefiks)
-```
-
-Kui teie redaktor ei saa saata päist `Authorization: Bearer ...`, kasutage selle asemel tokeniseeritud ühilduvuse baas-URL-i:
+### 2) Osutage oma kodeerimistööriista
 
 ```txt
-Baas-URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/
-Mudelite URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/models
-Vestluse URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
-Ollama siltide URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
+Base URL: http://localhost:20128/v1
+API Key:  [copy from Endpoint page]
+Model:    if/qwen3.8-max-preview (or any provider/model prefix)
 ```
 
-Töötab Claude Code'i, Codex CLI, Cursori, Cline'i, OpenClaw', OpenCode'i ja OpenAI-ga ühilduvate SDK-dega.
+Kui teie redaktor ei saa `Authorization: Bearer ...` saata, kasutage selle asemel tokeniseeritud ühilduvusbaasi:
 
-#### Automaatne seadistamine käsuga `setup-*`
+```txt
+Base URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/
+Models URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/models
+Chat URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
+Ollama Tags URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
+```
 
-Baas-URL-i ja võtme käsitsi kleepimise asemel laske OmniRoute'il kirjutada iga tööriista
-konfiguratsioon aktiivse mudelikataloogi põhjal. Üks käsk tööriista kohta:
+Taotluste logi ja kasutusajalugu salvestavad need teed võtme asemel `[redacted]`. Pöördpuhverserver või OmniRoute ees olev juurdepääsulogi näeb endiselt täielikku URL, seega eelistage `Authorization` päist alati, kui redaktor saab selle saata.
+
+Töötab Claude Code, Codex CLI, Cursor, Cline, OpenClaw, OpenCode ja OpenAI-ga ühilduva SDKs.
+
+#### Automaatne konfigureerimine `setup-*`
+
+Selle asemel, et kleepida põhi- URL ja võti käsitsi, laske OmniRoute kirjutada iga tööriista konfiguratsioon reaalajas mudelikataloogist. Üks käsk tööriista kohta:
 
 ```bash
-omniroute setup-codex        # ~/.codex/<name>.config.toml profiilid
+omniroute setup-codex        # ~/.codex/<name>.config.toml profiles
 omniroute setup-claude       # ~/.claude/profiles/<name>/settings.json
-omniroute setup-opencode     # ~/.config/opencode/opencode.json (OpenAI-ga ühilduv)
-omniroute setup-cline        # Cline CLI + VS Code'i laienduse sätted
+omniroute setup-opencode     # ~/.config/opencode/opencode.json (openai-compatible)
+omniroute setup-cline        # Cline CLI + VS Code extension settings
 omniroute setup-kilo         # Kilo Code
 omniroute setup-continue     # ~/.continue/config.yaml (Continue / cn)
-omniroute setup-cursor       # kuvab Cursoris tehtavad sammud
-omniroute setup-roo          # Roo Code'i import + autoImport viit
+omniroute setup-cursor       # prints Cursor's in-app steps
+omniroute setup-roo          # Roo Code import + autoImport pointer
 omniroute setup-crush        # ~/.config/crush/crush.json
 omniroute setup-zed          # ~/.config/zed/settings.json (openai_compatible)
 omniroute setup-goose        # ~/.config/goose/config.yaml
@@ -188,17 +189,11 @@ omniroute setup-aider        # ~/.aider.conf.yml
 omniroute setup-qwen         # ~/.qwen/settings.json + ~/.qwen/.env
 ```
 
-Iga käsk aktsepteerib suvandeid `--remote <url> --api-key <key>`, et seadistada kohalik tööriist
-**kaugserveris** töötava OmniRoute'i kasutamiseks, ning eelvaateks suvandit `--dry-run`. Õigete
-keskkonnamuutujatega CLI käivitamiseks ilma konfiguratsiooni kirjutamata kasutage üldist käivitajat
-`omniroute run <target>` (claude, codex, aider, goose, opencode, qwen, gemini);
-pärandkäivitajad `omniroute launch` (Claude Code) ja
-`omniroute launch-codex` (Codex) on endiselt saadaval.
+Igaüks aktsepteerib `--remote <url> --api-key <key>`, et konfigureerida kohalik tööriist a vastu** kaugjuhtimispult** OmniRoute, pluss `--dry-run` eelvaateks. Et käivitada CLI millesse on sisestatud õige env ja mille konfiguratsiooni pole üldse kirjutatud, kasutage üldist käivitusprogrammi `omniroute run <target>` (claude, codex, aider, goose, opencode, qwen, gemini); pärand tööriistapõhised kanderaketid `omniroute launch` (Claude Code) ja `omniroute launch-codex` (Codex) jäävad kättesaadavaks.
 
-Täieliku tabeli (mida iga käsk kirjutab, kõik lipud, kohalik või kaugühendus, baas-URL-i
-`/v1` tavad) leiate jaotisest **[CLI-integratsioonid](./CLI-INTEGRATIONS.md)**.
+Täieliku tabeli (mida iga käsk kirjutab, iga lipp, kohalik vs kaugjuhtimisseade, põhi-URL-i `/v1` kokkulepped) leiate siit** [CLI integratsioonid](./CLI-INTEGRATIONS.md)** .
 
-Üksikasjalikud tööriistapõhised seadistusjuhised (Claude Code, Codex CLI, Cursor, Cline, OpenClaw, Kilo Code, Copilot ja teised) leiate eraldi juhendist **[CLI-tööriistade juhend](../reference/CLI-TOOLS.md)**.
+Üksikasjaliku tööriista konfiguratsiooni (Claude kood, Codex CLI, Cursor, Cline, OpenClaw, kilokood, Copilot ja palju muud) leiate spetsiaalsest** [CLI tööriistade juhend](../reference/CLI-TOOLS.md)** .
 
 ---
 
@@ -340,7 +335,7 @@ PORT=20128 DASHBOARD_PORT=20129 omniroute
 
 ## Kehtetu Linux (xbps-src) mall
 
-Void Linux kasutajate jaoks saate luua algpaketi, kasutades `xbps-src`. Salvestage see plokk `srcpkgs/omniroute/template`:
+Void Linux kasutajad saavad luua natiivse paketi `xbps-src` abil. Salvestage see plokk `srcpkgs/omniroute/template`:
 
 ```bash
 # Template file for 'omniroute'

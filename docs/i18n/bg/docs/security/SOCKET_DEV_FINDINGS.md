@@ -24,47 +24,32 @@
 
 ---
 
-## §1 — Инсталиране на главен CA сертификат за MITM (`77484.js`)
+## §1 — MITM root-CA инсталация (`77484.js`)
 
-**Файлове с изходен код**:
+**Изходни файлове** :
 
-- `src/mitm/cert/install.ts` — публични `installCert()` / `uninstallCert()`,
-  специфични за всяка платформа `installCertWindows/Mac/Linux`.
-- `src/mitm/systemCommands.ts` — споделени помощни функции за `execFile` / `spawn` / PowerShell,
-  използвани от пътищата за инсталиране.
+- `src/mitm/cert/install.ts` — публичен `installCert()` / `uninstallCert()`, за платформа `installCertWindows/Mac/Linux`.
+- `src/mitm/systemCommands.ts` — споделени помощници `execFile` / `spawn` / PowerShell, използвани от пътеките за инсталиране.
 
-**Задействане**: потребителят щраква върху „Активиране на MITM прокси“ в локалното табло на
-`/dashboard/cli-tools/mitm`. Маршрутът е достъпен само през loopback — вижте строго правило №17 в
-`CLAUDE.md` и `src/server/authz/routeGuard.ts::isLocalOnlyPath()`. Изтекъл
-JWT, разкрит чрез тунел, **не може** да задейства този път в кода.
+**Тригер** : потребителят стартира MITM сървъра в локалното табло за управление, на `/dashboard/tools/agent-bridge` или на Antigravity картата на `/dashboard/cli-code/antigravity`, или щраква** Сертификат за доверие** на първа страница. Маршрутите са само локални — вижте твърдото правило #17 в `CLAUDE.md` и `src/server/authz/routeGuard.ts::isLocalOnlyPath()`. Изтекъл JWT разкрит през тунел** не може** задействайте този кодов път.
 
-**Извършвани привилегировани операции (по платформа)**:
+**Извършени привилегировани операции (на платформа)** :
 
-| ОС                     | Команда(и)                                                                                                        |
+| OS                     | команда(и)                                                                                                        |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | Windows                | `certutil -addstore Root <cert>` чрез UAC                                                                         |
 | macOS                  | `sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain <cert>`                     |
 | Linux                  | `sudo cp <cert> <distro-trust-dir>` + `sudo update-ca-certificates` (Debian) / `sudo update-ca-trust` (RHEL/SUSE) |
-| Linux+Firefox/Chromium | актуализиране на NSS DB за всеки профил чрез `certutil -d sql:<profile>`                                          |
+| Linux+Firefox/Chromium | за профил NSS DB актуализация чрез `certutil -d sql:<profile>`                                                    |
 
-Това са същите команди, използвани от `mitmproxy`, Charles Proxy, Fiddler и
-Caddy. Фактът, че те съществуват в OmniRoute, е документиран в
-`docs/security/STEALTH_GUIDE.md`.
+Това са същите команди, използвани от `mitmproxy`, Charles Proxy, Fiddler и Caddy. Фактът, че те съществуват в OmniRoute е документиран в `docs/security/STEALTH_GUIDE.md`.
 
-**Мярка за ограничаване във v3.8.6**:
+**v3.8.6 смекчаване** :
 
-- `runElevatedPowerShell()` вече не използва `-EncodedCommand <base64utf16le>`.
-  Payload-ът с повишени привилегии се записва във временен `.ps1` файл за всяко извикване (режим 0o600,
-  в частна директория, създадена чрез `mkdtempSync`) и към него се прави препратка чрез `-File`. Файлът
-  се изтрива във `finally`. Това премахва характерния
-  отпечатък за повишаване на привилегиите чрез PowerShell с base64, маркиран от AI
-  класификатора на Socket.dev.
-- `installCertWindows` съдържа вграден блок `SECURITY-AUDITOR-NOTE:`,
-  който сочи към този документ.
+- `runElevatedPowerShell()` вече не използва `-EncodedCommand <base64utf16le>`. Повишеният полезен товар се записва във временен `.ps1` файл за всяко повикване (режим 0o600, в частна `mkdtempSync` директория) и се препраща чрез `-File`. Файлът е прекратен в `finally`. Това премахва base64-elevation-via-PowerShell пръстовия отпечатък от учебника, маркиран от AI класификатора на Socket.dev.
+- `installCertWindows` носи вграден `SECURITY-AUDITOR-NOTE:` блок, сочещ тук.
 
-**Защо го запазваме**: MITM проксито е документирана функционалност, използвана от
-`docs/security/STEALTH_GUIDE.md` и `docs/frameworks/MITM-PROXY.md`. Премахването му
-би нарушило набора от функции за свързване на агенти.
+**Защо го пазим** : MITM проксито е документирана функция, използвана от `docs/security/STEALTH_GUIDE.md` и `docs/frameworks/AGENTBRIDGE.md`. Премахването му би нарушило набора от функции на моста на агента.
 
 ---
 
@@ -130,38 +115,26 @@ Socket.dev ги разпознава като универсален „инст
 
 ---
 
-## §4 / §6 — Процес за надзор на услугата 9router (`api/services/9router/{start,restart}/route.js`)
+## §4 / §6 — 9router надзорен орган на услугата (`api/services/9router/{start,restart}/route.js`)
 
-**Изходни файлове**:
+**Изходни файлове** :
 
-- `src/app/api/services/9router/_lib.ts` — фабрика за процеса за надзор.
+- `src/app/api/services/9router/_lib.ts` — supervisor фабрика.
 - `src/app/api/services/9router/{start,stop,restart,status,install,update,auto-start}/route.ts`.
-- `src/lib/services/ServiceSupervisor.ts` — общ механизъм за стартиране на процеси / периодична проверка на изправността / буфериране на регистрационни записи.
+- `src/lib/services/ServiceSupervisor.ts` — генерично хвърляне на хайвера / анкета за здравето / лог-буфер.
 
-**Задействане**: потребителят щраква върху „Инсталиране“ / „Стартиране“ на страницата за вградени услуги в
-локалното табло за управление.
+**Тригер** : потребителят кликва върху „Инсталиране“ / „Старт“ на страницата с вградени услуги в локалното табло за управление.
 
-**Вече налични защити**:
+**Вече поставени защити** :
 
-- Всички маршрути `/api/services/*` са LOCAL_ONLY съгласно
-  `src/server/authz/routeGuard.ts` (твърдо правило №17). Ограничението до loopback
-  се прилага преди всяка проверка за удостоверяване — изтекъл JWT не може да достигне до тях.
-- Редът за 9router в БД първоначално се създава като `status='not_installed', auto_start=0` (вижте
-  `src/lib/db/migrations/071_services.sql:19`). Услугата **не** се стартира
-  при първото пускане.
-- `spawn()` се извиква с пътя до двоичния файл, върнат от
-  `resolveSpawnArgs(apiKey, PORT)` в `src/lib/services/installers/ninerouter.ts`,
-  който представлява фиксиран списък с разрешени поддържани двоични файлове.
-- Stdout/stderr се буферират в паметта (ограничение от 5 MB, вижте `_lib.ts`) — няма запис
-  на диска, освен ако потребителят не активира регистрирането от таблото за управление.
+- Всички `/api/services/*` маршрути са LOCAL_ONLY за `src/server/authz/routeGuard.ts` (твърдо правило #17). Налагането на loopback се извършва преди всяка проверка за удостоверяване — изтекъл JWT не може да ги достигне.
+- Редът DB на 9router се поставя като `status='not_installed', auto_start=0` (вижте `src/lib/db/migrations/071_services.sql:19`). Услугата прави** не** стартирайте при първото стартиране.
+- `spawn()` се извиква с двоичния път, върнат от `resolveSpawnArgs(apiKey, PORT)` в `src/lib/services/installers/ninerouter.ts`, който е фиксиран списък с разрешени поддържани двоични файлове.
+- Stdout/stderr се буферира в паметта (5 MB cap, вижте `_lib.ts`) — няма запис на диска, освен ако потребителят не разреши регистриране от таблото за управление.
 
-**Ограничаване на риска във v3.8.6**: няма функционална промяна. Минималният профил за компилация
-(`OMNIROUTE_BUILD_PROFILE=minimal`) заменя
-`src/lib/services/installers/ninerouter.ts` със заглушка за потребители, които искат
-пътищата с повишени привилегии да бъдат физически премахнати от пакета.
+**v3.8.6 смекчаване** : без функционална промяна. Профилът за минимално изграждане (`OMNIROUTE_BUILD_PROFILE=minimal`) замества `src/lib/services/installers/ninerouter.ts` с мъниче за потребители, които искат привилегированите пътища физически да бъдат премахнати от пакета.
 
-**Защо го запазваме**: 9router е незадължителна, локално инсталируема придружаваща
-услуга (подобна на плъгин за WordPress) — активира се само при изрично желание.
+**Защо го пазим** : 9router е незадължителна локално инсталирана придружаваща услуга (помислете: плъгин в стил WordPress) — стриктно включване.
 
 ---
 

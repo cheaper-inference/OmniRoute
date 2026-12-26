@@ -14,133 +14,87 @@ OmniRoute'il on marsruuditeadlik autoriseerimistorustik, mis kontrollib iga API-
 
 ## Kaks autentimisrežiimi
 
-### 1. API-võti (Bearer)
+### 1. API võti (kandja)
 
-Kasutatakse OpenAI/Anthropic/Gemini-ühilduvate kliendi-API-de ja mõne haldusteekonna puhul, kui võtmel on `manage` ulatus.
+Kasutatakse OpenAI/Anthropic/Gemini-compatible kliendi APIs ja mõne haldusmarsruudi jaoks, kui võtmel on `manage` ulatus.
 
 ```
 Authorization: Bearer <api-key>
 ```
 
-Kontrollitakse funktsioonidega `isValidApiKey()` / `extractApiKey()` failis `src/sse/services/auth.ts` ning eksporditakse uuesti faili `src/shared/utils/apiAuth.ts` kaudu. Valideerija aktsepteerib püsivate läbipääsuvõtmetena ka keskkonnamuutujaid `OMNIROUTE_API_KEY` / `ROUTER_API_KEY` (issue #1350).
+Kinnitatud `isValidApiKey()` / `extractApiKey()` poolt `src/sse/services/auth.ts` ja uuesti eksporditud `src/shared/utils/apiAuth.ts` kaudu. Validaator aktsepteerib püsivate läbipääsuvõtmetena ka `OMNIROUTE_API_KEY` / `ROUTER_API_KEY` env varie (probleem #1350).
 
 ### 2. Juhtpaneeli seanss (auth_token küpsis)
 
-Juhtpaneeli lehtede ja administraatoritoimingute jaoks.
+Armatuurlaua lehtede ja administraatoritoimingute jaoks.
 
 ```
 Cookie: auth_token=<JWT signed with JWT_SECRET>
 ```
 
-Küpsis on seanss ainult siis, kui JWT valideerub **ja** sisaldab väärtust `authenticated: true`
-(`src/shared/utils/dashboardSessionToken.ts` → `verifyDashboardSessionToken`). Kõik
-küpsise tarbijad (juhtpaneeli marsruudi kaitse (`isDashboardSessionAuthenticated()`), autoriseerimistoru värskendus, WebSocketi käepigistus, aktiivserver, `/api/settings/require-login`, `/api/auth/status`) läbivad selle abifunktsiooni.
-Olemas on ka teised `JWT_SECRET`-iga allkirjastatud JWT-d — Cursor CLI edasisaatmine väljastab võtmeomanikele tunnused `iss "omniroute" / aud "cursor-cli"` — ning need ei ole kunagi seansid
-(#13298).
+Küpsis on seanss ainult siis, kui JWT kinnitab** ja** kannab `authenticated: true` (`src/shared/utils/dashboardSessionToken.ts` → `verifyDashboardSessionToken`). Iga küpsise tarbija (armatuurlaua marsruudi valvur (`isDashboardSessionAuthenticated()`), autentimiskonveieri värskendamine, WebSocket käepigistus, reaalajas server, `/api/settings/require-login`, `/api/auth/status`) läbib selle abistaja. Muud `JWT_SECRET` ga allkirjastatud JWTs d on olemas — Cursor CLI läbipääs rahastab `iss "omniroute" / aud "cursor-cli"` märke võtmehoidjatele — ja need ei ole kunagi seansid (#13298).
 
-Kontrollitakse funktsiooniga `isDashboardSessionAuthenticated()` failis `src/shared/utils/apiAuth.ts`. Toru värskendab JWT-d automaatselt, kui selle 30-päevases kehtivusajas on jäänud vähem kui 7 päeva.
+Kinnitanud `isDashboardSessionAuthenticated()` `src/shared/utils/apiAuth.ts`. Torujuhe värskendab JWT automaatselt, kui selle 30-päevasest elueast on jäänud vähem kui 7 päeva.
 
-Seanss võib lõppeda ka enne 30 päeva täitumist, sest iga väljastaja läbib funktsiooni `mintDashboardSessionToken` (väljastamisaja `iat` ja ID `jti`) ning valideerija kontrollib kahte seadistust: `sessionsValidAfter`, mis määratakse parooli muutmisel, mistõttu kõik enne seda väljastatud seansid lõpetavad valideerumise (parooli muutnud brauser saab uue küpsise), ning `revokedDashboardSessions`, kuhu `POST /api/auth/logout` lisab väljalogitud seansi `jti`. Vanema väljalaske väljastatud seansid ei sisalda kumbagi väidet ning jäävad kehtima kuni esimese paroolimuudatuseni. Kui seadistusi ei õnnestu lugeda, seanssi ei usaldata.
+Seanss võib lõppeda ka enne selle 30 päeva möödumist, sest iga rahapaja läbib `mintDashboardSessionToken` (väljastusaeg `iat` ja ID `jti`) ja kontrollija kontrollib kahte seadet: `sessionsValidAfter`, mis on määratud paroolivahetusega, nii et iga seanss, mis väljastatakse enne kontrollimise lõpetamist (parooli muutnud brauser saab uue küpsise) ja `revokedDashboardSessions`-g-out seanss, millele lisatakse `POST /api/auth/logout` `jti`. Vanema versiooniga vermitud seanssidele ei esitata ühtegi nõuet ja need kehtivad kuni esimese parooli muutmiseni. Kui sätteid ei saa lugeda, ei ole seanss usaldusväärne.
 
-Mõned haldusteekonnad aktsepteerivad **kumbagi** režiimi: küpsist VÕI `Bearer <key>`-i, kui API-võtmel on `manage` (või `admin`) ulatus. See võimaldab v3.8-s lisatud töövoogu „konfigureeritav API-kutsete kaudu“.
+Mõned juhtimismarsruudid aktsepteerivad** kas** režiim: küpsis OR `Bearer <key>` kui API -klahvil on `manage` (või `admin`) ulatus. See võimaldab versioonis 3.8 lisatud töövoogu "konfigureeritav API kõnede kaudu".
 
-#### Valikuline OIDC-sisselogimise lüüs (#6973)
+#### Valikuline OIDC sisselogimisvärav (#6973)
 
-Juhtpaneeli administraatori sisselogimine toetab vaikimisi parooliga sisselogimise kõrval ka **valikuliselt lubatavat** OIDC (OpenID Connect) voogu — parooliga sisselogimist ei eemaldata kunagi, seda ainult
-täiendatakse:
+Armatuurlaua administraatori sisselogimine toetab ka** opt-in** OIDC (OpenID Connect) voogu koos vaikeparooliga sisselogimisega — parooli sisselogimist ei eemaldata kunagi, vaid täiendatakse:
 
-- Keelatud, välja arvatud juhul, kui `settings.oidcEnabled === true` **ning** `oidcIssuer` /
-  `oidcClientId` / `oidcClientSecret` on kõik seadistatud (Seaded → Autentimine).
-  `GET /api/auth/oidc/login` tagastab muul juhul `400`.
-- `GET /api/auth/oidc/login` tuvastab `authorization_endpoint`-i väljastaja
-  `/.well-known/openid-configuration`-ist (varuvariandina kasutatakse
-  `<issuer>/authorize`), koostab sissetuleva päringu põhjal ümbersuunamise URI
-  (`x-forwarded-proto`-i arvestades) ja suunab kasutaja IdP-sse juhusliku
-  `state`-iga, mis salvestatakse `httpOnly` `oidc_state` küpsises.
-- `GET /api/auth/oidc/callback` valideerib `state`-i, vahetab autoriseerimiskoodi
-  ning kontrollib ID-märgise allkirja väljastaja JWKS-i kaudu
-  (`jose`-i `createRemoteJWKSet`, vahemällu salvestatud JWKS URI-de kaupa),
-  kontrollides ka `issuer`/`audience` väärtusi. Armatuurlauale pääsemiseks peab
-  olema konfigureeritud mittetühi `oidcAllowedSubjects` loend,
-  `oidcAdmissionClaim` reegel või mõlemad. Subjektide loend võrdleb `sub`-i või
-  `email`-i ainult siis, kui `email_verified === true`. Valikuline claim-reegel
-  kasutab punktidega eraldatud ID-märgise claim'i teed (näiteks
-  `realm_access.roles`) ja lubatud väärtuste massiivi; lahendatud claim peab olema
-  stringide massiiv, mis sisaldab vähemalt üht lubatud väärtust. Kui mõlemad reeglid
-  on konfigureeritud, peavad mõlemad läbima. Puuduvad või vigases vormingus claim'id
-  nurjuvad vaikimisi turvaliselt ning ilma kummagi reeglita keeldub callback
-  sisselogimisest (`not_configured`). Olemasolevad ainult subjektil põhinevad
-  konfiguratsioonid jätkavad muutumatult.
-- Keycloak kannab realm'i rollid tavaliselt access token'itesse, mitte tingimata
-  ID-märgistesse. Realm'i rolli `admin` nõudmiseks konfigureerige selle kliendi
-  jaoks protokollimapper, mis lisab `realm_access.roles`-i **ID-märgisesse**, ning
-  määrake `oidcAdmissionClaim` väärtuseks
-  `{ "path": "realm_access.roles", "values": ["admin"] }`.
-  Enne ainult rollil põhineva ligipääsu lubamist kontrollige selle kliendi tegelikku
-  ID-märgise claim'i; rakendus ei loe access token'i rolle. IdP-poolne tokeni
-  tagasilükkamine võib seda rakendusepoolset kontrolli täiendada, kuid ei asenda seda.
-- Edu korral väljastab see **täpselt sama** 30-päevase `auth_token` JWT, mille
-  väljastab parooliga sisselogimine (`src/app/api/auth/login/route.ts`), seega
-  ülejäänud armatuurlaua seansi töötlus (automaatne värskendamine, küpsiste lipud)
-  jääb muutumatuks — OIDC asendab ainult küpsise väljastamise viisi, mitte seda,
-  mida küpsis annab. IdP rollide või gruppide muudatused ei muuda olemasolevaid
-  OmniRoute'i seansse kehtetuks; nende kehtivusaega määravad endiselt
-  väljalogimine, parooli vahetamine või seansi aegumine.
-- Kõik `oidc*` seaded (`oidcEnabled`, `oidcDisablePasswordLogin`,
-  `oidcIssuer`, `oidcClientId`, `oidcClientSecret`, `oidcAllowedSubjects`,
-  `oidcAdmissionClaim`, `oidcRedirectPath`, `oidcScopes`) kuuluvad
-  `SECURITY_IMPACTING_SETTINGS_KEYS`-i
-  (`src/shared/constants/securityImpactingSettings.ts`): `PATCH /api/settings`
-  vastab `400 PASSWORD_REQUIRED`, välja arvatud juhul, kui päringu kehas on
-  haldusparool `currentPassword`-ina (`401 PASSWORD_MISMATCH`, kui see on vale).
-  `oidcDisablePasswordLogin` keelab parooliga _sisselogimise_
-  (`POST /api/auth/login`), kuid säilitab salvestatud parooliräsi ning
-  uuesti autentimisel kontrollitakse endiselt `currentPassword`-i selle vastu.
-- `corsOrigins` ja `bruteForceProtection` kuuluvad samuti
-  `SECURITY_IMPACTING_SETTINGS_KEYS`-i: kummagi leevendamine nõrgestab
-  sisselogimise kaitsemeetmeid, seega nõuavad need sama `currentPassword`-iga
-  uuesti autentimist (vahekaart Turvalisus küsib seda) ning JSON-i import jätab
-  need välja.
-- Iga turvapoliitika võti — `SECURITY_IMPACTING_SETTINGS_KEYS`-i kirjed,
-  kõik `oidc*` võtmed ja armatuurlaua seansi olek — on `PATCH /api/settings`-is
-  **ainult operaatorile**: haldusskoopidega API-võti või `oma_` juurdepääsutoken
-  lükatakse tagasi `403`-ga isegi siis, kui see saadab õige `currentPassword`-i,
-  ning tagasilükkamine auditeeritakse sündmusena `settings.update_failed`
-  väärtusega `reason: OPERATOR_REQUIRED`
-  (`requireOperatorCredential()` failis `src/lib/api/operatorCredential.ts`).
-  Tavalised seaded (teema, kuvamiseelistused) jäävad `manage`-võtme või
-  `admin`-juurdepääsutokeniga muudetavaks. Iga `/api/settings` enda muudatus
-  (ja ka `/api/settings/require-login`) nõuab samuti `admin`-juurdepääsutokeni
-  skoobi (`ADMIN_MUTATION_EXACT_PATHS` failis `src/server/authz/accessScopes.ts`,
-  täpse tee vaste); `GET` jääb `read`-iks ning muud `/api/settings/*`
-  alamteed (puhverserverid, kombineeritud vaikeväärtused, mudelialiasid,
-  tihendamine, puhastamised…) säilitavad meetodi põhjal tuletatud `write`-skoobi.
-- `POST /api/settings/import-json` jätab selle uuesti autentimise vahele, seega
-  eemaldab enne kirjutamist kõik võtmed loendist `IMPORT_STRIPPED_SETTINGS_KEYS`
-  (samas failis): parooli ja `currentPassword`-i, kõik
-  `SECURITY_IMPACTING_SETTINGS_KEYS`-i kirjed ning armatuurlaua seansi oleku
-  (`sessionsValidAfter`, `revokedDashboardSessions`).
-  Vanema varukoopia importimine ei saa seega taastada seanssi, mille parooli
-  muutmine või väljalogimine on juba lõpetanud.
+- Keelatud, välja arvatud juhul, kui `settings.oidcEnabled === true`** ja** `oidcIssuer` / `oidcClientId` / `oidcClientSecret` on kõik konfigureeritud (Seaded → Auth). `GET /api/auth/oidc/login` tagastab `400` muidu.
+- `GET /api/auth/oidc/login` avastab väljaandja `authorization_endpoint` -st `/.well-known/openid-configuration` (langeb tagasi `<issuer>/authorize`), koostab sissetulevast päringust ümbersuunamise URI (`x-forwarded-proto` -aware) ja suunab IdP -sse juhusliku `state`, mis on salvestatud `httpOnly` `oidc_state` küpsisesse.
+- `GET /api/auth/oidc/callback` kinnitab `state`, vahetab autoriseerimiskoodi ja kontrollib ID märgi allkirja väljaandja JWKS (`jose` s `createRemoteJWKSet`, vahemällu JWKS URI) kaudu `issuer`/`audience` kontrollidega. Armatuurlauale pääsemiseks on vaja tühja `oidcAllowedSubjects` loendit, `oidcAdmissionClaim` -poliitikat või mõlemat. Teemade loend sobib `sub` või `email` ainult siis, kui `email_verified === true`. Valikuline nõudepoliitika kasutab punktidega eraldatud ID-märgi nõudetee (nt `realm_access.roles`) ja aktsepteeritud väärtuste massiivi; lahendatud nõue peab olema stringide massiiv, mis sisaldab vähemalt ühte aktsepteeritud väärtust. Kui mõlemad reeglid on konfigureeritud, peavad mõlemad läbima. Missing/malformed nõuded ebaõnnestuvad ja ilma kummagi poliitikata keeldub tagasihelistamine sisselogimisest (`not_configured`). Olemasolevad ainult teema konfiguratsioonid jäävad muutumatuks.
+- Keycloak kaardistab tavaliselt valdkonna rollid juurdepääsulubadeks, mitte tingimata ID -märkideks. Valdkonnarolli `admin` nõudmiseks seadistage selle kliendi jaoks protokolli kaardistaja, mis sisaldab `realm_access.roles` d**ID märk** , seejärel määrake `oidcAdmissionClaim` väärtuseks `{ "path": "realm_access.roles", "values": ["admin"] }`. Enne ainult rollipõhise juurdepääsu lubamist kontrollige selle kliendi tegelikku ID-märgi nõuet; rakendus ei loe juurdepääsulubade rolle. IdP-poolse loa keeldumine võib seda rakendusepoolset kontrolli täiendada, kuid ei asenda.
+- Edu korral lisab see sama 30-päevase `auth_token` JWT parooli sisselogimise probleemid (`src/app/api/auth/login/route.ts`) ja `oidc: true` nõude, mis tähistab seansi avamist. Ülejäänud armatuurlaua seansi konveier (automaatne värskendamine, küpsiste lipud) on muutumatu. — OIDC asendab ainult küpsise vermimise viisi, mitte seda, mida see annab. Vaikimisi ei muuda IdP roles/groups muudatused olemasolevaid OmniRoute seansse kehtetuks; väljalogimine, parooli vahetamine või seansi aegumine reguleerivad endiselt nende eluiga. Selle muutmiseks vaadake [OIDC seansi kordusvalideerimist](#oidc-session-revalidation).
+- Iga `oidc*` seadistus (`oidcEnabled`, `oidcDisablePasswordLogin`, `oidcIssuer`, `oidcClientId`, `oidcClientSecret`, `oidcAllowedSubjects`, `oidcAdmissionClaim`, `oidcRedirectPath`, `oidcScopes`, `oidcSessionRevalidationMinutes`) on `SECURITY_IMPACTING_SETTINGS_KEYS` (`src/shared/constants/securityImpactingSettings.ts`): `PATCH /api/settings` vastab `400 PASSWORD_REQUIRED` `currentPassword` kui `401 PASSWORD_MISMATCH`, kui keha haldamine ei vea). `oidcDisablePasswordLogin` keeldub paroolist _login_ (`POST /api/auth/login`), kuid säilitab salvestatud parooli räsi ja uuesti autentimine kontrollib siiski `currentPassword` selle vastu.
+- `corsOrigins` ja `bruteForceProtection` on ka `SECURITY_IMPACTING_SETTINGS_KEYS` : kummagi lõdvendamine nõrgendab sisselogimise kaitset, nii et nad võtavad sama `currentPassword` uuesti autentimise (seda küsib vahekaart Turvalisus) ja JSON import tühistab need.
+- Iga turvapoliitika võti — `SECURITY_IMPACTING_SETTINGS_KEYS` -kirjed, iga `oidc*` -võti ja armatuurlaua seansi olek — on** ainult operaatorile** `PATCH /api/settings` puhul: hallatava ulatusega API võti või `oma_` juurdepääsuluba keeldutakse `403` isegi siis, kui see saadab õige `currentPassword` ja keeldumist auditeeritakse kui `settings.update_failed` koos `reason: OPERATOR_REQUIRED` (`requireOperatorCredential()` in `src/lib/api/operatorCredential.ts`). Tavalised sätted (teema, kuvaeelistused) jäävad `manage` klahvi või `admin` pääsuloa jaoks kirjutatavaks. Iga `/api/settings` enda (ja `/api/settings/require-login`) mutatsioon vajab ka `admin` juurdepääsuluba ulatust (`ADMIN_MUTATION_EXACT_PATHS` in `src/server/authz/accessScopes.ts`, täpne tee vaste); `GET` jääb `read` ja teised `/api/settings/*` -alammarsruudid (puhverserverid, kombineeritud vaikesätted, mudeli pseudonüümid, tihendamine, tühjendamine jne) säilitavad meetodist tuletatud `write` ulatuse.
+- `POST /api/settings/import-json` jätab selle uuesti autentimise vahele, seega jätab enne kirjutamist kõik `IMPORT_STRIPPED_SETTINGS_KEYS` (sama faili) võtmed: parool ja `currentPassword`, iga `SECURITY_IMPACTING_SETTINGS_KEYS` kirje ja armatuurlaua seansi olek (`sessionsValidAfter`, `oidcSessionsValidAfter`, `revokedDashboardSessions`). Seetõttu ei saa vanema varukoopia importimine taaselustada seanssi, mille paroolivahetus või väljalogimine on juba lõppenud.
+
+#### OIDC seansi uuendamine
+
+`oidcSessionRevalidationMinutes` (vaikimisi `0` = väljas, maksimaalselt `1440`) paneb OmniRoute uuesti identiteedipakkujalt küsima, kas OIDC armatuurlaua seanss võib jätkuda. `15` on mõistlik algus. Määrake see nupuga `PATCH /api/settings`. See vajab `STORAGE_ENCRYPTION_KEY`; ilma üheta taotlus nurjub `OIDC_REVALIDATION_ENCRYPTION_REQUIRED` ga. See ei mõjuta `/v1/*` -i parooli- ja parooliseansse ega OIDC -märke.
+
+**Kuidas see toimib.** Sisselogimisel salvestatakse värskendusluba serverisse krüpteeritult selle seansi kirjesse. Seda ei panda kunagi küpsisesse, logi ega API vastusesse. Kui intervall on möödas, käivitab armatuurlauda kasutava inimese järgmine päring tavalise `grant_type=refresh_token` -kõne (`src/lib/auth/oidcSessionRevalidation.ts`). Paralleelsed päringud jagavad ühte kõnet ja enne seansi jätkumist salvestatakse pööratud värskendusluba.
+
+| Pakkuja vastus                                                                          | Tulemus                                                                                                                                             |
+| --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Edu, ID märgiga sama `iss` ja `sub` jaoks, mis läbib sisseastumisreeglid                | Seanss jätkub                                                                                                                                       |
+| Edu ilma ID märgita                                                                     | Seanss jätkub, kui praegune lubade loend vastab endiselt sisselogimisel salvestatud teemale või kinnitatud meilile;** rolle uuesti ei kontrollita** |
+| Kehtetu ID -märk, teine kasutaja või kasutaja, kes ei läbi enam luba                    | Seanss lõpeb                                                                                                                                        |
+| `invalid_grant`                                                                         | Seanss lõpeb                                                                                                                                        |
+| Aegumine, võrgutõrge, 5xx või muu viga, näiteks `invalid_client` (vale kliendi saladus) | Proovitakse iga minut uuesti; seanss lõpeb veel 10 minuti pärast                                                                                    |
+
+Lõpetatud seanss lükatakse tagasi kõikjal, kus küpsis vastu võetakse, ja seda auditeeritakse kui `auth.oidc.session_ended` koos `reason` ja `sessionFingerprint`.
+
+**Tühistamise viivitus.** Pakkuja juurest eemaldatud kasutaja saab armatuurlauda kasutada kuni järgmise kontrollini, seega kuni ajavahemikuni. Kui teenusepakkujaga ühendust ei saa või vahekaart ainult küsitleb, on limiit intervall pluss 10 minutit. Tavaline seansi eluiga kehtib endiselt: see režiim saab seansi varem lõpetada.
+
+**Piirangud ja kõrvaltoimed:**
+
+- **Nõutav on värskendamise tunnus.** Kui pakkuja ei tagasta ühtegi, ebaõnnestub sisselogimine `oidc_error=no_refresh_token` abil, selle asemel, et avada seanss, mida ei saa kontrollida. Mõned pakkujad vajavad `offline_access` d `oidcScopes`. Selline luba võib teenusepakkuja enda SSO seansist kauem elada, nii et sealt väljalogimine ei pruugi OmniRoute seanssi lõpetada. Määra `oidcSessionRevalidationMinutes` lühemaks kui teenusepakkuja värskendusloa eluiga; vastasel juhul kohtub iga tšekk aegunud märgiga ja lõpetab seansi.
+- **Rollide jaoks on vaja värskendatud ID -märki.** OpenID Connect võimaldab teenusepakkujal selle välja jätta. Seejärel kontrollitakse endiselt toetuse lõppu ja praegune subject/verified-email lubamisloend rakendatakse teemale ja sisselogimisel salvestatud kinnitatud meilisõnum, kuid eemaldatud rolli ei märgata. Värskendatud ID -luba, millel puudub nõue või kinnitatud meil, mida teie sisseastumisreegel loeb, ei läbi seda ja seanss lõpeb.
+- **Tühikäiguvahekaardid.** Värskendust võib teenusepakkuja juures lugeda tegevuseks. Ainult lehe avamine või taotlus minuti jooksul pärast kursori või klaviatuuri sisestamist käivitab selle. Armatuurlaud annab sisendist signaali lühiajalise `omniroute_active` küpsisega, mis ei anna midagi. Avatud vahekaart jätkab küsitlust, kuid pärast intervalli pluss 10 minuti möödumist sellest keeldutakse. Kui inimene naaseb, siis tehakse kontroll ja läbimise korral seanss jätkub. Pärast ebaõnnestunud kontrollimist on see tähtaeg lõplik.
+- **Režiimi sisselülitamine** lõpetab olemasolevad OIDC seansid, kuna neile pole salvestatud värskendusluba. Ilma selle funktsioonita väljalaskega avatud seanssidel pole `oidc` märki ja neid ei saa eristada parooliseanssidest: need kestavad kuni väljalogimiseni, parooli muutmiseni või aegumiseni. Kui üks on kasutusel, nihutab libiseva seansi uuendamine selle aegumist edasi, välja arvatud juhul, kui `DASHBOARD_SESSION_MAX_AGE_HOURS` seab lühemat absoluutset piiri. Muutke haldusparooli, et need korraga lõpetada. Režiimi sisselülitamine on keelatud, kui parooliga sisselogimine on keelatud, kuna olemasolevad OIDC seansid lõpevad ja järgmine sisselogimine sõltub sellest, kas teenusepakkuja tagastab värskendusloa.
+- **Režiimi väljalülitamine** kustutab kõik salvestatud värskendusmärgid. Väljalogimine, parooli muutmine ja seansi lõpp kustutavad ka need. Aegunud kirje eemaldatakse järgmisel seansi kirjutamisel või ajastatud puhastamisel (iga 6 tunni järel), olenevalt sellest, kumb saabub varem.
+- **`oidcIssuer` või `oidcClientId` muutmine** lõpetab mõjutatud seansid nende järgmisel kontrollimisel. Märki ei saadeta kunagi uuele pakkujale.
+- **Haldusparooli muutmine** OIDC seansist logib välja ka selle brauseri. See peab uuesti teenusepakkuja kaudu sisse logima.
+- **Väljalogimine on kohalik.** See kustutab salvestatud märgi, kuid ei tühista seda pakkuja juures.
+- **Varukoopiad.** Täielik andmebaasi varukoopia sisaldab krüptitud märke, nagu ka muud salvestatud mandaadid. Ekspordi JSON osa seda ei tee.
 
 #### Valikuline TOTP kahefaktoriline sisselogimine (#16619)
 
-Lubatakse Seaded → Turvalisus kaudu; vaikimisi on see välja lülitatud, kuni operaator
-selle sisse lülitab (`src/server/auth/dashboardMfa.ts`).
+Registreeritud jaotisest Settings → Security; välja, kuni operaator selle sisse lülitab (`src/server/auth/dashboardMfa.ts`).
 
-- **Mida see hõlmab:** parooliga sisselogimist (`POST /api/auth/login`, mis vajab seejärel
-  `POST /api/auth/mfa/verify`) ja `omniroute connect`-i (`POST /api/cli/connect`,
-  mis keeldub ainult parooliga vahetusest ja võtab koodi väärtusena `totp`).
-- **Mida see ei hõlma:** OIDC / SSO-ga sisselogimine (`/api/auth/oidc/callback`) ei
-  küsi OmniRoute TOTP-d. See tugineb identiteedipakkuja enda teisele autentimistegurile,
-  seega jõustage MFA identiteedipakkujas, kui OIDC on lubatud.
-- **Taastamine** (seade on kadunud, taastekoode pole jäänud või tegurit ei saa enam
-  kinnitada, näiteks pärast `STORAGE_ENCRYPTION_KEY` muutmist):
-  1. Taaskäivitage server, kasutades `OMNIROUTE_DISABLE_MFA=true`.
-  2. Logige hostis endas (loopback-kaaslane ja loopback-`Host`, näiteks
-     `http://localhost:20128`) parooliga sisse. Teine tegur jäetakse vahele ainult selle päritolu puhul; kõik muud päritolud vajavad endiselt koodi.
-  3. Valige Settings → Security → Disable, sisestage parool ja jätke kood tühjaks. `POST /api/auth/mfa/disable` aktsepteerib ilma `code`-ita keha ainult muutuja määramise ajal ja juhul, kui päring tuleb hostist; see nõuab endiselt juhtpaneeli seanssi ja praegust parooli ning selle kohta luuakse auditikirje `auth.mfa.disabled` väärtusega `secondFactor: "recovery_switch"`.
-  4. Eemaldage `OMNIROUTE_DISABLE_MFA`, taaskäivitage server ja registreerige vajaduse korral uuesti.
+- **Mida see hõlmab:** parooli sisselogimine (`POST /api/auth/login`, mis vajab siis `POST /api/auth/mfa/verify`) ja `omniroute connect` (`POST /api/cli/connect`, mis keeldub ainult parooli vahetamisest ja võtab koodi `totp`).
+- **Mida see ei hõlma:** OIDC / SSO sisselogimine (`/api/auth/oidc/callback`) ei küsi OmniRoute TOTP. See tugineb identiteedipakkuja enda teisele tegurile, seega jõustage MFA IdP, kui OIDC on lubatud.
+- **Taastumine** (seade on kadunud, taastekoode pole alles või tegur, mida ei saa enam kontrollida, näiteks pärast `STORAGE_ENCRYPTION_KEY` muutmist):
+  1. Taaskäivitage server `OMNIROUTE_DISABLE_MFA=true`.
+  2. Logige sisse parooliga hostis endas (peer ja loopback `Host`, nt `http://localhost:20128`). Teine tegur jäetakse vahele ainult selle päritolu puhul; iga teine päritolu vajab ikka koodi.
+  3. Sisestage jaotises Seaded → Security → Disable parool ja jätke kood tühjaks. `POST /api/auth/mfa/disable` aktsepteerib keha ilma `code` ainult siis, kui muutuja on seatud ja päring tuleb hostilt; see nõuab endiselt armatuurlaua seanssi ja praegust parooli ning seda auditeeritakse kui `auth.mfa.disabled` koos `secondFactor: "recovery_switch"`.
+  4. Tühista `OMNIROUTE_DISABLE_MFA` seadistus, taaskäivitage ja vajadusel registreeruge uuesti.
 
 ## Marsruudiklassid
 

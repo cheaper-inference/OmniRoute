@@ -8,131 +8,145 @@
 
 > Minyororo ya modeli inayojisimamia yenye uwekaji alama unaobadilika + uelekezaji otomatiki usiohitaji usanidi
 
-## Uelekezaji Otomatiki Bila Usanidi (`auto/` prefix)
+## Zero-Config-Auto-Routing (`auto/` kiambishi awali)
 
-Hakuna haja ya kuunda mchanganyiko. Tumia `auto` au lahaja ya `auto/` moja kwa moja kwenye mteja wako.
+Hakuna uundaji wa mchanganyiko unaohitajika. Tumia `auto` au lahaja ya `auto/` moja kwa moja kwenye mteja wako.
 
-### Mifano ya Haraka
+### Mifano Haraka
 
-| Kitambulisho cha Modeli | Tabia                                                                                                                                                              |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `auto`                  | Modeli za watoa huduma wanaostahili, mkakati wa LKGP na uzani uliosawazishwa                                                                                       |
-| `auto/coding`           | Uzani unaotanguliza ubora kwa kazi za uandishi wa msimbo                                                                                                           |
-| `auto/fast`             | Hupendelea ucheleweshaji mdogo na watoa huduma wenye afya                                                                                                          |
-| `auto/cheap`            | Uzani wa kuokoa gharama: hupendelea bei za chini kwenye katalogi; hudumisha mshikano wa LKGP, si upangaji madhubuti wa bei ya chini kwanza                         |
-| `auto/subscription`     | Kiwango kilichojumuishwa kwenye mpango pekee, kimethibitishwa moja kwa moja; hifadhi tupu hurejesha HTTP 503, bila njia mbadala inayotozwa                         |
-| `auto/thrifty`          | usajili → bila ufunguo → bila malipo → nafuu → ya kiwango cha juu, ngazi moja kwa wakati; inaweza kutoza                                                           |
-| `auto/offline`          | Hupendelea upatikanaji wa kiwango na afya ya mtoa huduma (`offline-friendly` pack); si uelekezaji wa ndani ya kifaa — maombi bado huenda kwa watoa huduma wa mbali |
-| `auto/smart`            | Uzani unaotanguliza ubora wenye kiwango cha 10% cha uchunguzi                                                                                                      |
-| `auto/lkgp`             | LKGP iliyobainishwa wazi, yenye uzani sawa na `auto` chaguomsingi                                                                                                  |
-| `auto/chaos`            | Paneli sambamba yenye modeli moja kwa kila mtoa huduma, hadi tano kwa chaguo-msingi, ikirejesha jibu moja                                                          |
+| Mfano ID            | Tabia                                                                                                                                                            |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auto`              | Mifano ya watoa huduma wanaostahiki, mkakati LKGP na uzani uliosawazishwa                                                                                        |
+| `auto/coding`       | Vipimo vya ubora wa kwanza kwa kazi za usimbaji                                                                                                                  |
+| `auto/fast`         | Inapendelea muda wa chini wa kusubiri na watoa huduma wenye afya                                                                                                 |
+| `auto/cheap`        | Uzito wa kuokoa gharama: inapendelea bei ya chini ya katalogi; huweka unata wa LKGP, sio aina kali ya bei rahisi-ya kwanza                                       |
+| `auto/subscription` | Nafasi iliyojumuishwa na mpango pekee, iliyothibitishwa moja kwa moja; bwawa tupu linarudisha HTTP 503, kamwe halijarudishiwa bili                               |
+| `auto/thrifty`      | usajili → keyless → bure → nafuu → premium, rung moja kwa wakati; unaweza bili                                                                                   |
+| `auto/offline`      | Upatikanaji wa mgawo wa neema na afya ya mtoa huduma ( pakiti `offline-friendly` ); maombi ya — yasiyo ya nje ya mtandao bado yanaenda kwa watoa huduma wa mbali |
+| `auto/smart`        | Vipimo vya ubora wa kwanza na kiwango cha uvumbuzi cha 10%.                                                                                                      |
+| `auto/lkgp`         | Dhahiri LKGP, yenye uzani sawa na `auto` chaguo-msingi                                                                                                           |
+| `auto/chaos`        | Paneli sambamba na muundo mmoja kwa kila mtoa huduma, hadi tano kwa chaguo-msingi, kurudisha jibu moja                                                           |
 
-Lahaja za uzani hudumisha mshikano wa LKGP, kwa hivyo `fast` na `cheap` huonyesha mapendeleo badala
-ya kuhakikisha ucheleweshaji au bei ya chini zaidi katika kila ombi. `auto/chaos` hufanya maombi
-mengi kwa watoa huduma wa juu. `auto/thrifty` inaweza kutumia uwezo unaolipiwa; kurejea kwenye
-kiwango cha mpango kunategemea kustahiki upya na muda wa kusubiri wa muunganisho, si muda wa
-kuweka upya pekee. Angalia [Uelekezaji unaotanguliza usajili](./SUBSCRIPTION_LADDER.md).
+Vibadala vya uzani huhifadhi unata wa LKGP, kwa hivyo `fast` na `cheap` huonyesha mapendeleo badala ya kuhakikisha muda wa kusubiri au bei ya chini zaidi kwa kila ombi. `auto/chaos` hupiga simu nyingi za juu. `auto/thrifty` inaweza kutumia uwezo wa kulipwa; kurudi kwenye mgao wa mpango kunategemea ustahiki upya na upunguzaji wa muunganisho, sio tu wakati wa kuweka upya. Angalia [Usajili-kwanza uelekezaji](./SUBSCRIPTION_LADDER.md).
 
-### Muundo wa Kategoria × Ngazi (`auto/<category>:<tier>`)
+### Kategoria ya Muundo wa Kiwango cha × (`auto/<category>:<tier>`)
 
-Viambishi tamati vya mtindo wa OpenRouter hutenganisha **aina ya uelekezaji** (kategoria) na **jinsi ya kuuboresha** (ngazi), ili uweze kuviunganisha kwa uhuru (#4235 Phase B, `open-sse/services/autoCombo/suffixComposition.ts`):
+Viambishi tamati vya mtindo wa OpenRouter hutengana** njia gani** (category) kutoka** jinsi ya kuiboresha** (tier), kwa hivyo unaweza kuzitunga kwa uhuru (#4235 Awamu B, `open-sse/services/autoCombo/suffixComposition.ts`):
 
-- **Kategoria**: `coding` · `reasoning` · `vision` · `chat` · `multimodal`. `vision`/`multimodal` huhifadhi modeli zenye uwezo wa kuona; `reasoning` huhifadhi modeli za kufikiri/kuweka hoja. `coding` na `chat` haziongezi kichujio cha uwezo. Kategoria zisizo za gumzo huchagua uzani unaotanguliza ubora kabla ya ubatilishaji wowote wa ngazi.
-- **Ngazi** (chagua uzani wa uwekaji alama / kichujio cha hifadhi): `fast` (ship-fast) · `cheap` (jina mbadala `floor`, ya kuokoa gharama) · `reliable` (afya ya circuit-breaker + uthabiti wa ucheleweshaji) · `free` / `pro` (chuja hifadhi kwa ngazi ya modeli kupitia `classifyTier` — ngazi ya bure dhidi ya ya kiwango cha juu). `subscription` na `thrifty` hutumia [ngazi ya usajili](./SUBSCRIPTION_LADDER.md) inayotegemea muunganisho.
+- **Kategoria** : `coding` · `reasoning` · `vision` · `chat` · `multimodal`. `vision`/`multimodal` weka mifano yenye uwezo wa kuona; `reasoning` huweka mifano reasoning/thinking. `coding` na `chat` haziongezi kichujio cha uwezo. Kategoria zisizo za gumzo huchagua uzani wa ubora wa kwanza kabla ya kiwango chochote kubatilisha.
+- **Ngazi** (chagua uzani wa bao / kichungi cha bwawa): `fast` (haraka kwa meli) · `cheap` (pak `floor`, kiokoa gharama) · `reliable` (mkiukaji wa afya + utulivu wa utulivu) · `free` / `pro` (chuja bwawa kwa kiwango cha mfano kupitia `classifyTier` — premium-tier vs. `subscription` na `thrifty` tumia [ngazi ya usajili](./SUBSCRIPTION_LADDER.md) inayotegemea muunganisho .
 
-| Mfano                  | Hutatuliwa kuwa                                                                  |
-| ---------------------- | -------------------------------------------------------------------------------- |
-| `auto/coding:fast`     | hifadhi inayostahili, uzani wa ucheleweshaji mdogo                               |
-| `auto/coding:cheap`    | hifadhi inayostahili, uzani wa kuokoa gharama (jina mbadala `auto/coding:floor`) |
-| `auto/reasoning:pro`   | modeli za kufikiri/kuweka hoja pekee, ngazi ya kiwango cha juu                   |
-| `auto/vision`          | modeli zenye uwezo wa kuona zenye uzani unaotanguliza ubora                      |
-| `auto/multimodal:free` | modeli zenye uwezo wa aina nyingi, ngazi ya bure pekee                           |
+| Mfano                  | Inasuluhisha kwa                                                                   |
+| ---------------------- | ---------------------------------------------------------------------------------- |
+| `auto/coding:fast`     | bwawa la kuogelea linalostahiki, uzani wa muda wa chini wa kusubiri                |
+| `auto/coding:cheap`    | bwawa la kuogelea linalostahiki, uzani wa kuokoa gharama (pak `auto/coding:floor`) |
+| `auto/reasoning:pro`   | reasoning/thinking mifano pekee, daraja la kwanza                                  |
+| `auto/vision`          | mifano yenye uwezo wa kuona na uzani wa ubora wa kwanza                            |
+| `auto/multimodal:free` | mifano yenye uwezo wa multimodal, daraja la bure pekee                             |
 
-`auto/<category>[:<tier>]` yoyote halali hutatuliwa inapohitajika; kikundi kilichochaguliwa kinatangazwa katika
-`/v1/models` na dashibodi (`AUTO_SUFFIX_VARIANTS` katika
-`open-sse/services/autoCombo/builtinCatalog.ts`). Uchujaji wa kategoria/ngazi kwa chaguo-msingi
-**hufungwa bila njia ya kuruhusu**: ikiwa hakuna modeli zinazostahili zinazolingana, mchanganyiko pepe huwa na hifadhi tupu na
-kitatuzi cha gumzo hurejesha HTTP 503 (`src/sse/handlers/chatHelpers.ts`). Kichujio ni
-`narrowPoolByCategoryTier` katika `open-sse/services/autoCombo/virtualFactory.ts`.
+`auto/<category>[:<tier>]` yoyote halali hutatua kwa mahitaji; kitengo kidogo kilichoratibiwa kinatangazwa katika `/v1/models` na dashibodi (`AUTO_SUFFIX_VARIANTS` in `open-sse/services/autoCombo/builtinCatalog.ts`). uchujaji wa Category/tier ni** kushindwa-imefungwa kwa chaguo-msingi** : ikiwa hakuna mifano inayostahiki inayolingana, njia [imekataliwa na HTTP 503](#when-an-auto-route-is-refused-http-503). Kichujio ni `narrowPoolByCategoryTier` katika `open-sse/services/autoCombo/virtualFactory.ts`.
 
-`OMNIROUTE_AUTO_FREE_FALLBACK_TO_FULL_POOL=true` hurejesha njia mbadala ya awali ya kategoria/ngazi
-kwenye hifadhi kamili kichujio kisipolingana na chochote; hii inaweza kutupilia mbali ngazi au kizuizi
-cha uwezo kilichoombwa. Vichujio vya familia za modeli havitumii njia hiyo mbadala, na uelekezaji wa usajili pekee
-bado unahitaji uwezo uliothibitishwa uliojumuishwa kwenye mpango.
+`OMNIROUTE_AUTO_FREE_FALLBACK_TO_FULL_POOL=true` hurejesha urithi wa category/tier kwenye bwawa kamili wakati kichujio hakilingani na chochote; hii inaweza kutupa kiwango kilichoombwa au kizuizi cha uwezo. Vichujio vya modeli za familia havitumii njia mbadala, uelekezaji wa usajili pekee bado unahitaji uwezo uliothibitishwa wa pamoja na mpango, na njia iliyofungwa na mpangilio wa opereta au kwa kutengwa kwa akaunti ya ufunguo API kusalia imefungwa.
 
-> **Uelewa wa modeli za moja kwa moja:** ufaafu wa uelekezaji otomatiki hujulishwa na viwango vya moja kwa moja vya **Arena ELO** + data ya ngazi kutoka **models.dev** wakati bendera ya `ARENA_ELO_SYNC_ENABLED` imewashwa (hurejea kwenye ramani tuli ya ufaafu vinginevyo).
+> **Akili ya mfano wa moja kwa moja:** Usaha wa uelekezaji kiotomatiki unataarifiwa na moja kwa moja** Uwanja ELO** viwango vya +** mifano.dev** data ya kiwango wakati bendera ya `ARENA_ELO_SYNC_ENABLED` imewashwa (inarudi kwenye ramani tuli ya siha vinginevyo).
 
 **Jinsi ya kutumia:**
 
 ```bash
-# Zana yoyote ya IDE au CLI inayotumia umbizo la OpenAI
+# Any IDE or CLI tool that supports OpenAI format
 Base URL: http://localhost:20128/v1
 API Key:  <your-endpoint-key>
 
-# Katika msimbo/usanidi wako, weka modeli kuwa:
-model: "auto"                 # chaguo-msingi lililosawazishwa
-model: "auto/coding"          # pendelea ufaafu kwa kazi za uandishi wa msimbo
-model: "auto/fast"            # pendelea ucheleweshaji mdogo
-model: "auto/cheap"           # pendelea gharama ndogo kwenye katalogi
+# In your code/config, set model to:
+model: "auto"                 # balanced default
+model: "auto/coding"          # favor coding task fit
+model: "auto/fast"            # favor lower latency
+model: "auto/cheap"           # favor lower catalog cost
 ```
 
-**Kinachotokea:**
+**Nini kinatokea:**
 
-1. OmniRoute hutambua kiambishi `auto/` katika `src/sse/handlers/chat.ts`
-2. Hurejesha maswali kwa miunganisho yote ya **watoa huduma walio hai** kutoka kwenye hifadhidata
-3. Hutumia vichujio vya kitambulisho, mwonekano wa modeli na kustahiki
-4. Huunda wagombea wa kimantiki wa mtoa huduma/modeli kutoka kwa modeli zinazopatikana, huku ikihifadhi orodha zinazoruhusiwa za akaunti zinazostahili kwa ajili ya usambazaji
-5. Huunda **mchanganyiko pepe** kwenye kumbukumbu (hauhifadhiwi kwenye DB)
-6. Huelekeza kwa kutumia wasifu wa uzani wa lahaja iliyochaguliwa + mkakati wa LKGP
+1. OmniRoute hutambua kiambishi awali `auto/` katika `src/sse/handlers/chat.ts`
+2. Maswali yote** miunganisho hai ya mtoaji** kutoka kwa hifadhidata
+3. Hutumia vichujio vya sifa, mwonekano wa modeli na ustahiki
+4. Huunda watahiniwa wa provider/model wenye mantiki kutoka kwa miundo inayopatikana, kuweka orodha zinazostahiki za utumaji wa akaunti
+5. Hujenga a** mseto wa mtandaoni** katika kumbukumbu (haijahifadhiwa katika DB)
+6. Njia zinazotumia mkakati wa kibadala uliochaguliwa wa uzito wa + LKGP
 
-**Sifa Muhimu:**
+**Sifa kuu:**
 
-- ✅ **Daima imewashwa:** Hakuna toggle, uundaji wa combo, wala usanidi unaohitajika
-- ✅ **Inabadilika:** Huakisi watoa huduma waliounganishwa kwa sasa kiotomatiki
-- ✅ **Kudumu kwa session:** LKGP huhakikisha kuwa mtoa huduma aliyefaulu mwisho hupewa kipaumbele
-- ✅ **Inatambua akaunti nyingi:** Wagombea wa kimantiki wa mtoa huduma/modeli huhifadhi orodha za akaunti zinazoruhusiwa
-- ✅ **Hakuna haja ya kuhifadhi combo:** Usanidi pepe hubaki kwenye kumbukumbu; vipimo vya kawaida vya uelekezaji na hali ya wakati wa utekelezaji bado vinaweza kudumu
+- ✅** Imewashwa kila wakati:** Hakuna kugeuza, hakuna uundaji wa mchanganyiko, hakuna usanidi unaohitajika
+- ✅** Nguvu:** Huakisi watoa huduma wa sasa waliounganishwa kiotomatiki
+- ✅** Kushikamana kwa kikao:** LKGP inahakikisha mtoaji aliyefaulu wa mwisho anapewa kipaumbele
+- ✅** Ufahamu wa akaunti nyingi:** Wagombea wenye mantiki provider/model huhifadhi orodha zinazoruhusiwa za akaunti
+- ✅** Hakuna mchanganyiko uliohifadhiwa unaohitajika:** Usanidi wa mtandaoni unabaki kwenye kumbukumbu; vipimo vya kawaida vya uelekezaji na hali ya wakati wa kukimbia bado inaweza kuendelea
 
-### Udhibiti wa wagombea kwa kila ufunguo (#7819, Level 1+2)
+### Njia `auto` inapokataliwa (HTTP 503)
 
-`GET /v1/auto-combo/{channel}/candidates` (`{channel}` = kiambishi baada ya `auto/`, au
-`auto` halisi kwa channel ya msingi) ni endpoint ya **kusoma pekee** inayoorodhesha kundi la sasa la wagombea la channel ya
-`auto/*`, likiwa limeongezewa taarifa za ufikikaji wa moja kwa moja, kwa kutumia tena usomaji uliopo wa ustahimilivu (bila kamwe kutumia `state` ghafi ya breaker):
+Baadhi ya njia `auto` ni** imefungwa** : wakati hakuna mtu anayeweza kuwahudumia, OmniRoute hujibu HTTP 503 badala ya kujaza njia kutoka kwa katalogi inayotumika. Ombi halifikii mtoa huduma, na muundo mbadala wa kimataifa haujibu pia. Njia tupu imefungwa wakati:
 
-- circuit breaker ya mtoa huduma — `getCircuitBreaker(provider).getStatus()` / `.canExecute()`
-- muda wa kupoa wa muunganisho — `rateLimitedUntil` / `testStatus` kwenye rekodi ya `provider_connections` iliyotatuliwa
-- kufungiwa kwa modeli — `isModelLocked(provider, connectionId, model)`
+- inachuja kwa mfano wa familia (`auto/glm`), kwa uwezo (`auto/vision`) au kwa `free`/`pro` tier (`auto/coding:free`), au ni `auto/subscription`;
+- mpangilio wa opereta huamua ni nani anayeweza kutumika: `freeAccessPolicy: "strict"` hufanya hivyo kila wakati, na `hidePaidModels`, orodha ya mwonekano wa kielelezo na `excludeTosAvoid` hufanya wanaporuka kielelezo cha akaunti iliyounganishwa, hata ile ambayo imesitishwa au ambayo `auto` inaondoka;
+- kitufe API hakijumuishi akaunti kwenye chaneli hiyo (tazama sehemu inayofuata).
 
-Kila mgombea pia hubeba alama ya `excluded` ya ufunguo huu wa API. Vighairi huhifadhiwa kwa kila ufunguo wa API (`auto_candidate_overrides` table, migration `128`) — OmniRoute ni ya mpangaji mmoja na haina jedwali la `users`, hivyo `apiKeyId` ndiyo utambulisho halisi unaokaribia zaidi wa kila mwitaji — na hutekelezwa kwenye sehemu kuu ya kundi la wagombea katika
-`open-sse/services/autoCombo/virtualFactory.ts` kupitia `filterExcludedCandidates()` safi na iliyojaribiwa kwa unit (`open-sse/services/autoCombo/candidateOverrides.ts`).
-Kichujio ni cha **kufungua ikiwa hitilafu imetokea**: apiKeyId/channel ambayo haijawekwa au kushindwa kwa utafutaji wa DB vyote huacha kundi bila kuchujwa, hivyo mwendeshaji ambaye hajasanidi vighairi huona uelekezaji ulio sawa kwa kila byte na ule wa kabla ya kipengele hiki.
+Njia nyingine yoyote tupu bado inapanuka hadi miunganisho inayotumika.
 
-**Imeahirishwa hadi suala la ufuatiliaji:** uzani kwa kila mgombea + mpangilio wa wazi (Level 3
-— huingizwa kwenye njia zilizopo za mkakati wa uzani/kipaumbele) na kubandika mkakati maalum wa `combo.ts` kwa kila channel ya `auto/*` (Level 4). Tazama mpango wa #7819 kwa swali ambalo bado liko wazi kuhusu ikiwa vighairi vinapaswa kubaki kwa kila ufunguo wa API au kuwa vya jumla kutokana na muundo wa mpangaji mmoja.
+Wakati mgawo uliokosekana pekee unaacha njia iliyofungwa ikiwa tupu, ombi kwanza huuliza mgawo, na kusasisha kuingia kwa akaunti ambako muda wake umeisha ikiwa itabidi. Inasubiri hadi sekunde 2.5, kisha huangalia njia tena kabla ya kukataliwa.
 
-**Kinachoendelea nyuma ya pazia:**
+Njia iliyofungwa tu kwa mpangilio au kwa ufunguo, bila kichujio chake, pia hungoja modeli iliyofungwa irudi, hadi sekunde 90 kwa chaguo-msingi, lakini kwa kufuli tu [mchanganyiko hungoja](../architecture/RESILIENCE_GUIDE.md#combo-cooldown-aware-retry). Kufuli iliyoachwa na 429 kutoka kwa mtoaji bila vikomo vya kila mfano katika OmniRoute (OpenAI au Mistral, kwa mfano) sio mojawapo. Kwa kufuli kama hiyo, na kwa akaunti iliyosimamishwa, kukataa ni mara moja na hubeba wakati uliobaki.
+
+Ujumbe unatoa sababu bila kutaja akaunti. Sababu inaangalia tu akaunti ambazo ufunguo unaweza kutumia:
+
+| Sababu                                                              | Nini husaidia                                                                                                                    |
+| ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Kiasi kilichosalia bado hakijajulikana                              | Jaribu tena baada ya muda mfupi; ikiendelea, ingia kwenye akaunti tena                                                           |
+| Akaunti zinazolingana zimesitishwa                                  | Jaribu tena wakati kusitisha kumalizika                                                                                          |
+| Akaunti zinazolingana hazina mgao uliosalia                         | Jaribu tena baada ya kuweka upya                                                                                                 |
+| Akaunti zilizounganishwa ni za watoa huduma walio alama ToS "epuka" | Washa "Jumuisha watoa huduma walio na alama ya ToS: epuka otomatiki" kwenye ukurasa wa Combos, au omba muundo huo moja kwa moja. |
+| Mipangilio ya sasa ya uelekezaji, au ufunguo, usimwache mtu yeyote  | Zibadilishe, au unganisha akaunti nyingine                                                                                       |
+| Hakuna mtoa huduma aliyeunganishwa anayelingana                     | Unganisha moja, au tumia njia tofauti                                                                                            |
+
+Kusubiri kukijulikana, jibu hubeba `Retry-After`. `x-should-retry: false` inamwambia mteja asirudie ombi, kwa sababu kusubiri haijulikani au ni zaidi ya sekunde 60. Ombi la kutiririsha lililosubiriwa tayari muunganisho wake umefunguliwa: hupokea sababu sawa na tukio la hitilafu, bila vichwa hivi.
+
+Kielelezo cha lakabu la njia `auto` hupata kukataliwa sawa, kusubiri sawa kwa kiasi na akaunti sawa zisizojumuishwa. Inaweza kukataliwa mara moja ambapo njia yenyewe ingengojea mfano uliofungwa.
+
+Hatua ya mseto uliohifadhiwa haikatazwi: njia yake inapokuwa tupu, hatua inayofuata hujibu, na ikiwa hakuna hatua inayoweza, mtindo mbadala wa kimataifa bado unaweza. Hatua `auto` iliyo wazi inangojea mgawo kwanza; hatua `auto/…` haifanyi. Akaunti zisizojumuishwa za ufunguo hazisomwi kwa hatua za mchanganyiko uliohifadhiwa, kwa muundo mbadala wa kimataifa uliowekwa kuwa `auto`, au kwa lakabu inayotumika wakati uelekezaji kiotomatiki umezimwa.
+
+### Udhibiti wa mgombeaji kwa kila ufunguo (#7819, Kiwango cha 1 + 2)
+
+`GET /v1/auto-combo/{channel}/candidates` (`{channel}` = kiambishi tamati baada ya `auto/`, au `auto` halisi ya kituo cha msingi) ni** kusoma tu** endpoint inayoorodhesha kundi la wagombeaji wa sasa wa kituo cha `auto/*` lililopambwa kwa ufikiaji wa moja kwa moja, kwa kutumia tena usomaji wa uthabiti uliopo (kamwe mvunjaji ghafi `state`):
+
+- mtoaji mzunguko mhalifu — `getCircuitBreaker(provider).getStatus()` / `.canExecute()`
+- upunguzaji wa uunganisho — `rateLimitedUntil` / `testStatus` kwenye safu mlalo `provider_connections` iliyotatuliwa (hali ya `unavailable` inaweza kuchukua muda wa kusitisha kwa takriban dakika moja, huku njia tayari zinatumia akaunti)
+- mfano wa kufuli — `isModelLocked(provider, connectionId, model)`
+
+Kila mgombea pia hubeba bendera ya API key ya `excluded` hii. Vighairi huhifadhiwa kwa kila ufunguo wa API ( jedwali `auto_candidate_overrides`, uhamiaji `128`) — OmniRoute ni mpangaji mmoja asiye na jedwali la `users`, kwa hivyo `apiKeyId` ndio utambulisho halisi wa karibu zaidi wa mpigaji simu — na kutekelezwa katika sehemu ya dimbwi la mgombea katika `open-sse/services/autoCombo/virtualFactory.ts` kupitia `filterExcludedCandidates()` safi, iliyojaribiwa kwa kitengo (`open-sse/services/autoCombo/candidateOverrides.ts`). Kichujio ni** kushindwa-wazi** : apiKeyId/channel ambayo haijawekwa au hitilafu ya kutafuta DB zote mbili huacha kidimbwi bila kuchujwa, kwa hivyo opereta bila viboreshaji vilivyosanidiwa anaona uelekezaji wa byte sawa na kabla ya kipengele hiki. Ufunguo ukishaondoa akaunti kwenye kituo, bwawa tupu husalia tupu: ombi [limekataliwa](#when-an-auto-route-is-refused-http-503) badala ya kufikia akaunti ambayo haijajumuishwa.
+
+**Imeahirishwa kwa suala la ufuatiliaji:** uzani wa kila mtahiniwa + kuagiza kwa uwazi (Kiwango cha 3 — huingia katika njia zilizopo za mikakati ya weighted/priority ) na kubandika mkakati mahususi `combo.ts` kwa kila kituo cha `auto/*` (Kiwango cha 4). Tazama mpango #7819 kwa swali lililo wazi kuhusu ikiwa ubatilishaji unapaswa kusalia kwa ufunguo wa API au kuwa wa kimataifa kutokana na mtindo wa mpangaji mmoja.
+
+**Nyuma ya pazia:**
 
 ```txt
-Ombi: { model: "auto/coding" }
+Request: { model: "auto/coding" }
    ↓
-src/sse/handlers/chat.ts hutambua kiambishi
+src/sse/handlers/chat.ts detects prefix
    ↓
-createVirtualAutoCombo('coding') → candidatePool kutoka kwenye miunganisho inayotumika
+createVirtualAutoCombo('coding') → candidatePool from active connections
    ↓
-handleComboChat (injini ileile na combo zilizohifadhiwa)
+handleComboChat (same engine as persisted combos)
    ↓
-Upangaji wa kiotomatiki huchagua mtoa huduma/modeli bora kwa kila ombi
+Auto-scoring selects best provider/model per request
 ```
 
 **Faili za utekelezaji:**
 
-| Faili                                                     | Madhumuni                                         |
-| --------------------------------------------------------- | ------------------------------------------------- |
-| `open-sse/services/autoCombo/autoPrefix.ts`               | Kichanganua kiambishi (`parseAutoPrefix`)         |
-| `open-sse/services/autoCombo/virtualFactory.ts`           | Huunda vitu pepe vya `AutoComboConfig`            |
-| `open-sse/services/autoCombo/providerRegistryAccessor.ts` | Hook ya majaribio ya kuiga sajili ya watoa huduma |
-| `src/sse/handlers/chat.ts`                                | Muunganisho: kukatisha kiambishi cha auto         |
-| `src/shared/constants/providers.ts`                       | Ingizo la mfumo la `SYSTEM_PROVIDERS.auto`        |
+| Faili                                                     | Kusudi                                              |
+| --------------------------------------------------------- | --------------------------------------------------- |
+| `open-sse/services/autoCombo/autoPrefix.ts`               | Kichanganuzi kiambishi awali (`parseAutoPrefix`)    |
+| `open-sse/services/autoCombo/virtualFactory.ts`           | Huunda vipengee `AutoComboConfig` pepe              |
+| `open-sse/services/autoCombo/providerRegistryAccessor.ts` | Jaribio la ndoano kwa usajili wa mtoa huduma mzaha  |
+| `src/sse/handlers/chat.ts`                                | Ujumuishaji: kiambishi otomatiki cha mzunguko mfupi |
+| `src/shared/constants/providers.ts`                       | `SYSTEM_PROVIDERS.auto` mfumo wa kuingia            |
 
 ## Mapendeleo ya akaunti kwa michanganyiko ya Kiotomatiki iliyohifadhiwa
 
@@ -341,29 +355,30 @@ Injini ya kuchana ya OmniRoute inasaidia** Mikakati 22 ya uelekezaji** (imetanga
 
 ⭐ = Mpya katika v3.8.0 · 🧬 = Mpya katika v3.8.36
 
-Mkakati `jev` hupiga simu TypeSafe zinazolipishwa tu wakati `COMBO_JEV_STRATEGY_ENABLED` imewashwa. Kitufe TypeSafe kilichohifadhiwa peke yake hakiwashi. Bendera ikiwa imezimwa, mchanganyiko huweka agizo la mwendeshaji bila kupiga simu hiyo (`open-sse/services/combo/jevAsk.ts`).
+Mkakati `jev` hupiga simu TypeSafe zinazolipishwa tu wakati `COMBO_JEV_STRATEGY_ENABLED` imewashwa. Kitufe TypeSafe kilichohifadhiwa peke yake hakiwashi. Bendera ikiwa imezimwa, mchanganyiko huweka agizo la mwendeshaji bila kupiga simu hiyo (`open-sse/services/combo/jevAsk.ts`). Wakati OmniRoute haipati maandishi ya mtumiaji ya kutuma, mchanganyiko pia huweka agizo hilo bila simu. Inasoma tu `messages`, `input` na `prompt`, kwa hivyo hii inashughulikia utafutaji, uchotaji wa ukurasa, rerank, ombi la upachikaji ambalo `input` ni orodha, na picha katika mazungumzo bila maandishi.
 
 ### Agizo la kipaumbele na utangamano wa ombi
 
-`priority` huanza na mpangilio uliohifadhiwa kwenye mchanganyiko. Huo ndio msingi, sio ahadi kwamba lengo la kwanza lililosanidiwa litajaribiwa kwa kila ombi.
+`priority` huanza na agizo lililohifadhiwa kwenye mchanganyiko. Huo ndio msingi, sio ahadi kwamba lengo la kwanza lililosanidiwa litajaribiwa kwa kila ombi.
 
 Kwa mfano, ombi fupi linaweza kuweka agizo lililohifadhiwa, wakati ombi refu linaweza kujaribu mfano wa kiwango cha chini kwanza. Ikiwa ombi linakadiriwa kuzidi kikomo cha muktadha kinachojulikana cha mtu anayelengwa na watahiniwa wengi kusalia, kichujio cha uoanifu kinaweza kukuza malengo ambayo yanaonekana kufaa. Kadirio linaweza kujumuisha ingizo na bajeti ya pato iliyoombwa. Malengo yaliyopandishwa huweka mpangilio wao uliohifadhiwa, na walengwa walio na dirisha la muktadha mdogo au lisilojulikana huwafuata, pia kwa mpangilio uliohifadhiwa. Dirisha la muktadha lisilo na ukubwa wa chini au lisilojulikana sio, peke yake, kutengwa kwa bidii. Kesi moja bado hupanga upya shabaha zinazofaa: wakati makadirio yako juu ya ubatilishaji wa muktadha wa mwongozo lakini sio zaidi ya mara tano, shabaha zinazofaa zilizo na ubatilishaji uliohifadhiwa huenda kwanza, kisha lengo lile la kubatilisha kwa mikono, kisha shabaha zinazofaa ambazo kikomo chake hutoka kwenye katalogi pekee. Ubatilishaji uliohifadhiwa unaweza kutoka kwa ugunduzi wa kiotomatiki wa muundo na vile vile uhariri wa opereta.
 
-Chaguo la combo `demoteZeroOutputHeadroom`, mbali na chaguo-msingi, huruhusu pato lililoombwa kubadilisha mpangilio pia. Imewashwa, ombi linapouliza hoja na dari inayojulikana ya mlengwa ni sawa na `max_tokens`, shabaha za baadaye zilizo na dari kubwa inayojulikana hujaribiwa kabla yake, kwa sababu hoja inaweza kutumia bajeti nzima kabla ya jibu kuanza. Iwashe katika mipangilio ya kina ya mseto ("Jaribu miundo iliyo na chumba zaidi cha kutoa kwanza") au iweke kwenye mchanganyiko `config`. Michanganyiko-msingi ya kimataifa na mtoa huduma anaibatilisha ikatae.
+Chaguo la combo `demoteZeroOutputHeadroom`, mbali na chaguo-msingi, huruhusu pato lililoombwa kubadilisha mpangilio pia. Imewashwa, ombi linapouliza hoja na dari inayojulikana ya mlengwa ni sawa na `max_tokens`, shabaha za baadaye zilizo na dari kubwa inayojulikana hujaribiwa kabla yake, kwa sababu hoja inaweza kutumia bajeti nzima kabla ya jibu kuanza. Iwashe katika mipangilio ya kina ya mseto ("Jaribu miundo iliyo na chumba zaidi cha kutoa kwanza") au iweke kwenye mchanganyiko `config`. Michanganyiko chaguomsingi ya mseto wa kimataifa na mtoa huduma anaibatilisha ikatae.
 
-Chaguo hubadilisha tu mpangilio. Kamwe hainyanyui `max_tokens` ya mteja, kwa hivyo yenyewe hutuma thamani sawa kwa lengo na dari kubwa (`open-sse/services/reasoningTokenBuffer.ts`). Dari kubwa hutumiwa katika kesi mbili:
+Chaguo hubadilisha tu mpangilio. Kamwe hainyanyui `max_tokens` ya mteja, kwa hivyo yenyewe hutuma dhamana sawa kwa lengo na dari kubwa (`open-sse/services/reasoningTokenBuffer.ts`). Dari kubwa hutumiwa katika kesi mbili:
 
 - Ombi la umbizo la OpenAI huenda kwa lengo la umbizo la Claude lenye bajeti ya kufikirika ya nambari. Mfasiri anaongeza bajeti hiyo kwa `max_tokens`, hadi kiwango cha mlengwa (`open-sse/translator/request/openai-to-claude/thinkingBudget.ts`).
 - `OMNIROUTE_REASONING_MIN_BUDGET` imewekwa juu ya thamani iliyoombwa. OmniRoute kisha inainua `max_tokens` kwa sakafu hiyo, hadi dari ya lengo.
 
-Mambo manne yanazuia mabadiliko:
+Mambo matano hupunguza mabadiliko:
 
 - Lengo lililowekwa la kusonga mbele tu kwa kumalizika kwa mgawo huhifadhi mahali pake, na hakuna lengo la baadaye linalosonga mbele yake.
-- Katika mseto wa `weighted`, mlengwa ambaye hatua yake ina uzito `0` kamwe hasogei mbele. Inabakia kuwa mrejesho.
+- Katika mseto `weighted`, mlengwa ambaye hatua yake ina uzito `0` kamwe hasogei mbele. Inabakia kuwa mrejesho.
 - Lengo lililo na dirisha la muktadha lisilojulikana kamwe halipiti lile linalojulikana kutoshea.
+- Hakuna lengo linalosogezwa kutoka kundi moja la muktadha hadi lingine. Wakati ombi linakadiriwa kuzidi kikomo cha muktadha kinachojulikana cha lengwa, shabaha zinazofaa zilizo na ubatilishaji wa muktadha uliohifadhiwa huunda kikundi ambacho hukaa mbele ya zile za katalogi pekee, hata bila nafasi ya kutoa iliyobaki. `priority` na `auto` hugawanya vikundi wakati tu makadirio yako juu ya muktadha wa mwongozo lakini sio zaidi ya mara tano (`open-sse/services/combo/comboStructure.ts`).
 - `outputLimitAdvisory: true` huweka utaratibu uliohifadhiwa.
 
-Chaguo halina athari katika michanganyiko ya `round-robin`, `jev`, `fusion` na `pipeline`. Pia haipangi upya maingizo ya mseto unaoendesha mseto wa kiota na `nestedComboMode: "execute"`; mseto uliowekwa kiota hufuata mpangilio wake. Katika mikakati kama vile `cost-optimized`, `least-used` na `random`, prompt-cache affinity huendeshwa baadaye na inaweza kupanga upya malengo tena.
+Chaguo halina athari katika michanganyiko ya `round-robin`, `jev`, `fusion` na `pipeline`. Pia haipangi upya maingizo ya mseto unaoendesha mseto wa kiota na `nestedComboMode: "execute"`; mseto uliowekwa kiota hufuata mpangilio wake. Katika mikakati kama vile `cost-optimized`, `least-used` na `random`, prompt-cache affinity huendeshwa baadaye na inaweza kupanga upya malengo tena. Katika `context-relay` hiyo hutokea tu wakati mteja anatuma `prompt_cache_key`, katika ngazi ya juu au katika `metadata` (`open-sse/services/combo/targetResolution.ts`).
 
 Kando, `evalRouting` ikiwashwa, matokeo ya tathmini ya hivi majuzi yanayostahiki yanaweza kupanga upya malengo kabla ya kichujio cha uoanifu kufanya kazi.
 

@@ -35,7 +35,7 @@ Kedua profil ini merupakan **opsi scale-out untuk deployment yang telah mencapai
 
 | Melayani | Gambar                  | Pelabuhan   | Catatan                                                |
 | -------- | ----------------------- | ----------- | ------------------------------------------------------ |
-| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | indeks HNSW ; volume persisten `omniroute_qdrant_data` |
+| `qdrant` | `qdrant/qdrant:v1.20.4` | `6333` HTTP | indeks HNSW ; volume persisten `omniroute-qdrant-data` |
 
 **Pengaktifan:** balik `qdrantEnabled = true` di Pengaturan UI** atau** atur `QDRANT_HOST=qdrant` env. Lihat [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) untuk aturan prioritas (tabel pengaturan → env var → default).
 
@@ -47,7 +47,7 @@ Kedua profil ini merupakan **opsi scale-out untuk deployment yang telah mencapai
 
 - Anda menjalankan replika ≥ 3 `omniroute` dan ingin rotasi penyedia terpusat dalam satu proses Go.
 - Anda menginginkan satu permukaan audit/logging untuk permintaan penyedia upstream di semua replika.
-- Anda ingin penskalaan horizontal lapisan perutean Tier-1 tidak tergantung pada replika OmniRoute.
+- Anda ingin penskalaan horizontal lapisan perutean Tier-1 tidak bergantung pada replika OmniRoute.
 
 **Apa yang ditambahkannya:**
 

@@ -268,7 +268,7 @@ curl -X PUT http://localhost:20128/api/providers/<connection-id> \
 
 **O que acontece a seguir** (`open-sse/services/sensenovaQuotaFetcher.ts`):
 
-- O leitor de cota troca o token de atualização em `https://signin.sensecore.cn/oauth2/token` por um token de acesso ao console (cerca de 3 horas, ou o `expires_in` que o console retorna) e grava os `sensenovaRefreshToken`, `sensenovaAccessToken` e `sensenovaAccessTokenExpiresAt` girados de volta na conexão.
+- O leitor de cota troca o token de atualização em `https://signin.sensecore.cn/oauth2/token` por um token de acesso ao console (cerca de 3 horas ou o `expires_in` que o console retorna) e grava os `sensenovaRefreshToken`, `sensenovaAccessToken` e `sensenovaAccessTokenExpiresAt` girados de volta na conexão.
 - O console gira o token de atualização em cada troca e invalida a anterior, portanto, não armazene o mesmo token em duas conexões ou duas instâncias OmniRoute.
 - O saldo vem de `https://platform.sensenova.cn/lite/console/v1/tokenplan/pool-usage`; o pool padrão da conta é relatado como duas janelas, `5h` e `7d`.
 
@@ -382,7 +382,7 @@ A retenção do histórico de uso é configurada por meio das Configurações do
 
 Por padrão, o histórico de uso é retido para** 90 dias** .
 
-Os instantâneos de cota do provedor são varridos separadamente, com um limite integrado de 90 dias. Um valor salvo o substitui:** Instantâneos de cota (dias)** nas Configurações do banco de dados aceita de 1 a 365 e `retention.quotaSnapshots` no API aceita de 1 a 3650. Qualquer salvamento nessa página do painel também armazena o valor mostrado no campo.
+Os instantâneos de cota do provedor são varridos separadamente, com um limite integrado de 90 dias. Um valor salvo o substitui:** Instantâneos de cota (dias)** nas Configurações do Banco de Dados aceita de 1 a 365 e `retention.quotaSnapshots` no API aceita de 1 a 3650. Salvar as Configurações do Banco de Dados no painel também armazena o valor mostrado nesse campo.
 
 ### Limpar
 
@@ -396,8 +396,8 @@ Registros antigos são limpos por `src/lib/db/cleanup.ts`:
 
 | Taxa de solicitação | Armazenamento de 30 dias | Armazenamento de 90 dias |
 | ------------------- | ------------------------ | ------------------------ |
-| 100 req/day         | ~ 3MB                    | ~ 9 MB                   |
-| 1,000 req/day       | ~ 30 MB                  | ~ 90MB                   |
+| 100 req/day         | ~ 3MB                    | ~ 9MB                    |
+| 1,000 req/day       | ~ 30MB                   | ~ 90MB                   |
 | 10,000 req/day      | 300 MB ~                 | ~ 900 MB                 |
 | 100,000 req/day     | ~ 3GB                    | ~ 9GB                    |
 

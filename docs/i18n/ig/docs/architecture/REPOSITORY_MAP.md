@@ -75,7 +75,7 @@ Faịlụ niile echekwara na mgbọrọgwụ nchekwa (`git ls-files | grep -v /`
 | Faịlụ       | Ebumnuche                                                                                   |
 | ----------- | ------------------------------------------------------------------------------------------- |
 | `AGENTS.md` | Otu isi iyi nke eziokwu maka onye inyeaka AI ọ bụla: mgbakọ, ọnụ ụzọ mara mma, Iwu siri ike |
-| `CLAUDE.md` | Koodu Claude – deltas akọwapụtara; mbubata `AGENTS.md`                                      |
+| `CLAUDE.md` | Claude Koodu–kpọmkwem deltas; mbubata `AGENTS.md`                                           |
 | `GEMINI.md` | Gemini-kpọmkwem deltas; na-atụ aka azụ `AGENTS.md`                                          |
 
 Ntụziaka akwụkwụ dịkwa n'akụkụ koodu ha kọwara: `open-sse/services/AGENTS.md` na `src/lib/db/AGENTS.md`.
@@ -116,7 +116,7 @@ Ntụziaka akwụkwụ dịkwa n'akụkụ koodu ha kọwara: `open-sse/services
 | `eslint.complexity.config.mjs`            | Nhazi standalone nwere naanị isi `complexity` + `max-lines-per-function` (nnwale ejiri ya)   |
 | `prettier.config.mjs` / `.prettierignore` | Prettier iwu na mwepu                                                                        |
 | `.editorconfig`                           | Ederede ndị editọ (ntinye oghere 2)                                                          |
-| `.markdownlint.json`                      | Ndụmọdụ markdown lint (`npm run lint:md`)                                                    |
+| `.markdownlint.json`                      | Ndụmọdụ markdown lint (`npm run lint:md`), faịlụ ọ na-amafe na `.markdownlint-cli2.jsonc`    |
 | `.vale.ini`                               | Ndụmọdụ prose lint (`npm run lint:prose`), okwu na `.vale/`                                  |
 
 ### Nnwale, nyocha na mkpuchi

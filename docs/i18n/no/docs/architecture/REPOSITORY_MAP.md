@@ -75,7 +75,7 @@ Alle sporede filer ved depotroten (`git ls-files | grep -v /`), gruppert etter f
 | Fil         | Hensikt                                                                                     |
 | ----------- | ------------------------------------------------------------------------------------------- |
 | `AGENTS.md` | Enkelt kilde til sannhet for hver AI assistent: konvensjoner, kvalitetsporter, harde regler |
-| `CLAUDE.md` | Claude-kodespesifikke deltaer; importerer `AGENTS.md`                                       |
+| `CLAUDE.md` | Claude Kodespesifikke deltaer; importerer `AGENTS.md`                                       |
 | `GEMINI.md` | Gemini-spesifikke deltaer; peker tilbake til `AGENTS.md`                                    |
 
 Nestede guider finnes også ved siden av koden de beskriver: `open-sse/services/AGENTS.md` og `src/lib/db/AGENTS.md`.
@@ -116,7 +116,7 @@ Nestede guider finnes også ved siden av koden de beskriver: `open-sse/services/
 | `eslint.complexity.config.mjs`            | Frittstående konfigurasjon med bare kjernen `complexity` + `max-lines-per-function` (brukes av tester)         |
 | `prettier.config.mjs` / `.prettierignore` | Prettier -regler og unntak                                                                                     |
 | `.editorconfig`                           | Redaktørstandarder (innrykk med to mellomrom)                                                                  |
-| `.markdownlint.json`                      | Rådgivende markdown lo (`npm run lint:md`)                                                                     |
+| `.markdownlint.json`                      | Rådgivende markdown lint (`npm run lint:md`), filer den hopper over i `.markdownlint-cli2.jsonc`               |
 | `.vale.ini`                               | Rådgivende prosa lo (`npm run lint:prose`), vokabular i `.vale/`                                               |
 
 ### Tester, evaluering og dekning
@@ -158,7 +158,7 @@ Nestede guider finnes også ved siden av koden de beskriver: `open-sse/services/
 | `knip.json`                                  | Knip ubrukt files/exports/deps config (feeds `npm run check:dead-code`)          |
 | `.size-limit.json`                           | Budsjetter i buntstørrelse                                                       |
 | `.mergify.yml`                               | Slå sammen flette-kø konfig                                                      |
-| `.coderabbit.yaml`                           | CodeRabbit gjennomgå konfig                                                      |
+| `.coderabbit.yaml`                           | CodeRabbit gjennomgang konfig                                                    |
 | `.cbmignore`                                 | Ignorer listen for codebase-memory-mcp-kodeindeksen                              |
 | `.gitignore` / `.gitattributes` / `.mailmap` | Ignorer regler, LF -linjeavslutninger for skript, kanoniske forfatteridentiteter |
 
@@ -218,7 +218,7 @@ src/
 | `app/api/tools/agent-bridge/`                                       | AgentBridge REST API — se [AGENTBRIDGE.md](../frameworks/AGENTBRIDGE.md)                                                                                                                             |
 | `app/api/tools/traffic-inspector/`                                  | Trafikkinspektør REST API — se [TRAFFIC_INSPECTOR.md](../frameworks/TRAFFIC_INSPECTOR.md)                                                                                                            |
 | `app/(dashboard)/dashboard/`                                        | Én mappe per dashbordseksjon (leverandører, kombinasjoner, logger, bruk, kostnader, cache, komprimering, minne, lekeplass, søkeverktøy, innstillinger, verktøy, …)                                   |
-| `app/(dashboard)/home/`                                             | Hjem-skjermen og dens widgets                                                                                                                                                                        |
+| `app/(dashboard)/home/`                                             | Startskjermen og dens widgets                                                                                                                                                                        |
 | `app/docs/`                                                         | Dokumentviser som gjengir Fumadocs-delene oppført i `source.config.ts`                                                                                                                               |
 | `app/layout.tsx`, `page.tsx`, `manifest.ts`, `globals.css`          | Rotoppsett, rotoppføring (omdirigeringer), PWA -manifest, global CSS                                                                                                                                 |
 | `app/error.tsx`, `global-error.tsx`, `not-found.tsx`, `loading.tsx` | Feilgrenser og fallbacks                                                                                                                                                                             |

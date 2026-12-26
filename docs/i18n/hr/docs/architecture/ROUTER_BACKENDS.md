@@ -67,7 +67,7 @@ Sva tijela pogreške oblikovana su pomoću `createErrorResponse()` → `{ error:
 
 ## Pozadina za usmjeravanje releja osi B — (strana otpreme)
 
-Samo proxy staza releja `/api/v1/relay/chat/completions` odabire pozadinu slanja; glavna `/api/v1/chat/completions` površina nikada ne konzultira `routingBackend.ts`.
+Proxy staza releja `/api/v1/relay/chat/completions` odabire pozadinu slanja. `/v1/chat/completions` i `/v1/messages` čitaju istu postavku kroz `src/shared/services/bifrost/bifrostRouting.ts` i zadržavaju neke zahtjeve na izvornom cjevovodu: pogledajte [krajnje točke Bifrosta](../frameworks/EMBEDDED-SERVICES.md#44-bifrost-endpoints-8-routes).
 
 - **Izbor** (`resolveRelayRoutingBackend`): jedan globalni env prekidač — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. Ako nije postavljeno, `auto` kada je Bifrost konfiguriran + omogućen, inače `ts`.
 - **Ponašanje:**

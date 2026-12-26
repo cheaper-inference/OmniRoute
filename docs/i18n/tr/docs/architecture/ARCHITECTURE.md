@@ -8,77 +8,76 @@
 
 ## Yönetici Özeti
 
-OmniRoute, Next.js üzerine kurulmuş yerel bir yapay zekâ yönlendirme ağ geçidi ve gösterge panelidir.
-Tek bir OpenAI uyumlu uç nokta (`/v1/*`) sağlar ve trafiği çeviri, geri dönüş, belirteç yenileme ve kullanım takibi özellikleriyle birden fazla üst sağlayıcıya yönlendirir.
+OmniRoute Next.js üzerine kurulu yerel bir AI yönlendirme ağ geçidi ve kontrol panelidir. OpenAI uyumlu tek bir uç nokta (`/v1/*`) sağlar ve çeviri, geri dönüş, belirteç yenileme ve kullanım izleme özellikleriyle trafiği birden fazla yukarı akış sağlayıcısına yönlendirir.
 
-Temel özellikler:
+Çekirdek yetenekler:
 
-- CLI/araçlar için OpenAI uyumlu API yüzeyi (541 sağlayıcı, 159 yürütücü modülü)
-- Sağlayıcı biçimleri arasında istek/yanıt çevirisi
-- Model kombinasyonu geri dönüşü (çok modelli sıra)
-- Yapılandırılmış kombinasyon adımları (`provider + model + connection`) ve `compositeTiers` ile çalışma zamanında sıralama
-- Hesap düzeyinde geri dönüş (sağlayıcı başına birden fazla hesap)
-- Ana sohbet yolunda kota ön kontrolü ve kotadan haberdar P2C hesap seçimi
+- CLI/tools için OpenAI uyumlu API yüzeyi (541 sağlayıcı, 159 yürütücü modül)
+- sağlayıcı formatları arasında Request/response çevirisi
+- Model birleşimi geri dönüşü (çoklu model dizisi)
+- `compositeTiers` tarafından çalışma zamanı sıralamasıyla yapılandırılmış birleşik adımlar (`provider + model + connection`)
+- Hesap düzeyinde geri dönüş (sağlayıcı başına çoklu hesap)
+- Ana sohbet yolunda kota ön kontrolü ve kotaya duyarlı P2C hesabı seçimi
 - OAuth + API anahtarı sağlayıcı bağlantı yönetimi (27 OAuth sağlayıcı modülü)
-- `/v1/embeddings` üzerinden gömme üretimi (18 sağlayıcı)
-- `/v1/images/generations` üzerinden görüntü üretimi (10’dan fazla sağlayıcı, 20’den fazla model)
-- `/v1/audio/transcriptions` üzerinden ses yazıya dönüştürme (18 sağlayıcı)
-- `/v1/audio/speech` üzerinden metinden konuşma üretimi (24 yerleşik sağlayıcı)
-- `/v1/videos/generations` üzerinden video üretimi (ComfyUI + SD WebUI)
-- `/v1/music/generations` üzerinden müzik üretimi (ComfyUI)
-- `/v1/search` üzerinden web araması (20 sağlayıcı)
-- `/v1/moderations` üzerinden moderasyon
-- Yeniden sıralama (`/v1/rerank`)
-- Akıl yürütme modelleri için düşünme etiketi ayrıştırma (`<think>...</think>`)
-- Katı OpenAI SDK uyumluluğu için yanıt temizleme
-- Sağlayıcılar arası uyumluluk için rol normalleştirme (developer→system, system→user)
-- Yapılandırılmış çıktı dönüştürme (json_schema → Gemini responseSchema)
-- Sağlayıcılar, anahtarlar, diğer adlar, kombinasyonlar, ayarlar ve fiyatlandırma için yerel kalıcılık (122 veritabanı modülü)
-- Kullanım/maliyet takibi ve istek günlüğü
-- Çoklu cihaz/durum senkronizasyonu için isteğe bağlı bulut senkronizasyonu
-- API erişim denetimi için IP izin listesi/engelleme listesi
-- Düşünme bütçesi yönetimi (passthrough/auto/custom/adaptive)
-- Genel sistem istemi ekleme
-- Oturum takibi ve parmak izi oluşturma
-- Sağlayıcıya özel profillerle hesap başına gelişmiş hız sınırlama
-- Sağlayıcı dayanıklılığı için devre kesici deseni
-- Karşılıklı kilitleme ile ani istek yığılması koruması
+- `/v1/embeddings` aracılığıyla oluşturma oluşturma (18 sağlayıcı)
+- `/v1/images/generations` aracılığıyla görüntü oluşturma (10 + sağlayıcısı, 20 + modeli)
+- `/v1/audio/transcriptions` aracılığıyla ses transkripsiyonu (18 sağlayıcı)
+- `/v1/audio/speech` aracılığıyla metinden konuşmaya (24 yerleşik sağlayıcı)
+- `/v1/videos/generations` aracılığıyla video oluşturma (ComfyUI + SD WebUI)
+- `/v1/music/generations` (ComfyUI) aracılığıyla müzik üretimi
+- `/v1/search` aracılığıyla web araması (20 sağlayıcı)
+- `/v1/moderations` aracılığıyla denetimler
+- `/v1/rerank` aracılığıyla yeniden sıralama
+- Akıl yürütme modelleri için etiket ayrıştırmayı (`<think>...</think>`) düşünün
+- Sıkı OpenAI SDK uyumluluğu için yanıt sterilizasyonu
+- Sağlayıcılar arası uyumluluk için rol normalleştirme (geliştirici → sistemi, sistem → kullanıcısı)
+- Yapılandırılmış çıktı dönüşümü (json_schema → Gemini responseSchema)
+- Sağlayıcılar, anahtarlar, takma adlar, kombinasyonlar, ayarlar ve fiyatlandırma için yerel kalıcılık (122 DB modülü)
+- Usage/cost izleme ve istek günlüğü oluşturma
+- multi-device/state senkronizasyonu için isteğe bağlı bulut senkronizasyonu
+- API erişim kontrolü için IP allowlist/blocklist
+- Bütçe yönetimini düşünmek (passthrough/auto/custom/adaptive)
+- Küresel sistem istemi enjeksiyonu
+- Oturum izleme ve parmak izi alma
+- Sağlayıcıya özel profillerle hesap başına geliştirilmiş oran sınırlaması
+- Sağlayıcı esnekliği için devre kesici modeli
+- Mutex kilitleme ile gök gürültüsüne karşı sürü koruması
 - İmza tabanlı istek tekilleştirme önbelleği
-- Alan katmanı: maliyet kuralları, geri dönüş ilkesi, kilitleme ilkesi
-- Context Relay: hesap rotasyonu sürekliliği için oturum devri özetleri
-- Alan durumu kalıcılığı (geri dönüşler, bütçeler, kilitlemeler ve devre kesiciler için SQLite write-through önbelleği)
-- Merkezi istek değerlendirmesi için ilke motoru (kilitleme → bütçe → geri dönüş)
-- p50/p95/p99 gecikme toplamasıyla istek telemetrisi
-- `combo_execution_key` / `combo_step_id` üzerinden kombinasyon hedefi telemetrisi ve geçmiş kombinasyon hedefi durumu
-- Uçtan uca izleme için korelasyon kimliği (X-Request-Id)
-- API anahtarı başına devre dışı bırakma seçeneğiyle uyumluluk denetimi günlüğü
-- LLM kalite güvencesi için değerlendirme çerçevesi
-- Gerçek zamanlı sağlayıcı devre kesici durumuna sahip sistem durumu gösterge paneli
-- 3 aktarım yöntemiyle MCP Server (110 araç) (stdio/SSE/Streamable HTTP)
-- Yeteneklere ve görev yaşam döngüsüne sahip A2A Server (JSON-RPC 2.0 + SSE)
-- Bellek sistemi (çıkarma, ekleme, alma, özetleme)
-- Yetenekler sistemi (kayıt defteri, yürütücü, korumalı alan, yerleşik yetenekler)
-- Sertifika yönetimi ve DNS işleme özellikli MITM proxy
-- İstem enjeksiyonu koruma ara yazılımı
-- Caveman, RTK, yığınlanmış işlem hatları, sıkıştırma kombinasyonları, dil paketleri ve analiz özelliklerine sahip istem sıkıştırma işlem hattı
-- ACP (Agent Communication Protocol) kayıt defteri
-- Modüler OAuth sağlayıcıları (`src/lib/oauth/providers/` altında 22 bağımsız modül)
-- Kaldırma/tam kaldırma betikleri
-- OAuth ortamı onarım eylemi
+- Etki alanı katmanı: maliyet kuralları, geri dönüş politikası, kilitleme politikası
+- Bağlam Aktarımı: hesap rotasyonunun sürekliliği için oturum aktarım özetleri
+- Etki alanı durumu kalıcılığı (geri dönüşler, bütçeler, kilitlemeler, devre kesiciler için SQLite yazma önbelleği)
+- Merkezi istek değerlendirmesi için politika motoru (kilitleme → bütçesi → geri dönüşü)
+- p50/p95/p99 gecikme toplamayla telemetri isteği
+- `combo_execution_key` / `combo_step_id` aracılığıyla birleşik hedef telemetrisi ve tarihsel birleşik hedef sağlığı
+- Uçtan uca izleme için korelasyon ID (X-Request-Id)
+- API anahtarı başına devre dışı bırakma özelliğiyle uyumluluk denetiminin günlüğe kaydedilmesi
+- LLM kalite güvencesi için Eval çerçevesi
+- Gerçek zamanlı sağlayıcı devre kesici durumunu gösteren sağlık kontrol paneli
+- 3 aktarımlı MCP Sunucusu (110 araç) (stdio/SSE/Streamable HTTP)
+- Becerilere ve görev yaşam döngüsüne sahip A2A Sunucusu (JSON-RPC 2.0 + SSE)
+- Bellek sistemi (çıkarma, enjeksiyon, geri alma, özetleme)
+- Beceri sistemi (kayıt defteri, yürütücü, korumalı alan, yerleşik beceriler)
+- Sertifika yönetimi ve DNS yönetimi ile MITM proxy'si
+- Hızlı enjeksiyon koruması ara yazılımı
+- Caveman, RTK, yığılmış işlem hatları, sıkıştırma kombinasyonları, dil paketleri ve analitik ile hızlı sıkıştırma ardışık düzeni
+- ACP (Ajan İletişim Protokolü) kaydı
+- Modüler OAuth sağlayıcıları ( `src/lib/oauth/providers/` kapsamında 22 ayrı modül)
+- Uninstall/full-uninstall komut dosyaları
+- OAuth çevre onarım eylemi
 - OpenAI uyumlu WS istemcileri için WebSocket köprüsü (`/v1/ws`)
-- Senkronizasyon belirteci yönetimi (düzenleme/iptal etme, ETag sürümlü yapılandırma paketi indirme)
-- Birinci sınıf sağlayıcı ön ayarı olarak GLM Thinking (`glmt`)
-- Hibrit belirteç sayımı (sağlayıcı tarafında `/messages/count_tokens`, tahmin tabanlı geri dönüş ile)
-- Model diğer adı otomatik tohumlama (başlangıçta 30’dan fazla proxy arası lehçe normalleştirmesi)
-- SSRF koruması, özel URL engelleme ve yapılandırılabilir yeniden denemeyle güvenli dışa dönük getirme
-- Yapılandırılabilir `requestRetry` ve `maxRetryIntervalSec` ile soğuma süresinden haberdar sohbet yeniden denemeleri
+- Senkronizasyon belirteci yönetimi (issue/revoke, ETag sürümüne sahip yapılandırma paketi indirme)
+- GLM Thinking (`glmt`) birinci sınıf sağlayıcı ön ayarı
+- Hibrit jeton sayımı (tahmin geri dönüşü ile sağlayıcı tarafı `/messages/count_tokens` )
+- Model takma adı otomatik tohumlama (başlangıçta 30 + çapraz proxy lehçesi normalleştirmesi)
+- SSRF koruması, özel URL engelleme ve yapılandırılabilir yeniden deneme özellikleriyle güvenli giden arama
+- Yapılandırılabilir `requestRetry` ve `maxRetryIntervalSec` ile bekleme süresine duyarlı sohbet yeniden denemeleri
 - Başlangıçta Zod ile çalışma zamanı ortamı doğrulaması
-- Sayfalama, sağlayıcı CRUD olayları ve SSRF engelli doğrulama günlüğü içeren uyumluluk denetimi v2
+- Sayfalandırma, sağlayıcı CRUD etkinlikleri ve SSRF tarafından engellenen doğrulama günlük kaydı ile uyumluluk denetimi v2
 
 Birincil çalışma zamanı modeli:
 
-- `src/app/api/*` altındaki Next.js uygulama rotaları hem gösterge paneli API’lerini hem de uyumluluk API’lerini uygular
-- `src/sse/*` + `open-sse/*` içindeki paylaşılan SSE/yönlendirme çekirdeği sağlayıcı yürütmesini, çeviriyi, akışı, geri dönüşü ve kullanımı yönetir
+- `src/app/api/*` altındaki Next.js uygulama rotaları, hem gösterge tablosu APIs hem de APIs uyumluluğunu uygular
+- `src/sse/*` + `open-sse/*` paylaşılan bir SSE/routing çekirdeği, sağlayıcı yürütme, çeviri, akış, geri dönüş ve kullanımı yönetir
 
 ## Referans Diyagramları
 
@@ -112,52 +111,46 @@ diğerlerine alana özgü kılavuzlardan bağlantı verilmiştir.
 - Yerel süreç dışındaki sağlayıcı SLA'sı/kontrol düzlemi
 - Harici CLI ikili dosyalarının kendileri (Claude CLI, Codex CLI vb.)
 
-## Dashboard Yüzeyi (Mevcut)
+## Kontrol Paneli Yüzeyi (Mevcut)
 
 `src/app/(dashboard)/dashboard/` altındaki ana sayfalar:
 
-- `/dashboard` — hızlı başlangıç + sağlayıcıya genel bakış
-- `/dashboard/endpoint` — endpoint proxy'si + MCP + A2A + API endpoint sekmeleri
+- `/dashboard` — hızlı başlangıç + sağlayıcısına genel bakış
+- `/dashboard/endpoint` — uç nokta proxy'si + MCP + A2A + API uç nokta sekmeleri
 - `/dashboard/providers` — sağlayıcı bağlantıları ve kimlik bilgileri
-- `/dashboard/combos` — combo stratejileri, şablonlar, adım tabanlı oluşturucu, model yönlendirme kuralları, kalıcı manuel sıralama
+- `/dashboard/combos` — birleşik stratejiler, şablonlar, adım tabanlı oluşturucu, model yönlendirme kuralları, manuel kalıcı sıralama
 - `/dashboard/auto-combo` — Auto Combo Engine: puanlama ağırlıkları, mod paketleri, sanal fabrika ön ayarları, telemetri
 - `/dashboard/costs` — maliyet toplama ve fiyatlandırma görünürlüğü
-- `/dashboard/analytics` — kullanım analitiği, değerlendirmeler, combo hedeflerinin durumu
-- `/dashboard/limits` — kota/hız kontrolleri
-- `/dashboard/cli-tools` — CLI ilk kurulumu, çalışma zamanı algılama, yapılandırma oluşturma
-- `/dashboard/agents` — algılanan ACP ajanları + özel ajan kaydı
-- `/dashboard/cloud-agents` — bulutta barındırılan ajan görevleri (Codex Cloud, Devin, Jules) ve görev yaşam döngüsü
-- `/dashboard/skills` — A2A yetenek kayıt defteri, sandbox yürütme, yerleşik yetenek kataloğu
-- `/dashboard/memory` — kalıcı konuşma belleğini inceleme ve erişim
-- `/dashboard/webhooks` — giden webhook abonelikleri, gizli anahtar rotasyonu, yeniden deneme istatistikleri
-- `/dashboard/batch` — toplu iş gönderimi ve ilerleme durumu
-- `/dashboard/cache` — salt okunur ve akıl yürütme önbelleği istatistikleri, çıkarma kontrolleri
-- `/dashboard/playground` — yapılandırılmış herhangi bir combo/model ile etkileşimli sohbet deneme alanı
-- `/dashboard/changelog` — uygulama içi değişiklik günlüğü görüntüleyicisi (`CHANGELOG.md` dosyasını işler)
-- `/dashboard/system` — çalışma zamanı tanılamaları, sürüm bilgileri, ortam doğrulama yüzeyi
-- `/dashboard/onboarding` — yeni kurulumlar için ilk çalıştırma kurulum sihirbazı
-- `/dashboard/media` — görsel/video/müzik deneme alanı
-- `/dashboard/search-tools` — arama sağlayıcısı testi ve geçmişi
-- `/dashboard/health` — çalışma süresi, devre kesiciler, hız sınırları, kota izlemeli oturumlar
-- `/dashboard/logs` — istek/proxy/denetim/konsol günlükleri
-- `/dashboard/settings` — sistem ayarları sekmeleri (genel, yönlendirme, combo varsayılanları vb.)
+- `/dashboard/analytics` — kullanım analizleri, değerlendirmeler, birleşik hedef durumu
+- `/dashboard/limits` — quota/rate kontrolleri
+- `/dashboard/cli-tools` — CLI ekleme, çalışma zamanı algılama, yapılandırma oluşturma
+- `/dashboard/agents` —, ACP aracılarını tespit etti + özel aracı kaydını
+- `/dashboard/cloud-agents` — bulutta barındırılan aracı görevleri (Codex Cloud, Devin, Jules) ve görev yaşam döngüsü
+- `/dashboard/skills` — A2A beceri kaydı, korumalı alan yürütme, yerleşik beceri kataloğu
+- `/dashboard/memory` — kalıcı konuşma belleği incelemesi ve alımı
+- `/dashboard/webhooks` — giden web kancası abonelikleri, gizli rotasyon, yeniden deneme istatistikleri
+- `/dashboard/batch` — toplu iş gönderimi ve ilerlemesi
+- `/dashboard/cache` — okuma ve muhakeme önbellek istatistikleri, tahliye kontrolleri
+- yapılandırılmış herhangi bir combo/model karşı `/dashboard/playground` — etkileşimli sohbet oyun alanı
+- `/dashboard/changelog` — uygulama içi değişiklik günlüğü görüntüleyicisi ( `CHANGELOG.md` oluşturur)
+- `/dashboard/runtime` — canlı devre kesiciler, bekleme süreleri, model kilitlemeleri, oturumlar ve kota uyarıları
+- Giden sağlayıcı bağlantıları için `/dashboard/system/proxy` — yukarı akış proxy ayarları
+- Yeni kurulumlar için `/dashboard/onboarding` — ilk çalıştırma kurulum sihirbazı
+- Görüntü, video, müzik ve konuşma gibi medya türlerine göre gruplandırılmış `/dashboard/media-providers` — sağlayıcıları
+- `/dashboard/search-tools` — arama sağlayıcı testi ve geçmişi
+- `/dashboard/health` — çalışma süresi, devre kesiciler, hız sınırları, kotayla izlenen oturumlar
+- `/dashboard/logs` — request/proxy/audit/console günlükleri
+- `/dashboard/settings` — sistem ayarları sekmeleri (genel, yönlendirme, birleşik varsayılanlar vb.)
 - `/dashboard/context/caveman` — Caveman sıkıştırma kuralları, dil paketleri, önizleme ve çıktı modu
-- `/dashboard/context/rtk` — RTK komut çıktısı filtreleri, önizleme ve çalışma zamanı güvenlik ayarları
-- `/dashboard/context/combos` — yönlendirme combo'larına atanan adlandırılmış sıkıştırma işlem hatları
-- `/dashboard/translator` — çevirmen incelemesi ve istek biçimi dönüştürme önizlemesi
-- `/dashboard/audit` — sayfalama ve yapılandırılmış meta veriler içeren uyumluluk denetim günlüğü tarayıcısı
-- `/dashboard/usage` — `usage_history` ile ilişkilendirilmiş istek başına kullanım tarayıcısı
+- `/dashboard/context/rtk` — RTK komut çıkış filtreleri, önizleme ve çalışma zamanı güvenlik ayarları
+- yönlendirme kombinasyonlarına atanan `/dashboard/context/combos` — adlı sıkıştırma ardışık düzenleri
+- `/dashboard/translator` — çevirmen denetimi ve istek biçimi dönüştürme önizlemesi
+- Sayfalandırma ve yapılandırılmış meta verilere sahip `/dashboard/audit` — uyumluluk denetim günlüğü tarayıcısı
+- `/dashboard/usage` — istek başına kullanım tarayıcısı `usage_history` bağlı
 - `/dashboard/compression` — sıkıştırma analitiği, istatistikleri ve işlem hattı ataması
-- `/dashboard/api-manager` — API anahtarı yaşam döngüsü ve model izinleri
+- `/dashboard/api-manager` — API anahtar yaşam döngüsü ve model izinleri
 
-Kullanıcı arayüzü katmanı: her sayfa tek bir kabuk içinde işlenir — `src/app/(dashboard)/layout.tsx` →
-`src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` (kitin
-`SidebarProvider`/`SidebarInset` bileşenleri, OmniRoute'un `Sidebar.tsx` ve `Header.tsx` bileşenleri). Sayfalar,
-yapı taşlarını `@/shared/components` üzerinden (`packages/ui-kit` içindeki paketlenmiş Keak CI UI Kit
-üzerindeki adaptörler) veya kit bileşeni alt yollarından (`@omniroute/ui-kit/table`, `…/page-header`) ve
-simgeleri `<Icon>` üzerinden (`ICON_MAP` → Lucide) içe aktarır. Tema (varsayılan olarak `system`, açık/koyu)
-ve belirteçler, `src/app/globals.css` içindeki köprü aracılığıyla kitten gelir. Ayrıntılar:
-`docs/architecture/DESIGN_SYSTEM.md`.
+UI katmanı: her sayfa bir kabuğun içinde oluşturulur — `src/app/(dashboard)/layout.tsx` → `src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` (kitteki `SidebarProvider`/`SidebarInset`, OmniRoute `Sidebar.tsx` ve `Header.tsx`). Sayfalar yapı taşlarını `@/shared/components` ( `packages/ui-kit` satılan Keak CI UI Kiti üzerindeki adaptörler) veya kit bileşeni alt yollarından (`@omniroute/ui-kit/table`, `…/page-header`) ve simgeleri `<Icon>` (`ICON_MAP` → Lucide) aracılığıyla içe aktarır. Tema (varsayılan olarak `system`, light/dark) ve jetonlar `src/app/globals.css` köprü aracılığıyla kitten gelir. Ayrıntılar: `docs/architecture/DESIGN_SYSTEM.md`.
 
 ## Üst Düzey Sistem Bağlamı
 
@@ -368,7 +361,7 @@ Otomatik Kombo, statik bir kombo tanımına güvenmek yerine, istek zamanında y
 
 Anahtar yetenekler:
 
-- **22 yönlendirme stratejisi** (öncelik, ağırlıklı, önce doldur, hepsini bir kez deneme, P2C, rastgele, en az kullanılan, maliyet açısından optimize edilmiş, sıfırlamaya duyarlı, sıfırlama aralığı, önce sona erme, boşluk payı, kota ağırlıklı, katı rastgele,** oto** , lkgp, bağlam açısından optimize edilmiş, önbellek için optimize edilmiş, bağlam aktarımı,** füzyon** , boru hattı, jev) — auto v3.8.0'daki başlık eklentisidir; `fusion` (panel yayılımı + yargıç sentezi, `open-sse/services/fusion.ts`) v3.8.36'da yenidir.
+- **22 yönlendirme stratejisi** (öncelik, ağırlıklı, önce doldur, hepsini bir kez deneme, P2C, rastgele, en az kullanılan, maliyet açısından optimize edilmiş, sıfırlamaya duyarlı, sıfırlama aralığı, önce sona erme, boşluk payı, kota ağırlıklı, katı rastgele,** otomatik** , lkgp, bağlam açısından optimize edilmiş, önbellek için optimize edilmiş, bağlam aktarımı,** füzyon** , boru hattı, jev) — auto v3.8.0'daki başlık eklentisidir; `fusion` (panel yayılımı + yargıç sentezi, `open-sse/services/fusion.ts`) v3.8.36'da yenidir.
 - **16 faktörlü puanlama** : kota, sağlık, ters maliyet, ters gecikme, görev uyumu ve on tane daha. Faktörlerin kanonik tablosu ve bunların varsayılan ağırlıkları [`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md) — yaşıyor, bunu burada yeniden düzenlemek, eskimesine neden olacak ikinci bir yer verecektir.
 - **Sanal fabrika** eşleşen adlandırılmış kombo bulunmadığında geçici kombinasyonları hayata geçirerek adayları sağlıklı aktif sağlayıcı bağlantılarından temin eder.
 - **Otomatik önekler** : `auto/coding`, `auto/cheap`, `auto/fast`, `auto/offline`, `auto/smart`, `auto/lkgp` — her biri ayarlanmış bir ağırlık profiliyle desteklenir.
@@ -404,7 +397,7 @@ Kural kümesi yazma ve eşik ayarlama için bkz [`docs/security/GUARDRAILS.md`](
 
 `src/domain/` ad alanı, etki alanı hizmetlerini ve ayrılmış değerlendirme sözleşmelerini içerir. Her talep için zorunlu bir politika giriş noktası değildir.
 
-Canlı sohbet yolu `src/shared/utils/apiKeyPolicy.ts` `enforceApiKeyPolicy()` arar; çözümlenen modellerin ve birleşik üyelerin yetkilendirilmesi `src/sse/handlers/chat/resolvedModelPolicy.ts` uygulanır. `src/app/api/v1/chat/completions/route.ts` şirket içinde barındırılan giriş aynı zamanda gönderilmeden önce API anahtarı politikasını da zorunlu kılar. Birleşik çözünürlük `open-sse/services/combo.ts` üzerinden çalışır.
+Canlı sohbet yolu `src/shared/utils/apiKeyPolicy.ts` `enforceApiKeyPolicy()` çağırır; çözümlenen modellerin ve birleşik üyelerin yetkilendirilmesi `src/sse/handlers/chat/resolvedModelPolicy.ts` uygulanır. `src/app/api/v1/chat/completions/route.ts` şirket içinde barındırılan giriş aynı zamanda gönderilmeden önce API anahtarı politikasını da zorunlu kılar. Birleşik çözünürlük `open-sse/services/combo.ts` üzerinden çalışır.
 
 `src/domain/policyEngine.ts`, `src/domain/comboResolver.ts` ve `src/lib/container.ts` söz konusu istek yolunun kablolaması değil, test edilmiş sözleşmeler olarak kalır. Konteyner politika motorunu kaydeder ancak denetlenen üretim isteği yolu sorunu çözmez. Bu sözleşmelerin değiştirilmesi tek başına canlı sohbet politikasını veya birleşik yönlendirmeyi değiştirmez; bunları bağlamak veya çıkarmak ayrı bir tasarım kararı gerektirir.
 
@@ -442,6 +435,8 @@ Rota sınıflandırma kurallarının tamamı için [`docs/architecture/AUTHZ_GUI
 ### F. İş Akışı FSM ve Görev Farkında Yönlendirici
 
 Tespit edilen iş akışı aşamasına (planlama, yürütme, inceleme) ve arka plan görev benzeşimine göre trafiği yönlendirmek için birleşik seçimin üzerinde katmanlanan sonlu durumlu makine odaklı bir yönlendirici.
+
+Görev bilincine sahip yönlendirici [reddedilecek](../routing/AUTO-COMBO.md#when-an-auto-route-is-refused-http-503) bir `auto` rotası seçtiğinde istek, istediği modeli (`src/sse/handlers/chat/taskAwareRoute.ts`) korur.
 
 - İş akışı FSM: `open-sse/services/workflowFSM.ts`
 - Görev bilinçli yönlendirici: `open-sse/services/taskAwareRouter.ts`

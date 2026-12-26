@@ -31,15 +31,15 @@ pe àwọn endpoint ìṣàkóso láìjẹ́ pé onílò ní láti pèsè JWT t�
    àmì tí a retí pẹ̀lú salt kan náà, ó sì ń fi wé e nípasẹ̀ `timingSafeEqual` láti
    dènà ìyọjáde tí ó dá lórí àkókò.
 
-## Àwọn àbùdá ààbò
+## Awọn ohun-ini aabo
 
-| Àbùdá                             | Àlàyé                                                                                                                                                                                                      |
-| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Loopback nìkan**                | A máa gba á kìkì nígbà tí àmì ìjẹ́rìísí àdúgbò peer tí server gbẹ́kẹ̀ lé (tí a yọ láti inú àdírẹ́sì peer TCP gidi) bá sọ pé ó jẹ́ loopback. A kì í gbẹ́kẹ̀ lé àkọlé `Host` tí client lè ṣàkóso láti pinnu àdúgbò. |
-| **Ìfiwéra àkókò-àìyípadà**        | `crypto.timingSafeEqual` ń dènà àwọn ìkọlù àkókò.                                                                                                                                                          |
-| **Kò ṣeé yí padà**                | Àbájáde HMAC kò lè gba machine-id padà.                                                                                                                                                                    |
-| **Kò sí yíyọ ààbò `always` kọjá** | A máa ń ṣe àyẹ̀wò `isAlwaysProtectedPath()` ṣáájú àyẹ̀wò àmì CLI. `/api/shutdown` àti `/api/settings/database` máa ń nílò JWT nígbà gbogbo.                                                                  |
-| **Kò ṣeé kó jáde**                | A kì í kọ àmì náà sí disk, bẹ́ẹ̀ ni a kì í ṣe log rẹ̀.                                                                                                                                                        |
+| Ohun ini                              | Ẹ̀kúnrẹ́rẹ́                                                                                                                                                                                          |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Loopback-nikan**                    | Ti gba nikan nigbati aami-agbegbe ẹlẹgbẹ-agbegbe ti olupin ti o gbẹkẹle (ti o wa lati adirẹsi ẹlẹgbẹ TCP gidi) sọ loopback. Akọsori `Host` ti o ni idari alabara ko ni igbẹkẹle rara fun agbegbe. |
+| **Ibakan-akoko afiwe**                | `crypto.timingSafeEqual` ṣe idilọwọ awọn ikọlu akoko.                                                                                                                                             |
+| **Ti kii ṣe iyipada**                 | iṣẹjade HMAC ko le gba ẹrọ-id pada.                                                                                                                                                               |
+| **Lori awọn ọna `always` -protected** | Ti gba, gẹgẹ bi awọn ipa ọna iṣakoso miiran: a ṣayẹwo ami ami ṣaaju `isAlwaysProtectedPath()`, eyiti o jẹ ki awọn ipa-ọna wọnyi wa ni titiipa nikan nigbati wiwọle ba jẹ alaabo.                  |
+| **Ti kii ṣe okeere**                  | Tokini ko kọ si disk tabi wọle.                                                                                                                                                                   |
 
 ## Salt àìyípadà (aláìlẹ́sẹ̀sẹ̀ fún fifi sori kọ̀ọ̀kan)
 

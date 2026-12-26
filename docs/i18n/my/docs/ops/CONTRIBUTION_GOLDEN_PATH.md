@@ -45,8 +45,8 @@
 ```bash
 npm run check:provider-consistency
 npm run check:provider-assets
-node --import tsx/esm --test tests/unit/provider-translate-path-golden.test.ts
-node --import tsx/esm --test tests/unit/<provider-or-executor>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/provider-translate-path-golden.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<provider-or-executor>.test.ts
 npm run gen:provider-reference   # preview the generated reference; do not commit it
 npm run lint
 ```
@@ -65,7 +65,7 @@ npm run lint
 **အာရုံစူးစိုက်မှု ကွင်းဆက်**
 
 ```bash
-node --import tsx/esm --test tests/unit/combo-<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/combo-<behavior>.test.ts
 npm run test:combo:matrix        # strategy or dispatch changes
 npm run check:known-symbols      # strategy registration changes
 npm run lint
@@ -84,7 +84,7 @@ npm run lint
 **အာရုံစူးစိုက်မှု ကွင်းဆက်**
 
 ```bash
-node --import tsx --test tests/unit/dashboard/<feature>.test.ts
+node --import tsx --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/dashboard/<feature>.test.ts
 npx vitest run --config vitest.config.ts tests/unit/ui/<component>.test.tsx
 npm run check:dashboard-typecheck
 npm run lint
@@ -114,9 +114,9 @@ npm run i18n:check-glossary
 npm run lint
 ```
 
-`--mode=pr` မပါဘဲ ဤဂိတ်များသည် စက်တွင်းထုတ်လွှတ်မှုမုဒ်တွင် လည်ပတ်ပြီး သံသရာကို ထည့်သည် သို့မဟုတ် `en.json` တွင် ပြန်ရေးထားသောသော့တိုင်းကို သတင်းပို့ပါ။ အဲဒါက မင်းရဲ့ PR နဲ့ မဟုတ်ဘဲ refresh ရဲ့ အလုပ်ပါ။
+`--mode=pr` မပါဘဲ ဤဂိတ်များသည် စက်တွင်းထုတ်လွှတ်မှုမုဒ်တွင် လည်ပတ်ပြီး သံသရာကိုထည့်သည် သို့မဟုတ် `en.json` တွင် ပြန်ရေးထားသောသော့တိုင်းကို သတင်းပို့ပါ။ အဲဒါက မင်းရဲ့ PR နဲ့ မဟုတ်ဘဲ refresh ရဲ့ အလုပ်ပါ။
 
-၎င်းသည် ၎င်း၏ကိရိယာတန်ဆာပလာ သို့မဟုတ် သော့ပုံစံကို ချဲ့ထွင်ရန် ဖိတ်ကြားခြင်းမဟုတ်ဘဲ လက်ရှိစနစ်အတွက် လမ်းညွှန်ချက်ဖြစ်သည်။ အစားထိုးစနစ်အား ဒီဇိုင်းထုတ်နေစဉ် i18n ဖာထေးမှုများကို ခွဲစိတ်မှုပြုလုပ်ပါ။ အလုပ်သည် ထုတ်ပေးထားသော ဘာသာပြန်ဆိုချက်များကို ပြတ်သားစွာ လိုအပ်ပြီး ရရှိလာသော ကွဲပြားမှုကို သင်စစ်ဆေးပြီးပြီမှမဟုတ်ပါက ပြင်ပဝန်ဆောင်မှုများကို ခေါ်သည့် ဘာသာပြန်အမိန့်များကို မလုပ်ဆောင်ပါနှင့်။
+၎င်းသည် ၎င်း၏ကိရိယာတန်ဆာပလာ သို့မဟုတ် သော့ပုံစံကို ချဲ့ထွင်ရန် ဖိတ်ကြားချက်မဟုတ်ဘဲ လက်ရှိစနစ်အတွက် လမ်းညွှန်ချက်ဖြစ်သည်။ အစားထိုးစနစ်အား ဒီဇိုင်းထုတ်နေစဉ် i18n ဖာထေးမှုများကို ခွဲစိတ်မှုပြုလုပ်ပါ။ အလုပ်သည် ထုတ်ပေးထားသော ဘာသာပြန်ဆိုချက်များကို ပြတ်သားစွာ လိုအပ်ပြီး ရရှိလာသော ကွဲပြားမှုကို သင်စစ်ဆေးပြီးပြီမှမဟုတ်ပါက ပြင်ပဝန်ဆောင်မှုများကို ခေါ်သည့် ဘာသာပြန်အမိန့်များကို မလုပ်ဆောင်ပါနှင့်။
 
 ### CLI
 
@@ -129,14 +129,14 @@ npm run lint
 **အာရုံစူးစိုက်မှု ကွင်းဆက်**
 
 ```bash
-node --import tsx/esm --test tests/unit/cli/<command>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/cli/<command>.test.ts
 node scripts/check/check-cli-i18n.mjs --mode=pr
 npm run build:cli             # generated/bundled CLI changes
 npm run check:pack-policy     # package-surface changes
 npm run lint
 ```
 
-အပြုအမူကို ခွဲခြမ်းစိတ်ဖြာခြင်း၊ ဖိုင်များ သို့မဟုတ် ထွက်ခြင်းအခြေအနေအပေါ် မူတည်သည့်အခါ ယာယီဒေတာလမ်းညွှန်တွင် အတိအကျအမိန့်ကို အသုံးပြုပါ။ CI ပိုမိုကျယ်ပြန့်သော အထုပ်အပိုးများနှင့် ဂေဟစနစ်စစ်ဆေးမှုများကို လုပ်ဆောင်သည်။
+အပြုအမူသည် ခွဲခြမ်းစိတ်ဖြာခြင်း၊ ဖိုင်များ သို့မဟုတ် ထွက်ခြင်းအခြေအနေအပေါ် မူတည်သည့်အခါ ယာယီဒေတာလမ်းညွှန်တွင် အတိအကျအမိန့်ကို အသုံးပြုပါ။ CI ပိုမိုကျယ်ပြန့်သော အထုပ်အပိုးများနှင့် ဂေဟစနစ်စစ်ဆေးမှုများကို လုပ်ဆောင်သည်။
 
 ### ဒေတာဘေ့စ်
 
@@ -151,14 +151,14 @@ npm run lint
 ```bash
 npm run check:migration-numbering
 npm run check:db-rules
-node --import tsx/esm --test tests/unit/db/<domain>.test.ts
-node --import tsx/esm --test tests/unit/db/migration-<number>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/<domain>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/migration-<number>.test.ts
 npm run lint
 ```
 
 ရွှေ့ပြောင်းခြင်းကို ထည့်သွင်းသည့်အခါ လတ်ဆတ်သောဒေတာဘေ့စ်နှစ်ခုလုံးကို စမ်းသပ်ပြီး ယခင်အစီအစဉ်မှ အဆင့်မြှင့်ပါ။ ဒေတာဘေ့စ်စစ်ဆေးမှုများသည် လက်ကိုင်များကိုပိတ်ပြီး သန့်ရှင်းရေးလုပ်နေစဉ် `resetDbInstance()` ခေါ်ဆိုရပါမည်။ အကောင်းဆုံးကြိုးစားမှု Bun အဒက်တာလမ်းကြောင်းပြောင်းလဲသည့်အခါမှသာ `npm run test:bun:db` ကိုဖွင့်ပါ။ Node သည် တရားဝင်ဖြစ်နေဆဲဖြစ်သည်။
 
-### တည်ဆောက်/အသုံးချပါ။
+### တည်ဆောက်/ အသုံးချပါ။
 
 **စာချုပ်များ**
 
@@ -169,7 +169,7 @@ npm run lint
 **အာရုံစူးစိုက်မှု ကွင်းဆက်**
 
 ```bash
-node --import tsx/esm --test tests/unit/build/<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/build/<behavior>.test.ts
 npm run check:build-scope
 npm run check:lockfile         # dependency or lockfile changes
 npm run check:pack-policy      # published package surface changes
@@ -244,11 +244,11 @@ installation နှင့် ၎င်း၏ data directory ကို မည်�
 
 ## စက်တွင်း loop နှင့် CI နှိုင်းယှဉ်ချက်
 
-| ပြင်ဆင်မှုတစ်ခုစီအတွက် စက်တွင်း၌ လုပ်ဆောင်ရန်                                                   | CI က ကျယ်ပြန့်သော အချက်ပြမှုကို ပံ့ပိုးပေးသည်                                         |
-| ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| အထက်ပါ တိုက်ရိုက်အပြုအမူ စမ်းသပ်မှုများနှင့် အမျိုးအစား gate များ                               | အပိုင်းခွဲထားသော unit suite အပြည့်အစုံနှင့် serial စမ်းသပ်မှုများ                     |
-| `npm run lint`                                                                                  | Vitest suite များနှင့် coverage/quality ratchet များ                                  |
-| သက်ရောက်မှုရှိသော contract က လိုအပ်မှသာ typecheck သို့မဟုတ် build ပြုလုပ်ခြင်း                  | Production build၊ လုံခြုံရေး၊ docs၊ dependency နှင့် PR-policy gate များ              |
+| ပြင်ဆင်မှုတစ်ခုစီအတွက် စက်တွင်း၌ လုပ်ဆောင်ရန်                                          | CI က ကျယ်ပြန့်သော အချက်ပြမှုကို ပံ့ပိုးပေးသည်                                         |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| အထက်ပါ တိုက်ရိုက်အပြုအမူ စမ်းသပ်မှုများနှင့် အမျိုးအစား gate များ                        | အပိုင်းခွဲထားသော unit suite အပြည့်အစုံနှင့် serial စမ်းသပ်မှုများ                        |
+| `npm run lint`                                                         | Vitest suite များနှင့် coverage/quality ratchet များ                        |
+| သက်ရောက်မှုရှိသော contract က လိုအပ်မှသာ typecheck သို့မဟုတ် build ပြုလုပ်ခြင်း            | Production build၊ လုံခြုံရေး၊ docs၊ dependency နှင့် PR-policy gate များ        |
 | automation ဖြင့် အပြုအမူကို သက်သေမပြနိုင်မှသာ ကိုယ်တိုင်အပြန်အလှန်စမ်းသပ်ခြင်း/live စစ်ဆေးခြင်း | workflow ဖြင့် သတ်မှတ်ထားသော job အချင်းချင်း integration နှင့် platform စစ်ဆေးမှုများ |
 
 အာရုံစိုက်ထားသော loop အောင်မြင်ခြင်းသည် ပြောင်းလဲထားသော contract နှင့်ပတ်သက်သည့် အထောက်အထားဖြစ်ပြီး၊ မသက်ဆိုင်သော CI စစ်ဆေးမှုများ

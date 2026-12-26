@@ -767,21 +767,20 @@ X-Federation-Version: 1
 
 ---
 
-## MCP 도구 (8개)
+## MCP 도구 (8)
 
-기존 도구와 함께 `open-sse/mcp-server/`에 등록됩니다. `gamification` 권한 범위로
-제한됩니다.
+[gamificationTools.ts](../../open-sse/mcp-server/tools/gamificationTools.ts) 에 등록되었습니다. 레지스트리는 읽기 도구에 대해 `read:gamification` 선언하고 전송 및 초대 생성에 대해 `write:gamification` 선언합니다. `?` 는 생략할 수 있는 입력을 표시합니다.
 
-| 도구                       | 설명                                 | 입력 스키마                  |           |
-| -------------------------- | ------------------------------------ | ---------------------------- | --------- |
-| `gamification_leaderboard` | 범위/기간별 리더보드 조회            | `{ scope, period?, limit? }` |
-| `gamification_rank`        | 호출자의 순위와 인접 순위 조회       | `{ scope }`                  |
-| `gamification_profile`     | XP, 레벨, 칭호, 연속 기록 요약 조회  | `{}`                         |
-| `gamification_badges`      | 획득한 배지 또는 모든 정의 목록 조회 | `{ earned?: boolean }`       |
-| `gamification_transfer`    | 다른 사용자에게 토큰 전송            | `{ to, amount }`             |
-| `gamification_invite`      | 초대 코드 생성 또는 목록 조회        | `{ action: "create"          | "list" }` |
-| `gamification_servers`     | 커뮤니티 서버 목록 조회 또는 연결    | `{ action, token? }`         |
-| `gamification_anomalies`   | 이상 징후 보고서 조회(관리자 범위)   | `{ limit?, since? }`         |
+| 도구                       | 설명                                                    | 입력 스키마                                                                                                           |
+| -------------------------- | ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `gamification_leaderboard` | 범위에 대한 리더보드 순위 가져오기                      | `scope?` (열거형: `global`, `weekly`, `monthly`, `tokens_shared`; 기본값 `global`), `limit?` (숫자, 1–100; 기본값 50) |
+| `gamification_rank`        | 리더보드 범위에서 API 키의 순위를 가져옵니다.           | `apiKeyId` (문자열), `scope?` (열거형: `global`, `weekly`, `monthly`, `tokens_shared`; 기본값 `global`)               |
+| `gamification_profile`     | API 키에 대한 XP, 레벨, 타이틀, 연속 및 배지를 받으세요 | `apiKeyId` (문자열)                                                                                                   |
+| `gamification_badges`      | API 키에 대한 배지 정의 또는 획득한 배지 나열           | `apiKeyId?` (문자열), `category?` (문자열)                                                                            |
+| `gamification_transfer`    | API 키 간 토큰 전송                                     | `fromApiKeyId` (문자열), `toApiKeyId` (문자열), `amount` (양수), `reason?` (문자열)                                   |
+| `gamification_invite`      | 서버 연결을 위한 초대 토큰 만들기                       | `apiKeyId` (문자열), `serverUrl?` (문자열), `maxUses?` (양수, 기본값 1)                                               |
+| `gamification_servers`     | 연결된 커뮤니티 서버 나열                               | `{}`                                                                                                                  |
+| `gamification_anomalies`   | 비정상적인 XP 활동 신고 받기(관리자 전용)               | `{}`                                                                                                                  |
 
 ---
 

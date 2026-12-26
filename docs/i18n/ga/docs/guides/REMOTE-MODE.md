@@ -4,19 +4,15 @@
 
 ---
 
-Rith an CLI `omniroute` ar do ríomhaire glúine agus OmniRoute féin ag rith áit éigin eile
-(VPS, freastalaí baile, ríomhaire eile ar do Tailnet). Logálann tú isteach uair amháin le
-`omniroute connect`, agus as sin amach díríonn **gach** ordú CLI ar an gcianfhreastalaí
-sin — na horduithe céanna, an t-aschur céanna, ach iad curtha i gcrích ar an gcianfhreastalaí.
+Rith an `omniroute` CLI ar do ríomhaire glúine agus ritheann OmniRoute féin áit éigin eile ( VPS, freastalaí baile, meaisín eile ar do Tailnet). Logálann tú isteach uair amháin le `omniroute connect`, agus as sin amach dírítear ar orduithe CLI ar an gcianfhreastalaí — orduithe céanna, an t-aschur céanna, díreach curtha i bhfeidhm i gcoinne an chianrialtáin. Ní féidir le cúpla duine gníomhú ach ar an meaisín a ritheann siad air: féach [Orduithe a fhanann ar do mheaisín](#commands-that-stay-on-your-machine).
 
-Níl aon dara uirlis le suiteáil: is éard atá sa mhód cianda ná an gnáth-CLI `omniroute`
-mar aon le **comharthaí rochtana** a bhfuil raon feidhme acu.
+Níl aon dara uirlis le suiteáil: is é modh cianda an `omniroute` CLI plus scoped rialta** comharthaí rochtana** .
 
 ```bash
-npm install -g omniroute                 # an gnáth-CLI
-omniroute connect 192.168.0.15           # logáil isteach (pasfhocal → comhartha le raon feidhme)
-omniroute models list                    # ← liostaítear anois samhlacha an CHIANFHREASTALAÍ
-omniroute configure codex                # ← scríobhtar próifíl áitiúil Codex ón gcatalóg chianda
+npm install -g omniroute                 # the normal CLI
+omniroute connect 192.168.0.15           # log in (password → scoped token)
+omniroute models list                    # ← now lists the REMOTE server's models
+omniroute configure codex                # ← writes a local Codex profile from the remote catalog
 ```
 
 ---
@@ -79,23 +75,45 @@ Déanann an CLI é a bhailíochtú trí `GET /api/cli/whoami` agus sábhálann s
 
 ---
 
-## Raonta feidhme
+## Scóip
 
-Trí leibhéal, in ordlathas (`admin ⊃ write ⊃ read`):
+Trí leibhéal, ordlathach (`admin ⊃ write ⊃ read`):
 
-| Raon feidhme | Cad is féidir a dhéanamh                                                                         |
-| ------------ | ------------------------------------------------------------------------------------------------ |
-| `read`       | liostú/iniúchadh — `models list`, `providers status`, `logs`, `usage`, `cost`                    |
-| `write`      | léamh **+** cumrú/cur i bhfeidhm — `setup-codex`, `keys add`, `config set`, teaglamaí            |
-| `admin`      | scríobh **+** bainistiú — CRUD `tokens`, soláthraithe, seirbhísí, polasaí agus oauth a chur leis |
+| Raon feidhme | Is féidir a dhéanamh                                                                  |
+| ------------ | ------------------------------------------------------------------------------------- |
+| `read`       | list/inspect — `models list`, `providers status`, `logs`, `usage`, `cost`             |
+| `write`      | léigh**+** configure/apply — `setup-codex`, `config set`, combos                      |
+| `admin`      | scríobh**+** bainistigh — `tokens` CRUD, cuir soláthraithe, seirbhísí, polasaí, oauth |
 
-Tátalaíonn an freastalaí an raon feidhme a theastaíonn ó gach bealach ón modh HTTP
-(`GET`→read, athruithe→write), chomh maith le liosta ceadaithe admin le haghaidh dromchlaí íogaire
-(athruithe ar `/api/cli/tokens` agus `/api/providers`, `/api/oauth`, `/api/services`, …).
-Faigheann comhartha nach bhfuil raon feidhme leordhóthanach aige `403` mar aon le teachtaireacht shoiléir.
+Tugann an freastalaí an raon feidhme a éilíonn gach bealach ón modh HTTP (`GET` → read , mutations → write ) móide liosta ceadaithe admin do dhromchlaí íogaire (`/api/cli/tokens`, `/api/providers` sócháin, `/api/oauth`, `/api/services`, …). Faigheann comhartha gan scóip leordhóthanach `403` le teachtaireacht shoiléir.
 
-> Fanann bealaí a sheolann próisis (`/api/services/*`, `/api/mcp/*`, …)
-> **teoranta don lúb siar amháin** — ní féidir le comhartha cianda iad a rochtain choíche, beag beann ar a raon feidhme.
+> Fanann bealaí a sceith próisis (`/api/services/*`, `/api/mcp/*`, …).** loopback-amháin** — ní féidir le cianchomhartha a bhaint amach riamh, beag beann ar raon feidhme.
+
+---
+
+## Orduithe a fhanann ar do mheaisín
+
+Oibríonn na horduithe seo ar an mbunachar sonraí, ar na comhaid nó ar phróisis an mheaisín ar a ritheann siad:
+
+| Ordú                                                                                                                                                     | Maidir leis an gcianfhreastalaí, bain úsáid as                                     |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `keys add`, `setup`                                                                                                                                      | `providers add <provider>` (sroicheann `keys add` é le haghaidh nód comhoiriúnach) |
+| `keys list`, `providers list`                                                                                                                            | `providers status`                                                                 |
+| `keys remove`                                                                                                                                            | `providers remove <connection>`                                                    |
+| `providers rotate`                                                                                                                                       | `providers edit <connection> --credential-stdin`                                   |
+| `providers test`, `providers test-all`                                                                                                                   | `test <connection>`, `test --all-providers`                                        |
+| `serve`, `stop`, `restart`, `update`, `uninstall`, `backup`, `restore`, `providers validate`, `auth export`, `reset-password`, `reset-encrypted-columns` | an t-ordú céanna, ar an meaisín sin                                                |
+
+Nuair a ainmníonn tú cianfhreastalaí le `--context` nó `--base-url`, stopann siad, ní athraíonn siad rud ar bith agus priontáil an t-ordú le húsáid ina ionad. Nuair nach dtagann sé ach ón gcomhthéacs gníomhach nó ón timpeallacht, stopann `keys add`, `keys list`, `keys remove` agus `providers rotate` freisin; gníomhaíonn na cinn eile ar do mheaisín agus deir siad amhlaidh.
+
+Ní chasann `keys add`, `keys list`, `keys remove`, `providers rotate` agus na horduithe `combo` chuig bunachar sonraí do mheaisín ach amháin nuair is freastalaí do mheaisín féin an sprioc agus go bhfuil an freastalaí sin múchta. Déanann na trí ordú `keys` é freisin nuair nach bhfuil an bealach a theastaíonn uathu ag an bhfreastalaí sin. Ciallaíonn freastalaí do mheaisín féin seoladh lúb siar ar `PORT` ( `20128` réamhshocraithe ), `DASHBOARD_PORT` nó `API_PORT`. Féadfaidh aon phort lúb siar eile a bheith ina thollán chuig cianfhreastalaí, mar sin áirítear é mar cheann amháin. Ní féidir an tollán ar cheann de phoirt do mheaisín féin a insint duit féin: dún é sula ritheann tú na horduithe seo.
+
+Má athraíonn tú `PORT` tar éis comhthéacs a shábháil, coinníonn an comhthéacs `default` an seanphort agus comhaireamh mar fhreastalaí cianda freisin. Sábháil comhthéacs leis an bport nua agus aistrigh chuige:
+
+```bash
+omniroute contexts add local --url http://localhost:3000
+omniroute contexts use local
+```
 
 ---
 
@@ -316,59 +334,58 @@ opencode -m omniroute/glm/glm-5.2 "..."          # easpórtáil OMNIROUTE_API_KE
 
 ---
 
-## Bainistiú comhthéacsanna (athraigh idir freastalaithe)
+## Comhthéacsanna a bhainistiú (athrú idir freastalaithe)
 
-Is freastalaí sábháilte é **comhthéacs** (baseUrl + dintiúr + scóip). Cruthaíonn `omniroute connect` ceann amháin agus déanann sé gníomhach é; as sin amach díríonn gach ordú air. Bainistigh agus athraigh eatarthu le `omniroute contexts`:
+A** comhthéacs** is freastalaí sábháilte é (baseUrl + credential + scope). cruthaíonn `omniroute connect` ceann amháin agus déanann sé gníomhach é; as sin amach díríonn orduithe air. Bainistigh agus athraigh eatarthu le `omniroute contexts`:
 
 ```bash
-omniroute contexts list            # gach comhthéacs; tá an ceann gníomhach marcáilte ●
-omniroute contexts current         # an freastalaí gníomhach, stádas fíordheimhnithe, scóip
+omniroute contexts list            # all contexts; the active one is marked ●
+omniroute contexts current         # the active server, auth status, scope
 ```
 
 ```text
-  | Ainm    | URL Bunúsach              | Fíordheimhniú | Scóip | Cur Síos
-● | vps     | http://100.67.86.91:20128 | comhartha | riarthóir | OmniRoute cianda (…)
-  | réamhshocrú | http://localhost:20128    | ✗     |       |
+  | Name    | Base URL                  | Auth  | Scope | Description
+● | vps     | http://100.67.86.91:20128 | token | admin | Remote OmniRoute (…)
+  | default | http://localhost:20128    | ✗     |       |
 ```
 
-**Athraigh freastalaithe** — leanann gach ordú ina dhiaidh sin an comhthéacs gníomhach:
+**Athraigh freastalaithe** Leanann orduithe — an comhthéacs gníomhach, ach amháin na [cinn a fhanann ar do ríomhaire](#commands-that-stay-on-your-machine) :
 
 ```bash
-omniroute contexts use vps         # → buaileann gach ordú an VPS cianda anois
-omniroute tokens list              #   (ritheann sé i gcoinne an VPS)
+omniroute contexts use vps         # → commands now go to the remote VPS
+omniroute tokens list              #   (runs against the VPS)
 
-omniroute contexts use default     # → ar ais chuig localhost
-omniroute tokens list              #   (ritheann sé i gcoinne an fhreastalaí áitiúil)
+omniroute contexts use default     # → back to localhost
+omniroute tokens list              #   (runs against the local server)
 ```
 
-**Cuir comhthéacs leis de láimh** (in ionad `connect`), scrúdaigh, nó athainmnigh:
+**Cuir comhthéacs leis de láimh** (in ionad `connect`), iniúchadh, nó athainmnigh:
 
 ```bash
 omniroute contexts add staging --url https://staging.example.com:20128 \
-  --access-token oma_live_xxxx --scope write --description "bosca stáitse"
-omniroute contexts show staging    # sonraí iomlána do chomhthéacs amháin
+  --access-token oma_live_xxxx --scope write --description "staging box"
+omniroute contexts show staging    # full details for one context
 omniroute contexts rename staging stg
 ```
 
-**Bain comhthéacs** — iarrann sé deimhniú; cuir `--yes` leis chun é a scipeáil
-(riachtanach do scripteanna / sliogáin neamh-idirghníomhacha, a dhiúltaíonn go sábháilte ar shlí eile):
+**Bain comhthéacs** leideanna — le deimhniú; pas `--yes` chun é a scipeáil (riachtanach le haghaidh scripteanna / sliogáin neamh-idirghníomhacha, a diúltaíonn go sábháilte ar shlí eile):
 
 ```bash
 omniroute contexts remove stg --yes
 ```
 
-> Ní féidir `default` (localhost) a bhaint. Má bhaintear an comhthéacs gníomhach, filleann sé ar `default`. Leid: ní bhaineann baint comhthéacs ach an dintiúr sábháilte **áitiúil** — cúlghair an comhartha ar an bhfreastalaí le `omniroute tokens revoke <id>` chun rochtain a mharú i ndáiríre.
+> Ní féidir `default` (localhost) a bhaint. Titeann an comhthéacs gníomhach ar ais go `default`. Leid: a bhaint de chomhthéacs amháin titeann an** áitiúil** shábháil credential — an comhartha ar an bhfreastalaí a chúlghairm le `omniroute tokens revoke <id>` chun rochtain a mharú.
 
-**Easpórtáil / Iompórtáil** comhthéacsanna (m.sh. chun iad a bhogadh idir meaisíní). Fágann easpórtálacha dintiúir ar lár de réir réamhshocraithe, lena n-áirítear dintiúir atá stóráilte ag an gcúlchiste comhaid. Bain úsáid as `--include-secrets` go sainráite nuair a bhíonn cúltaca iniompartha a bhfuil dintiúir air ag teastáil:
+**Easpórtáil / allmhairiú** comhthéacsanna (m.sh. iad a bhogadh idir meaisíní). Fágann onnmhairí na dintiúir ar lár de réir réamhshocraithe, lena n-áirítear dintiúir arna stóráil ag an gcomhad cúltaca. Úsáid `--include-secrets` go sainráite nuair a bhíonn gá le cúltaca iniompartha a bhfuil dintiúr aige:
 
 ```bash
-omniroute contexts export --out contexts.json     # curtha in eagar; ceann scríbe réamhshocraithe: stdout
+omniroute contexts export --out contexts.json     # redacted; default destination: stdout
 omniroute contexts export --include-secrets --out private-contexts.json
-omniroute contexts import contexts.json            # forscríobh; --merge chun na cinn atá ann cheana a choinneáil
-omniroute contexts migrate --yes                  # bog comharthaí téacs soiléir oidhreachta chuig an eochairchain
+omniroute contexts import contexts.json            # overwrite; --merge to keep existing
+omniroute contexts migrate --yes                  # move legacy plaintext tokens to keychain
 ```
 
-Réitíonn `--include-secrets` tagairtí eochairchain sula n-easpórtálann sé agus teipeann air má theipeann ar aon dintiúr tagartha a léamh. Bíonn tosaíocht ag `--no-secrets` i gcónaí. Scríobhtar comhaid easpórtála go adamhach le mód `0600`. Caith le heaspórtáil shainráite a bhfuil rún aici mar ábhar rúnda. Ar chórais gan cheann gan eochairchain OS inúsáidte, filleann an CLI ar `config.json` le mód `0600` agus priontálann sé rabhadh aonuaire; fanann easpórtáil réamhshocraithe curtha in eagar sa mhodh seo.
+Réitíonn `--include-secrets` tagairtí keychain sula n-onnmhairítear iad agus má theipeann air murar féidir aon eolas tagartha a léamh. Bíonn tosaíocht i gcónaí ag `--no-secrets`. Scríobhtar comhaid easpórtála go hadamhach le mód `0600`. Déileáil le heaspórtáil fhollasach rúnda mar ábhar rúnda. Ar chórais gan cheann gan OS keychain inúsáidte, titeann an CLI ar ais go dtí `config.json` le modh `0600` agus priontaí rabhadh aon-uaire; tá easpórtáil réamhshocraithe curtha in eagar sa mhód seo fós.
 
 ---
 

@@ -472,6 +472,16 @@ Bifrost Go AI-şlüz relay arxa hissəsidir (`@maximhq/bifrost`). O, CLIProxyAPI
 
 **Marşrut naqilləri:** `BIFROST_BASE_URL` ayarlanmadıqda və nəzarət edilən Bifrost nümunəsi işləyərkən, `getBifrostRoutingConfig()` ( `routingBackend.ts` ilə) avtomatik olaraq `http://127.0.0.1:{port}` URL relay bazası kimi istifadə edir. Açıq `BIFROST_BASE_URL` env həmişə üstünlük təşkil edir.
 
+**Doğma boru kəmərində qalan sorğular:** Bifrost öz provayder hesabını seçir. Hesaba və ya OmniRoute qeydlərinə ehtiyacı olan sorğulara OmniRoute özü xidmət göstərir. `/v1/chat/completions` və `/v1/messages` onlar `X-Routing-Fallback: bifrost-ineligible` başlığını daşıyırlar, həmçinin `OMNIROUTE_RELAY_BACKEND=bifrost` olduqda:
+
+- redaksiya açarı aktivdir (sorğu PII, cavab PII və ya etimadnamələri);
+- qlobal əvvəlcədən sorğu çəngəl və ya plagin aktivdir;
+- açarın çıxışı var və ya sorğu `x-omniroute-no-log` daşıyır;
+- model kombo və ya `auto` marşrutudur və ya açar və ya sorğu başqa modeli düzəldir;
+- API açarında icazə verilən və ya üstünlük verilən hesablar, gedən proksi, kvota hovuzları, eyni vaxtda seanslar üzrə limit, büdcə (özünün, qrupunun və ya komandasının), işarə limiti və ya dəqiqəlik və ya aylıq açar kvotası var.
+
+Belə bir sorğu üçün OmniRoute-da provayder hesabı lazımdır; yalnız Bifrost konfiqurasiyasında mövcud olan hesab ona xidmət etmir. Yan araba çağırılmadan əvvəl modellər, son nöqtələr, cədvəl və açarın sorğu limitləri yoxlanılır.
+
 ---
 
 ### 4.5 Dario son nöqtələri (12 marşrut)
@@ -537,7 +547,7 @@ sing-box Mux — no `rotate-key` route, API key inyeksiya (`needsApiKey: false` 
 | `POST` | `/api/services/singbox/auto-restart-adopted` | Qəbul edilmiş (əvvəlcədən mövcud) proses üçün avtomatik yenidən işə salın |
 | `GET`  | `/api/services/singbox/logs`                 | SSE log quyruğu (paylaşılan `[name]/logs` dinamik marşrutu ilə)           |
 
-**TPROXY naqilləri:** `ensureSingboxTproxy()` (`src/mitm/tproxy/setup.ts`) `config.json` yazır və `applyTproxy()` TPROXY firewall qaydalarını quraşdırmadan əvvəl nəzarətçini işə salır. Nəzarətçi yoxdursa və ya `running` çata bilmirsə, o, indi xəta səviyyəsində qeyd edir (uğursuzluğu səssizcə udmaq əvəzinə) beləliklə, operator arxalarında işləyən dinləyici olmadan TPROXY qaydalarının tətbiq olunduğunu söyləyə bilər.
+**TPROXY naqilləri:** `ensureSingboxTproxy()` (`src/mitm/tproxy/setup.ts`) `config.json` yazır və `applyTproxy()` TPROXY firewall qaydalarını quraşdırmadan əvvəl nəzarətçini işə salır. Nəzarətçi yoxdursa və ya `running` çata bilmirsə, o, indi xəta səviyyəsində qeyd edir (uğursuzluğu səssizcə udmaq əvəzinə) beləliklə, operator TPROXY qaydalarının arxasında işləyən dinləyici olmadan tətbiq edildiyini söyləyə bilər.
 
 ---
 
@@ -557,9 +567,7 @@ Bu proxy:
 - Cavabdan `set-cookie`, `content-security-policy`, `x-frame-options`, `cross-origin-*` zolaqları
 - `<base href>` yeritmək və mütləq yolları normallaşdırmaq üçün HTML cavablarını yenidən yazır (`/foo` → `/dashboard/.../embed/foo`)
 
-Daxil edilmiş idarə paneli üçün WebSocket təkmilləşdirmələri xüsusi portdakı köməkçi server tərəfindən idarə olunur (bax: `src/lib/services/embedWsProxy.ts`).
-
-Tunel açılmazdan əvvəl hər bir təkmilləşdirməyə HTTP yerləşdirmə marşrutu ilə eyni qaydalarla icazə verilir: həmyaşıd reverse-proxy yönləndirmə başlığı olmadan geri dönmə olmalıdır, `Origin` brauzeri idarə paneli mənşəli olmalıdır (`LIVE_WS_ALLOWED_ORIGINS` / `LIVE_WS_ALLOWED_HOSTS` geri dönmə defoltlarını genişləndirir) və zəng edənin panel seansına ehtiyacı var və ya idarəetmənin əhatə API silinə bilməz.
+Daxil edilmiş idarə paneli üçün WebSocket təkmilləşdirmələri xüsusi portdakı köməkçi server tərəfindən idarə olunur (bax: `src/lib/services/embedWsProxy.ts`). Tunel açılmazdan əvvəl hər təkmilləşdirməyə HTTP yerləşdirmə marşrutu ilə eyni qaydalarla icazə verilir: peer reverse-proxy yönləndirmə başlığı olmadan geri dönmə olmalıdır, brauzer `Origin` tablosuna mənşəli olmalıdır (`LIVE_WS_ALLOWED_ORIGINS` / `LIVE_WS_ALLOWED_HOSTS` geri dönmə defoltlarını genişləndirir) və zəng edənin idarə paneli sessiyasına ehtiyacı var və ya idarəetmə-scopesız API disable.
 
 **Təhlükəsizlik:** Yerləşdirmə proksi marşrutları `LOCAL_ONLY_API_PREFIXES` altında təsnif edilir və yalnız geri dönmədən əldə edilə bilər. Cloudflare/Ngrok tuneli vasitəsilə JWT əldə edən təcavüzkar daxili xidmətlərə proxy edə bilməz.
 

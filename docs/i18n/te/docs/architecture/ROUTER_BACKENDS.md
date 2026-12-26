@@ -33,13 +33,13 @@
 
 `domain/routing/routerBackends.ts` ఒప్పందం ( [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) తో కూడిన కోడ్) ప్రతి ఇంజిన్ను దాని జీవితచక్రం, సామర్థ్యాలు, సేవా గుర్తింపు, డిఫాల్ట్ పోర్ట్, ఆరోగ్య కాన్ఫిగరేషన్ మరియు టెలిమెట్రీ మద్దతుతో ఒకసారి ప్రకటిస్తుంది. వినియోగదారులు ప్రతి సైడ్కార్కు ప్రత్యేక కేసింగ్కు బదులుగా `getRouterBackend(id)`, `listRouterBackends()`, మరియు `listRouterBackendsByCapability(cap)` ద్వారా ఇంజిన్లను చూస్తారు.
 
-| బ్యాకెండ్   | జీవితచక్రం   | సేవ (అక్షం A) | రిలే బ్యాకెండ్ (అక్షం B) | ఆరోగ్యం       | డిఫాల్ట్ పోర్ట్ |
-| ----------- | ------------ | ------------- | ------------------------ | ------------- | --------------- |
-| `ts`        | `in-process` | —             | `ts` (స్థానిక)           | —             | —               |
-| `bifrost`   | `external`¹  | —¹            | `bifrost` / `auto`       | `/health`     | —               |
-| `cliproxy`  | `supervised` | `cliproxy`    | — (ప్రొవైడర్)            | `/v1/models`  | 8317            |
-| `9router`   | `supervised` | `9router`     | — (ప్రొవైడర్)            | `/api/health` | 20130           |
-| `vibeproxy` | `external`   | —             | — (ప్రొవైడర్ అడాప్టర్)   | `/v1/models`  | —               |
+| బ్యాకెండ్       | జీవితచక్రం      | సేవ (అక్షం A) | రిలే బ్యాకెండ్ (అక్షం B)  | ఆరోగ్యం         | డిఫాల్ట్ పోర్ట్ |
+| ----------- | ------------ | ----------- | ------------------ | ------------- | -------- |
+| `ts`        | `in-process` | —           | `ts` (స్థానిక)        | —             | —        |
+| `bifrost`   | `external`¹  | —¹          | `bifrost` / `auto` | `/health`     | —        |
+| `cliproxy`  | `supervised` | `cliproxy`  | — (ప్రొవైడర్)          | `/v1/models`  | 8317     |
+| `9router`   | `supervised` | `9router`   | — (ప్రొవైడర్)          | `/api/health` | 20130    |
+| `vibeproxy` | `external`   | —           | — (ప్రొవైడర్ అడాప్టర్)    | `/v1/models`  | —        |
 
 ¹ `supervised` ఎంబెడెడ్ సేవకు ( `/api/services/bifrost/` నుండిinstallable/startable ) Bifrost యొక్క ప్రమోషన్ [#5817](https://github.com/cheaper-inference/OmniRoute/pull/5817) లో ట్రాక్ చేయబడుతుంది; ఇది విలీనం అయ్యే వరకు, Bifrost `external` -only ( `BIFROST_BASE_URL` ద్వారా మాత్రమే చేరుకోవచ్చు).
 
@@ -65,16 +65,16 @@
 స్టేటస్ కోడ్లు **ఉద్దేశపూర్వకంగా state/verb/pathకు నిర్దిష్టమైనవి** — ఇది ఒప్పందమే, అసంగతత
 కాదు:
 
-| కాల్                         | షరతు                            | స్టేటస్                              |
-| ---------------------------- | ------------------------------- | ------------------------------------ |
-| `POST .../start`             | సేవ `not_installed`             | **409** (ముందస్తు షరతు)              |
-| `POST .../stop`              | ఇప్పటికే ఆపివేయబడింది           | **200** (ఐడెంపొటెంట్ నో-ఆప్)         |
-| `GET .../status`             | సరే                             | **200** (`live ?? row ?? "unknown"`) |
-| `POST .../start`             | స్పాన్ వైఫల్యం                  | **503** (తాత్కాలికం)                 |
-| `GET .../status`, `.../stop` | పట్టుకోని లోపం                  | **500**                              |
-| `GET /api/services/<x>/logs` | తెలియని టూల్ `<x>`              | **404** `Service '<x>' not found`    |
-| `GET .../status?reveal=key`  | `X-Reveal-Confirm: yes` లేదు    | **403** (`9router`కు మాత్రమే)        |
-| **ఏదైనా** `/api/services/*`  | కాలర్ loopback/private-LAN కాదు | **403 LOCAL_ONLY**                   |
+| కాల్                           | షరతు                         | స్టేటస్                                 |
+| ---------------------------- | ---------------------------- | ------------------------------------ |
+| `POST .../start`             | సేవ `not_installed`           | **409** (ముందస్తు షరతు)               |
+| `POST .../stop`              | ఇప్పటికే ఆపివేయబడింది               | **200** (ఐడెంపొటెంట్ నో-ఆప్)               |
+| `GET .../status`             | సరే                           | **200** (`live ?? row ?? "unknown"`) |
+| `POST .../start`             | స్పాన్ వైఫల్యం                    | **503** (తాత్కాలికం)                     |
+| `GET .../status`, `.../stop` | పట్టుకోని లోపం                   | **500**                              |
+| `GET /api/services/<x>/logs` | తెలియని టూల్ `<x>`               | **404** `Service '<x>' not found`    |
+| `GET .../status?reveal=key`  | `X-Reveal-Confirm: yes` లేదు  | **403** (`9router`కు మాత్రమే)           |
+| **ఏదైనా** `/api/services/*`    | కాలర్ loopback/private-LAN కాదు | **403 LOCAL_ONLY**                   |
 
 అన్ని ఎరర్ బాడీలు `createErrorResponse()` ద్వారా →
 `{ error: { message, type }, requestId }` ఆకృతిలో ఉంటాయి, ఇక్కడ `type` స్టేటస్ నుండి
@@ -90,9 +90,9 @@
 
 ## యాక్సిస్ B — రిలే రూటింగ్ బ్యాకెండ్ (డిస్పాచ్ సైడ్)
 
-రిలే ప్రాక్సీ పాత్ `/api/v1/relay/chat/completions` మాత్రమే డిస్పాచ్ బ్యాకెండ్ను ఎంచుకుంటుంది; ప్రధాన `/api/v1/chat/completions` ఉపరితలం ఎప్పుడూ `routingBackend.ts` సంప్రదించదు.
+రిలే ప్రాక్సీ పాత్ `/api/v1/relay/chat/completions` డిస్పాచ్ బ్యాకెండ్ను ఎంచుకుంటుంది. `/v1/chat/completions` మరియు `/v1/messages` ఒకే సెట్టింగ్ను `src/shared/services/bifrost/bifrostRouting.ts` ద్వారా చదివి కొన్ని అభ్యర్థనలను స్థానిక పైప్లైన్లో ఉంచుతాయి: [Bifrost ముగింపు పాయింట్లను](../frameworks/EMBEDDED-SERVICES.md#44-bifrost-endpoints-8-routes) చూడండి.
 
-- **ఎంపిక** (`resolveRelayRoutingBackend`): ఒకే గ్లోబల్ env టోగుల్ — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. సెట్ చేయకుంటే, Bifrost కాన్ఫిగర్ చేయబడినప్పుడు+ `auto` ప్రారంభించబడింది, లేకపోతే `ts`.
+- **ఎంపిక** (`resolveRelayRoutingBackend`): ఒకే గ్లోబల్ env టోగుల్ — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. సెట్ చేయకుంటే, Bifrost కాన్ఫిగర్ చేయబడినప్పుడు+ `auto` ప్రారంభించబడితే, లేకపోతే `ts`.
 - **ప్రవర్తన:**
   - `bifrost` (బలవంతంగా): Bifrost వైఫల్యం → హార్డ్ `502`, ఫాల్బ్యాక్ లేదు.
   - `auto`: Bifrostని ప్రయత్నించండి, failure/cooldown లో నిశ్శబ్దంగా స్థానికంగా వస్తుంది.

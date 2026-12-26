@@ -112,51 +112,46 @@ OmniRoute یک دروازه مسیریابی و داشبورد محلی هوش �
 - SLA/صفحهٔ کنترل ارائهدهنده در خارج از فرایند محلی
 - خود فایلهای اجرایی CLI خارجی (Claude CLI، Codex CLI و غیره)
 
-## سطح داشبورد (فعلی)
+## سطح داشبورد (جاری)
 
-صفحههای اصلی در مسیر `src/app/(dashboard)/dashboard/`:
+صفحات اصلی زیر `src/app/(dashboard)/dashboard/`:
 
-- `/dashboard` — شروع سریع + نمای کلی ارائهدهندگان
-- `/dashboard/endpoint` — پروکسی نقطه پایانی + MCP + A2A + زبانههای نقطه پایانی API
-- `/dashboard/providers` — اتصالها و اطلاعات اعتبارسنجی ارائهدهندگان
-- `/dashboard/combos` — راهبردهای ترکیبی، قالبها، سازنده مرحلهمحور، قواعد مسیریابی مدل و ترتیبدهی دستی پایدار
-- `/dashboard/auto-combo` — موتور ترکیب خودکار: وزنهای امتیازدهی، بستههای حالت، تنظیمات ازپیشتعریفشده کارخانه مجازی و تلهمتری
-- `/dashboard/costs` — تجمیع هزینهها و مشاهدهپذیری قیمتگذاری
-- `/dashboard/analytics` — تحلیل استفاده، ارزیابیها و سلامت اهداف ترکیبی
-- `/dashboard/limits` — کنترلهای سهمیه و نرخ
-- `/dashboard/cli-tools` — راهاندازی اولیه CLI، تشخیص زمان اجرا و تولید پیکربندی
-- `/dashboard/agents` — عاملهای ACP شناساییشده + ثبت عامل سفارشی
-- `/dashboard/cloud-agents` — وظایف عاملهای میزبانیشده در فضای ابری (Codex Cloud، Devin، Jules) و چرخه عمر وظایف
-- `/dashboard/skills` — رجیستری مهارتهای A2A، اجرای سندباکس و کاتالوگ مهارتهای داخلی
-- `/dashboard/memory` — بازرسی و بازیابی حافظه پایدار مکالمه
-- `/dashboard/webhooks` — اشتراکهای وبهوک خروجی، چرخش اسرار و آمار تلاش مجدد
-- `/dashboard/batch` — ارسال کارهای دستهای و پیشرفت آنها
-- `/dashboard/cache` — آمار کش خواندنهمزمان و استدلال، و کنترلهای تخلیه
-- `/dashboard/playground` — محیط آزمایشی تعاملی چت برای هر ترکیب/مدل پیکربندیشده
-- `/dashboard/changelog` — نمایشگر گزارش تغییرات درونبرنامهای (`CHANGELOG.md` را رندر میکند)
-- `/dashboard/system` — عیبیابی زمان اجرا، اطلاعات نسخه و سطح اعتبارسنجی محیط
-- `/dashboard/onboarding` — راهنمای گامبهگام راهاندازی نخستین اجرا برای نصبهای جدید
-- `/dashboard/media` — محیط آزمایشی تصویر/ویدئو/موسیقی
-- `/dashboard/search-tools` — آزمایش ارائهدهنده جستوجو و تاریخچه
-- `/dashboard/health` — زمان کارکرد، قطعکنندههای مدار، محدودیتهای نرخ و نشستهای تحت نظارت سهمیه
-- `/dashboard/logs` — گزارشهای درخواست/پروکسی/ممیزی/کنسول
-- `/dashboard/settings` — زبانههای تنظیمات سیستم (عمومی، مسیریابی، پیشفرضهای ترکیب و غیره)
-- `/dashboard/context/caveman` — قواعد فشردهسازی Caveman، بستههای زبان، پیشنمایش و حالت خروجی
-- `/dashboard/context/rtk` — فیلترهای خروجی فرمان RTK، پیشنمایش و تنظیمات ایمنی زمان اجرا
-- `/dashboard/context/combos` — خط لولههای فشردهسازی نامگذاریشده که به ترکیبهای مسیریابی اختصاص یافتهاند
-- `/dashboard/translator` — بازرسی مترجم و پیشنمایش تبدیل قالب درخواست
-- `/dashboard/audit` — مرورگر گزارش ممیزی انطباق با صفحهبندی و فراداده ساختاریافته
-- `/dashboard/usage` — مرورگر استفاده بهازای هر درخواست، مرتبط با `usage_history`
-- `/dashboard/compression` — تحلیلها و آمار فشردهسازی و تخصیص خط لوله
-- `/dashboard/api-manager` — چرخه عمر کلید API و مجوزهای مدل
+- شروع سریع `/dashboard` — نمای کلی ارائه دهنده +
+- زبانه های نقطه پایانی پروکسی `/dashboard/endpoint` — + MCP + A2A + API
+- اتصالات و اعتبارنامه های ارائه دهنده `/dashboard/providers` —
+- استراتژیهای ترکیبی `/dashboard/combos` — ، قالبها، سازنده مبتنی بر گام، قوانین مسیریابی مدل، سفارش مداوم دستی
+- موتور ترکیبی خودکار `/dashboard/auto-combo` — : وزنهای امتیازدهی، بستههای حالت، از پیش تنظیمهای مجازی کارخانه، تلهمتری
+- تجمیع هزینه `/dashboard/costs` — و مشاهده قیمت
+- تجزیه و تحلیل استفاده `/dashboard/analytics` — ، ارزیابی، سلامت هدف ترکیبی
+- کنترل `/dashboard/limits` — quota/rate
+- نصب `/dashboard/cli-tools` — CLI ، تشخیص زمان اجرا، تولید پیکربندی
+- `/dashboard/agents` — عوامل ACP را شناسایی کرد + ثبت نمایندگی سفارشی
+- وظایف عامل میزبان ابری `/dashboard/cloud-agents` — (Codex Cloud، Devin، Jules) و چرخه عمر وظیفه
+- ثبت مهارت `/dashboard/skills` — A2A ، اجرای سندباکس، کاتالوگ مهارت داخلی
+- بازرسی و بازیابی حافظه مکالمه مداوم `/dashboard/memory` —
+- اشتراکهای وبهوک خروجی `/dashboard/webhooks` — ، چرخش مخفی، آزمایش مجدد آمار
+- ارسال و پیشرفت کار دسته ای `/dashboard/batch` —
+- `/dashboard/cache` — خواندن و استدلال آمار حافظه پنهان، کنترل های تخلیه
+- زمین بازی چت تعاملی `/dashboard/playground` — در برابر هر combo/model پیکربندی شده
+- نمایشگر تغییرات در برنامه `/dashboard/changelog` — ( `CHANGELOG.md` را ارائه می دهد)
+- قطع کننده های مدار زنده `/dashboard/runtime` — ، خنک کردن، قفل شدن مدل ها، جلسات و هشدارهای سهمیه
+- تنظیمات پروکسی بالادست `/dashboard/system/proxy` — برای اتصالات ارائه دهنده خروجی
+- جادوگر نصب اول `/dashboard/onboarding` — برای نصب های جدید
+- ارائه دهندگان `/dashboard/media-providers` — بر اساس نوع رسانه، مانند تصویر، ویدئو، موسیقی و گفتار گروه بندی شده اند
+- تست و تاریخچه ارائه دهنده جستجوی `/dashboard/search-tools` —
+- زمان آپدیت `/dashboard/health` — ، قطع کننده های مدار، محدودیت های نرخ، جلسات نظارت بر سهمیه
+- سیاهههای `/dashboard/logs` — request/proxy/audit/console
+- زبانه های تنظیمات سیستم `/dashboard/settings` — (عمومی، مسیریابی، پیش فرض های ترکیبی و غیره)
+- قوانین فشرده سازی `/dashboard/context/caveman` — Caveman، بسته های زبان، پیش نمایش و حالت خروجی
+- فیلترهای خروجی فرمان `/dashboard/context/rtk` — RTK ، پیش نمایش و تنظیمات ایمنی زمان اجرا
+- `/dashboard/context/combos` — خطوط لوله فشرده سازی اختصاص داده شده به ترکیبی از مسیریابی را نامگذاری کرد
+- بازرسی `/dashboard/translator` — مترجم و پیش نمایش تبدیل فرمت درخواست
+- مرورگر گزارش حسابرسی انطباق `/dashboard/audit` — با صفحه بندی و ابرداده ساختار یافته
+- مرورگر استفاده هر درخواست `/dashboard/usage` — به `usage_history` گره خورده است
+- تجزیه و تحلیل فشرده سازی `/dashboard/compression` — ، آمار و تخصیص خط لوله
+- مجوزهای چرخه حیات کلید `/dashboard/api-manager` — API و مدل
 
-لایه رابط کاربری: هر صفحه درون یک پوسته واحد رندر میشود — `src/app/(dashboard)/layout.tsx` ←
-`src/shared/components/layouts/DashboardLayout.tsx` ← `DashboardShell.tsx` (`SidebarProvider`/`SidebarInset`
-کیت و `Sidebar.tsx` و `Header.tsx` متعلق به OmniRoute). صفحهها بلوکهای سازنده خود را از
-`@/shared/components` (آداپتورهایی روی Keak CI UI Kit موجود در
-`packages/ui-kit`) یا از زیرمسیرهای مؤلفه کیت (`@omniroute/ui-kit/table`، `…/page-header`) وارد میکنند و
-آیکونها را از طریق `<Icon>` (`ICON_MAP` ← Lucide) دریافت میکنند. تم (بهطور پیشفرض `system`، روشن/تیره) و توکنها
-از طریق پل موجود در `src/app/globals.css` از کیت میآیند. جزئیات: `docs/architecture/DESIGN_SYSTEM.md`.
+لایه UI : هر صفحه در داخل یک پوسته رندر میشود — `src/app/(dashboard)/layout.tsx` → `src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` ( `SidebarProvider`/`SidebarInset` کیت، OmniRoute `Sidebar.tsx` و `Header.tsx`). صفحات بلوکهای ساختمانی خود را از `@/shared/components` (آداپتورها روی کیت فروشدهی Keak CI UI در `packages/ui-kit`) یا از مسیرهای فرعی جزء کیت (`@omniroute/ui-kit/table`، `…/page-header`) و نمادها از طریق `<Icon>` (`ICON_MAP` → Lucide) وارد میکنند. تم (به طور پیش فرض `system` ، light/dark) و توکن ها از کیت از طریق پل در `src/app/globals.css` می آیند. جزئیات: `docs/architecture/DESIGN_SYSTEM.md`.
 
 ## نمای کلی سطحبالای سیستم
 
@@ -358,7 +353,7 @@ OmniRoute میتواند فرایندهای ابزار هوش مصنوعیِ د�
 
 ### A. Auto Combo Engine
 
-Auto Combo بهجای تکیه بر تعریف ترکیبی استاتیک، بهصورت پویا اهداف مسیریابی را در زمان درخواست امتیاز میدهد و انتخاب میکند. این خانواده پیشوند مدل `auto/*` را نیرو می دهد.
+Auto Combo بهجای اتکا به یک تعریف ترکیبی استاتیک، بهطور پویا اهداف مسیریابی را در زمان درخواست امتیاز میدهد و انتخاب میکند. این خانواده پیشوند مدل `auto/*` را نیرو می دهد.
 
 - ورودی موتور: `open-sse/services/autoCombo/` (`autoComboEngine.ts`، `scoringEngine.ts`، `virtualFactory.ts`، `modePacks.ts`)
 - ورودی ترکیبی زنده: `open-sse/services/combo.ts` (`handleComboChat`، `resolveComboTargets`)، نامیده شده توسط `src/sse/handlers/chat.ts`
@@ -368,7 +363,7 @@ Auto Combo بهجای تکیه بر تعریف ترکیبی استاتیک، ب�
 قابلیت های کلیدی:
 
 - **22 استراتژی مسیریابی** (اولویت، وزندار، اول پر کردن، دور روبین، P2C، تصادفی، کم استفاده، بهینهسازی هزینه، آگاه از تنظیم مجدد، پنجره بازنشانی، اول انقضا، فضای سر، سهمیهبندی شده، دقیق تصادفی،** خودکار** lkgp، زمینه بهینه، حافظه پنهان، رله زمینه،** همجوشی** , pipeline, jev) — auto عنوان اضافه شده در نسخه 3.8.0 است. `fusion` (پانل پنل بیرونی + قاضی سنتز، `open-sse/services/fusion.ts`) در نسخه 3.8.36 جدید است.
-- **امتیاز دهی 16 عاملی** : سهمیه، سلامت، هزینه معکوس، تأخیر معکوس، تناسب وظیفه و ده مورد دیگر. جدول متعارف فاکتورها و وزنهای پیشفرض آنها در [`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md) — زندگی میکند که در اینجا مجدداً آن را در جایگاه دومی قرار میدهد تا بیات شود.
+- **امتیاز دهی 16 عاملی** : سهمیه، سلامت، هزینه معکوس، تأخیر معکوس، تناسب وظیفه و ده مورد دیگر. جدول متعارف فاکتورها و وزنهای پیشفرض آنها در [`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md) — زندگی میکند، با تکرار آن در اینجا، جایگاه دومی برای کهنه شدن به آن میدهد.
 - **کارخانه مجازی** ترکیبهای زودگذر را زمانی که هیچ ترکیبی با نام تطبیقی وجود نداشته باشد، تحقق میبخشد و نامزدها را از اتصالات ارائهدهنده فعال سالم تامین میکند.
 - **پیشوندهای خودکار** : `auto/coding`, `auto/cheap`, `auto/fast`, `auto/offline`, `auto/smart`, `auto/lkgp` — که هر کدام توسط یک نمایه وزن تنظیم شده پشتیبانی می شوند.
 - **6 بسته حالت** : `ship-fast`، `cost-saver`، `quality-first`، `offline-friendly`، `reliability-first` و `chaos-mode` — پیکربندی های وزن از پیش تعیین شده قابل فراخوانی از داشبورد. (با پیشوندهای `auto/*` در بالا که انواع زمان درخواست هستند اشتباه گرفته نشود.)
@@ -429,7 +424,7 @@ Cloud Agents پلتفرمهای عامل کد میزبان شخص ثالث (Code
 - ورودی خط لوله: `src/server/authz/pipeline.ts`
 - طبقه بندی کننده درخواست: `src/server/authz/classify.ts` — مسیرهای سازگاری عمومی را از مسیرهای مدیریتی متمایز می کند
 - موجودی مسیر عمومی: `src/shared/constants/publicApiRoutes.ts`
-- خطمشیها: محمولهای ترکیبپذیر `src/server/authz/policies/` — (`requireApiKey`، `requireManagement`، `requireFreshAuth`، و غیره)
+- خط مشی ها: محمولات انشاپذیر `src/server/authz/policies/` — (`requireApiKey`، `requireManagement`، `requireFreshAuth`، و غیره)
 - ابزارهای هدر: `src/server/authz/headers.ts`
 - مددکار ادعا: `src/server/authz/assertAuth.ts`
 - متن درخواست: `src/server/authz/context.ts`
@@ -441,6 +436,8 @@ Cloud Agents پلتفرمهای عامل کد میزبان شخص ثالث (Code
 ### F. گردش کار FSM و روتر Task-Aware
 
 یک روتر حالت محدود با ماشین رانده لایهای بالای انتخاب ترکیبی برای هدایت ترافیک بر اساس مرحله گردش کار شناساییشده (برنامهریزی، اجرا، بررسی) و وابستگی پسزمینه کار.
+
+هنگامی که روتر آگاه از وظیفه، مسیر `auto` را انتخاب می کند که [رد](../routing/AUTO-COMBO.md#when-an-auto-route-is-refused-http-503) می شود، درخواست مدلی را که درخواست کرده است (`src/sse/handlers/chat/taskAwareRoute.ts`) حفظ می کند.
 
 - گردش کار FSM: `open-sse/services/workflowFSM.ts`
 - روتر آگاه از وظایف: `open-sse/services/taskAwareRouter.ts`
@@ -456,7 +453,7 @@ Cloud Agents پلتفرمهای عامل کد میزبان شخص ثالث (Code
 - موتور Antigravity 429: `open-sse/services/antigravity429Engine.ts` (هویت را میچرخاند، هدرهای پاسخ را پاک میکند، ردیابی credits/version را از طریق `antigravityCredits.ts`، `antigravityHeaderScrub.ts`، `antigravityHeaders.ts`، `antigravityIdentity.ts`، `antigravityVersion.ts` هدایت میکند)
 - نگهبان Antigravity 429: `open-sse/services/antigravity429Guard.ts` (بودجه به ازای درخواست 429s بالادست در همه میزبانها، `ANTIGRAVITY_MAX_429_ATTEMPTS`؛ ارسال مجدد یکسانی از بدن رد شده به صورت محلی پاسخ داده میشود؛ `src/sse/handlers/chat.ts` چنین درخواستی را از طریق تلاش مجدد با آگاهی از سرد کردن مجدد راهاندازی نمیکند)
 - سیاست سهمیه ModelScope : `open-sse/services/modelscopePolicy.ts`
-- کد Claude CCH (کانال سازگاری Handshake): `open-sse/services/claudeCodeCCH.ts`, plus `claudeCodeCompatible.ts`, `claudeCodeConstraints.ts`, `claudeCodeExtraRemap.ts`, `claudeCodeToolRemapper.ts`
+- کد Claude CCH (کانال سازگاری دست دادن): `open-sse/services/claudeCodeCCH.ts`, plus `claudeCodeCompatible.ts`, `claudeCodeConstraints.ts`, `claudeCodeExtraRemap.ts`, `claudeCodeToolRemapper.ts`
 - شکل دادن اثر انگشت کد Claude : `open-sse/services/claudeCodeFingerprint.ts`
 - کد Claude مبهم: `open-sse/services/claudeCodeObfuscation.ts`
 
@@ -473,7 +470,7 @@ Cloud Agents پلتفرمهای عامل کد میزبان شخص ثالث (Code
   - لایه DB : `src/lib/db/reasoningCache.ts`
   - لایه سرویس: `open-sse/services/reasoningCache.ts`
   - برای معناشناسی بازپخش، به [`docs/routing/REASONING_REPLAY.md`](../routing/REASONING_REPLAY.md) مراجعه کنید.
-- **کش را بخوانید** حافظه پنهان پاسخ کوتاه مدت — با امضا کلید می خورد و برای جمع کردن تکرارهای مشابه از SDKs بالادست شکسته استفاده می شود.
+- **کش را بخوانید** حافظه پنهان پاسخ کوتاه مدت — با امضا کلید می خورد و برای جمع کردن مجدد تکرارهای مشابه از SDKs بالادست شکسته استفاده می شود.
   - لایه DB : `src/lib/db/readCache.ts`
   - نقطه پایانی آمار: `GET /api/cache/stats`، داشبورد در `/dashboard/cache`
 

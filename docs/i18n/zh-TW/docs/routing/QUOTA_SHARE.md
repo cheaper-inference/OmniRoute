@@ -459,46 +459,40 @@ if (candidate.quotaSoftPenalty) {
 
 此懲罰會在所有其他評分因素之後套用。它會降低自動組合選取飽和金鑰的機率，但不會硬性封鎖該金鑰。
 
-## UI 導覽
+## UI演練
 
-### `/dashboard/costs/quota-share` — 主要集區頁面
+### `/dashboard/costs/quota-share` —主池頁面
 
-元件（全部位於 `src/app/(dashboard)/dashboard/costs/quota-share/`）：
+組件（全部在`src/app/(dashboard)/dashboard/costs/quota-share/`）：
 
-| 元件                   | 用途                                                   |
-| ---------------------- | ------------------------------------------------------ |
-| `QuotaConceptCard`     | 向新使用者說明配額共用的介紹卡片                       |
-| `CreatePoolModal`      | 建立新的配額集區（連線 + 名稱 + 初始分配）             |
-| `PoolCard`             | 每個集區的摘要：名稱、連線、分配數量                   |
-| `DimensionBar`         | 每個維度的堆疊長條圖：各金鑰的分配比例 + 全域使用量    |
-| `AllocationTable`      | 顯示已消耗量、公平分配量、缺額/盈餘及借用旗標的表格    |
-| `BurnRateChart`        | EMA 消耗率折線圖（透過 `dynamic()` 延遲載入 Recharts） |
-| `EditAllocationsModal` | 編輯集區的分配權重、上限及原則                         |
-| `BorrowModeField`      | 精靈中的借用模式選擇器（`saturation` 或 `consent`）    |
-| `LendingBadge`         | 僅在 `consent` 集區中，顯示於出借金鑰上的唯讀徽章      |
+| 成分               | 目的                                                 |
+| ------------------ | ---------------------------------------------------- |
+| `QuotaConceptCard` | 向新用戶解釋配額共享的介紹卡                         |
+| `PoolWizard`       | 建立或編輯池：帳戶、計劃限制、金鑰和分配             |
+| `PoolCard`         | 每個池的摘要：名稱、連線、分配計數                   |
+| `DimensionBar`     | 每維堆疊條：每個鍵所佔+全域使用量                    |
+| `AllocationTable`  | 包含已消耗、公平份額、 deficit/surplus、借用標誌的表 |
+| `BurnRateChart`    | EMA燃燒率折線圖（透過`dynamic()`進行惰性 Recharts）  |
+| `BorrowModeField`  | 精靈中的借用模式選擇器（`saturation`或`consent`）    |
+| `LendingBadge`     | 借出金鑰上的唯讀徽章，僅在`consent`池中              |
 
-出借徽章會顯示百分比；若已設定期限，則會以 UTC 顯示期限並標示時區。
-它會在使用量快照的時間點判斷期限。已過期或無法讀取的期限會顯示為
-`lending expired`。
+貸款徽章顯示百分比以及設定後的UTC中的截止日期以及指定的區域。它在使用快照時判斷截止時間。已過期或無法讀取的截止日期顯示為`lending expired`。
 
-頁面 hooks：
+頁面掛鉤：
 
-- `usePools` — 每 30 秒擷取一次 `GET /api/quota/pools`。
-- `usePoolUsage` — 按需擷取 `GET /api/quota/pools/[id]/usage`。
-- `useLocalStoragePoolMigration` — 在掛載時執行一次，遷移舊版 LS 資料。
+- `usePools` —每 30 秒取得一次`GET /api/quota/pools` 。
+- `usePoolUsage` —按需取得`GET /api/quota/pools/[id]/usage` 。
+- `useLocalStoragePoolMigration` —在掛載時運行一次以遷移舊的LS資料。
 
-集區精靈的金鑰步驟包含一個 `Show usage by member to key holders` 方塊。它會設定
-集區的 `memberBreakdown` 選項（請參閱[成員使用量](#member-usage)）。下方的精靈會警告：
-知道某個金鑰使用量的人，可以將長條圖與該金鑰配對。勾選方塊後，若該步驟列出的金鑰少於三個
-或多於 20 個，精靈會顯示此警告，因為此時長條圖會保持隱藏。它會計算該步驟中的金鑰數量，
-但無法判斷其中哪些金鑰可以發出請求。
+池嚮導的關鍵步驟有一個`Show usage by member to key holders`框。它設定池的`memberBreakdown`選項（請參閱[成員使用](#member-usage)）。在其下方，嚮導警告知道使用哪個鍵的人可以將條形與該鍵匹配。勾選該方塊後，當該步驟列出的鍵少於 3 個或多於 20 個時，它會這樣顯示，因為條形圖將保持隱藏狀態。它會對步驟中的鍵進行計數，但無法判斷哪些按鍵可以發出請求。
 
-### `/dashboard/costs/quota-share/plans` — 提供者方案設定
+### 提供者計畫配置
 
-- `ProviderPlanConfigClient.tsx`：下拉式選單，用於選取提供者、檢視解析後的
-  方案（從目錄自動取得或手動覆寫），以及編輯維度。
-- 變更會寫入 `PUT /api/quota/plans/[connectionId]`。
-- 刪除後會還原為目錄方案或空方案。
+- 池精靈的第二步是編輯池第一個連接的計畫尺寸。
+- 更改寫入`PUT /api/quota/plans/[connectionId]`。
+- 同一路徑上的`DELETE`恢復到目錄或空計劃。
+
+---
 
 ## 自助式配額 API（選擇啟用）
 

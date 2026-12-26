@@ -15,6 +15,7 @@
 - [Konteinera sacietēšana](#container-hardening)
 - [Resursdatora CLI rīku konfigurēšana, kad OmniRoute darbojas Docker](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
 - [Redis blakusvāģis](#redis-sidecar)
+- [Qdrant blakusvāģis](#qdrant-sidecar)
 - [Ražošana Sastādīt](#production-compose)
 - [Dockerfile posmi](#dockerfile-stages)
 - [Kritiskie vides mainīgie](#critical-environment-variables)
@@ -229,6 +230,49 @@ Saistītie vides mainīgie:
 docker compose up -d --scale redis=0
 ```
 
+## Qdrant blakusvāģis
+
+`memory` profils palaiž Qdrant kā izvēles vektoru krātuvi. Skatiet [Atmiņas sistēma](../frameworks/MEMORY.md), lai uzzinātu, kad to izmantot.
+
+Jaunai instalācijai nav jāveic papildu darbība: `docker compose --profile memory up -d` izveido tukšu sējumu.
+
+### Esoša Qdrant apjoma jaunināšana
+
+Qdrant neatbalsta mazāko versiju izlaišanu vienā mezglā: katrs starts migrē krātuvi no iepriekšējās mazās versijas. Pašreizējā attēla palaišana vecākā sējumā var beigties, startējot ar `Failed to read segment state`. Pirms jaunā rakstīšanas faila palaišanas pārejiet `omniroute-qdrant-data` sējumā cauri katra nepilngadīgā faila jaunākajam ielāpu.
+
+1. Apturiet blakusvāģi un saglabājiet sējuma kopiju pašreizējā direktorijā:
+
+   ```bash
+   docker compose --profile memory rm --stop --force qdrant
+   docker run --rm --entrypoint tar \
+     -v omniroute-qdrant-data:/qdrant/storage:ro -v "$PWD:/backup" \
+     docker.io/qdrant/qdrant:v1.17.1 czf /backup/qdrant-storage.tgz -C /qdrant/storage .
+   ```
+
+2. Sāciet katru versiju vienu reizi, secībā. Cilpa apstājas pie pirmās versijas, kas nesākas vai nav gatava:
+
+   ```bash
+   for version in v1.17.1 v1.18.3 v1.19.2 v1.20.4; do
+     if ! docker run -d --name qdrant-upgrade -p 127.0.0.1:6333:6333 \
+       -v omniroute-qdrant-data:/qdrant/storage "docker.io/qdrant/qdrant:$version"; then
+       echo "Qdrant $version did not start. Free port 6333 and remove any leftover qdrant-upgrade container."
+       break
+     fi
+     if ! timeout 300 bash -c 'until curl -fs -o /dev/null http://127.0.0.1:6333/readyz; do sleep 2; done'; then
+       docker logs --tail 50 qdrant-upgrade
+       echo "Qdrant $version did not become ready"
+       break
+     fi
+     docker stop qdrant-upgrade && docker rm qdrant-upgrade
+   done
+   ```
+
+3. Iedarbiniet blakusvāģi vēlreiz: `docker compose --profile memory up -d`.
+
+Izlaidiet versijas, kurās jūsu sējums jau ir palaists. OmniRoute v3.8.55 un agrāk piegādātas Qdrant v1.12.4 un v3.8.56 piegādātas v1.17.1; cilpa sākas ar v1.17.1, jo tiek atvērta v1.12.4 rakstītā krātuve.
+
+Ja darbība neizdodas, noņemiet `qdrant-upgrade` konteineru un atjaunojiet `qdrant-storage.tgz` sējumā, pirms mēģināt vēlreiz. Pa to laiku OmniRoute turpina darboties: izguve atgriežas vietējā veikalā, kad Qdrant nav sasniedzams.
+
 ## Ražošana Sastādīt
 
 Izolētam ražošanas momentuzņēmumam, kas darbojas kopā ar izstrādātāju, izmantojiet `docker-compose.prod.yml`.
@@ -239,7 +283,7 @@ Izolētam ražošanas momentuzņēmumam, kas darbojas kopā ar izstrādātāju, 
 | Noklusējuma informācijas paneļa ports | `PROD_DASHBOARD_PORT=20130` (kartēts ar iekšējo `${DASHBOARD_PORT:-20128}`)          |
 | Noklusējuma API ports                 | `PROD_API_PORT=20131`                                                                |
 | Attēls                                | `omniroute:prod` (būvēts no `runner-cli` mērķa)                                      |
-| Redis konteiners                      | `omniroute-redis-prod` (`redis:8.8.5`, īpašs `redis-prod-data` apjoms)               |
+| Redis konteiners                      | `omniroute-redis-prod` (`redis:8.8.6`, īpašs `redis-prod-data` apjoms)               |
 | Datu apjoms                           | `omniroute-prod-data` (nosaukts, pastāvēja pārbūvēšanas laikā)                       |
 | Veselības pārbaudes                   | `node healthcheck.mjs` + `redis-cli ping`, ar `depends_on` ierobežotu Redis veselību |
 

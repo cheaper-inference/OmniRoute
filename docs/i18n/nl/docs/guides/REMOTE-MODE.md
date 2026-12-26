@@ -4,19 +4,15 @@
 
 ---
 
-Voer de `omniroute`-CLI uit op je laptop terwijl OmniRoute zelf ergens anders draait
-(een VPS, een thuisserver, een andere machine op je Tailnet). Je logt één keer in met
-`omniroute connect`, waarna **elke** CLI-opdracht op die externe server is gericht —
-dezelfde opdrachten, dezelfde uitvoer, maar dan uitgevoerd op de externe server.
+Voer de `omniroute` CLI uit op uw laptop terwijl OmniRoute zelf ergens anders draait (een VPS, een thuisserver, een andere machine op uw Tailnet). Je logt één keer in met `omniroute connect` en vanaf dat moment richten CLI -opdrachten zich op die externe server —, dezelfde opdrachten, dezelfde uitvoer, alleen uitgevoerd op de externe server. Enkelen kunnen alleen actie ondernemen op de machine waarop ze draaien: zie [Commando's die op je machine blijven staan](#commands-that-stay-on-your-machine).
 
-Er hoeft geen tweede tool te worden geïnstalleerd: de externe modus gebruikt de gewone
-`omniroute`-CLI plus **toegangstokens** met een bepaald bereik.
+Er is geen tweede tool om te installeren: de externe modus is de reguliere `omniroute` CLI plus scoped** toegangstokens** .
 
 ```bash
-npm install -g omniroute                 # de normale CLI
-omniroute connect 192.168.0.15           # inloggen (wachtwoord → token met bereik)
-omniroute models list                    # ← toont nu de modellen van de EXTERNE server
-omniroute configure codex                # ← schrijft een lokaal Codex-profiel vanuit de externe catalogus
+npm install -g omniroute                 # the normal CLI
+omniroute connect 192.168.0.15           # log in (password → scoped token)
+omniroute models list                    # ← now lists the REMOTE server's models
+omniroute configure codex                # ← writes a local Codex profile from the remote catalog
 ```
 
 ---
@@ -78,25 +74,45 @@ De CLI valideert het via `GET /api/cli/whoami` en slaat het op als de actieve co
 
 ---
 
-## Bereiken
+## Bereik
 
-Drie hiërarchische niveaus (`admin ⊃ write ⊃ read`):
+Drie niveaus, hiërarchisch (`admin ⊃ write ⊃ read`):
 
-| Bereik  | Mogelijkheden                                                                             |
-| ------- | ----------------------------------------------------------------------------------------- |
-| `read`  | weergeven/controleren — `models list`, `providers status`, `logs`, `usage`, `cost`        |
-| `write` | lezen **+** configureren/toepassen — `setup-codex`, `keys add`, `config set`, combinaties |
-| `admin` | schrijven **+** beheren — `tokens`-CRUD, providers toevoegen, services, beleid, oauth     |
+| Domein  | Kan doen                                                                           |
+| ------- | ---------------------------------------------------------------------------------- |
+| `read`  | list/inspect — `models list`, `providers status`, `logs`, `usage`, `cost`          |
+| `write` | lezen**+** configure/apply — `setup-codex`, `config set`, combo's                  |
+| `admin` | schrijven**+** beheer — `tokens` CRUD, voeg providers, services, beleid, oauth toe |
 
-De server leidt uit de HTTP-methode af welk bereik elke route vereist
-(`GET`→read, wijzigingen→write), aangevuld met een admin-toestaanlijst voor gevoelige
-onderdelen (`/api/cli/tokens`, wijzigingen aan `/api/providers`, `/api/oauth`,
-`/api/services`, …). Een token met onvoldoende bereik krijgt een `403` met een
-duidelijke melding.
+De server leidt de reikwijdte af die elke route nodig heeft uit de HTTP methode (`GET` → read, Mutations → write) plus een beheerderslijst voor gevoelige oppervlakken (`/api/cli/tokens`, `/api/providers` Mutations, `/api/oauth`, `/api/services`, ...). Een token met onvoldoende reikwijdte krijgt `403` met een duidelijke boodschap.
 
-> Routes die processen starten (`/api/services/*`, `/api/mcp/*`, …) blijven
-> **alleen via loopback toegankelijk** — een extern token kan ze nooit bereiken,
-> ongeacht het bereik.
+> Routes die processen voortbrengen (`/api/services/*`, `/api/mcp/*`, …) blijven** alleen loopback** — een token op afstand kan ze nooit bereiken, ongeacht de reikwijdte.
+
+---
+
+## Commando's die op uw machine blijven staan
+
+Deze opdrachten werken op de database, de bestanden of de processen van de machine waarop ze draaien:
+
+| Commando                                                                                                                                                 | Gebruik voor de externe server                                                        |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `keys add`, `setup`                                                                                                                                      | `providers add <provider>` (`keys add` bereikt het wel voor een compatibel knooppunt) |
+| `keys list`, `providers list`                                                                                                                            | `providers status`                                                                    |
+| `keys remove`                                                                                                                                            | `providers remove <connection>`                                                       |
+| `providers rotate`                                                                                                                                       | `providers edit <connection> --credential-stdin`                                      |
+| `providers test`, `providers test-all`                                                                                                                   | `test <connection>`, `test --all-providers`                                           |
+| `serve`, `stop`, `restart`, `update`, `uninstall`, `backup`, `restore`, `providers validate`, `auth export`, `reset-password`, `reset-encrypted-columns` | dezelfde opdracht, op die machine                                                     |
+
+Wanneer u een externe server een naam geeft met `--context` of `--base-url`, stoppen ze, veranderen niets en drukken de opdracht af die u in plaats daarvan moet gebruiken. Als het alleen uit de actieve context of uit de omgeving komt, stoppen `keys add`, `keys list`, `keys remove` en `providers rotate` ook; de anderen handelen op uw machine en zeggen dat.
+
+`keys add`, `keys list`, `keys remove`, `providers rotate` en de `combo` -opdrachten keren alleen naar de database van uw machine als het doel de eigen server van uw machine is en die server is uitgeschakeld. De drie `keys` -opdrachten doen dit ook als die server niet de route heeft die hij nodig heeft. De eigen server van uw machine betekent een loopback-adres op `PORT` (standaard `20128`), `DASHBOARD_PORT` of `API_PORT`. Elke andere loopback-poort kan een tunnel naar een externe server zijn, dus deze telt als één. Een tunnel op een van de eigen poorten van uw machine kan niet van elkaar worden onderscheiden: sluit deze voordat u deze opdrachten uitvoert.
+
+Als u `PORT` wijzigt nadat u een context hebt opgeslagen, behoudt de `default` context de oude poort en telt deze ook als een externe server. Sla een context op met de nieuwe poort en schakel ernaar:
+
+```bash
+omniroute contexts add local --url http://localhost:3000
+omniroute contexts use local
+```
 
 ---
 
@@ -323,11 +339,11 @@ opencode -m omniroute/glm/glm-5.2 "..."          # exporteer eerst OMNIROUTE_API
 
 ## Contexten beheren (schakelen tussen servers)
 
-Een **context** is een opgeslagen server (baseUrl + credential + scope). `omniroute connect` maakt er een aan en activeert deze; vanaf dat moment richt elke opdracht zich erop. Beheer en schakel ertussen met `omniroute contexts`:
+A** context** is een opgeslagen server (baseUrl + referentie + scope). `omniroute connect` maakt er een aan en maakt deze actief; vanaf dat moment richten commando's zich erop. Beheer en schakel ertussen met `omniroute contexts`:
 
 ```bash
-omniroute contexts list            # alle contexten; de actieve is gemarkeerd met ●
-omniroute contexts current         # de actieve server, authenticatiestatus, scope
+omniroute contexts list            # all contexts; the active one is marked ●
+omniroute contexts current         # the active server, auth status, scope
 ```
 
 ```text
@@ -336,43 +352,43 @@ omniroute contexts current         # de actieve server, authenticatiestatus, sco
   | default | http://localhost:20128    | ✗     |       |
 ```
 
-**Servers wisselen** — elke volgende opdracht volgt de actieve context:
+**Wissel van server** — -opdrachten volgen de actieve context, behalve [degene die op uw machine blijven staan](#commands-that-stay-on-your-machine) :
 
 ```bash
-omniroute contexts use vps         # → alle opdrachten richten zich nu op de externe VPS
-omniroute tokens list              #   (wordt uitgevoerd op de VPS)
+omniroute contexts use vps         # → commands now go to the remote VPS
+omniroute tokens list              #   (runs against the VPS)
 
-omniroute contexts use default     # → terug naar localhost
-omniroute tokens list              #   (wordt uitgevoerd op de lokale server)
+omniroute contexts use default     # → back to localhost
+omniroute tokens list              #   (runs against the local server)
 ```
 
-**Voeg handmatig een context toe** (in plaats van `connect`), inspecteer of hernoem deze:
+**Voeg handmatig een context toe** (in plaats van `connect`), inspecteer of hernoem:
 
 ```bash
 omniroute contexts add staging --url https://staging.example.com:20128 \
   --access-token oma_live_xxxx --scope write --description "staging box"
-omniroute contexts show staging    # volledige details voor één context
+omniroute contexts show staging    # full details for one context
 omniroute contexts rename staging stg
 ```
 
-**Verwijder een context** — vraagt om bevestiging; geef `--yes` door om dit over te slaan (vereist voor scripts / niet-interactieve shells, die anders veilig weigeren):
+**Verwijder een context** — vraagt om bevestiging; geef `--yes` door om het over te slaan (vereist voor scripts / niet-interactieve shells, die anders veilig weigeren):
 
 ```bash
 omniroute contexts remove stg --yes
 ```
 
-> `default` (localhost) kan niet worden verwijderd. Het verwijderen van de actieve context valt terug op `default`. Tip: het verwijderen van een context verwijdert alleen de **lokaal** opgeslagen referentie — trek het token op de server in met `omniroute tokens revoke <id>` om de toegang daadwerkelijk te beëindigen.
+> `default` (localhost) kan niet worden verwijderd. Het verwijderen van de actieve context valt terug op `default`. Tip: als u een context verwijdert, wordt alleen de** lokaal** opgeslagen referentie — trekt het token op de server in met `omniroute tokens revoke <id>` om de toegang daadwerkelijk te beëindigen.
 
-**Contexten exporteren / importeren** (bijv. om ze tussen machines te verplaatsen). Exports laten referenties standaard weg, inclusief referenties die zijn opgeslagen via de file fallback. Gebruik `--include-secrets` expliciet wanneer een draagbare back-up met referenties nodig is:
+**Exporteren / importeren** contexten (bijvoorbeeld om ze tussen machines te verplaatsen). Bij exporten worden standaard de inloggegevens weggelaten, inclusief de inloggegevens die zijn opgeslagen door de bestandsreserve. Gebruik `--include-secrets` expliciet wanneer een draagbare back-up met referenties nodig is:
 
 ```bash
-omniroute contexts export --out contexts.json     # geredigeerd; standaardbestemming: stdout
+omniroute contexts export --out contexts.json     # redacted; default destination: stdout
 omniroute contexts export --include-secrets --out private-contexts.json
-omniroute contexts import contexts.json            # overschrijven; --merge om bestaande te behouden
-omniroute contexts migrate --yes                  # verplaats verouderde platte tekst tokens naar de sleutelhanger
+omniroute contexts import contexts.json            # overwrite; --merge to keep existing
+omniroute contexts migrate --yes                  # move legacy plaintext tokens to keychain
 ```
 
-`--include-secrets` lost sleutelhangerreferenties op voordat ze worden geëxporteerd en mislukt als een van de gerefereerde referenties niet kan worden gelezen. `--no-secrets` heeft altijd voorrang. Exportbestanden worden atomair geschreven met modus `0600`. Behandel een expliciete export met geheimen als geheim materiaal. Op headless systemen zonder een bruikbare OS-sleutelhanger valt de CLI terug op `config.json` met modus `0600` en drukt een eenmalige waarschuwing af; een standaardexport blijft in deze modus geredigeerd.
+`--include-secrets` lost sleutelhangerreferenties op voordat deze worden geëxporteerd en mislukt als referenties waarnaar wordt verwezen niet kunnen worden gelezen. `--no-secrets` heeft altijd voorrang. Exportbestanden worden atomair geschreven met de modus `0600`. Behandel een export die expliciet geheimen bevat als geheim materiaal. Op systemen zonder hoofd zonder een bruikbare OS sleutelhanger valt de CLI terug naar `config.json` met modus `0600` en drukt een eenmalige waarschuwing af; een standaardexport blijft in deze modus geredigeerd.
 
 ---
 

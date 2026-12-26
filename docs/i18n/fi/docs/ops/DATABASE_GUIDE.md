@@ -577,18 +577,18 @@ Jos se palauttaa jotain muuta kuin `ok`, **lopeta tietokannan käyttäminen väl
 
 ---
 
-## Palautuminen katastrofitilanteesta
+## Katastrofipalautus
 
-### Skenaario 1: WAL-tiedosto on kadonnut
+### Skenaario 1: WAL tiedosto katosi
 
-`-wal`-tiedosto puuttuu, mutta `-shm`-tiedosto ja päätietokanta ovat ehjiä:
+`-wal` -tiedosto puuttuu, mutta `-shm` ja main DB ovat ehjät:
 
 ```bash
-# Palautuu automaattisesti seuraavan avaamisen yhteydessä
+# Recovers automatically on next open
 omniroute
 ```
 
-Jos SQLite ei pysty palautumaan automaattisesti:
+Jos SQLite ei voi palautua automaattisesti:
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite ".recover" > recovered.sql
@@ -596,29 +596,28 @@ sqlite3 recovered.db < recovered.sql
 mv recovered.db ~/.omniroute/storage.sqlite
 ```
 
-### Skenaario 2: Päätietokantatiedosto on vioittunut
+### Skenaario 2: Pää DB -tiedosto vioittunut
 
 Palauta varmuuskopiosta:
 
 ```bash
-omniroute backup restore <backup-id>
+omniroute restore <backup-id>
 ```
 
-`omniroute sync pull [outPath]` lataa vain täydellisen `.tar.gz`-arkiston käynnissä olevalta palvelimelta
-(`GET /api/db-backups/exportAll`, operaattorin tunnistetiedot vaaditaan); se ei palauta mitään.
+`omniroute sync pull [outPath]` lataa vain täyden `.tar.gz` -arkiston käynnissä olevasta palvelimesta (`GET /api/db-backups/exportAll`, operaattorin tunnistetiedot vaaditaan); se ei palauta mitään.
 
-### Skenaario 3: Salausavain on kadonnut
+### Skenaario 3: Salausavain kadonnut
 
 **Palautuminen ei ole mahdollista** ilman avainta. Salattuja kenttiä ei voi lukea. Lisää kaikki palveluntarjoajat uudelleen manuaalisesti uusilla tunnistetiedoilla.
 
-> **Riskin pienentäminen**: Varmuuskopioi salausavain aina erikseen, mieluiten salasanojen hallintaohjelmaan tai KMS-palveluun.
+> **Lieventäminen** : Varmuuskopioi aina salausavain erikseen, mieluiten salasanan hallintaan tai KMS.
 
-### Skenaario 4: Levy on täynnä
+### Skenaario 4: Levy täynnä
 
-SQLite palauttaa `SQLITE_FULL`-virheitä. Vapauta levytilaa ja suorita sitten:
+SQLite palauttaa `SQLITE_FULL` virheet. Vapaa levytila, sitten:
 
 ```bash
-# Tee WAL-tarkistuspiste ja vapauta tilaa
+# Checkpoint WAL to free up space
 sqlite3 ~/.omniroute/storage.sqlite "PRAGMA wal_checkpoint(TRUNCATE);"
 ```
 

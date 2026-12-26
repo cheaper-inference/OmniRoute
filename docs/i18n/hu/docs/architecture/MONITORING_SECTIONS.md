@@ -30,13 +30,12 @@ Monitorozás       ← ÁTSZERVEZVE (B csoport, 16. terv)
 
 Útvonal előtag: `/dashboard/costs/`
 
-| Tétel               | URL                                  | Leírás                                                                         |
-| ------------------- | ------------------------------------ | ------------------------------------------------------------------------------ |
-| Áttekintés          | `/dashboard/costs`                   | Összesített költségek irányítópultja (áthelyezve az Analytics szolgáltatásból) |
-| Árképzés            | `/dashboard/costs/pricing`           | Modellenkénti ártáblázat                                                       |
-| Költségvetés        | `/dashboard/costs/budget`            | Költségvetési küszöbök + figyelmeztetések                                      |
-| Kvótamegosztás      | `/dashboard/costs/quota-share`       | Kvóta Share pools + használat                                                  |
-| Terv konfigurációja | `/dashboard/costs/quota-share/plans` | Szolgáltatónkénti terv felülbírálja                                            |
+| Tétel          | URL                            | Leírás                                                                         |
+| -------------- | ------------------------------ | ------------------------------------------------------------------------------ |
+| Áttekintés     | `/dashboard/costs`             | Összesített költségek irányítópultja (áthelyezve az Analytics szolgáltatásból) |
+| Árképzés       | `/dashboard/costs/pricing`     | Modellenkénti ártáblázat                                                       |
+| Költségvetés   | `/dashboard/costs/budget`      | Költségvetési küszöbök + figyelmeztetések                                      |
+| Kvótamegosztás | `/dashboard/costs/quota-share` | Kvóta Share poolok, tervkorlátok és használat                                  |
 
 **Indoklás** : Az árképzés, a költségvetés és a kvótamegosztás korábban `Monitoring > Costs Parameters` alatt volt. Ha áthelyezi őket egy dedikált legfelső szintű szakaszba, akkor a megfigyelési eszközökön való navigálás nélkül is felfedezhetők lesznek.
 

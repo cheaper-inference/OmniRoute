@@ -10,7 +10,7 @@
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env      # then edit the 2 lines marked "EDIT ME"
@@ -47,11 +47,11 @@ OmniRoute აგზავნის დახვეწილ `docker-compose.yml`
 
 ## ნაბიჯი 1 — კონფიგურაცია (1 წთ)
 
-ჩამოტვირთეთ ორი თვითმასპინძელი ფაილი ცარიელ დირექტორიაში, ჩამაგრებული გამოშვების ტეგზე და შექმენით თქვენი `.env` შაბლონიდან:
+ჩამოტვირთეთ ორი თვითმმართველი ფაილი ცარიელ დირექტორიაში და შექმენით თქვენი `.env` შაბლონიდან. `main` ფილიალი ფლობს უახლეს გამოშვებას:
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env
@@ -59,7 +59,7 @@ cp .env.selfhost.example .env
 
 (მუშაობს git კლონიდან v3.8.51 ან უფრო ახალი? ორივე ფაილი არის რეპო ძირში; უბრალოდ გაუშვით `cp`.)
 
-შედგენის ფაილი იკითხება**`./.env` `docker-compose.selfhost.yml` გვერდით** (`env_file: .env`). ამას აკეთებს** არა** წაიკითხეთ `~/.omniroute/.env`: ეს ფაილი ეკუთვნის npm CLI install-ს (`omniroute` ბრძანება, იხილეთ [ლოკალური ორობითი აგება](#local-binary-build-optional) ) და არ აქვს გავლენა Docker ნაკადზე.
+შედგენის ფაილი იკითხება**`./.env` `docker-compose.selfhost.yml` გვერდით** (`env_file: .env`). ამას აკეთებს** არა** წაიკითხეთ `~/.omniroute/.env`: ეს ფაილი ეკუთვნის npm CLI install (`omniroute` ბრძანება, იხილეთ [ლოკალური ორობითი build](#local-binary-build-optional) ) და არ აქვს გავლენა Docker ნაკადზე.
 
 დაარედაქტირე ზუსტად** ორი** ხაზები `.env` ში:
 
@@ -84,7 +84,7 @@ docker logs omniroute | grep BOOTSTRAP
 docker compose -f docker-compose.selfhost.yml up -d
 ```
 
-გაიყვანს `cheaperinference/omniroute:latest` (მრავალთაღოვანი AMD64 + ARM64, ~ 530 MB შეკუმშული) და `redis:8.8.5-alpine`, იწყებს ორივეს და ელოდება Redis იყოს ჯანმრთელი აპის ჩატვირთვამდე.
+გაიყვანს `cheaperinference/omniroute:latest` (მრავალთაღოვანი AMD64 + ARM64, ~ 530 MB შეკუმშული) და `redis:8.8.6-alpine`, იწყებს ორივეს და ელოდება Redis იყოს ჯანმრთელი აპის ჩატვირთვამდე.
 
 ### ნაბიჯი 3 — დადასტურება (30 წმ)
 
@@ -102,7 +102,7 @@ docker inspect --format '{{.State.Health.Status}}' omniroute
 http://127.0.0.1:20128
 ```
 
-~ 300 წმ `up -d` ის ფარგლებში საბოლოო წერტილი ხელმისაწვდომია ადგილობრივად და ჯანმრთელობის შემოწმება არის `healthy` — მიღების ზოლი თვითმმართველობის მასპინძლის საკითხიდან.
+~ 300 წმ `up -d` ის ფარგლებში საბოლოო წერტილი ხელმისაწვდომია ადგილობრივად და ჯანმრთელობის შემოწმება არის `healthy` — მიღების ზოლი თვითმმართველობის მასპინძლის ნომრიდან.
 
 ---
 
@@ -204,7 +204,7 @@ TLS / დომენისთვის გაუშვით Caddy ან Traef
 <details>
 <summary><code>cp: cannot stat '.env.selfhost.example': No such file or directory</code></summary>
 
-თვითმმართველის ფაილები არ არის თქვენს ამჟამინდელ დირექტორიაში. ჩამოტვირთეთ ისინი ჯერ (იხ. [ნაბიჯი 1](#step-1--configure-1-min) ); ისინი იგზავნება v3.8.51-დან, ამიტომ ტეგით დამაგრებული URLs არ არსებობს v3.8.50 ან უფრო ადრე. v3.8.50-ზე გამოიყენეთ [`docker run` flow](../guides/DOCKER_GUIDE.md#quick-run).
+თვითმმართველის ფაილები არ არის თქვენს ამჟამინდელ დირექტორიაში. ჯერ ჩამოტვირთეთ ისინი (იხ. [ნაბიჯი 1](#step-1--configure-1-min) ). ისინი განკუთვნილია v3.8.51 და მოგვიანებით. v3.8.50-ზე გამოიყენეთ [`docker run` flow](../guides/DOCKER_GUIDE.md#quick-run).
 </details>
 
 <details>

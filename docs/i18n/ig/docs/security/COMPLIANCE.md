@@ -10,73 +10,59 @@ OmniRoute na-edekọ omume nhazi, mmemme nyocha, mgbanwe okirikiri ndụ onye na
 
 Mmejuputa a na-ebi na `src/lib/compliance/index.ts` (T-43 — "Njikwa Nkwekọrịta") na `src/lib/compliance/providerAudit.ts`. Audit na-ede, ọ dịghị mgbe ị ga-atụfu: na ọdịda ọ bụla a na-eloda oku a n'ime jụụ ka ndekọ nyocha enweghị ike imebi isi arịrịọ.
 
-## Ihe A Na-edekọ
+## Ihe Edebanyere
 
 ### Ihe omume nyocha nchịkwa (`audit_log`)
 
-Oku ọ bụla a na-akpọ `logAuditEvent({ action, actor, target, details, ... })` na-emepụta
-otu ahịrị. Eriri omume na-agbaso ụkpụrụ `domain.verb` (ma ọ bụ `domain.verb.outcome`).
-Ụdị omume akwadoro n'ime osisi koodu gụnyere:
+Oku ọ bụla na-akpọ `logAuditEvent({ action, actor, target, details, ... })` na-emepụta otu ahịrị. Ụdọ ihe omume na-agbaso ụkpụrụ `domain.verb` (ma ọ bụ `domain.verb.outcome`). Ụdị omume akwadoro n'ime osisi gụnyere:
 
-| Action                               | Source                                   |
-| ------------------------------------ | ---------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
-| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
+| Omume                                | Isi mmalite                                                         |
+| ------------------------------------ | ------------------------------------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`                                   |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`                                  |
+| `auth.oidc.session_ended`            | `src/lib/auth/oidcSessionRevalidation.ts`, `src/lib/db/settings.ts` |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`                                    |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`                                    |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`                                  |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`                             |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`                                       |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts`                            |
 
-Ndenye ọ bụla na-edekọ `action`, `actor` (ndabara ya bụ `"system"`), `target`,
-`details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`,
-`request_id`, na `timestamp`. A na-ewepụ ozi nzuzo ugboro ugboro tupu e dee ahịrị ahụ,
-gụnyere igodo ndị dị ka (`apiKey`, `accessToken`,
-`refreshToken`, `password`, ihe ọ bụla dabara na `*token`/`*secret`/`*apikey`,
-wdg.), ma jiri `"[redacted]"` dochie ha.
+Ntinye ọ bụla na-ejide `action`, `actor` (ndabara na `"system"`), `target`, `details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`, `request_id`, na `timestamp`. Igodo nwere mmetụta (`apiKey`, `accessToken`, `refreshToken`, `password`, ihe ọ bụla dabara `*token`/`*secret`/`*apikey`, wdg) na-emegharị ugboro ugboro na `"[redacted]"` tupu e dee ahịrị ahụ.
 
-Ahịrị `api_key.auth.touch` na-edekọ metadata igodo API na ọgụgụ nchọpụta gara nke ọma
-(GET/HEAD) ndị na-eruteghị n'akwụkwọ ndekọ arịrịọ: igodo nke ejiri, mgbe e jiri ya,
-na ụzọ ahaziri ahazi, a na-achịkọta ha ma kpachie ọnụ ọgụgụ ha na ahịrị 1,000. A na-amapụ
-igodo nwere `noLog` na igodo gburugburu ebe obibi. A na-agbakwunye adreesị IP na
-user-agent nke onye kpọrọ oku naanị mgbe ọkọlọtọ atụmatụ `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED`
-gbanyere (ọ na-apụ apụ na ndabara).
+ahịrị `api_key.auth.touch` na-edekọ metadata igodo API na-aga nke ọma na nchọta na-agụ (GET/HEAD) nke na-eruteghị ndekọ arịrịọ: igodo, mgbe, yana ụzọ ahaziri ahazi, jikọtara ya ma kpuchie ya na ahịrị 1,000. Awụpụ igodo nwere `noLog` na igodo gburugburu. A na-agbakwunye adreesị IP onye na-akpọ oku na onye nnọchite ọrụ naanị mgbe ọkọlọtọ njirimara `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` dị (gbanyụọ na ndabara).
 
-### Oku ngwa MCP (`mcp_tool_audit`)
+### oku ngwá ọrụ MCP (`mcp_tool_audit`)
 
-Oku ngwa MCP ọ bụla na-ede otu ahịrị site na
-`open-sse/mcp-server/audit.ts`. Atụmatụ (sị na
-`src/lib/db/migrations/002_mcp_a2a_tables.sql`):
+Akpọku ngwa ọrụ MCP ọ bụla na-ede ahịrị site na `open-sse/mcp-server/audit.ts`. Atụmatụ (sitere na `src/lib/db/migrations/002_mcp_a2a_tables.sql`):
 
-| Column           | Notes                                      |
-| ---------------- | ------------------------------------------ |
-| `id`             | autoincrement                              |
-| `tool_name`      | Ihe nchọpụta ngwa MCP                      |
-| `input_hash`     | sha256 nke ntinye (anaghị echekwa payload) |
-| `output_summary` | nchịkọta dị mkpirikpi, e belatara ya       |
-| `duration_ms`    | oge n'ezie gafere                          |
-| `api_key_id`     | onye kpọrọ oku (nwere ike ịbụ null)        |
-| `success`        | `1` / `0`                                  |
-| `error_code`     | koodu njehie ikpeazụ mgbe ọdịda            |
-| `created_at`     | timestamp ISO                              |
+| Ogidi            | Ihe ndetu                                         |
+| ---------------- | ------------------------------------------------- |
+| `id`             | autoincrement                                     |
+| `tool_name`      | MCP njirimara ngwaọrụ                             |
+| `input_hash`     | sha256 nke ntinye (anaghị echekwa ụgwọ akwụ ụgwọ) |
+| `output_summary` | mkpirisi, mkpirisi mkpirisi                       |
+| `duration_ms`    | oge mgbidi                                        |
+| `api_key_id`     | onye na-akpọ oku (enweghị ike ime)                |
+| `success`        | `1` / `0`                                         |
+| `error_code`     | koodu njehie ọnụ na ọdịda                         |
+| `created_at`     | ISO timestamp                                     |
 
-### Akwụkwọ ndekọ arịrịọ / ojiji
+### Ndekọ arịrịọ / ojiji
 
-Ndị a bụ telemetry ọrụ (ọ bụghị nyocha nchịkwa kpọmkwem), mana ha na-eji otu
-usoro idobe ma hichapụ ndekọ:
+Ndị a bụ telemetry na-arụ ọrụ (ọ bụghị nyocha nke ọma) mana kekọrịta otu ọkpọkọ njide:
 
-- `usage_history` — nchịkọta ojiji kwa arịrịọ
-- `call_logs` — ndekọ zuru ezu kwa arịrịọ (n'okpuru oke ahịrị, lee n'okpuru)
-- `proxy_logs` — ndekọ okporo ụzọ proxy (n'okpuru oke ahịrị)
-- `request_detail_logs` — ndekọ arịrịọ zuru ezu nke ochie (a ka na-ehichapụ ya ma ọ bụrụ na ọ dị)
+- `usage_history` — mpịakọta kwa-arịọ arịrịọ
+- `call_logs` — zuru ndekọ ndekọ arịrịọ ọ bụla (n'okpuru okpu ahịrị, lee n'okpuru)
+- ndekọ okporo ụzọ `proxy_logs` — proxy (nke dị n'ahịrị-okpu)
+- ndekọ arịrịọ zuru ezu `request_detail_logs` — legacy (ka na-akwacha ma ọ bụrụ na ọ dị)
 
 ## Atụmatụ Nchekwa
 

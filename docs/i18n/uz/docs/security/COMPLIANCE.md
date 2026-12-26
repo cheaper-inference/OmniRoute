@@ -10,74 +10,59 @@ OmniRoute ma'muriy harakatlarni, autentifikatsiya hodisalarini, provayder hisob 
 
 Amalga oshirish `src/lib/compliance/index.ts` (T-43 — "Muvofiqlik nazorati") va `src/lib/compliance/providerAudit.ts` da yashaydi. Audit yozuvlari hech qachon tashlanmaydi: har qanday nosozlikda qo'ng'iroq jimgina yutib yuboriladi, shuning uchun audit jurnali asosiy so'rovlar oqimini buzmaydi.
 
-## Nimalar qayd etiladi
+## Nima qayd qilinadi
 
-### Ma’muriy audit hodisalari (`audit_log`)
+### Ma'muriy audit hodisalari (`audit_log`)
 
-`logAuditEvent({ action, actor, target, details, ... })` funksiyasining har bir
-chaqiruvi bitta qator hosil qiladi. Action satrlari `domain.verb` (yoki
-`domain.verb.outcome`) andozasiga amal qiladi. Kod daraxtida tasdiqlangan action
-turlari:
+`logAuditEvent({ action, actor, target, details, ... })` ga har bir qo'ng'iroq bitta qator hosil qiladi. Harakatlar satrlari `domain.verb` (yoki `domain.verb.outcome`) naqshiga amal qiladi. Tasdiqlangan daraxt ichidagi harakat turlariga quyidagilar kiradi:
 
-| Action                               | Manba                                    |
-| ------------------------------------ | ---------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
-| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
+| Harakat                              | Manba                                                               |
+| ------------------------------------ | ------------------------------------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`                                   |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`                                  |
+| `auth.oidc.session_ended`            | `src/lib/auth/oidcSessionRevalidation.ts`, `src/lib/db/settings.ts` |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`                                    |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`                                    |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`                                  |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`                             |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`                                       |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts`                            |
 
-Har bir yozuvda `action`, `actor` (standart qiymati `"system"`), `target`,
-`details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`,
-`request_id` va `timestamp` saqlanadi. Maxfiy kalitlar (`apiKey`, `accessToken`,
-`refreshToken`, `password`, `*token`/`*secret`/`*apikey` bilan mos keladigan
-istalgan qiymatlar va boshqalar) qator yozilishidan oldin rekursiv tarzda
-`"[redacted]"` bilan almashtiriladi.
+Har bir yozuv `action`, `actor` (standart `"system"`), `target`, `details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`, `request_id` va `timestamp` ni yozib oladi. Sezgir kalitlar (`apiKey`, `accessToken`, `refreshToken`, `password`, `*token`/`*secret`/`*apikey` ga mos keladigan har qanday narsa va boshqalar) satr yozilgunga qadar `"[redacted]"` ga rekursiv redaktsiya qilinadi.
 
-`api_key.auth.touch` qatorlari so‘rovlar jurnaliga yetib bormaydigan muvaffaqiyatli
-API kalit metama’lumotlari va aniqlash o‘qishlarini (GET/HEAD) qayd etadi: qaysi
-kalit, qachon va me’yorlashtirilgan yo‘l. Yozuvlar birlashtiriladi va 1 000 qator
-bilan cheklanadi. `noLog` qiymatiga ega kalitlar hamda muhit kaliti o‘tkazib
-yuboriladi. Chaqiruvchining IP manzili va user-agent ma’lumotlari faqat
-`API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` funksional bayrog‘i yoqilganida qo‘shiladi
-(standart bo‘yicha o‘chiq).
+`api_key.auth.touch` qatorlari soʻrovlar jurnaliga hech qachon etib bormaydigan muvaffaqiyatli API-kalit meta-maʼlumotlarini va kashfiyot oʻqishlarini (GET/HEAD) qayd qiladi: qaysi kalit, qachon va normallashtirilgan yoʻl birlashtirilib, 1000 qatorga chegaralanadi. `noLog` va atrof-muhit kaliti bilan tugmalar o'tkazib yuboriladi. Qo'ng'iroq qiluvchining IP manzili va foydalanuvchi-agenti faqat `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` funksiyasi bayrog'i yoqilganda (sukut bo'yicha o'chirilgan) qo'shiladi.
 
-### MCP vosita chaqiruvlari (`mcp_tool_audit`)
+### MCP asbob chaqiruvlari (`mcp_tool_audit`)
 
-Har bir MCP vositasi chaqiruvi `open-sse/mcp-server/audit.ts` orqali qator yozadi.
-Sxema (`src/lib/db/migrations/002_mcp_a2a_tables.sql` dan):
+Har bir MCP vositasi chaqiruvi `open-sse/mcp-server/audit.ts` orqali qator yozadi. Sxema ( `src/lib/db/migrations/002_mcp_a2a_tables.sql` dan):
 
-| Ustun            | Izoh                                                          |
-| ---------------- | ------------------------------------------------------------- |
-| `id`             | avtomatik oshiriladi                                          |
-| `tool_name`      | MCP vosita identifikatori                                     |
-| `input_hash`     | kiritilgan ma’lumotlarning sha256 xeshi (yuklama saqlanmaydi) |
-| `output_summary` | qisqa, qisqartirilgan xulosa                                  |
-| `duration_ms`    | haqiqiy o‘tgan vaqt                                           |
-| `api_key_id`     | chaqiruvchi (null bo‘lishi mumkin)                            |
-| `success`        | `1` / `0`                                                     |
-| `error_code`     | xatolik yuz bergandagi yakuniy xatolik kodi                   |
-| `created_at`     | ISO vaqt belgisi                                              |
+| Ustun            | Eslatmalar                                          |
+| ---------------- | --------------------------------------------------- |
+| `id`             | avtomatik oshirish                                  |
+| `tool_name`      | MCP vositasi identifikatori                         |
+| `input_hash`     | sha256 kirish (hech qanday foydali yuk saqlanmaydi) |
+| `output_summary` | qisqa, qisqartirilgan xulosa                        |
+| `duration_ms`    | devor vaqti                                         |
+| `api_key_id`     | qo'ng'iroq qiluvchi (null mumkin)                   |
+| `success`        | `1` / `0`                                           |
+| `error_code`     | ishlamay qolganda terminal xato kodi                |
+| `created_at`     | ISO vaqt tamg'asi                                   |
 
-### So‘rov / foydalanish jurnallari
+### So'rovlar / foydalanish jurnallari
 
-Bular operatsion telemetriya hisoblanadi (qat’iy ma’noda ma’muriy audit emas),
-ammo ayni saqlash muddatini boshqarish jarayonidan foydalanadi:
+Bular operativ telemetriya (qat'iy ma'mur auditi emas), lekin bir xil saqlash quvuriga ega:
 
-- `usage_history` — har bir so‘rov bo‘yicha foydalanish jamlanmasi
-- `call_logs` — har bir so‘rovning to‘liq jurnali (qatorlar soni cheklangan, quyida ko‘ring)
-- `proxy_logs` — proksi trafigi jurnali (qatorlar soni cheklangan)
-- `request_detail_logs` — eski batafsil so‘rovlar jurnali (mavjud bo‘lsa, hali ham tozalanadi)
+- `usage_history` — har bir so'rov uchun foydalanish to'plami
+- `call_logs` — toʻliq soʻrovlar jurnali (qator boshiga qarab, pastga qarang)
+- `proxy_logs` — proksi-server trafik jurnali (qator chegarasiga qarab)
+- `request_detail_logs` — legacy batafsil so‘rovlar jurnali (agar mavjud bo‘lsa, hali ham kesiladi)
 
 ## Saqlash sxemasi
 

@@ -670,128 +670,106 @@ kiro-cli status
 
 ---
 
-## 10. 内部 OmniRoute CLI
+## 10. 内部OmniRoute CLI
 
-`omniroute` バイナリは、サーバーのライフサイクル、セットアップ、診断、プロバイダー管理のためのコマンドを提供します。エントリーポイント: `bin/omniroute.mjs`。
+`omniroute`バイナリは、サーバーのライフサイクル、セットアップ、診断、プロバイダー管理のためのコマンドを提供します。エントリポイント: `bin/omniroute.mjs`。
 
 ```bash
-omniroute                              # サーバーを起動（デフォルトポート: 20128）
-omniroute setup                        # 対話式セットアップウィザード
-omniroute doctor                       # 設定、DB、ポート、ランタイムを確認
-omniroute providers list               # 設定済みのプロバイダー接続
-omniroute providers test-all           # すべてのアクティブな接続をテスト
-omniroute reset-password               # 管理者パスワードをリセット
-omniroute logs                         # リクエストログをストリーミング
-omniroute health                       # 詳細なヘルス情報（ブレーカー、キャッシュ、メモリ）
-omniroute --version                    # バージョンを表示
-omniroute --help                       # すべてのコマンドを表示
+omniroute                              # Start server (default port 20128)
+omniroute setup                        # Interactive setup wizard
+omniroute doctor                       # Check config, DB, ports, runtime
+omniroute providers list               # Configured provider connections
+omniroute providers test-all           # Test every active connection
+omniroute reset-password               # Reset the admin password
+omniroute logs                         # Stream request logs
+omniroute health                       # Detailed health (breakers, cache, memory)
+omniroute --version                    # Print version
+omniroute --help                       # Show all commands
 ```
 
 ### セットアップと初期化
 
 ```bash
-omniroute setup                        # 対話式セットアップウィザード
-omniroute setup --non-interactive      # CI/自動化モード（環境変数とフラグを読み取る）
-omniroute setup --password '<value>'   # 管理者パスワードを直接設定
+omniroute setup                        # Interactive setup wizard
+omniroute setup --non-interactive      # CI/automation mode (reads env vars + flags)
+omniroute setup --password '<value>'   # Set admin password directly
 omniroute setup --add-provider \
   --provider openai \
   --api-key '<value>' \
-  --test-provider                      # プロバイダーの追加とテストを一度に実行
+  --test-provider                      # Add and test a provider in one shot
 ```
 
-非対話式セットアップで認識される環境変数:
+非対話型セットアップで認識される環境変数:
 
-| 変数                | 用途                                                                         |
-| ------------------- | ---------------------------------------------------------------------------- |
-| `OMNIROUTE_API_KEY` | プロバイダー API キー（Commander の `.env()` により `--api-key` にバインド） |
-| `DATA_DIR`          | OmniRoute データディレクトリを上書き                                         |
+| ヴァール            | 目的                                                                  |
+| ------------------- | --------------------------------------------------------------------- |
+| `OMNIROUTE_API_KEY` | プロバイダーAPIキー (コマンダー`.env()`を介して`--api-key`にバインド) |
+| `DATA_DIR`          | OmniRouteデータ ディレクトリをオーバーライドする                      |
 
-その他の非対話式入力はすべて、環境変数ではなくフラグとして渡します:
-`--password`、`--provider`、`--provider-name`、`--provider-base-url`、`--default-model`
-（上記の `omniroute setup` オプションを参照）。
+他のすべての非対話型入力は、環境変数ではなくフラグとして渡されます: `--password`、 `--provider`、 `--provider-name`、 `--provider-base-url`、 `--default-model` (上記の`omniroute setup`オプションを参照)。
 
 ### 診断
 
 ```bash
-omniroute doctor                       # 設定、DB、ポート、ランタイム、メモリ、稼働状態を確認
-omniroute doctor --json                # 機械可読 JSON
-omniroute doctor --no-liveness         # HTTP ヘルスプローブをスキップ
-omniroute doctor --host 0.0.0.0        # 稼働状態確認用ホストを上書き
-omniroute doctor --liveness-url <url>  # ヘルスエンドポイントの完全な URL を上書き
+omniroute doctor                       # Check config, DB, ports, runtime, memory, liveness
+omniroute doctor --json                # Machine-readable JSON
+omniroute doctor --no-liveness         # Skip the HTTP health probe
+omniroute doctor --host 0.0.0.0        # Override liveness host
+omniroute doctor --liveness-url <url>  # Full health endpoint URL override
 ```
 
-doctor は、`Config`、`Database`、`Storage/encryption`、
-`Port availability`、`Node runtime`、`Native binary`（better-sqlite3）、
-`Memory`、`Server liveness` をチェックします。いずれかのチェックが `fail` の場合、ゼロ以外の終了コードで終了します。
+医師は次のチェックを実行します: `Config`、 `Database`、 `Storage/encryption`、 `Port availability`、 `Node runtime`、 `Native binary` (better-sqlite3)、 `Memory`、および`Server liveness`。いずれかのチェックが`fail`の場合、ゼロ以外で終了します。
 
 ### プロバイダー管理
 
 ```bash
-omniroute providers available                       # OmniRoute プロバイダーカタログ
-omniroute providers available --search openai       # ID/名前/エイリアス/カテゴリーでカタログを絞り込み
-omniroute providers available --category api-key    # カテゴリーで絞り込み（api-key、oauth、free、...）
-omniroute providers available --json                # 機械可読 JSON
+omniroute providers available                       # OmniRoute provider catalog
+omniroute providers available --search openai       # Filter catalog by id/name/alias/category
+omniroute providers available --category api-key    # Filter by category (api-key, oauth, free, ...)
+omniroute providers available --json                # Machine-readable JSON
 
-omniroute providers list                            # 設定済みのプロバイダー接続
+omniroute providers list                            # Configured provider connections
 omniroute providers list --json
 
-omniroute providers test <id|name>                  # 設定済みの接続を1つテスト
-omniroute providers test-all                        # すべてのアクティブな接続をテスト
-omniroute providers validate                        # ローカルのみの構造検証
+omniroute providers test <id|name>                  # Test one configured connection
+omniroute providers test-all                        # Test every active connection
+omniroute providers validate                        # Local-only structural validation
 omniroute providers add <provider> --credential-env PROVIDER_KEY
 omniroute providers import ./providers.json --dry-run --json
-omniroute providers auth <provider>                 # 既存の OAuth フロー
+omniroute providers auth <provider>                 # Existing OAuth flow
 omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` は API ファーストであるため、
-アクティブなローカルまたはリモートコンテキストに対して動作します。認証情報の入力には
-`--credential-stdin` または `--credential-env` を使用してください。`--dry-run --json` では、
-マスキングされた存在有無と形式のみが報告されます。`providers available` は OmniRoute カタログを読み取ります。
-`providers list/test/test-all/validate` は従来どおりローカルの SQLite を使用し、
-サーバーが稼働している必要はありません。
+`providers add/import/auth/edit/remove`は API ファーストであるため、アクティブなローカルまたはリモート コンテキストに対して機能します。資格情報の入力には`--credential-stdin`または`--credential-env`を使用する必要があります。 `--dry-run --json`は編集されたpresence/shape.のみをレポートします。 `providers available` OmniRouteカタログを読み取ります。 `providers list/test/test-all/validate` 、このマシンのデータベースを読み取ります。サーバーが実行されている必要はありません。リモート サーバーについては、 [「マシンに残るコマンド」を](../guides/REMOTE-MODE.md#commands-that-stay-on-your-machine)参照してください。
 
-カスタムの OpenAI 互換または Anthropic 互換ノードの場合は、
-`omniroute nodes add` から返されたノード ID に対し、`omniroute keys add "$NODE_ID" --stdin` を使用して認証情報を関連付けます。
-これには、稼働中のサーバーと、アクティブなコンテキストに対する管理認証が必要です。
-CLI は `POST /api/providers` を使用します。この API はノードを検証し、そのエンドポイント設定を
-接続にコピーします。ノードが存在しない場合、認可に失敗した場合、またはサーバーが利用できない場合は、
-ローカルのフォールバック認証情報を作成せずにエラーを返します。
+カスタムの OpenAI 互換ノードまたは Anthropic 互換ノードの場合は、 `omniroute keys add "$NODE_ID" --stdin`を使用して、 `omniroute nodes add`によって返されたノードIDに資格情報をアタッチします。これには、アクティブなコンテキストの実行中のサーバーと管理認証が必要です。 CLI 、ノードを検証し、そのエンドポイント設定を接続にコピーする`POST /api/providers`を使用します。ノードが見つからない、認証が失敗する、またはサーバーが利用できない場合は、ローカル フォールバック資格情報が作成されずにエラーが返されます。
 
-`nodes add --base-url` はノードのエンドポイントを設定します。これは
-`OMNIROUTE_BASE_URL` のサーバーアドレスとは異なります。OpenAPI ファイルには、
-`omniroute openapi dump --format json --out ./openapi.json` を使用してください。グローバルの `--output` は
-出力先のファイル名ではなく、CLI の表示形式を選択します。
+`nodes add --base-url`ノードのエンドポイントを設定します。 `OMNIROUTE_BASE_URL`のサーバー アドレスとは異なります。 OpenAPIファイルの場合は、 `omniroute openapi dump --format json --out ./openapi.json`を使用します。グローバル`--output` 、宛先ファイル名ではなく、 CLI表示形式を選択します。
 
-### 復旧とリセット
+### リカバリ＆リセット
 
 ```bash
-omniroute reset-password                # 管理者パスワードをリセット（別名: omniroute-reset-password）
-omniroute reset-encrypted-columns       # 暗号化された認証情報のリセットに関する警告とドライランを表示
-omniroute reset-encrypted-columns --force  # SQLite 内の暗号化された認証情報を実際に null に設定
+omniroute reset-password                # Reset the admin password (also: omniroute-reset-password)
+omniroute reset-encrypted-columns       # Show warning + dry-run for encrypted credential reset
+omniroute reset-encrypted-columns --force  # Actually null out encrypted credentials in SQLite
 ```
 
-### 認証情報のエクスポート（⚠ 取り扱い注意）
+### 資格情報のエクスポート (⚠取り扱いには注意してください)
 
 ```bash
-omniroute auth export                                 # 警告と確認手順を表示 — DB にはアクセスしない
-omniroute auth export --force                          # すべての接続の復号済み認証情報を JSON として stdout にエクスポート
-omniroute auth export --force --id <id>                 # 一致する接続のみをエクスポート
-omniroute auth export --force --format env               # OMNIROUTE_<PROVIDER>_<FIELD>=<value> 形式の行を出力
-omniroute auth export --force --out creds.json           # ファイルに書き込み（0600 権限で作成）
+omniroute auth export                                 # Show warning + confirmation gate — no DB access
+omniroute auth export --force                          # Export ALL connections' DECRYPTED credentials to stdout as JSON
+omniroute auth export --force --id <id>                 # Export only the matching connection
+omniroute auth export --force --format env               # Emit OMNIROUTE_<PROVIDER>_<FIELD>=<value> lines
+omniroute auth export --force --out creds.json           # Write to a file (created with 0600 permissions)
 ```
 
-`auth export` は**ローカル専用**です（SQLite を直接読み取り、HTTP ルートは使用しません）。また、意図的に
-**平文の** `apiKey`/`accessToken`/`refreshToken`/`idToken` の値を表示または書き込みます。これは
-バグではなく機能です。`--force` が指定されていない場合、データベースからの読み取りも復号も一切行われません。平文が出力される前には、
-必ず警告バナーが stderr に表示されます。`STORAGE_ENCRYPTION_KEY` が
-設定されている必要があります。復号に失敗したフィールド（古いキーや破損した暗号文）は、エクスポート全体を中断したり、
-根本的なエラーを漏洩したりする代わりに、`<field>DecryptFailed: true` として報告されます。
+`auth export`は**ローカルのみ**(直接SQLite読み取り、 HTTPルートなし) および意図的にprints/writes**平文**`apiKey`/`accessToken`/`refreshToken`/`idToken`の値—機能であり、バグではありません。 `--force`がなければ、データベースからは何も読み取られず、何も復号化されません。標準エラー出力警告バナーは、平文が出力される前に常に印刷されます。 `STORAGE_ENCRYPTION_KEY`を設定する必要があります。復号化に失敗したフィールド (古いキー、破損した暗号文) は、エクスポート全体を中止したり、根本的なエラーをリークしたりするのではなく、 `<field>DecryptFailed: true`として報告されます。
 
 ### その他のサブコマンド
 
-特に記載がない限り、これらは OmniRoute サーバーが稼働中であることを前提とします。
+特に明記されていない限り、これらはOmniRouteサーバーが実行されていることを前提としています。
 
 ```bash
 omniroute status                       # Comprehensive runtime status
@@ -829,15 +807,15 @@ omniroute completion                   # Generate shell completion
 
 ### 共通フラグ
 
-| フラグ              | 説明                                                      |
-| ------------------- | --------------------------------------------------------- |
-| `--no-open`         | 起動時にブラウザーを自動で開かない                        |
-| `--port <n>`        | API ポートを上書き（デフォルトは 20128）                  |
-| `--mcp`             | stdio 経由で MCP サーバーとして実行（IDE 向け）           |
-| `--non-interactive` | CI モード（プロンプトなし。環境変数／フラグから読み取る） |
-| `--json`            | 機械可読な JSON 出力（doctor、providers など）            |
-| `--help`, `-h`      | コマンド固有のヘルプを表示                                |
-| `--version`, `-v`   | インストール済みのバージョンを表示                        |
+| フラグ              | 説明                                                  |
+| ------------------- | ----------------------------------------------------- |
+| `--no-open`         | 起動時にブラウザを自動的に開かない                    |
+| `--port <n>`        | APIポート (デフォルト 20128) をオーバーライドします。 |
+| `--mcp`             | stdio 経由でMCPサーバーとして実行 ( IDEsの場合)       |
+| `--non-interactive` | CIモード (プロンプトなし、 env/flagsから読み取ります) |
+| `--json`            | 機械可読なJSON出力 (ドクター、プロバイダーなど)       |
+| `--help`, `-h`      | コマンド固有のヘルプを表示する                        |
+| `--version`, `-v`   | インストールされているバージョンを印刷する            |
 
 ---
 

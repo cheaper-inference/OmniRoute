@@ -216,7 +216,7 @@ Pupọ awọn nọmba “awọn ami-ami ọfẹ fun oṣu kan” ni aaye yii j�
 
 ## ToS akiyesi tabili
 
-> **ToS flag jẹ imọran, kii ṣe ẹnu-ọna afisona.** Awọn olupese ti samisi `tos` tun wa ninu ipa-ọna ati combo/fallback nipasẹ aiyipada; asia nikan da lori `/dashboard/free-tiers` ati `/api/free-tier/summary`. Paramita ibeere `excludeTosAvoid` yoo kan wiwo akojọpọ nikan, kii ṣe ipa-ọna agbaye. Idajọ naa n gbe ni `open-sse/config/freeTierCatalog.ts` (alaye, kii ṣe kika nipasẹ awọn ẹrọ afisona).
+> **`avoid` tun tọju olupese kan kuro ni awọn ọna `auto`.** Nipa aiyipada (`excludeTosAvoid`), afisona laifọwọyi foo awọn olupese ti samisi `avoid`, paapaa pẹlu akọọlẹ ti a ti sopọ; bere fun awoṣe taara si tun ṣiṣẹ. Lati fi wọn kun, tan “Fi awọn olupese ti samisi ToS: yago fun ni adaṣe” lori oju-iwe Combos. Awọn idajo miiran jẹ imọran ati dada nikan lori `/dashboard/free-tiers` ati `/api/free-tier/summary`. Paramita ibeere `excludeTosAvoid` ti aaye ipari yẹn ṣe asẹ akopọ nikan, kii ṣe ipa-ọna. Idajo naa ngbe ni `open-sse/config/freeTierCatalog.ts`.
 
 > Iyara kika lori awọn ofin olupese kọọkan fun gbigbalejo ti ara ẹni, aṣoju ti ara ẹni olumulo nikan. `caution` = lilo ti ara ẹni tabi gbolohun ọrọ aṣoju ti o yẹ lati ṣayẹwo; `ambiguous` = koyewa; `ok` = gba laaye ni gbangba. Alaye, kii ṣe imọran ofin — o pinnu.
 

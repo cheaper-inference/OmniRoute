@@ -532,28 +532,28 @@ V `package.json` → `bin` sta izpostavljeni dve izvršni datoteki:
 
 ## 7. `tests/`
 
-| Imenik                                               | Vrsta                                                                                                  |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `tests/unit/`                                        | Testi enot z izvornim izvajalnikom testov Node (1821 datotek ter podimeniki `api/`, `auth/`, `authz/`) |
-| `tests/integration/`                                 | Testi med moduli in testi stanja zbirke podatkov                                                       |
-| `tests/e2e/`                                         | Testi uporabniškega vmesnika Playwright                                                                |
-| `tests/e2e/protocol-clients.test.ts`                 | Celoviti testi protokolov MCP/A2A                                                                      |
-| `tests/translator/`                                  | Testi, specifični za prevajalnik                                                                       |
-| `tests/security/`                                    | Varnostni regresijski testi                                                                            |
-| `tests/load/`                                        | Obremenitveni/stresni testi                                                                            |
-| `tests/golden-set/`                                  | Referenčni rezultati za regresijske teste prevajalnika                                                 |
-| `tests/helpers/`, `tests/fixtures/`, `tests/manual/` | Podpora                                                                                                |
+| Imenik                                               | Vrsta                                                                                                               |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `tests/unit/`                                        | Preizkusi enot prek izvornega preskusnega izvajalca Node (1821 datotek, plus podimeniki `api/`, `auth/`, `authz/` ) |
+| `tests/integration/`                                 | Testi stanja baze podatkov + med moduli                                                                             |
+| `tests/e2e/`                                         | Playwright UI testi                                                                                                 |
+| `tests/e2e/protocol-clients.test.ts`                 | MCP/A2A protokol e2e                                                                                                |
+| `tests/translator/`                                  | Testi, specifični za prevajalce                                                                                     |
+| `tests/security/`                                    | Varnostne regresije                                                                                                 |
+| `tests/load/`                                        | Obremenitveni / stresni testi                                                                                       |
+| `tests/golden-set/`                                  | Referenčni izhodi za regresije prevajalca                                                                           |
+| `tests/helpers/`, `tests/fixtures/`, `tests/manual/` | Podpora                                                                                                             |
 
 Pogosti ukazi:
 
-| Ukaz                                                     | Kaj izvede                                                           |
-| -------------------------------------------------------- | -------------------------------------------------------------------- |
-| `npm run test:unit`                                      | Vse `tests/unit/*.test.ts` z izvajalnikom testov Node (sočasnost 10) |
-| `npm run test:vitest`                                    | Zbirko testov Vitest (MCP, autoCombo, cache)                         |
-| `npm run test:e2e`                                       | Zbirko testov uporabniškega vmesnika Playwright                      |
-| `npm run test:protocols:e2e`                             | Celovite teste protokolov MCP + A2A                                  |
-| `npm run test:coverage`                                  | Prag pokritosti (≥60 % vrstic/stavkov/funkcij/vej)                   |
-| `node --import tsx/esm --test tests/unit/<file>.test.ts` | Zagon ene datoteke                                                   |
+| Ukaz                                                                                                                                          | Kaj teče                                                                  |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `npm run test:unit`                                                                                                                           | Vsi `tests/unit/*.test.ts` prek preskusnega izvajalca Node (sočasnost 10) |
+| `npm run test:vitest`                                                                                                                         | zbirka Vitest (MCP, autoCombo, predpomnilnik)                             |
+| `npm run test:e2e`                                                                                                                            | Playwright UI suite                                                       |
+| `npm run test:protocols:e2e`                                                                                                                  | MCP + A2A protokol e2e                                                    |
+| `npm run test:coverage`                                                                                                                       | Vrata pokritosti (≥ 60 % lines/statements/functions/branches)             |
+| `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts` | Zagon ene datoteke                                                        |
 
 ---
 

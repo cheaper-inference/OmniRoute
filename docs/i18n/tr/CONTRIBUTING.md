@@ -171,7 +171,7 @@ Kapsamlar (v3.8): `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci
 npm run test:all
 
 # Single test file (Node.js native test runner — most tests use this)
-node --import tsx/esm --test tests/unit/your-file.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/your-file.test.ts
 
 # Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
 npm run test:scoped            # changes in the last commit (or the working tree)
@@ -218,7 +218,7 @@ Kapsam notları:
 - `npm run test:coverage` `c8` çalıştırmadan önce `coverage/` temizler. Ana ünite test paketi için kaynak kapsamını ölçer, `tests/**` hariç tutar ve `open-sse/**` içerir.
 - `--check-coverage` bayrakları %60 statements/lines/functions/branches. uygular. Bu, [`AGENTS.md`](../../../AGENTS.md) Sert Kural 9'un mutlak tabanıdır, çekme isteğine karar veren çubuk değil.
 - Engelleme çubuğu kapsama mandalıdır: [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json) `coverage.*` ölçümleri, CI tarafından değerlendirilir** Kapsam** kontrol etmek. Geçerli değerleri bir belgeden değil, bu dosyadan okuyun: sürüm bunları `npm run quality:ratchet -- --update` ile sıkılaştırır. Tabanın %60'ını geçen bir koşu yine de mandalı geçemeyebilir.
-- Tipik bir geliştirme makinesinde monolitik `npm run test:coverage` tamamlanmayabilir. Paketin tamamı onlarca gigabaytlık ham V8 kapsamı yazıyor ve `c8` çalışmanın sonunda bunların hepsini katlıyor. CI bu şekilde çalıştırmaz. Her birim parçacığı kendi kapsamını katlar ve Kapsama işi, parça sonuçlarını tek bir raporda birleştirir ( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md), bölümler "Birim kapsamı: parça başına birleştirilmiş" ve "Kapsama mandalı `test-coverage` çalışır").
+- Tipik bir geliştirme makinesinde monolitik `npm run test:coverage` tamamlanmayabilir. Paketin tamamı onlarca gigabaytlık ham V8 kapsamı yazıyor ve `c8` çalışmanın sonunda bunların hepsini katlıyor. CI onu bu şekilde çalıştırmaz. Her birim parçacığı kendi kapsamını katlar ve Kapsama işi, parça sonuçlarını tek bir raporda birleştirir ( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md), bölümler "Birim kapsamı: parça başına birleştirilmiş" ve "Kapsama mandalı `test-coverage` çalışır").
 - Bir çekme isteğine karar veren sonucu okumak için** Kapsam** kontrol etmek. İş özeti kapsam raporunu ve mandal sonucunu taşır ve `coverage-report` yapıtı `coverage-summary.json` ve `coverage-report.md` içerir. İş yalnızca her birim parçası çalışıp geçtiğinde çalışır. Bir taslak çekme isteğinde, bir çekme isteğinde CI hiçbir kod değişikliğinin olmadığı veya kırmızı bir parçanın ardından sınıflandırır,** Kapsam** hiçbir özet veya yapıt olmaksızın atlanmış olarak gösterilir. Kodu değiştiren ve bu havuzun bir dalından açılan, taslak olmayan bir çekme isteği üzerine,**PR Kapsamı Yorumu** job raporu yorum olarak yayınlıyor. Kapsama çalışmadığında bu yorum, kapsama yapısının mevcut olmadığını belirtir.
 - Bir PR, `src/`, `open-sse/`, `electron/` veya `bin/` üretim kodunu değiştirirse, aynı PR otomatik testler eklemeli veya güncellemelidir.
 - `npm run coverage:report` en son kapsama çalışmasının ayrıntılı dosya dosya raporunu yazdırır
@@ -229,7 +229,7 @@ Kapsam notları:
 
 Bir PR açmadan önce, değiştirdiğiniz şeye odaklanan döngüyü çalıştırmak için [Katkı Altın Yolunu](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) kullanın. Tam birim paketi ( CI parçalanmıştır, bkz. [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, kapsama alanı ve mandal (yukarıdaki "Kapsama notlarına" bakın) ve üretim yapısı CI sorumluluğundadır — bunları yerel olarak çalıştırmak PR kontrollerinin size zaten vermeyeceği bir sinyal eklemez ve daha küçük makinelerde ana bilgisayarı (#8084) doyurabilir:
 
-- Değişikliğinizi kapsayan test dosyalarını çalıştırın: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- Değişikliğinizi kapsayan test dosyalarını çalıştırın: `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts`
 - `npm run lint` çalıştır
 - Üretim kodu değiştiğinde otomatik testleri aynı PR ekleyin veya güncelleyin
 - `node:test` dosyalarında, her üst düzey `await` ( `await import(...)` gibi) ilk `test()` / `describe()` önüne koyun: `--test-force-exit` altında, bundan sonra kaydedilen testler hiçbir zaman sessizce çalıştırılamaz (#18045; `npm run check:test-tla-order` tarafından uygulanır)
@@ -403,7 +403,7 @@ Model tanımlarını `open-sse/config/providerRegistry.ts` dosyasına ekleyin.
 
    ```bash
    npm run check:free-catalog-evidence
-   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/catalog-drift-live-manifest.test.ts
    ```
 
 6. PR açın ve açıklamasına `Closes #<issue>` ekleyin.

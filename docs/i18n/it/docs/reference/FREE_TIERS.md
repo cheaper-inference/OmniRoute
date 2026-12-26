@@ -232,7 +232,7 @@ La maggior parte delle cifre relative ai "token gratuiti al mese" in questo spaz
 
 ## tavolo di attenzione ToS
 
-> **Il flag ToS è consultivo, non un gate di instradamento.** I provider contrassegnati con `tos` sono ancora inclusi nel routing e in combo/fallback per impostazione predefinita; la bandiera emerge solo su `/dashboard/free-tiers` e `/api/free-tier/summary`. Il parametro di query `excludeTosAvoid` influisce solo sulla visualizzazione di riepilogo, non sul routing globale. Il verdetto risiede in `open-sse/config/freeTierCatalog.ts` (informativo, non letto dai motori di routing).
+> **`avoid` mantiene inoltre un fornitore fuori dai percorsi `auto`.** Per impostazione predefinita (`excludeTosAvoid`), il routing automatico salta i fornitori contrassegnati `avoid`, anche con un account connesso; la richiesta diretta del modello funziona ancora. Per includerli, attiva "Includi fornitori contrassegnati ToS: evita in automatico" nella pagina Combo. Gli altri verdetti sono consultivi ed emergono solo su `/dashboard/free-tiers` e `/api/free-tier/summary`. Il parametro di query `excludeTosAvoid` di quell'endpoint filtra solo il riepilogo, non il routing. Il verdetto vive a `open-sse/config/freeTierCatalog.ts`.
 
 > Una rapida lettura dei termini di ciascun provider per un proxy personale per utente singolo e self-hosted. `caution` = una clausola per uso personale o delega che vale la pena verificare; `ambiguous` = chiaro; `ok` = esplicitamente consentito. Consulenza informativa, non legale — decidi tu.
 
@@ -292,7 +292,7 @@ La maggior parte delle cifre relative ai "token gratuiti al mese" in questo spaz
 | `huggingface`    | Attenzione  | ToS concede una licenza limitata al servizio access/use ; il documento non consente o vieta esplicitamente a un singolo utente...                                                             |
 | `hyperbolic`     | Attenzione  | ToS garantisce l'accesso API "esclusivamente per scopi personali o aziendali interni" e vieta esplicitamente la concessione di licenze,...                                                    |
 | `inference-net`  | Attenzione  | ToS proibisce esplicitamente di "concedere in sublicenza, rivendere, distribuire" e trasferire chiavi API senza consenso scritto; un singolo u…                                               |
-| `jina-ai`        | Attenzione  | I token gratuiti da 10 milioni sono esplicitamente non commerciali (licenza modello CC-BY-NC 4.0); un proxy personale per utente singolo per L personale                                      |
+| `jina-ai`        | Attenzione  | I token gratuiti da 10 milioni sono esplicitamente non commerciali (licenza modello CC-BY-NC 4.0); un proxy personale per utente singolo per L…                                               |
 | `jina-reader`    | Attenzione  | ToS vieta l'utilizzo degli output per creare servizi concorrenti e vieta "metodi automatizzati per estrarre informazioni tramite scraping...                                                  |
 | `llm7`           | Attenzione  | ToS posiziona il servizio come "sperimentazione, sviluppo e ricerca"; nessun divieto esplicito di personale self-hosted...                                                                    |
 | `longcat`        | Attenzione  | Il contratto di servizio della piattaforma API (longcat.chat/platform/private/) consente l'integrazione commerciale e le app self-hosted...                                                   |

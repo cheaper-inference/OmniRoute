@@ -85,7 +85,7 @@ at 17). Ang pag-access sa mga ito sa pamamagitan ng pampublikong tunnel ay sadya
 
 ## Axis B — relay routing backend (dispatch side)
 
-Tanging ang relay proxy path `/api/v1/relay/chat/completions` ang pumipili ng dispatch backend; ang pangunahing ibabaw `/api/v1/chat/completions` ay hindi kailanman kumunsulta `routingBackend.ts`.
+Ang relay proxy path `/api/v1/relay/chat/completions` ay pumipili ng dispatch backend. Binasa `/v1/chat/completions` at `/v1/messages` ang parehong setting sa pamamagitan ng `src/shared/services/bifrost/bifrostRouting.ts` at panatilihin ang ilang kahilingan sa native pipeline: tingnan [ang Bifrost endpoints](../frameworks/EMBEDDED-SERVICES.md#44-bifrost-endpoints-8-routes).
 
 - **Pagpili** (`resolveRelayRoutingBackend`): iisang global env toggle — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. Kung hindi nakatakda, `auto` kapag ang Bifrost ay na-configure + pinagana, kung hindi `ts`.
 - **Pag-uugali:**
@@ -94,7 +94,7 @@ Tanging ang relay proxy path `/api/v1/relay/chat/completions` ang pumipili ng di
   - `ts` / post-fallback: ang katutubong `open-sse` translator/executor pipeline.
 - **Cooldown:** per-`baseUrl` failure cooldown sa `bifrostCooldown.ts`.
 
-Ang pagpili ay** all-or-nothing sa relay level ngayon** — walang per-provider o per-request na engine swap sa `release/v3.8.43`. The per-request gate is being added by the sidecar-manifest work ( [#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) manifest + [#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`), which lets `auto` route only manifest-eligible providers through Bifrost.
+Ang pagpili ay** all-or-nothing sa relay level ngayon** — walang per-provider o per-request na engine swap sa `release/v3.8.43`. Ang per-request gate ay idinaragdag ng sidecar-manifest work ( [#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) manifest + [#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`), na nagbibigay-daan `auto` na ruta lamang ang mga manifest-eligible na provider sa pamamagitan ng Bifrost.
 
 ## Integrasyon ng dashboard
 

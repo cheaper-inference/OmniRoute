@@ -655,7 +655,7 @@ For**Kiro IDE** desktop-app, skal du bruge MITM slutpunktet, der er eksponeret a
 
 ## 10. Intern OmniRoute CLI
 
-Den binære `omniroute` giver kommandoer til serverlivscyklus, opsætning, diagnostik og udbyderstyring. Indgangssted: `bin/omniroute.mjs`.
+Den binære `omniroute` giver kommandoer til serverlivscyklus, opsætning, diagnostik og udbyderstyring. Indgangspunkt: `bin/omniroute.mjs`.
 
 ```bash
 omniroute                              # Start server (default port 20128)
@@ -724,7 +724,7 @@ omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` er API-first og arbejder derfor mod den aktive lokale eller eksterne kontekst. Indtastning af legitimationsoplysninger skal bruge `--credential-stdin` eller `--credential-env`; `--dry-run --json` rapporterer kun redigeret presence/shape. `providers available` læser OmniRoute -kataloget; `providers list/test/test-all/validate` bevarer deres lokale SQLite adfærd og kræver ikke, at serveren kører.
+`providers add/import/auth/edit/remove` er API-first og arbejder derfor mod den aktive lokale eller eksterne kontekst. Indtastning af legitimationsoplysninger skal bruge `--credential-stdin` eller `--credential-env`; `--dry-run --json` rapporterer kun redigeret presence/shape. `providers available` læser OmniRoute -kataloget; `providers list/test/test-all/validate` læser denne maskines database og kræver ikke, at serveren kører. For en ekstern server, se [Kommandoer, der bliver på din maskine](../guides/REMOTE-MODE.md#commands-that-stay-on-your-machine).
 
 For en brugerdefineret OpenAI-kompatibel eller Antropisk-kompatibel node skal du vedhæfte legitimationsoplysninger til noden ID returneret af `omniroute nodes add`, ved hjælp af `omniroute keys add "$NODE_ID" --stdin`. Dette kræver en kørende server og administrationsgodkendelse for den aktive kontekst. CLI bruger `POST /api/providers`, som validerer noden og kopierer dens endepunktindstillinger ind i forbindelsen. En manglende node, godkendelsesfejl eller utilgængelig server returnerer en fejl uden at oprette en lokal reservelegitimationsoplysninger.
 
@@ -748,7 +748,7 @@ omniroute auth export --force --format env               # Emit OMNIROUTE_<PROVI
 omniroute auth export --force --out creds.json           # Write to a file (created with 0600 permissions)
 ```
 
-`auth export` er** kun lokalt** (direkte SQLite læsning, ingen HTTP rute) og bevidst prints/writes** klartekst** `apiKey`/`accessToken`/`refreshToken`/`idToken` værdier — der er funktionen, ikke en fejl. Intet læses fra databasen, og intet dekrypteres uden `--force`. Et stderr-advarselsbanner udskrives altid, før der udsendes almindelig tekst. Kræver, at `STORAGE_ENCRYPTION_KEY` er indstillet. Et felt, der ikke dekrypteres (forældet nøgle, korrupt chiffertekst) rapporteres som `<field>DecryptFailed: true` i stedet for at afbryde hele eksporten eller lække den underliggende fejl.
+`auth export` er** kun lokalt** (direkte SQLite læsning, ingen HTTP rute) og bevidst prints/writes** klartekst** `apiKey`/`accessToken`/`refreshToken`/`idToken` værdier — der er funktionen, ikke en fejl. Intet læses fra databasen, og intet er dekrypteret uden `--force`. Et stderr-advarselsbanner udskrives altid, før der udsendes almindelig tekst. Kræver, at `STORAGE_ENCRYPTION_KEY` er indstillet. Et felt, der ikke kan dekryptere (forældet nøgle, korrupt chiffertekst) rapporteres som `<field>DecryptFailed: true` i stedet for at afbryde hele eksporten eller lække den underliggende fejl.
 
 ### Andre underkommandoer
 

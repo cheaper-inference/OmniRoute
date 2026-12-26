@@ -25,47 +25,32 @@
 
 ---
 
-## §1 — MITM ରୁଟ୍-CA ସଂସ୍ଥାପନ (`77484.js`)
+## §1 — MITM ମୂଳ- CA ସଂସ୍ଥାପନ (`77484.js`)
 
-**ଉତ୍ସ ଫାଇଲଗୁଡ଼ିକ**:
+**ଉତ୍ସ ଫାଇଲଗୁଡିକ।** :
 
-- `src/mitm/cert/install.ts` — ସାର୍ବଜନୀନ `installCert()` / `uninstallCert()`,
-  ପ୍ରତି-ପ୍ଲାଟଫର୍ମ `installCertWindows/Mac/Linux`।
-- `src/mitm/systemCommands.ts` — ସଂସ୍ଥାପନ ପଥଗୁଡ଼ିକ ଦ୍ୱାରା ବ୍ୟବହୃତ ସହଭାଗୀ `execFile` / `spawn` / PowerShell
-  ସହାୟକଗୁଡ଼ିକ।
+- `src/mitm/cert/install.ts` — ସର୍ବସାଧାରଣ `installCert()` / `uninstallCert()`, ପ୍ରତି ପ୍ଲାଟଫର୍ମ `installCertWindows/Mac/Linux`
+- `src/mitm/systemCommands.ts` — ସଂସ୍ଥାପନ ପଥ ଦ୍ୱାରା ବ୍ୟବହୃତ `execFile` / `spawn` / PowerShell ସହାୟକମାନେ ଅଂଶୀଦାର କରିଛନ୍ତି।
 
-**ଟ୍ରିଗର୍**: ବ୍ୟବହାରକାରୀ ସ୍ଥାନୀୟ ଡ୍ୟାସବୋର୍ଡରେ
-`/dashboard/cli-tools/mitm` ଠାରେ "MITM ପ୍ରକ୍ସି ସକ୍ଷମ କରନ୍ତୁ" କ୍ଲିକ୍ କରନ୍ତି। ରୁଟ୍ଟି କେବଳ ଲୁପ୍ବ୍ୟାକ୍ ପାଇଁ ଉପଲବ୍ଧ — `CLAUDE.md`ର
-କଠୋର ନିୟମ #17 ଏବଂ `src/server/authz/routeGuard.ts::isLocalOnlyPath()` ଦେଖନ୍ତୁ। ଏକ ଟନେଲ୍ ମାଧ୍ୟମରେ ପ୍ରକାଶିତ
-ଲିକ୍ ହୋଇଥିବା JWT ଏହି କୋଡ୍ ପଥକୁ **ଟ୍ରିଗର୍ କରିପାରିବ ନାହିଁ**।
+**ଟ୍ରିଗର।** : ଉପଭୋକ୍ତା ସ୍ଥାନୀୟ ଡ୍ୟାସବୋର୍ଡରେ, `/dashboard/tools/agent-bridge` ରେ କିମ୍ବା `/dashboard/cli-code/antigravity` ର Antigravity କାର୍ଡରେ, କିମ୍ବା କ୍ଲିକ୍ ରେ MITM ସର୍ଭର ଆରମ୍ଭ କରନ୍ତି।** ଟ୍ରଷ୍ଟ ସାର୍ଟ** ପ୍ରଥମ ପୃଷ୍ଠାରେ। ମାର୍ଗଗୁଡ଼ିକ ହେଉଛି ସ୍ଥାନୀୟ-କେବଳ — `CLAUDE.md` ଏବଂ `src/server/authz/routeGuard.ts::isLocalOnlyPath()` ରେ କଠିନ ନିୟମ #17 ଦେଖନ୍ତୁ। ଏକ ଟନେଲ୍ ମାଧ୍ୟମରେ ଏକ ଲିକ୍ ହୋଇଥିବା JWT।** କରିପାରିବ ନାହିଁ** ଏହି କୋଡ୍ ପଥ ଟ୍ରିଗର କରନ୍ତୁ।
 
-**ସମ୍ପାଦିତ ବିଶେଷାଧିକାରପ୍ରାପ୍ତ କାର୍ଯ୍ୟଗୁଡ଼ିକ (ପ୍ରତି ପ୍ଲାଟଫର୍ମ)**:
+**ସୁବିଧାଜନକ ଅପରେସନ୍ (ପ୍ରତି ପ୍ଲାଟଫର୍ମ)** :
 
-| OS                     | କମାଣ୍ଡ(ଗୁଡ଼ିକ)                                                                                                    |
+| OS                     | ନିର୍ଦ୍ଦେଶ (ଗୁଡିକ)                                                                                                      |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Windows                | UAC ମାଧ୍ୟମରେ `certutil -addstore Root <cert>`                                                                     |
+| Windows                | UAC ମାଧ୍ୟମରେ`certutil -addstore Root <cert>`                                                                       |
 | macOS                  | `sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain <cert>`                     |
-| Linux                  | `sudo cp <cert> <distro-trust-dir>` + `sudo update-ca-certificates` (Debian) / `sudo update-ca-trust` (RHEL/SUSE) |
-| Linux+Firefox/Chromium | `certutil -d sql:<profile>` ମାଧ୍ୟମରେ ପ୍ରତି-ପ୍ରୋଫାଇଲ୍ NSS DB ଅଦ୍ୟତନ                                                |
+| Linux                  | `sudo cp <cert> <distro-trust-dir>` + `sudo update-ca-certificates` (ଡେବିୟାନ୍) / `sudo update-ca-trust` (RHEL/SUSE) |
+| Linux+Firefox/Chromium | ପ୍ରତି ପ୍ରୋଫାଇଲ୍ NSS DB `certutil -d sql:<profile>` ମାଧ୍ୟମରେ ଅଦ୍ୟତନ।                                                     |
 
-ଏଗୁଡ଼ିକ `mitmproxy`, Charles Proxy, Fiddler ଏବଂ
-Caddy ଦ୍ୱାରା ବ୍ୟବହୃତ ସେହି ସମାନ କମାଣ୍ଡ। OmniRouteରେ ଏଗୁଡ଼ିକ ଥିବାର ତଥ୍ୟ
-`docs/security/STEALTH_GUIDE.md`ରେ ଡକ୍ୟୁମେଣ୍ଟକୃତ।
+`mitmproxy`, ଚାର୍ଲ୍ସ ପ୍ରକ୍ସି, ଫିଡଲର୍, ଏବଂ କ୍ୟାଡି ଦ୍ୱାରା ବ୍ୟବହୃତ ସମାନ ନିର୍ଦ୍ଦେଶଗୁଡ଼ିକ। OmniRoute ରେ ସେଗୁଡିକ ବିଦ୍ୟମାନ ଥିବା ବିଷୟ `docs/security/STEALTH_GUIDE.md` ରେ ଡକ୍ୟୁମେଣ୍ଟ୍ ହୋଇଛି।
 
-**v3.8.6 ପ୍ରତିକାର**:
+**v3.8.6 ହ୍ରାସ** :
 
-- `runElevatedPowerShell()` ଆଉ `-EncodedCommand <base64utf16le>` ବ୍ୟବହାର କରେ ନାହିଁ।
-  ଉଚ୍ଚାଧିକାରପ୍ରାପ୍ତ ପେଲୋଡ୍କୁ ପ୍ରତି-କଲ୍ ଅସ୍ଥାୟୀ `.ps1` ଫାଇଲ୍ରେ (ମୋଡ୍ 0o600,
-  ଏକ ବ୍ୟକ୍ତିଗତ `mkdtempSync` ଡିରେକ୍ଟୋରି ଭିତରେ) ଲେଖାଯାଏ ଏବଂ `-File` ମାଧ୍ୟମରେ ସନ୍ଦର୍ଭିତ କରାଯାଏ। ଫାଇଲ୍ଟି
-  `finally`ରେ ଅନଲିଙ୍କ୍ କରାଯାଏ। ଏହା Socket.devର AI
-  କ୍ଲାସିଫାୟର୍ ଦ୍ୱାରା ଚିହ୍ନିତ PowerShell ମାଧ୍ୟମରେ base64-ଉଚ୍ଚାଧିକାର ପ୍ରାପ୍ତିର ପାଠ୍ୟପୁସ୍ତକୀୟ
-  ଫିଙ୍ଗରପ୍ରିଣ୍ଟକୁ ହଟାଏ।
-- `installCertWindows` ଏଠାକୁ ସୂଚାଉଥିବା ଏକ ଇନ୍ଲାଇନ୍ `SECURITY-AUDITOR-NOTE:` ବ୍ଲକ୍
-  ଧାରଣ କରେ।
+- `runElevatedPowerShell()` ଆଉ `-EncodedCommand <base64utf16le>` ବ୍ୟବହାର କରେ ନାହିଁ। ଉଚ୍ଚତର ପେଲୋଡ୍ ପ୍ରତି କଲ୍ ଟେମ୍ପ୍ `.ps1` ଫାଇଲ୍ (ମୋଡ୍ 0o600, ଏକ ବ୍ୟକ୍ତିଗତ `mkdtempSync` ଡିରେକ୍ଟୋରୀ ଭିତରେ) କୁ ଲେଖାଯାଇଛି ଏବଂ `-File` ମାଧ୍ୟମରେ ସୂଚିତ କରାଯାଇଛି। ଫାଇଲ୍ `finally` ରେ ଲିଙ୍କ୍ ହୋଇନାହିଁ। ଏହା Socket.dev ର AI ଶ୍ରେଣୀକରଣ ଦ୍ୱାରା ଫ୍ଲାଗ୍ ହୋଇଥିବା ପାଠ୍ୟପୁସ୍ତକ base64-elevation-via-PowerShell ଫିଙ୍ଗର ପ୍ରିଣ୍ଟକୁ ଅପସାରଣ କରେ।
+- `installCertWindows` ଏଠାରେ ସୂଚିତ କରୁଥିବା ଏକ ଇନଲାଇନ `SECURITY-AUDITOR-NOTE:` ବ୍ଲକ ଧାରଣ କରିଥାଏ।
 
-**ଆମେ ଏହାକୁ କାହିଁକି ରଖୁଛୁ**: MITM ପ୍ରକ୍ସି ହେଉଛି
-`docs/security/STEALTH_GUIDE.md` ଏବଂ `docs/frameworks/MITM-PROXY.md` ଦ୍ୱାରା ବ୍ୟବହୃତ ଏକ ଡକ୍ୟୁମେଣ୍ଟକୃତ ବୈଶିଷ୍ଟ୍ୟ। ଏହାକୁ ହଟାଇବା
-agent-bridge ବୈଶିଷ୍ଟ୍ୟ ସମୂହକୁ ଅକାର୍ଯ୍ୟକରିଦେବ।
+**ଆମେ କାହିଁକି ରଖୁ।** : MITM ପ୍ରକ୍ସି ହେଉଛି `docs/security/STEALTH_GUIDE.md` ଏବଂ `docs/frameworks/AGENTBRIDGE.md` ଦ୍ୱାରା ବ୍ୟବହୃତ ଏକ ଡକ୍ୟୁମେଣ୍ଟେଡ୍ ବ feature ଶିଷ୍ଟ୍ୟ। ଏହାକୁ ହଟାଇବା ଦ୍ୱାରା ଏଜେଣ୍ଟ-ବ୍ରିଜ୍ ବ feature ଶିଷ୍ଟ୍ୟ ସେଟ୍ ଭାଙ୍ଗିଯିବ।
 
 ---
 
@@ -215,7 +200,7 @@ OMNIROUTE_BUILD_PROFILE=minimal npm run build
 
 webpack `NormalModuleReplacementPlugin` ଚାରୋଟି ମଡ୍ୟୁଲ୍କୁ ଷ୍ଟବ୍ ସହିତ ଆଲିଆସ୍ କରେ:
 
-| ମଡ୍ୟୁଲ୍                                     | ଷ୍ଟବ୍                                            |
+| ମଡ୍ୟୁଲ୍                                        | ଷ୍ଟବ୍                                              |
 | ------------------------------------------- | ------------------------------------------------ |
 | `src/mitm/cert/install.ts`                  | `src/mitm/cert/install.stub.ts`                  |
 | `src/lib/zed-oauth/keychain-reader.ts`      | `src/lib/zed-oauth/keychain-reader.stub.ts`      |

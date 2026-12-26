@@ -24,46 +24,32 @@ chúng tôi sẽ bổ sung nội dung xác nhận tại đây.
 
 ---
 
-## §1 — Cài đặt CA gốc MITM (`77484.js`)
+## §1 — MITM cài đặt root-CA (`77484.js`)
 
-**Các tệp nguồn**:
+**Tệp nguồn** :
 
-- `src/mitm/cert/install.ts` — các hàm công khai `installCert()` / `uninstallCert()`,
-  cùng các hàm theo từng nền tảng `installCertWindows/Mac/Linux`.
-- `src/mitm/systemCommands.ts` — các trình trợ giúp dùng chung cho `execFile` / `spawn` / PowerShell
-  được các đường dẫn cài đặt sử dụng.
+- `src/mitm/cert/install.ts` — công khai `installCert()` / `uninstallCert()`, `installCertWindows/Mac/Linux` trên mỗi nền tảng.
+- `src/mitm/systemCommands.ts` — đã chia sẻ các trình trợ giúp `execFile` / `spawn` / PowerShell được sử dụng bởi các đường dẫn cài đặt.
 
-**Điều kiện kích hoạt**: người dùng nhấp vào "Bật proxy MITM" trong bảng điều khiển cục bộ tại
-`/dashboard/cli-tools/mitm`. Tuyến này chỉ dành cho loopback — xem quy tắc bắt buộc số 17 trong
-`CLAUDE.md` và `src/server/authz/routeGuard.ts::isLocalOnlyPath()`. Một JWT bị rò rỉ
-qua tunnel **không thể** kích hoạt đường dẫn mã này.
+**Cò súng** : người dùng khởi động máy chủ MITM trong bảng điều khiển cục bộ, tại `/dashboard/tools/agent-bridge` hoặc trên thẻ Antigravity của `/dashboard/cli-code/antigravity` hoặc nhấp chuột** Chứng chỉ tin cậy** trên trang đầu tiên. Các tuyến đường chỉ dành cho địa phương — hãy xem quy tắc cứng #17 trong `CLAUDE.md` và `src/server/authz/routeGuard.ts::isLocalOnlyPath()`. Một JWT bị rò rỉ lộ ra qua một đường hầm** không thể** kích hoạt đường dẫn mã này.
 
-**Các thao tác đặc quyền được thực hiện (theo từng nền tảng)**:
+**Các hoạt động đặc quyền được thực hiện (mỗi nền tảng)** :
 
-| Hệ điều hành           | Lệnh                                                                                                              |
+| OS                     | (Các) lệnh                                                                                                        |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Windows                | `certutil -addstore Root <cert>` thông qua UAC                                                                    |
+| Windows                | `certutil -addstore Root <cert>` qua UAC                                                                          |
 | macOS                  | `sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain <cert>`                     |
 | Linux                  | `sudo cp <cert> <distro-trust-dir>` + `sudo update-ca-certificates` (Debian) / `sudo update-ca-trust` (RHEL/SUSE) |
-| Linux+Firefox/Chromium | cập nhật cơ sở dữ liệu NSS theo từng hồ sơ thông qua `certutil -d sql:<profile>`                                  |
+| Linux+Firefox/Chromium | mỗi hồ sơ NSS DB cập nhật qua `certutil -d sql:<profile>`                                                         |
 
-Đây là các lệnh tương tự được `mitmproxy`, Charles Proxy, Fiddler và
-Caddy sử dụng. Việc chúng tồn tại trong OmniRoute được ghi chép tại
-`docs/security/STEALTH_GUIDE.md`.
+Đây là các lệnh tương tự được sử dụng bởi `mitmproxy`, Charles Proxy, Fiddler và Caddy. Thực tế là chúng tồn tại trong OmniRoute được ghi lại tại `docs/security/STEALTH_GUIDE.md`.
 
-**Biện pháp giảm thiểu trong v3.8.6**:
+**giảm thiểu v3.8.6** :
 
-- `runElevatedPowerShell()` không còn sử dụng `-EncodedCommand <base64utf16le>`.
-  Payload nâng quyền được ghi vào một tệp `.ps1` tạm thời cho từng lần gọi (chế độ 0o600,
-  bên trong một thư mục riêng tư được tạo bằng `mkdtempSync`) và được tham chiếu thông qua `-File`. Tệp
-  được hủy liên kết trong `finally`. Điều này loại bỏ dấu hiệu nhận dạng điển hình của
-  việc nâng quyền qua PowerShell bằng base64 mà bộ phân loại AI của Socket.dev đã gắn cờ.
-- `installCertWindows` chứa một khối `SECURITY-AUDITOR-NOTE:` nội tuyến
-  trỏ đến tài liệu này.
+- `runElevatedPowerShell()` không còn sử dụng `-EncodedCommand <base64utf16le>` nữa. Tải trọng nâng cao được ghi vào tệp `.ps1` tạm thời cho mỗi cuộc gọi (chế độ 0o600, bên trong thư mục `mkdtempSync` riêng) và được tham chiếu qua `-File`. Tệp được hủy liên kết trong `finally`. Thao tác này sẽ xóa dấu vân tay base64-elevation-via-PowerShell trong sách giáo khoa được gắn cờ bởi bộ phân loại AI của Socket.dev.
+- `installCertWindows` mang khối `SECURITY-AUDITOR-NOTE:` nội tuyến trỏ vào đây.
 
-**Lý do chúng tôi giữ lại chức năng này**: proxy MITM là một tính năng đã được ghi chép và được sử dụng bởi
-`docs/security/STEALTH_GUIDE.md` và `docs/frameworks/MITM-PROXY.md`. Việc loại bỏ
-tính năng này sẽ làm hỏng bộ tính năng agent-bridge.
+**Tại sao chúng tôi giữ nó** : proxy MITM là một tính năng được ghi lại bằng tài liệu được `docs/security/STEALTH_GUIDE.md` và `docs/frameworks/AGENTBRIDGE.md` sử dụng. Việc loại bỏ nó sẽ phá vỡ bộ tính năng cầu tác nhân.
 
 ---
 

@@ -313,7 +313,7 @@ Cuimsíonn an t-easpórtáil go díreach trí phíosa (tá mainneachtainí ionsu
 }
 ```
 
-**Iompórtáil iompar** (`POST /api/tools/agent-bridge/config`): patrúin sheachbhóthar agus mapálacha in aghaidh an ghníomhaire** ionad mórdhíola** ; cuirtear hóstach saincheaptha leis** go heaspaig** (`INSERT OR IGNORE`). Tuairiscíonn an freagra cé mhéad díobh a cuireadh i bhfeidhm:
+**Iompórtáil iompar** (`POST /api/tools/agent-bridge/config`): patrúin sheachbhóthar agus mapálacha in aghaidh an ghníomhaire** ionad mórdhíola** ; cuirtear hóstach saincheaptha leis** go heaspaig** (`INSERT OR IGNORE`). Diúltaítear comhad a mhapálann an tsamhail chéanna níos mó ná uair amháin le haghaidh gníomhaire amháin le `400`, agus ní stóráiltear aon rud. Tuairiscíonn an freagra cé mhéad díobh a cuireadh i bhfeidhm:
 
 ```jsonc
 { "ok": true, "bypassPatterns": 1, "customHosts": 1, "agents": 1 }
@@ -472,42 +472,42 @@ Má idircheapann AgentBridge ach go dteipeann ar gach iarratas:
 
 ---
 
-## §7 Tagairt API
+## § 7 API tagartha
 
-Tá gach bealach `LOCAL_ONLY` (aischúrsach amháin, curtha i bhfeidhm roimh fhíordheimhniú) agus `SPAWN_CAPABLE`. Féach `src/server/authz/routeGuard.ts`.
+Tá gach bealach `LOCAL_ONLY` (lúb-amháin, forfheidhmithe roimh an údarás) agus `SPAWN_CAPABLE`. Féach `src/server/authz/routeGuard.ts`.
 
 Bunchonair: `/api/tools/agent-bridge/`
 
-| Modh                | Conair                                         | Cur síos                                                                                                                                             |
-| ------------------- | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET                 | `/api/tools/agent-bridge/state`                | Staid dhomhanda an fhreastalaí + brath/stádas de réir gníomhaire                                                                                     |
-| GET                 | `/api/tools/agent-bridge/agents`               | Liostaigh gníomhairí cláraithe (id, name, hosts, viability, state)                                                                                   |
-| GET                 | `/api/tools/agent-bridge/agents/{id}`          | Staid gníomhaire amháin (cumraíocht sprice + brath + staid stóráilte)                                                                                |
-| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | Nuashonraigh `setup_completed` don ghníomhaire                                                                                                       |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | Rith tóireadóir braite don ghníomhaire (`installed`, `version?`, `path?`)                                                                            |
-| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | Cumasaigh/díchumasaigh DNS don ghníomhaire (`{enabled: boolean}`)                                                                                    |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Mapálacha samhlacha don ghníomhaire                                                                                                                  |
-| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Ionadaigh mapálacha samhlacha                                                                                                                        |
-| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | Athchóirigh an réamhshocrú: cealaigh bréagriocht DNS an ghníomhaire seo, glan a mhapálacha, athshocraigh a staid (féach §3.6)                        |
-| POST                | `/api/tools/agent-bridge/server`               | Tosaigh/stop/atosaigh an freastalaí (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)                                          |
-| GET                 | `/api/tools/agent-bridge/cert`                 | Stádas an teastais (`exists`, `trusted`, `path`)                                                                                                     |
-| POST                | `/api/tools/agent-bridge/cert`                 | Cuir muinín san údarás deimhniúcháin fréimhe MITM (suiteáil é)                                                                                       |
-| DELETE              | `/api/tools/agent-bridge/cert`                 | Bain muinín den údarás deimhniúcháin fréimhe MITM (bain é) — idé-eimpiteant (féach §3.6)                                                             |
-| POST                | `/api/tools/agent-bridge/cert/regenerate`      | Athghin an teastas gníomhach gan samhail an teastais a athrú (seanduilleog, nó rothlú údaráis deimhniúcháin fréimhe — féach §3.1)                    |
-| GET                 | `/api/tools/agent-bridge/cert/download`        | Sruthaigh an teastas gníomhach PEM lena íoslódáil (`ca.crt` faoin tsamhail údaráis deimhniúcháin fréimhe, `server.crt` ar shuiteáil seanduilleogach) |
-| GET                 | `/api/tools/agent-bridge/bypass`               | Liostaigh patrúin seachanta (`default` + `user`)                                                                                                     |
-| POST                | `/api/tools/agent-bridge/bypass`               | Ionadaigh na patrúin seachanta atá sainithe ag an úsáideoir ina n-iomláine                                                                           |
-| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | Bain patrún seachanta aonair atá sainithe ag an úsáideoir                                                                                            |
-| GET                 | `/api/tools/agent-bridge/diagnose`             | Féintástáil na píblíne gabhála (féach §3.6)                                                                                                          |
-| POST                | `/api/tools/agent-bridge/repair`               | Cealaigh staid chórais MITM atá dílleachta (féach §3.6)                                                                                              |
-| GET                 | `/api/tools/agent-bridge/config`               | Easpórtáil JSON cumraíochta iniompartha (féach §3.7)                                                                                                 |
-| POST                | `/api/tools/agent-bridge/config`               | Iompórtáil JSON cumraíochta iniompartha (féach §3.7)                                                                                                 |
-| GET                 | `/api/tools/agent-bridge/upstream-ca`          | Faigh conair chumraithe an údaráis deimhniúcháin réamhtheachtaigh                                                                                    |
-| POST                | `/api/tools/agent-bridge/upstream-ca`          | Bailíochtaigh + buanaigh conair an údaráis deimhniúcháin réamhtheachtaigh                                                                            |
-| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | Bailíochtaigh conair údaráis deimhniúcháin réamhtheachtaigh amháin (triail thirim) — ní bhuanaítear í                                                |
-| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | Mód gabhála trédhearcach-díchriptithe TPROXY — féach `docs/security/MITM-TPROXY-DECRYPT.md` (git; níl sé tiomsaithe isteach in `/docs`)              |
+| Modh                | Conair                                         | Cur síos                                                                                                                        |
+| ------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| GET                 | `/api/tools/agent-bridge/state`                | Staid freastalaí domhanda + per-agent detection/status                                                                          |
+| GET                 | `/api/tools/agent-bridge/agents`               | Liostaigh gníomhairí cláraithe (aitheantas, ainm, óstaigh, inmharthanacht, luaigh)                                              |
+| GET                 | `/api/tools/agent-bridge/agents/{id}`          | Staid oibreáin amháin (sprioc-chumraíocht bhrath + staid stóráilte + )                                                          |
+| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | Íosluchtaigh cothrom le `setup_completed` do ghníomhaire                                                                        |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | Rith taiscéalaí braite don ghníomhaire (`installed`, `version?`, `path?`)                                                       |
+| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | Enable/disable DNS don ghníomhaire (`{enabled: boolean}`)                                                                       |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Samhlacha léarscáil le haghaidh gníomhaire                                                                                      |
+| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Ionadaigh léarscáileanna samhlacha                                                                                              |
+| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | Athchóirigh an réamhshocrú: déan DNS an ghníomhaire seo a dhíspreagadh , glan a mhapálacha, athshocraigh a staid (féach §3.6)   |
+| POST                | `/api/tools/agent-bridge/server`               | freastalaí Start/stop/restart (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)                           |
+| GET                 | `/api/tools/agent-bridge/cert`                 | Stádas deimhnithe (`exists`, `trusted`, `path`)                                                                                 |
+| POST                | `/api/tools/agent-bridge/cert`                 | Iontaobhas (shuiteáil) an MITM root CA                                                                                          |
+| DELETE              | `/api/tools/agent-bridge/cert`                 | Déan neamhiontaoibh (bain) an fhréamh MITM CA — idempotent (féach §3.6)                                                         |
+| POST                | `/api/tools/agent-bridge/cert/regenerate`      | Athghin an teastas gníomhach gan samhail an teastais a athrú (duilleog oidhreachta, nó rothlú fréimhe-CA — féach §3.1)          |
+| GET                 | `/api/tools/agent-bridge/cert/download`        | Sruthaigh an teastas gníomhach PEM le híoslódáil (`ca.crt` faoin tsamhail root-CA, `server.crt` ar shuiteáil oidhreacht-duille) |
+| GET                 | `/api/tools/agent-bridge/bypass`               | Liostaigh patrúin sheachbhóthar (`default` + `user`)                                                                            |
+| PUT / POST          | `/api/tools/agent-bridge/bypass`               | Athsholáthar patrúin sheachbhóthar atá sainithe ag an úsáideoir mórdhíola; léann an freastalaí iad nuair a thosaíonn sé         |
+| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | Bain patrún seachbhóthar amháin atá sainithe ag an úsáideoir                                                                    |
+| GET                 | `/api/tools/agent-bridge/diagnose`             | Féintástáil píblíne gabhála (féach §3.6)                                                                                        |
+| POST                | `/api/tools/agent-bridge/repair`               | Cealaigh stát córais MITM dílleachta (féach §3.6)                                                                               |
+| GET                 | `/api/tools/agent-bridge/config`               | Easpórtáil config iniompartha JSON (féach §3.7)                                                                                 |
+| POST                | `/api/tools/agent-bridge/config`               | Iompórtáil config iniompartha JSON (féach §3.7)                                                                                 |
+| GET                 | `/api/tools/agent-bridge/upstream-ca`          | Faigh cosán CA in aghaidh an tsrutha a chumrú                                                                                   |
+| POST                | `/api/tools/agent-bridge/upstream-ca`          | Bailíochtaigh + seasfaidh siad in aghaidh an tsrutha cosán CA                                                                   |
+| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | Bailíochtaigh-amháin (rith tirim) cosán CA in aghaidh an tsrutha — nach leanann                                                 |
+| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | modh gabhála TPROXY trédhearcach-díchriptiú — féach `docs/security/MITM-TPROXY-DECRYPT.md` (git; gan tiomsú i `/docs`)          |
 
-Scéimeanna iomlána OpenAPI: `docs/openapi.yaml` → clib `AgentBridge`.
+Scéimeanna iomlána OpenAPI : `docs/openapi.yaml` → tag `AgentBridge`.
 
 ---
 

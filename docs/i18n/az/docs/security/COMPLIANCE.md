@@ -10,74 +10,59 @@ OmniRoute inzibati hərəkətləri, autentifikasiya hadisələrini, provayderin 
 
 Tətbiq `src/lib/compliance/index.ts` (T-43 — "Uyğunluğa Nəzarət") və `src/lib/compliance/providerAudit.ts` də yaşayır. Audit yazır, heç vaxt atmayın: hər hansı bir uğursuzluqda zəng səssizcə udulur, beləliklə audit qeydi əsas sorğu axınını poza bilməz.
 
-## Nələr qeydə alınır
+## Nə Daxil Olunur
 
 ### İnzibati audit hadisələri (`audit_log`)
 
-`logAuditEvent({ action, actor, target, details, ... })` çağırışlarının hər biri
-bir sətir yaradır. Əməl sətirləri `domain.verb` (və ya `domain.verb.outcome`)
-şablonuna uyğun gəlir. Ağac daxilində təsdiqlənmiş əməl növləri:
+`logAuditEvent({ action, actor, target, details, ... })` -ya hər zəng bir sıra yaradır. Fəaliyyət sətirləri `domain.verb` (və ya `domain.verb.outcome`) nümunəsini izləyir. Təsdiqlənmiş ağacdaxili fəaliyyət növlərinə aşağıdakılar daxildir:
 
-| Əməl                                 | Mənbə                                    |
-| ------------------------------------ | ---------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
-| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
+| Fəaliyyət                            | Mənbə                                                               |
+| ------------------------------------ | ------------------------------------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`                                   |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`                                  |
+| `auth.oidc.session_ended`            | `src/lib/auth/oidcSessionRevalidation.ts`, `src/lib/db/settings.ts` |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`                                    |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`                                    |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`                                  |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`                             |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`                                       |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts`                            |
 
-Hər qeyd `action`, `actor` (standart olaraq `"system"`), `target`,
-`details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`,
-`request_id` və `timestamp` məlumatlarını saxlayır. Həssas açarlar (`apiKey`,
-`accessToken`, `refreshToken`, `password`, `*token`/`*secret`/`*apikey` ilə
-uyğun gələn hər şey və s.) sətir yazılmazdan əvvəl rekursiv şəkildə
-`"[redacted]"` ilə əvəzlənir.
+Hər bir giriş `action`, `actor` (defolt olaraq `"system"`), `target`, `details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`, `request_id` və `timestamp` çəkir. Həssas düymələr (`apiKey`, `accessToken`, `refreshToken`, `password`, `*token`/`*secret`/`*apikey` ilə uyğun gələn hər şey və s.) sətir yazılmamışdan əvvəl rekursiv olaraq `"[redacted]"` -a redaktə edilir.
 
-`api_key.auth.touch` sətirləri sorğu jurnalına heç vaxt çatmayan uğurlu API açarı
-metadatası və aşkarlama oxunuşlarını (GET/HEAD) qeyd edir: hansı açarın istifadə
-edildiyini, nə vaxt istifadə edildiyini və normallaşdırılmış yolu; bu qeydlər
-birləşdirilir və 1.000 sətirlə məhdudlaşdırılır. `noLog` xüsusiyyətinə malik
-açarlar və mühit açarı ötürülür. Çağıranın IP ünvanı və user-agent yalnız
-`API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` funksiya bayrağı aktiv olduqda əlavə edilir
-(standart olaraq deaktivdir).
+`api_key.auth.touch` sətirləri sorğu jurnalına heç vaxt çatmayan uğurlu API açar metadatasını və kəşf oxunuşlarını (GET/HEAD) qeyd edir: hansı açar, nə vaxt və normallaşdırılmış yol, birləşir və 1000 cərgədə bağlanır. `noLog` və mühit açarı olan düymələr atlanır. Zəng edənin IP ünvanı və istifadəçi agenti yalnız `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` funksiyasının bayrağı aktiv olduqda əlavə edilir (defolt olaraq sönülüdür).
 
-### MCP alət çağırışları (`mcp_tool_audit`)
+### MCP alət zəngləri (`mcp_tool_audit`)
 
-Hər bir MCP alət çağırışı `open-sse/mcp-server/audit.ts` vasitəsilə bir sətir
-yazır. Sxem
-`src/lib/db/migrations/002_mcp_a2a_tables.sql` faylından:
+Hər MCP alətinin çağırışı `open-sse/mcp-server/audit.ts` vasitəsilə bir sıra yazır. Sxem ( `src/lib/db/migrations/002_mcp_a2a_tables.sql` dən):
 
-| Sütun            | Qeydlər                              |
-| ---------------- | ------------------------------------ |
-| `id`             | avtomatik artım                      |
-| `tool_name`      | MCP alət identifikatoru              |
-| `input_hash`     | girişin sha256 heşi (yük saxlanmır)  |
-| `output_summary` | qısa, kəsilmiş xülasə                |
-| `duration_ms`    | divar saatı üzrə müddət              |
-| `api_key_id`     | çağıran (nullable)                   |
-| `success`        | `1` / `0`                            |
-| `error_code`     | uğursuzluq zamanı terminal xəta kodu |
-| `created_at`     | ISO zaman damğası                    |
+| Sütun            | Qeydlər                                       |
+| ---------------- | --------------------------------------------- |
+| `id`             | avtomatik artım                               |
+| `tool_name`      | MCP alət identifikatoru                       |
+| `input_hash`     | sha256 girişi (saxlanılan faydalı yük yoxdur) |
+| `output_summary` | qısa, kəsilmiş xülasə                         |
+| `duration_ms`    | divar vaxtı                                   |
+| `api_key_id`     | zəng edən (null edilə bilən)                  |
+| `success`        | `1` / `0`                                     |
+| `error_code`     | uğursuzluqda terminal səhv kodu               |
+| `created_at`     | ISO vaxt damgası                              |
 
-### Sorğu / istifadə jurnalları
+### Sorğu / istifadə qeydləri
 
-Bunlar əməliyyat telemetriyasıdır (ciddi mənada inzibati audit deyil), lakin eyni
-saxlama müddəti konveyerindən istifadə edir:
+Bunlar operativ telemetriyadır (ciddi olaraq idarəetmə auditi deyil), lakin eyni saxlama boru kəmərini paylaşır:
 
-- `usage_history` — hər sorğu üzrə istifadə yekunu
-- `call_logs` — hər sorğu üzrə tam jurnal (sətir limiti tətbiq olunur, aşağıya baxın)
-- `proxy_logs` — proksi trafik jurnalı (sətir limiti tətbiq olunur)
-- `request_detail_logs` — köhnə ətraflı sorğu jurnalı (mövcud olduqda yenə də təmizlənir)
+- `usage_history` — hər sorğu üçün istifadə yığımı
+- `call_logs` — tam hər sorğu jurnalı (sətir başlığına uyğundur, aşağıya baxın)
+- `proxy_logs` — proksi trafik jurnalı (sətir başlığına uyğun olaraq)
+- `request_detail_logs` — mirası təfərrüatlı sorğu jurnalı (əgər varsa, hələ də kəsilib)
 
 ## Saxlama Sxemi
 

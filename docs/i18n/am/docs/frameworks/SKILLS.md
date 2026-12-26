@@ -286,14 +286,14 @@ curl -X POST http://localhost:20128/api/skills/install \
 
 ---
 
-## የክወና ምክሮች
+## ተግባራዊ ምክሮች
 
-- **ዋና ማብሪያ/ማጥፊያ፦** `settings.skillsEnabled = false` ሁሉንም አፈጻጸም ይከለክላል፣ እና በ`/api/skills/executions` ላይ HTTP `503` ይመልሳል። registryው መጫኑን ይቀጥላል።
-- **የውጪ ግንኙነትን ይዝጉ፦** ሙሉ በሙሉ ከአውታረ መረብ የተነጠለ sandboxing ለማድረግ `SKILLS_SANDBOX_NETWORK_ENABLED`ን ሳያቀናብሩ ይተዉት (ነባሪ)። በእያንዳንዱ ጥሪ `networkEnabled: true` ቢሆንም አሁንም ዋናውን gate ይፈልጋል።
-- **የተወሰኑ imagesን ይፍቀዱ፦** allowlistን ለማስፋት `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"`ን ያቀናብሩ።
-- **አፈጻጸሞችን ኦዲት ያድርጉ፦** `/dashboard/skills/executions` እና `omniroute_skills_executions` ሁለቱም `skill_executions`ን ይጠይቃሉ። የተሳኩ አሂዶች `durationMs`ን ያካትታሉ፤ ያልተሳኩት `errorMessage`ን ያካትታሉ።
-- **የcache ማጽዳት፦** በDB ላይ በእጅ ለውጦችን ካደረጉ በኋላ `skillRegistry.invalidateCache()`ን ይጥሩ፤ አለበለዚያ 60 s ይጠብቁ።
-- **ስም-አልባ workspace፦** `apiKeyId` ባዶ ሲሆን፣ ሁሉም ጥሪዎች ወደ ተመሳሳዩ `"anonymous"` workspace በhash ይመደባሉ — share-aware ኮድ ሁልጊዜ እውነተኛ key ማሳለፍ አለበት።
+- **ዋና መቀየሪያ፡-** `settings.skillsEnabled = false` ሁሉንም አፈፃፀሞች ያግዳል እና HTTP `503` በ `/api/skills/executions` ላይ ይመልሳል። መዝገቡ መጫኑን ቀጥሏል።
+- **ወደ ታች መውጣት;** ሙሉ በሙሉ የአየር ክፍተት ላለበት የአሸዋ ቦክሰንግ `SKILLS_SANDBOX_NETWORK_ENABLED` እንዳልተዋቀረ (ነባሪ) አቆይ። በየጥሪ `networkEnabled: true` አሁንም ዋናውን በር ይፈልጋል።
+- **የተወሰኑ ምስሎችን ፍቀድ፡** የተፈቀደውን ዝርዝር ለማራዘም `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"` ያዘጋጁ።
+- **የኦዲት ግድፈቶች፡-** `/dashboard/omni-skills` ማስፈጸሚያዎች ትር እና `omniroute_skills_executions` MCP መሳሪያ ሁለቱም መጠይቅ `skill_executions`. ስኬታማ ሩጫዎች `durationMs`; አለመሳካቶች `errorMessage` ያካትታሉ.
+- **መሸጎጫ አለመሳካት፡-** በእጅ DB አርትዖቶች በኋላ `skillRegistry.invalidateCache()` ይደውሉ; አለበለዚያ 60 ሴ.
+- **ስም-አልባ የስራ ቦታ፡** `apiKeyId` ባዶ ሲሆን ሁሉም ጥሪዎች hash ወደ ተመሳሳዩ `"anonymous"` የስራ ቦታ — የጋራ ግንዛቤ ኮድ ሁል ጊዜ እውነተኛ ቁልፍ ማለፍ አለበት።
 
 ---
 

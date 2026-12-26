@@ -46,8 +46,8 @@
 ```bash
 npm run check:provider-consistency
 npm run check:provider-assets
-node --import tsx/esm --test tests/unit/provider-translate-path-golden.test.ts
-node --import tsx/esm --test tests/unit/<provider-or-executor>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/provider-translate-path-golden.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<provider-or-executor>.test.ts
 npm run gen:provider-reference   # preview the generated reference; do not commit it
 npm run lint
 ```
@@ -66,7 +66,7 @@ npm run lint
 **केंद्रित लूप**
 
 ```bash
-node --import tsx/esm --test tests/unit/combo-<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/combo-<behavior>.test.ts
 npm run test:combo:matrix        # strategy or dispatch changes
 npm run check:known-symbols      # strategy registration changes
 npm run lint
@@ -85,13 +85,13 @@ npm run lint
 **केंद्रित लूप**
 
 ```bash
-node --import tsx --test tests/unit/dashboard/<feature>.test.ts
+node --import tsx --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/dashboard/<feature>.test.ts
 npx vitest run --config vitest.config.ts tests/unit/ui/<component>.test.tsx
 npm run check:dashboard-typecheck
 npm run lint
 ```
 
-संवाद किंवा व्हिज्युअल बदलांसाठी ॲप चालवा आणि अरुंद आणि रुंद दोन्ही व्ह्यूपोर्ट तपासा. CI प्रॉडक्शन बिल्ड आणि ब्रॉडर स्वीट्स चालवते; व्हिज्युअल वर्तनाला अजूनही एका केंद्रित घटकाची आवश्यकता आहे, Playwright, किंवा बदलासाठी योग्य दस्तऐवजीकृत मॅन्युअल तपासणी.
+परस्परसंवाद किंवा व्हिज्युअल बदलांसाठी ॲप चालवा आणि अरुंद आणि रुंद दोन्ही व्ह्यूपोर्ट तपासा. CI प्रॉडक्शन बिल्ड आणि ब्रॉडर स्वीट्स चालवते; व्हिज्युअल वर्तनाला अजूनही एका केंद्रित घटकाची आवश्यकता आहे, Playwright, किंवा बदलासाठी योग्य दस्तऐवजीकृत मॅन्युअल तपासणी.
 
 ### i18n
 
@@ -130,7 +130,7 @@ npm run lint
 **केंद्रित लूप**
 
 ```bash
-node --import tsx/esm --test tests/unit/cli/<command>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/cli/<command>.test.ts
 node scripts/check/check-cli-i18n.mjs --mode=pr
 npm run build:cli             # generated/bundled CLI changes
 npm run check:pack-policy     # package-surface changes
@@ -152,8 +152,8 @@ npm run lint
 ```bash
 npm run check:migration-numbering
 npm run check:db-rules
-node --import tsx/esm --test tests/unit/db/<domain>.test.ts
-node --import tsx/esm --test tests/unit/db/migration-<number>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/<domain>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/migration-<number>.test.ts
 npm run lint
 ```
 
@@ -170,7 +170,7 @@ npm run lint
 **केंद्रित लूप**
 
 ```bash
-node --import tsx/esm --test tests/unit/build/<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/build/<behavior>.test.ts
 npm run check:build-scope
 npm run check:lockfile         # dependency or lockfile changes
 npm run check:pack-policy      # published package surface changes
@@ -253,11 +253,11 @@ npm run dev:candidate -- run --from-tarball <file.tgz>  # अन्यत्र 
 
 ## स्थानिक लूप विरुद्ध CI
 
-| प्रत्येक पॅचसाठी स्थानिकरीत्या चालवा                                           | CI व्यापक संकेत पुरवते                                                       |
-| ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------- |
-| वरील थेट वर्तन चाचण्या आणि श्रेणी गेट्स                                        | शार्ड केलेला संपूर्ण युनिट संच आणि अनुक्रमिक चाचण्या                         |
-| `npm run lint`                                                                 | Vitest संच आणि कव्हरेज/गुणवत्ता रॅचेट्स                                      |
-| प्रभावित करारानुसार आवश्यक असेल तेव्हाच प्रकार-तपासणी किंवा बिल्ड              | उत्पादन बिल्ड, सुरक्षा, दस्तऐवजीकरण, अवलंबित्व आणि PR-धोरण गेट्स             |
+| प्रत्येक पॅचसाठी स्थानिकरीत्या चालवा                                  | CI व्यापक संकेत पुरवते                                              |
+| --------------------------------------------------------------- | -------------------------------------------------------------- |
+| वरील थेट वर्तन चाचण्या आणि श्रेणी गेट्स                                | शार्ड केलेला संपूर्ण युनिट संच आणि अनुक्रमिक चाचण्या                      |
+| `npm run lint`                                                  | Vitest संच आणि कव्हरेज/गुणवत्ता रॅचेट्स                                |
+| प्रभावित करारानुसार आवश्यक असेल तेव्हाच प्रकार-तपासणी किंवा बिल्ड        | उत्पादन बिल्ड, सुरक्षा, दस्तऐवजीकरण, अवलंबित्व आणि PR-धोरण गेट्स        |
 | स्वयंचलन वर्तन सिद्ध करू शकत नसेल तेव्हाच मॅन्युअल परस्परसंवाद/लाइव्ह तपासण्या | वर्कफ्लोद्वारे कॉन्फिगर केलेल्या क्रॉस-जॉब एकत्रीकरण आणि प्लॅटफॉर्म तपासण्या |
 
 यशस्वी केंद्रित लूप हा बदललेल्या कराराबद्दलचा पुरावा आहे; असंबंधित CI तपासण्या

@@ -34,13 +34,13 @@
 
 `domain/routing/routerBackends.ts` सम्झौता (कोड [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) सँग ल्यान्ड्स) ले प्रत्येक इन्जिनलाई एक पटक घोषणा गर्दछ, यसको जीवनचक्र, क्षमताहरू, सेवा पहिचान, पूर्वनिर्धारित पोर्ट, स्वास्थ्य कन्फिगरेसन, र टेलिमेट्री समर्थनको साथ। उपभोक्ताहरूले प्रत्येक साइडकारलाई विशेष-केसिङको सट्टा `getRouterBackend(id)`, `listRouterBackends()`, र `listRouterBackendsByCapability(cap)` मार्फत इन्जिनहरू हेर्छन्।
 
-| ब्याकइन्ड   | जीवनचक्र     | सेवा (अक्ष A) | रिले ब्याकइन्ड (अक्ष B) | स्वास्थ्य     | पूर्वनिर्धारित पोर्ट |
-| ----------- | ------------ | ------------- | ----------------------- | ------------- | -------------------- |
-| `ts`        | `in-process` | —             | `ts` (देशी)             | —             | —                    |
-| `bifrost`   | `external`¹  | —¹            | `bifrost` / `auto`      | `/health`     | —                    |
-| `cliproxy`  | `supervised` | `cliproxy`    | — (प्रदायक)             | `/v1/models`  | 8317                 |
-| `9router`   | `supervised` | `9router`     | — (प्रदायक)             | `/api/health` | 20130                |
-| `vibeproxy` | `external`   | —             | — (प्रदायक एडाप्टर)     | `/v1/models`  | —                    |
+| ब्याकइन्ड     | जीवनचक्र      | सेवा (अक्ष A) | रिले ब्याकइन्ड (अक्ष B) | स्वास्थ्य        | पूर्वनिर्धारित पोर्ट |
+| ----------- | ------------ | ----------- | ------------------- | ------------- | ---------------- |
+| `ts`        | `in-process` | —           | `ts` (देशी)          | —             | —                |
+| `bifrost`   | `external`¹  | —¹          | `bifrost` / `auto`  | `/health`     | —                |
+| `cliproxy`  | `supervised` | `cliproxy`  | — (प्रदायक)          | `/v1/models`  | 8317             |
+| `9router`   | `supervised` | `9router`   | — (प्रदायक)          | `/api/health` | 20130            |
+| `vibeproxy` | `external`   | —           | — (प्रदायक एडाप्टर)   | `/v1/models`  | —                |
 
 ¹ Bifrost को `supervised` इम्बेडेड सेवा (installable/startable बाट `/api/services/bifrost/`) मा प्रवर्द्धन [#5817](https://github.com/cheaper-inference/OmniRoute/pull/5817) मा ट्र्याक गरिएको छ; यो मर्ज नभएसम्म, Bifrost `external` -only ( `BIFROST_BASE_URL` मार्फत मात्र पहुँचयोग्य) हुन्छ।
 
@@ -66,15 +66,15 @@
 स्थिति कोडहरू डिजाइनअनुसार **स्थिति/क्रिया/पथ-विशिष्ट** छन् — यो अनुबन्ध हो,
 असङ्गति होइन:
 
-| कल                             | अवस्था                         | स्थिति                               |
-| ------------------------------ | ------------------------------ | ------------------------------------ |
-| `POST .../start`               | सेवा `not_installed` अवस्थामा  | **409** (पूर्वसर्त)                  |
-| `POST .../stop`                | पहिले नै रोकिएको               | **200** (आइडेम्पोटेन्ट नो-अप)        |
-| `GET .../status`               | ठीक                            | **200** (`live ?? row ?? "unknown"`) |
-| `POST .../start`               | स्पन विफलता                    | **503** (अस्थायी)                    |
-| `GET .../status`, `.../stop`   | नसमातिएको त्रुटि               | **500**                              |
-| `GET /api/services/<x>/logs`   | अज्ञात उपकरण `<x>`             | **404** `Service '<x>' not found`    |
-| `GET .../status?reveal=key`    | `X-Reveal-Confirm: yes` छैन    | **403** (9router मात्र)              |
+| कल                           | अवस्था                       | स्थिति                                |
+| ---------------------------- | --------------------------- | ------------------------------------ |
+| `POST .../start`             | सेवा `not_installed` अवस्थामा | **409** (पूर्वसर्त)                     |
+| `POST .../stop`              | पहिले नै रोकिएको              | **200** (आइडेम्पोटेन्ट नो-अप)            |
+| `GET .../status`             | ठीक                         | **200** (`live ?? row ?? "unknown"`) |
+| `POST .../start`             | स्पन विफलता                  | **503** (अस्थायी)                     |
+| `GET .../status`, `.../stop` | नसमातिएको त्रुटि              | **500**                              |
+| `GET /api/services/<x>/logs` | अज्ञात उपकरण `<x>`           | **404** `Service '<x>' not found`    |
+| `GET .../status?reveal=key`  | `X-Reveal-Confirm: yes` छैन  | **403** (9router मात्र)               |
 | **कुनै पनि** `/api/services/*` | कलकर्ता लुपब्याक/निजी-LAN होइन | **403 LOCAL_ONLY**                   |
 
 सबै त्रुटि बडीहरू `createErrorResponse()` द्वारा यसरी संरचित हुन्छन् →
@@ -91,7 +91,7 @@
 
 ## Axis B — रिले राउटिङ ब्याकइन्ड (डिस्प्याच साइड)
 
-केवल रिले प्रोक्सी पथ `/api/v1/relay/chat/completions` डिस्प्याच ब्याकइन्ड चयन गर्दछ; मुख्य `/api/v1/chat/completions` सतहले कहिल्यै `routingBackend.ts` परामर्श गर्दैन।
+रिले प्रोक्सी पथ `/api/v1/relay/chat/completions` प्रेषण ब्याकइन्ड चयन गर्दछ। `/v1/chat/completions` र `/v1/messages` `src/shared/services/bifrost/bifrostRouting.ts` मार्फत समान सेटिङ पढ्नुहोस् र नेटिभ पाइपलाइनमा केही अनुरोधहरू राख्नुहोस्: [Bifrost endpoints](../frameworks/EMBEDDED-SERVICES.md#44-bifrost-endpoints-8-routes) हेर्नुहोस्।
 
 - **चयन** (`resolveRelayRoutingBackend`): एकल विश्वव्यापी env टगल — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`} यदि सेट नगरिएको छ भने, `auto` जब Bifrost कन्फिगर गरिएको छ + सक्षम गरिएको छ, अन्यथा `ts`।
 - **व्यवहार:**
@@ -100,7 +100,7 @@
   - `ts` / post-fallback: नेटिभ `open-sse` translator/executor पाइपलाइन।
 - **कूलडाउन:** `bifrostCooldown.ts` मा`baseUrl` विफलता कूलडाउन।
 
-चयन छ** आज रिले स्तरमा सबै वा केहि छैन** — `release/v3.8.43` मा प्रति-प्रदायक वा प्रति-अनुरोध इन्जिन स्वैप छैन। प्रति-अनुरोध गेट साइडकार-म्यानिफेस्ट कार्य ( [#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) manifest + [#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`) द्वारा थपिएको छ, जसले Bifrost मार्फत `auto` मार्ग मात्र प्रकट-योग्य प्रदायकहरूलाई अनुमति दिन्छ।
+चयन छ** आज रिले स्तरमा सबै वा केहि छैन** — `release/v3.8.43` मा कुनै प्रति-प्रदायक वा प्रति-अनुरोध इन्जिन स्वैप छैन। प्रति-अनुरोध गेट साइडकार-म्यानिफेस्ट कार्य ( [#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) manifest + [#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`) द्वारा थपिएको छ, जसले Bifrost मार्फत `auto` मार्ग मात्र प्रकट-योग्य प्रदायकहरूलाई अनुमति दिन्छ।
 
 ## ड्यासबोर्ड एकीकरण
 

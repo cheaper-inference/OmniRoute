@@ -579,16 +579,16 @@ sqlite3 ~/.omniroute/storage.sqlite "PRAGMA integrity_check;"
 
 ## Obnovitev po katastrofi
 
-### Scenarij 1: Datoteka WAL je izgubljena
+### 1. scenarij: izgubljena datoteka WAL
 
-Datoteka `-wal` manjka, vendar sta `-shm` in glavna podatkovna zbirka nepoškodovani:
+Datoteka `-wal` manjka, vendar sta `-shm` in glavni DB nedotaknjena:
 
 ```bash
-# Samodejno se obnovi ob naslednjem odprtju
+# Recovers automatically on next open
 omniroute
 ```
 
-Če SQLite ne more izvesti samodejne obnovitve:
+Če SQLite ne more samodejno obnoviti:
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite ".recover" > recovered.sql
@@ -596,29 +596,28 @@ sqlite3 recovered.db < recovered.sql
 mv recovered.db ~/.omniroute/storage.sqlite
 ```
 
-### Scenarij 2: Glavna datoteka podatkovne zbirke je poškodovana
+### 2. scenarij: Glavna datoteka DB je poškodovana
 
-Obnovite jo iz varnostne kopije:
+Obnovi iz varnostne kopije:
 
 ```bash
-omniroute backup restore <backup-id>
+omniroute restore <backup-id>
 ```
 
-`omniroute sync pull [outPath]` zgolj prenese celoten arhiv `.tar.gz` iz delujočega strežnika
-(`GET /api/db-backups/exportAll`, zahtevane so poverilnice upravljavca); ničesar ne obnovi.
+`omniroute sync pull [outPath]` prenese samo celoten arhiv `.tar.gz` z delujočega strežnika (`GET /api/db-backups/exportAll`, potrebna je poverilnica operaterja); nič ne obnavlja.
 
-### Scenarij 3: Šifrirni ključ je izgubljen
+### 3. scenarij: šifrirni ključ je izgubljen
 
-Brez ključa **obnovitev ni mogoča**. Šifriranih polj ni mogoče prebrati. Ročno znova dodajte vse ponudnike z novimi poverilnicami.
+**Izterjava ni mogoča** brez ključa. Šifrirana polja so neberljiva. Ročno znova dodajte vse ponudnike z novimi poverilnicami.
 
-> **Omilitev tveganja**: Šifrirni ključ vedno varnostno kopirajte ločeno, najbolje v upravitelju gesel ali sistemu KMS.
+> **Ublažitev** : šifrirni ključ vedno varnostno kopirajte posebej, najbolje v upravitelju gesel ali KMS.
 
-### Scenarij 4: Disk je poln
+### Scenarij 4: Disk poln
 
-SQLite bo vrnil napake `SQLITE_FULL`. Sprostite prostor na disku in nato izvedite:
+SQLite bo vrnil napake `SQLITE_FULL`. Sprostite prostor na disku, nato:
 
 ```bash
-# Izvedite kontrolno točko WAL, da sprostite prostor
+# Checkpoint WAL to free up space
 sqlite3 ~/.omniroute/storage.sqlite "PRAGMA wal_checkpoint(TRUNCATE);"
 ```
 

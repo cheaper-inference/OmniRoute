@@ -36,7 +36,7 @@ OmniRoute/
 └── (root files — see below)
 ```
 
-Lokālie, ģenerētie vai privātie ceļi (visi tiek ignorēti, nekad nav veikti, nav sīkāk aprakstīti):
+Lokālie, ģenerētie vai privātie ceļi (visi tiek ignorēti, nekad nav noteikti, nav sīkāk aprakstīti):
 
 ```
 node_modules/            # npm dependencies
@@ -75,7 +75,7 @@ Visi izsekotie faili repozitorija saknē (`git ls-files | grep -v /`), sagrupēt
 | Fails       | Mērķis                                                                                      |
 | ----------- | ------------------------------------------------------------------------------------------- |
 | `AGENTS.md` | Viens patiesības avots katram AI palīgam: konvencijas, kvalitatīvi vārti, stingri noteikumi |
-| `CLAUDE.md` | Claude Code specifiskas deltas; imports `AGENTS.md`                                         |
+| `CLAUDE.md` | Claude Kodam raksturīgās deltas; imports `AGENTS.md`                                        |
 | `GEMINI.md` | Dvīņiem raksturīgas deltas; norāda atpakaļ uz `AGENTS.md`                                   |
 
 Blakus kodam, ko tie apraksta, ir arī ligzdoti ceļveži: `open-sse/services/AGENTS.md` un `src/lib/db/AGENTS.md`.
@@ -116,7 +116,7 @@ Blakus kodam, ko tie apraksta, ir arī ligzdoti ceļveži: `open-sse/services/AG
 | `eslint.complexity.config.mjs`            | Savrupa konfigurācija ar tikai kodolu `complexity` + `max-lines-per-function` (izmantota testos)              |
 | `prettier.config.mjs` / `.prettierignore` | Prettier noteikumi un izņēmumi                                                                                |
 | `.editorconfig`                           | Redaktora noklusējuma iestatījumi (atkāpe ar 2 atstarpēm)                                                     |
-| `.markdownlint.json`                      | Konsultatīvas atzīmes savārstījums (`npm run lint:md`)                                                        |
+| `.markdownlint.json`                      | Konsultatīvas atzīmes savārstījums (`npm run lint:md`), faili, kurus tas izlaiž `.markdownlint-cli2.jsonc`    |
 | `.vale.ini`                               | Konsultatīvās prozas lint (`npm run lint:prose`), vārdnīca `.vale/`                                           |
 
 ### Testi, novērtējums un pārklājums
@@ -141,7 +141,7 @@ Blakus kodam, ko tie apraksta, ir arī ligzdoti ceļveži: `open-sse/services/AG
 | `Dockerfile.bun`                  | Alternatīvs attēls Bun izpildlaikā (izveidojis `docker-publish.yml`)                               |
 | `docker-compose.yml`              | Noklusējuma rakstīšana ar profiliem (bāze, tīmeklis, klip, resursdators, atmiņa, cliproxyapi utt.) |
 | `docker-compose.prod.yml`         | Atsevišķs ražošanas momentuzņēmuma gadījums portā 20130                                            |
-| `docker-compose.selfhost.yml`     | Vienas komandas cilpas pašsaimnieks (pārī ar `.env.selfhost.example`)                              |
+| `docker-compose.selfhost.yml`     | Vienas komandas cilpas automātiskais resursdators (pārī ar `.env.selfhost.example`)                |
 | `docker-compose.ollama-local.yml` | Docker OmniRoute sarunājas ar saimniekdatora Ollama                                                |
 | `.dockerignore`                   | Docker būvniecības konteksta izņēmumi                                                              |
 | `fly.toml`                        | Lietotnes Fly.io konfigurācija (ports 20128, `/data` skaļums)                                      |
@@ -269,7 +269,7 @@ Augstākā līmeņa moduļi, par kuriem ir vērts zināt:
 | `db/migrationRunner/` | Migrācijas skrējējs                                                                                                                |
 | `db/adapters/`        | SQLite draiveru adapteri (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                         |
 | `db/repositories/`    | SQLite repozitorija implementācijas (kombinācijas, rotaļu laukuma sākotnējie iestatījumi, maršrutēšanas konfigurācija)             |
-| `db/<domain>.ts`      | Aptuveni 213 domēna moduļi (pakalpojumu sniedzēji, kombinācijas, apiKeys, iestatījumi, lietojums utt.) — vienmēr importē tos tieši |
+| `db/<domain>.ts`      | Aptuveni 213 domēna moduļi (pakalpojumu sniedzēji, kombinācijas, apiKeys, iestatījumi, lietojums utt.) — vienmēr tos importē tieši |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 
@@ -277,7 +277,7 @@ Augstākā līmeņa moduļi, par kuriem ir vērts zināt:
 | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `domain/policyEngine.ts`                                       | Politikas dzinējs                                                                                                                                                   |
 | `domain/fallbackPolicy.ts`, `lockoutPolicy.ts`, `costRules.ts` | Atkāpšanās lēmumi, lokauta politika, izmaksu noteikumi                                                                                                              |
-| `domain/quotaCache*.ts`, `quotaSnapshot*.ts`                   | Kvotas kešatmiņa un momentuzņēmumu noturība                                                                                                                         |
+| `domain/quotaCache*.ts`, `quotaSnapshot*.ts`                   | Kvotas kešatmiņa un momentuzņēmuma noturība                                                                                                                         |
 | `domain/assessment/`                                           | Modeļa novērtējums (vērtētājs, kategorizētājs, pašdziednieks)                                                                                                       |
 | `server/authz/`                                                | Autorizācijas cauruļvads un maršruta aizsargs (`routeGuard.ts`) — skatīt [AUTHZ_GUIDE.md](AUTHZ_GUIDE.md), [ROUTE_GUARD_TIERS.md](../security/ROUTE_GUARD_TIERS.md) |
 | `server/origin/`, `server/cors/`                               | Public/MCP/WS izcelsmes izšķirtspēja un CORS — skatiet [CORS.md](../security/CORS.md)                                                                               |

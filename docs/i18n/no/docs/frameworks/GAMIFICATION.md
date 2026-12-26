@@ -794,21 +794,20 @@ Rute → CORS-preflight → Validering av forespørselskropp (Zod) → Autentise
 
 ---
 
-## MCP-verktøy (8)
+## MCP verktøy (8)
 
-Registrert i `open-sse/mcp-server/` sammen med eksisterende verktøy. Avgrenset til
-tilgangsområdet `gamification`.
+Registrert i [gamificationTools.ts](../../open-sse/mcp-server/tools/gamificationTools.ts). Registeret erklærer `read:gamification` for leseverktøyene og `write:gamification` for overføring og invitasjonsoppretting. En `?` markerer en inngang som kan utelates.
 
-| Verktøy                    | Beskrivelse                                  | Inndataskjema                |           |
-| -------------------------- | -------------------------------------------- | ---------------------------- | --------- |
-| `gamification_leaderboard` | Hent poengtavlen for et område/en periode    | `{ scope, period?, limit? }` |
-| `gamification_rank`        | Hent innringerens rangering og naboer        | `{ scope }`                  |
-| `gamification_profile`     | Hent sammendrag av XP, nivå, tittel og rekke | `{}`                         |
-| `gamification_badges`      | Vis opptjente merker eller alle definisjoner | `{ earned?: boolean }`       |
-| `gamification_transfer`    | Send tokener til en annen bruker             | `{ to, amount }`             |
-| `gamification_invite`      | Generer eller vis invitasjonskoder           | `{ action: "create"          | "list" }` |
-| `gamification_servers`     | Vis eller koble til fellesskapsservere       | `{ action, token? }`         |
-| `gamification_anomalies`   | Vis avviksrapporter (administratortilgang)   | `{ limit?, since? }`         |
+| Verktøy                    | Beskrivelse                                                    | Inndataskjema                                                                                                           |
+| -------------------------- | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `gamification_leaderboard` | Få leaderboard-rangeringer for et omfang                       | `scope?` (enum: `global`, `weekly`, `monthly`, `tokens_shared`; standard `global`), `limit?` (tall, 1–100; standard 50) |
+| `gamification_rank`        | Få en API -nøkkels rangering i et poengtavleomfang             | `apiKeyId` (streng), `scope?` (enum: `global`, `weekly`, `monthly`, `tokens_shared`; standard `global`)                 |
+| `gamification_profile`     | Få XP, nivå, tittel, strek og merker for en API nøkkel         | `apiKeyId` (streng)                                                                                                     |
+| `gamification_badges`      | Vis merkedefinisjoner eller opptjente merker for en API nøkkel | `apiKeyId?` (streng), `category?` (streng)                                                                              |
+| `gamification_transfer`    | Overfør tokens mellom API nøkler                               | `fromApiKeyId` (streng), `toApiKeyId` (streng), `amount` (positivt tall), `reason?` (streng)                            |
+| `gamification_invite`      | Opprett et invitasjonstoken for en servertilkobling            | `apiKeyId` (streng), `serverUrl?` (streng), `maxUses?` (positivt tall; standard 1)                                      |
+| `gamification_servers`     | Liste tilkoblede fellesskapsservere                            | `{}`                                                                                                                    |
+| `gamification_anomalies`   | Få flagget unormal XP -aktivitet (kun admin)                   | `{}`                                                                                                                    |
 
 ---
 

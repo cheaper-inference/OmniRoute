@@ -140,46 +140,48 @@ omniroute providers validate
 
 ---
 
-## የCLI መሣሪያ ውቅር
+## CLI መሣሪያ ውቅር
 
-### 1) አቅራቢዎችን ያገናኙ እና API ቁልፍ ይፍጠሩ
+### 1) አቅራቢዎችን ያገናኙ እና API ቁልፍን ይፍጠሩ
 
-1. Dashboard → `Providers` ይክፈቱ እና ቢያንስ አንድ አቅራቢ (OAuth ወይም API ቁልፍ) ያገናኙ።
-2. Dashboard → `Endpoints` ይክፈቱ እና API ቁልፍ ይፍጠሩ።
-3. (አማራጭ) Dashboard → `Combos` ይክፈቱ እና የመጠባበቂያ ሰንሰለትዎን ያዘጋጁ።
+1. ዳሽቦርድ → `Providers` ይክፈቱ እና ቢያንስ አንድ አቅራቢን ያገናኙ (OAuth ወይም API ቁልፍ)።
+2. ዳሽቦርድ → `Endpoints` ይክፈቱ እና የ API ቁልፍ ይፍጠሩ።
+3. (ከተፈለገ) ዳሽቦርድ → `Combos` ን ይክፈቱ እና የመመለሻ ሰንሰለትዎን ያዘጋጁ።
 
-### 2) የኮድ መጻፊያ መሣሪያዎን ያመልክቱ
-
-```txt
-መሠረታዊ URL: http://localhost:20128/v1
-API ቁልፍ:     [ከEndpoint ገጽ ይቅዱ]
-ሞዴል:         if/qwen3.8-max-preview (ወይም ማንኛውም የአቅራቢ/ሞዴል ቅድመ ቅጥያ)
-```
-
-አርታዒዎ `Authorization: Bearer ...` መላክ ካልቻለ፣ በምትኩ ቶከን የተካተተበትን የተኳኋኝነት መሠረታዊ አድራሻ ይጠቀሙ፦
+### 2) የእርስዎን ኮድ መስጫ መሳሪያ ያመልክቱ
 
 ```txt
-መሠረታዊ URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/
-የሞዴሎች URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/models
-የውይይት URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
-የOllama Tags URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
+Base URL: http://localhost:20128/v1
+API Key:  [copy from Endpoint page]
+Model:    if/qwen3.8-max-preview (or any provider/model prefix)
 ```
 
-ከClaude Code፣ Codex CLI፣ Cursor፣ Cline፣ OpenClaw፣ OpenCode እና ከOpenAI ጋር ተኳኋኝ ከሆኑ SDKs ጋር ይሠራል።
+የእርስዎ አርታዒ `Authorization: Bearer ...` መላክ ካልቻለ፣ በምትኩ ማስመሰያ የተደረገውን የተኳኋኝነት መሠረት ይጠቀሙ፡-
 
-#### `setup-*`ን በመጠቀም በራስ-ሰር ያዋቅሩ
+```txt
+Base URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/
+Models URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/models
+Chat URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
+Ollama Tags URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
+```
 
-መሠረታዊ URLን እና ቁልፉን በእጅ ከመለጠፍ ይልቅ፣ OmniRoute ከቀጥታ የሞዴል ካታሎጉ በመነሳት የእያንዳንዱን መሣሪያ የራሱን ውቅር እንዲጽፍ ያድርጉ። ለእያንዳንዱ መሣሪያ አንድ ትዕዛዝ፦
+የጥያቄ ምዝግብ ማስታወሻው እና የአጠቃቀም ታሪክ እነዚህን መንገዶች በቁልፍ ቦታ በ `[redacted]` ያከማቻሉ። የተገላቢጦሽ ፕሮክሲ ወይም የመዳረሻ OmniRoute ማስታወሻ አሁንም ሙሉውን URL ያያል፣ ስለዚህ አርታኢው በሚልክበት ጊዜ የ `Authorization` ራስጌን ይምረጡ።
+
+ከ Claude ኮድ፣ Codex CLI፣ Cursor፣ Cline፣ OpenClaw፣ OpenCode እና OpenAI ጋር ተኳሃኝ SDKs ጋር ይሰራል።
+
+#### በ `setup-*` በራስ-አዋቅር
+
+ቤዝ URL እና ቁልፉን በእጅ ከመለጠፍ ይልቅ፣ OmniRoute እያንዳንዱን መሳሪያ የራሱን ውቅረት ከቀጥታ ሞዴል ካታሎግ ይፃፍ። አንድ ትዕዛዝ በመሳሪያ፡-
 
 ```bash
-omniroute setup-codex        # ~/.codex/<name>.config.toml መገለጫዎች
+omniroute setup-codex        # ~/.codex/<name>.config.toml profiles
 omniroute setup-claude       # ~/.claude/profiles/<name>/settings.json
-omniroute setup-opencode     # ~/.config/opencode/opencode.json (ከOpenAI ጋር ተኳኋኝ)
-omniroute setup-cline        # የCline CLI + VS Code ቅጥያ ቅንብሮች
+omniroute setup-opencode     # ~/.config/opencode/opencode.json (openai-compatible)
+omniroute setup-cline        # Cline CLI + VS Code extension settings
 omniroute setup-kilo         # Kilo Code
 omniroute setup-continue     # ~/.continue/config.yaml (Continue / cn)
-omniroute setup-cursor       # በCursor መተግበሪያ ውስጥ የሚከናወኑ ደረጃዎችን ያትማል
-omniroute setup-roo          # የRoo Code ማስመጣት + autoImport ጠቋሚ
+omniroute setup-cursor       # prints Cursor's in-app steps
+omniroute setup-roo          # Roo Code import + autoImport pointer
 omniroute setup-crush        # ~/.config/crush/crush.json
 omniroute setup-zed          # ~/.config/zed/settings.json (openai_compatible)
 omniroute setup-goose        # ~/.config/goose/config.yaml
@@ -187,11 +189,11 @@ omniroute setup-aider        # ~/.aider.conf.yml
 omniroute setup-qwen         # ~/.qwen/settings.json + ~/.qwen/.env
 ```
 
-እያንዳንዱ፣ አካባቢያዊ መሣሪያን ከ**ርቀት** OmniRoute ጋር ለማዋቀር `--remote <url> --api-key <key>`ን፣ እንዲሁም ቅድመ ዕይታ ለማግኘት `--dry-run`ን ይቀበላል። ትክክለኛው env ተጨምሮለት እና ምንም ውቅር ሳይጻፍ CLIን ለማስጀመር፣ አጠቃላዩን ማስጀመሪያ `omniroute run <target>` (claude, codex, aider, goose, opencode, qwen, gemini) ይጠቀሙ፤ የቀድሞዎቹ ለእያንዳንዱ መሣሪያ የተለዩ ማስጀመሪያዎች `omniroute launch` (Claude Code) እና `omniroute launch-codex` (Codex) አሁንም ይገኛሉ።
+የአካባቢ መሳሪያን በ ሀ ላይ ለማዋቀር እያንዳንዱ `--remote <url> --api-key <key>` ይቀበላል** የሩቅ** OmniRoute፣ እንዲሁም `--dry-run` ለቅድመ እይታ። CLI ን ለማስጀመር ትክክለኛው env የተወጋ እና ምንም አይነት ውቅረት ያልተጻፈበት፣ አጠቃላይ ማስጀመሪያ `omniroute run <target>` (ክላውድ፣ ኮዴክስ፣ አጋዥ፣ ዝይ፣ ክፍት ኮድ፣ qwen፣gemini) ይጠቀሙ። የድሮው በመሳሪያ ማስጀመሪያ `omniroute launch` (Claude ኮድ) እና `omniroute launch-codex` (Codex) ይገኛሉ።
 
-ሙሉውን ሰንጠረዥ (እያንዳንዱ ትዕዛዝ ምን እንደሚጽፍ፣ ሁሉንም ፍላጎች፣ አካባቢያዊ እና የርቀት ልዩነቶችን፣ የመሠረታዊ-URL `/v1` ስምምነቶችን) ለማየት **[የCLI ውህደቶች](./CLI-INTEGRATIONS.md)**ን ይመልከቱ።
+ለሙሉ ሰንጠረዥ (እያንዳንዱ ትዕዛዝ የሚጽፈውን፣ እያንዳንዱ ባንዲራ፣ የአካባቢ እና የርቀት መቆጣጠሪያ፣ ቤዝ-URL `/v1` የአውራጃ ስብሰባዎችን) ይመልከቱ።** [CLI ውህደቶች](./CLI-INTEGRATIONS.md)** .
 
-ለእያንዳንዱ መሣሪያ ዝርዝር ውቅር (Claude Code፣ Codex CLI፣ Cursor፣ Cline፣ OpenClaw፣ Kilo Code፣ Copilot እና ሌሎችም)፣ ራሱን የቻለውን **[የCLI መሣሪያዎች መመሪያ](../reference/CLI-TOOLS.md)** ይመልከቱ።
+ለዝርዝር በእያንዳንዱ መሣሪያ ውቅር (Claude Code፣ Codex CLI፣ Cursor፣ Cline፣ OpenClaw፣ Kilo Code፣ Copilot፣ እና ተጨማሪ) የወሰኑትን ይመልከቱ።** [CLI መሣሪያዎች መመሪያ](../reference/CLI-TOOLS.md)** .
 
 ---
 

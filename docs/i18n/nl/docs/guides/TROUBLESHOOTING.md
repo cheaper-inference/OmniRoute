@@ -502,16 +502,16 @@ Als een provider herhaaldelijk de status OPEN krijgt:
 
 ## Problemen met audiotranscriptie
 
-### Foutmelding "Unsupported model"
+### Fout 'Niet-ondersteund model'
 
-- Gebruik een model-id waarvan het eerste segment een provider is waarvoor u inloggegevens hebt (`openai/whisper-1`, `openrouter/deepgram/nova-3`). Voor alleen `deepgram/nova-3` is een eigen Deepgram-sleutel vereist.
-- Controleer of de provider is verbonden via **Dashboard → Providers**
+- Gebruik een model-ID waarvan het eerste segment een provider is waarvoor u inloggegevens heeft (`openai/gpt-transcribe`, `openrouter/deepgram/nova-3`), of een die een andere verbonden provider ook vermeldt.
+- Controleer of de provider is aangesloten** Dashboard → aanbieders**
 
-### Transcriptie levert geen resultaat op of mislukt
+### De transcriptie is leeg of mislukt
 
-- Controleer de ondersteunde audioformaten: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
-- Controleer of de bestandsgrootte binnen de limieten van de provider valt (doorgaans < 25 MB)
-- Controleer de geldigheid van de API-sleutel in de providerkaart
+- Controleer ondersteunde audioformaten: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
+- Controleer of de bestandsgrootte binnen de limieten van de provider ligt (doorgaans < 25 MB)
+- Controleer de geldigheid van API -sleutel van de provider op de providerkaart
 
 ---
 

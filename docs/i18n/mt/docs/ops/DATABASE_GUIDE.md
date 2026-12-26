@@ -579,16 +579,16 @@ Jekk jirritorna xi ħaġa oħra għajr `ok`, **ieqaf uża d-database immedjatame
 
 ## Irkupru minn Diżastru
 
-### Xenarju 1: Il-Fajl WAL Intilef
+### Xenarju 1: WAL File Mitluf
 
-Il-fajl `-wal` huwa nieqes, iżda `-shm` u d-DB prinċipali għadhom intatti:
+Il-fajl `-wal` huwa nieqes iżda `-shm` u DB prinċipali huma intatti:
 
 ```bash
-# Jirkupra awtomatikament mal-ftuħ li jmiss
+# Recovers automatically on next open
 omniroute
 ```
 
-Jekk SQLite ma jkunx jista’ jirkupra awtomatikament:
+Jekk SQLite ma tistax tirkupra awtomatikament:
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite ".recover" > recovered.sql
@@ -596,29 +596,28 @@ sqlite3 recovered.db < recovered.sql
 mv recovered.db ~/.omniroute/storage.sqlite
 ```
 
-### Xenarju 2: Il-Fajl tad-DB Prinċipali Ġarrab Ħsara
+### Xenarju 2: Main DB File Korrotta
 
 Irrestawra mill-backup:
 
 ```bash
-omniroute backup restore <backup-id>
+omniroute restore <backup-id>
 ```
 
-`omniroute sync pull [outPath]` iniżżel biss arkivju sħiħ `.tar.gz` minn server li jkun qed jaħdem
-(`GET /api/db-backups/exportAll`, hija meħtieġa kredenzjali ta’ operatur); ma jirrestawra xejn.
+`omniroute sync pull [outPath]` jniżżel biss arkivju `.tar.gz` sħiħ minn server li qed jaħdem (`GET /api/db-backups/exportAll`, kredenzjali tal-operatur meħtieġa); ma tirrestawra xejn.
 
-### Xenarju 3: Iċ-Ċavetta tal-Kriptaġġ Intilfet
+### Xenarju 3: Ċavetta ta' Encryption Mitlufa
 
-**L-ebda rkupru mhu possibbli** mingħajr iċ-ċavetta. Il-kampijiet kriptati ma jistgħux jinqraw. Erġa’ żid il-fornituri kollha manwalment bi kredenzjali ġodda.
+**Ebda rkupru possibbli** mingħajr iċ-ċavetta. L-oqsma encrypted ma jistgħux jinqraw. Erġa' żid il-fornituri kollha manwalment b'kredenzjali ġodda.
 
-> **Mitigazzjoni**: Dejjem agħmel backup separat taċ-ċavetta tal-kriptaġġ, idealment f’maniġer tal-passwords jew KMS.
+> **Mitigazzjoni** : Dejjem agħmel backup taċ-ċavetta tal-kriptaġġ separatament, idealment f'maniġer tal-password jew KMS.
 
-### Xenarju 4: Id-Diska Mimlija
+### Xenarju 4: Disk Sħiħ
 
-SQLite se jirritorna żbalji `SQLITE_FULL`. Illibera spazju fuq id-diska, imbagħad:
+SQLite se jirritorna żbalji `SQLITE_FULL`. Spazju ħieles fuq id-diska, imbagħad:
 
 ```bash
-# Oħloq checkpoint tal-WAL biex tillibera l-ispazju
+# Checkpoint WAL to free up space
 sqlite3 ~/.omniroute/storage.sqlite "PRAGMA wal_checkpoint(TRUNCATE);"
 ```
 

@@ -192,10 +192,10 @@ Gunakan Kartu Server AgentBridge di `/dashboard/tools/agent-bridge`:
 
 | Tindakan               | Keterangan                                                                                                                                                                                                                                                                                                                                                                            |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Mulai Server           | Memunculkan `src/mitm/server.cjs` pada port 443. Di bawah model root-CA ia membuat `ca.crt` pada permulaan pertama dan memercayai sertifikat aktif ketika kata sandi sudo tersedia                                                                                                                                                                                                    |
+| Mulai Server           | Memunculkan `src/mitm/server.cjs` pada port 443. Di bawah model root-CA ia menciptakan `ca.crt` pada permulaan pertama dan memercayai sertifikat aktif ketika kata sandi sudo tersedia                                                                                                                                                                                                |
 | Hentikan Server        | Menutup proses anak dengan anggun                                                                                                                                                                                                                                                                                                                                                     |
 | Mulai ulang Server     | Hentikan + start (mengambil perubahan target dan sertifikat yang dibuat ulang)                                                                                                                                                                                                                                                                                                        |
-| Sertifikat Kepercayaan | Menginstal sertifikat aktif ke penyimpanan kepercayaan OS : `DATA_DIR/mitm/ca.crt` pada model root-CA, `DATA_DIR/mitm/server.crt` pada instalasi daun lama                                                                                                                                                                                                                            |
+| Sertifikat Kepercayaan | Menginstal sertifikat aktif ke penyimpanan kepercayaan OS : `DATA_DIR/mitm/ca.crt` di bawah model root-CA, `DATA_DIR/mitm/server.crt` pada instalasi daun lama                                                                                                                                                                                                                        |
 | Unduh Sertifikat       | Mengunduh sertifikat aktif untuk instalasi manual (`omniroute-mitm-ca.crt` = `ca.crt`, atau `omniroute-mitm.crt` = `server.crt` pada instalasi daun lama)                                                                                                                                                                                                                             |
 | Regenerasi Sertifikat  | Jangan pernah mengubah model sertifikat. Penginstalan daun lama: mencetak `server.crt`/`server.key` baru (restart server untuk menyajikannya). Model Root-CA: berputar `ca.crt`/`ca.key`, ditolak saat server berjalan; CA lama yang tepercaya tidak dipercaya terlebih dahulu (membutuhkan kata sandi sudo), atau rotasi dibatalkan. Klien harus mempercayai CA baru lagi setelahnya |
 
@@ -314,7 +314,7 @@ Ekspor mencakup tepat tiga bagian (default bawaan sengaja**NOT** diekspor, jadi 
 }
 ```
 
-**Impor perilaku** (`POST /api/tools/agent-bridge/config`): pola bypass dan pemetaan per agen** ganti grosir** ; host khusus ditambahkan** secara idempoten** (`INSERT OR IGNORE`). Responsnya melaporkan berapa banyak dari masing-masing yang diterapkan:
+**Impor perilaku** (`POST /api/tools/agent-bridge/config`): pola bypass dan pemetaan per agen** ganti grosir** ; host khusus ditambahkan** secara idempoten** (`INSERT OR IGNORE`). File yang memetakan model yang sama lebih dari sekali untuk satu agen ditolak `400`, dan tidak ada yang disimpan. Responsnya melaporkan berapa banyak dari masing-masing yang diterapkan:
 
 ```jsonc
 { "ok": true, "bypassPatterns": 1, "customHosts": 1, "agents": 1 }
@@ -473,40 +473,40 @@ Jika AgentBridge mencegat tetapi semua permintaan gagal:
 
 ---
 
-## §7 Referensi API
+## §7 referensi API
 
-Semua rute bersifat `LOCAL_ONLY` (hanya loopback, diberlakukan sebelum autentikasi) dan `SPAWN_CAPABLE`. Lihat `src/server/authz/routeGuard.ts`.
+Semua rute adalah `LOCAL_ONLY` (khusus loopback, diberlakukan sebelum autentikasi) dan `SPAWN_CAPABLE`. Lihat `src/server/authz/routeGuard.ts`.
 
-Path dasar: `/api/tools/agent-bridge/`
+Jalur dasar: `/api/tools/agent-bridge/`
 
-| Metode              | Path                                           | Deskripsi                                                                                                                      |
+| Metode              | Jalur                                          | Keterangan                                                                                                                     |
 | ------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| GET                 | `/api/tools/agent-bridge/state`                | Status server global + deteksi/status per agen                                                                                 |
-| GET                 | `/api/tools/agent-bridge/agents`               | Daftar agen terdaftar (id, nama, host, kelayakan, status)                                                                      |
-| GET                 | `/api/tools/agent-bridge/agents/{id}`          | Status satu agen (konfigurasi target + deteksi + status tersimpan)                                                             |
+| GET                 | `/api/tools/agent-bridge/state`                | Status server global + per agen detection/status                                                                               |
+| GET                 | `/api/tools/agent-bridge/agents`               | Daftar agen terdaftar (id, nama, host, kelayakan, negara bagian)                                                               |
+| GET                 | `/api/tools/agent-bridge/agents/{id}`          | Status satu agen (target config + deteksi + status tersimpan)                                                                  |
 | PATCH               | `/api/tools/agent-bridge/agents/{id}`          | Perbarui `setup_completed` untuk agen                                                                                          |
 | GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | Jalankan pemeriksaan deteksi untuk agen (`installed`, `version?`, `path?`)                                                     |
-| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | Aktifkan/nonaktifkan DNS untuk agen (`{enabled: boolean}`)                                                                     |
+| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | Enable/disable DNS untuk agen (`{enabled: boolean}`)                                                                           |
 | GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Pemetaan model untuk agen                                                                                                      |
 | PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Ganti pemetaan model                                                                                                           |
-| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | Pulihkan default: batalkan pemalsuan DNS agen ini, hapus pemetaannya, dan reset statusnya (lihat §3.6)                         |
-| POST                | `/api/tools/agent-bridge/server`               | Mulai/hentikan/mulai ulang server (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)                      |
+| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | Pulihkan default: batalkan spoof DNS agen ini, hapus pemetaannya, setel ulang statusnya (lihat §3.6)                           |
+| POST                | `/api/tools/agent-bridge/server`               | server Start/stop/restart (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)                              |
 | GET                 | `/api/tools/agent-bridge/cert`                 | Status sertifikat (`exists`, `trusted`, `path`)                                                                                |
-| POST                | `/api/tools/agent-bridge/cert`                 | Percayai (instal) CA root MITM                                                                                                 |
-| DELETE              | `/api/tools/agent-bridge/cert`                 | Batalkan kepercayaan (hapus) CA root MITM — idempoten (lihat §3.6)                                                             |
-| POST                | `/api/tools/agent-bridge/cert/regenerate`      | Buat ulang sertifikat aktif tanpa mengubah model sertifikat (leaf lama, atau rotasi CA root — lihat §3.1)                      |
-| GET                 | `/api/tools/agent-bridge/cert/download`        | Alirkan sertifikat PEM aktif untuk diunduh (`ca.crt` pada model CA root, `server.crt` pada instalasi leaf lama)                |
+| POST                | `/api/tools/agent-bridge/cert`                 | Percayai (instal) MITM root CA                                                                                                 |
+| DELETE              | `/api/tools/agent-bridge/cert`                 | Batalkan kepercayaan (hapus) akar MITM CA — idempoten (lihat §3.6)                                                             |
+| POST                | `/api/tools/agent-bridge/cert/regenerate`      | Buat ulang sertifikat aktif tanpa mengubah model sertifikat (lembar lama, atau rotasi root-CA — lihat §3.1)                    |
+| GET                 | `/api/tools/agent-bridge/cert/download`        | Streaming sertifikat PEM aktif untuk diunduh (`ca.crt` pada model root-CA, `server.crt` pada instalasi legacy-leaf)            |
 | GET                 | `/api/tools/agent-bridge/bypass`               | Daftar pola bypass (`default` + `user`)                                                                                        |
-| POST                | `/api/tools/agent-bridge/bypass`               | Ganti seluruh pola bypass yang ditentukan pengguna                                                                             |
+| PUT / POST          | `/api/tools/agent-bridge/bypass`               | Ganti pola bypass yang ditentukan pengguna secara grosir; server membacanya saat dimulai                                       |
 | DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | Hapus satu pola bypass yang ditentukan pengguna                                                                                |
-| GET                 | `/api/tools/agent-bridge/diagnose`             | Uji mandiri pipeline penangkapan (lihat §3.6)                                                                                  |
-| POST                | `/api/tools/agent-bridge/repair`               | Batalkan status sistem MITM yatim (lihat §3.6)                                                                                 |
-| GET                 | `/api/tools/agent-bridge/config`               | Ekspor JSON konfigurasi portabel (lihat §3.7)                                                                                  |
-| POST                | `/api/tools/agent-bridge/config`               | Impor JSON konfigurasi portabel (lihat §3.7)                                                                                   |
-| GET                 | `/api/tools/agent-bridge/upstream-ca`          | Dapatkan path CA upstream yang dikonfigurasi                                                                                   |
-| POST                | `/api/tools/agent-bridge/upstream-ca`          | Validasi + simpan path CA upstream                                                                                             |
-| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | Hanya validasi (uji coba) path CA upstream — tidak menyimpan                                                                   |
-| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | Mode penangkapan dekripsi transparan TPROXY — lihat `docs/security/MITM-TPROXY-DECRYPT.md` (git; tidak dikompilasi ke `/docs`) |
+| GET                 | `/api/tools/agent-bridge/diagnose`             | Uji mandiri capture-pipeline (lihat §3.6)                                                                                      |
+| POST                | `/api/tools/agent-bridge/repair`               | Membatalkan status sistem MITM yatim piatu (lihat §3.6)                                                                        |
+| GET                 | `/api/tools/agent-bridge/config`               | Ekspor konfigurasi portabel JSON (lihat §3.7)                                                                                  |
+| POST                | `/api/tools/agent-bridge/config`               | Impor konfigurasi portabel JSON (lihat §3.7)                                                                                   |
+| GET                 | `/api/tools/agent-bridge/upstream-ca`          | Dapatkan jalur CA hulu yang dikonfigurasi                                                                                      |
+| POST                | `/api/tools/agent-bridge/upstream-ca`          | Validasi + bertahan jalur CA hulu                                                                                              |
+| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | Hanya validasi (dry-run) jalur CA hulu — tidak bertahan                                                                        |
+| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | TPROXY mode penangkapan dekripsi transparan — lihat `docs/security/MITM-TPROXY-DECRYPT.md` (git; tidak dikompilasi ke `/docs`) |
 
 Skema OpenAPI lengkap: `docs/openapi.yaml` → tag `AgentBridge`.
 

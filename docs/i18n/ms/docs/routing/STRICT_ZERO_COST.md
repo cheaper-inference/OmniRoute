@@ -60,104 +60,57 @@ sejurus selepas `filterPaidOnlyCandidates`):
      nombor baharu), dan melaporkan `remainingFreeAllowance` melebihi margin keselamatan kecil.
 4. **`freeType: "discontinued"`** → sentiasa dikecualikan.
 
-## Keselamatan sambungan (pengesahan bagi setiap sambungan, bukan bagi setiap calon)
+## Keselamatan sambungan (pengesahan setiap sambungan, tidak pernah setiap calon)
 
-Calon dalam kumpulan gabungan automatik tidak semestinya terikat pada satu sambungan. Calon "logik"
-(`connectionId: null`) membawa senarai izin `allowedConnectionIds` — satu atau lebih sambungan/akaun
-penyedia sebenar yang mana-mana daripadanya boleh memenuhi permintaan tersebut — dan akaun yang
-sebenarnya digunakan ditentukan kemudian, semasa penghantaran, oleh `open-sse/services/combo/autoStrategy.ts`
-(dengan menyilangkan `allowedConnectionIds` dengan logik pemilihan sambungannya sendiri, sekitar baris 315-331).
+Calon dalam kumpulan auto-kombo tidak selalu terikat pada satu sambungan. Calon "logik" (`connectionId: null`) membawa senarai dibenarkan `allowedConnectionIds` — satu atau lebih pembekal sebenar connections/accounts mana-mana daripadanya boleh menyampaikan permintaan — dan akaun yang sebenarnya digunakan diputuskan kemudian, pada masa penghantaran, oleh `open-sse/services/combo/autoStrategy.ts` (bersilang `allowedConnectionIds` terhadap logik pilihan sambungannya sendiri, baris ~ 315-331).
 
-STRICT_ZERO_COST mengesahkan keadaan akses percuma bagi **setiap sambungan dalam senarai izin tersebut
-secara berasingan** (`evaluateCandidateConnections()` dalam `strictZeroCostFilter.ts`) dan menulis semula
-`allowedConnectionIds` supaya mengandungi tepat subset yang mengembalikan `SAFE` — bukan keseluruhan
-senarai asal dan bukan satu ahli yang dipilih secara sewenang-wenangnya. Secara khusus:
+STRICT_ZERO_COST mengesahkan keadaan akses percuma bagi** setiap sambungan dalam senarai dibenarkan itu secara individu** (`evaluateCandidateConnections()` dalam `strictZeroCostFilter.ts`) dan menulis semula `allowedConnectionIds` ke bawah tepat pada subset yang kembali `SAFE` — bukan senarai asal penuh, dan tidak pernah seorang pun ahli yang dipilih sewenang-wenangnya. secara konkrit:
 
-- Akaun A `SAFE`, akaun B `UNKNOWN`/kehabisan kuota/boleh dibilkan → hanya A kekal boleh dipilih.
+- Akaun A `SAFE`, akaun B `UNKNOWN`/habis/boleh dibilkan → sahaja A kekal boleh dipilih.
 - Semua akaun `UNKNOWN` → calon digugurkan sepenuhnya (set selamat kosong).
-- Calon sambungan tunggal (`connectionId` ditetapkan secara langsung, tanpa senarai izin) yang gagal akan
-  digugurkan terus dan tidak sekali-kali dikembalikan dengan `allowedConnectionIds` yang kosong.
+- Calon sambungan tunggal (`connectionId` ditetapkan secara langsung, tiada senarai dibenarkan) yang gagal digugurkan secara langsung, tidak pernah dikembalikan dengan `allowedConnectionIds` kosong .
 
-Oleh sebab `autoStrategy.ts` sudah menguatkuasakan `allowedConnectionIds` sebagai senarai izin mutlak sebelum
-memilih sambungan untuk penghantaran, menulisnya semula kepada subset yang disahkan `SAFE` sudah memadai untuk
-menjamin bahawa sambungan yang sebenarnya digunakan semasa penghantaran sentiasa merupakan sambungan yang telah
-disahkan sendiri oleh penapis ini — bukan akaun lain yang belum disahkan pada calon yang sama. Lihat
-`tests/unit/autoCombo/strict-zero-cost-connection-safety.test.ts` untuk bukti regresi
-(kes pintasan tanpa kunci A/B/C, kes berbilang akaun 1-5).
+Oleh kerana `autoStrategy.ts` sudah menguatkuasakan `allowedConnectionIds` sebagai senarai kebenaran keras sebelum memilih sambungan untuk dihantar, menulis semula pada subset-SAFE yang disahkan sudah memadai untuk menjamin sambungan yang sebenarnya digunakan semasa penghantaran sentiasa menjadi satu penapis ini sendiri yang disahkan — tidak pernah berbeza, akaun tidak disahkan pada calon yang sama. Lihat `tests/unit/autoCombo/strict-zero-cost-connection-safety.test.ts` untuk bukti regresi (kes pintasan tanpa kunci A/B/C, kes berbilang akaun 1-5).
 
-`ditemui secara automatik`: penyedia/model yang dikeluarkan esok dengan metadata yang betul (dalam
-katalog, dengan penyesuai penggunaan, `hardStopGuaranteed: true`) boleh digunakan sebaik sahaja OmniRoute
-mengetahuinya — tanpa perubahan kod, tanpa entri senarai putih dan tanpa apa-apa yang perlu diedit dalam modul ini.
-Penyedia/model yang dialih keluar daripada katalog akan hilang dengan cara yang sama. Lihat
-`tests/unit/autoCombo/strict-zero-cost-autodiscovery.test.ts` untuk bukti regresi (melalui
-lekapan boleh suntik, bukan dengan mengubah katalog sebenar).
+`discovered automatically`: provider/model yang dihantar esok dengan metadata yang betul (dalam katalog, dengan penyesuai penggunaan, `hardStopGuaranteed: true`) boleh digunakan apabila OmniRoute mengetahui tentangnya — tiada perubahan kod, tiada kemasukan senarai putih, tiada apa yang perlu diedit dalam modul ini. Satu yang dialih keluar daripada katalog hilang dengan cara yang sama. Lihat `tests/unit/autoCombo/strict-zero-cost-autodiscovery.test.ts` untuk bukti regresi (melalui lekapan suntikan, bukan dengan mengubah katalog sebenar).
 
-## Cache kuota (`open-sse/services/autoCombo/freeAccessQuota.ts`)
+## Caching kuota (`open-sse/services/autoCombo/freeAccessQuota.ts`)
 
-Menggunakan semula `getUsageForProvider()` — tiada sistem kuota kedua. Cache dalam memori jangka pendek
-sepanjang hayat proses diletakkan di hadapannya (TTL bersamaan dengan
-`autoRefreshProviderQuotaInterval` lalai) supaya kadar permintaan berskala Telegram tidak sekali-kali
-mencetuskan panggilan API pengebilan langsung bagi setiap calon untuk setiap permintaan. Pembacaan adalah
-segerak: kegagalan cache mengembalikan `undefined` (→ dikecualikan, gagal-tertutup) dan memulakan penyegaran
-latar belakang untuk pembacaan _seterusnya_ — tiada apa-apa dalam laluan pembinaan kumpulan calon yang
-menunggu panggilan rangkaian.
+Menggunakan semula `getUsageForProvider()` — tanpa sistem kuota kedua. Cache pendek, dalam ingatan, proses seumur hidup terletak di hadapannya (TTL sama dengan `autoRefreshProviderQuotaInterval` lalai ) jadi kadar permintaan skala Telegram tidak pernah mencetuskan panggilan API pengebilan langsung bagi setiap calon bagi setiap permintaan. Bacaan adalah segerak: cache miss mengembalikan `undefined` (→ dikecualikan, gagal-ditutup) dan memulakan muat semula latar belakang untuk _next_ read — nothing dalam laluan bina candidate-pool yang pernah menunggu panggilan rangkaian. Permintaan itu sendiri menunggu sekali: apabila bacaan yang hilang adalah semua yang meninggalkan laluan tertutup kosong, `buildAutoRoute()` (`src/sse/handlers/autoRouting.ts`) membacanya, sehingga 2.5 saat dan membina kolam sekali lagi sebelum laluan itu [ditolak](./AUTO-COMBO.md#when-an-auto-route-is-refused-http-503). Bacaan itu memperbaharui token OAuth yang telah tamat tempoh dahulu; yang latar belakang tidak pernah melakukannya.
 
-`invalidateFreeAccessState(provider, connectionId)` dipanggil daripada
-`src/sse/services/auth.ts::markAccountUnavailable()` sebaik sahaja sambungan gagal atas apa-apa
-sebab, supaya pembinaan kumpulan yang seterusnya membaca kegagalan cache yang bersih dan bukannya entri `SAFE`
-yang lapuk — tanpa perlu menunggu TTL tamat selepas respons 402/403/kuota-kehabisan.
+`invalidateFreeAccessState(provider, connectionId)` dipanggil dari `src/sse/services/auth.ts::markAccountUnavailable()` apabila sambungan gagal atas apa-apa sebab, jadi binaan kumpulan seterusnya membaca cache yang hilang dan bukannya entri `SAFE` basi — tidak menunggu TTL selepas respons 402/403/quota-exhausted.
 
-## Pengadang ToS (bebas daripada keselamatan ekonomi)
+## ToS guard (bebas daripada keselamatan ekonomi)
 
-`excludeTosAvoid` (lalai `false`) menggugurkan mana-mana calon yang keputusan `tos` terpilih susunnya
-(`FreeModelBudget.tos`) ialah `"avoid"` — menggunakan semula medan sama yang telah diisi oleh dokumentasi saudara `hidePaidModels`
-(`docs/reference/FREE_TIERS.md`). Sengaja diasingkan daripada
-`freeAccessPolicy`: calon boleh selamat dari segi ekonomi (`SAFE`) tetapi masih dikecualikan di sini atas
-sebab kontrak, atau dikekalkan apabila pengadang ini dimatikan walaupun `freeAccessPolicy: "strict"` dihidupkan.
+`excludeTosAvoid` ( `true` lalai ) menggugurkan mana-mana calon yang keputusan `tos` dipilih susun (`FreeModelBudget.tos`) ialah `"avoid"` — menggunakan semula medan yang sama dokumen adik beradik `hidePaidModels`(`docs/reference/FREE_TIERS.md`) yang telah diisi. Sengaja dipisahkan daripada `freeAccessPolicy`: calon boleh menjadi `SAFE` dari segi ekonomi dan masih dikecualikan di sini atas sebab kontrak, atau ditinggalkan apabila pengawal ini dimatikan walaupun dengan `freeAccessPolicy: "strict"` dihidupkan.
 
-## Melihat perkara yang dikecualikan oleh pengadang
+## Melihat apa yang dikecualikan oleh pengawal
 
-`GET /v1/auto-combo/{channel}/candidates` menyenaraikan setiap calon, termasuk calon yang akan
-dihalang daripada penghantaran oleh pengadang ini, dan setiap satunya mempunyai `freeAccessExclusion` — `null` apabila
-syarat pengadang dipenuhi, atau sebabnya jika tidak. Penyenaraian hanya melaporkan; ia tidak pernah menguatkuasakan. Mematikan dasar ini
-menjadikan medan tersebut `null` di semua tempat dan tidak mengenakan sebarang kos.
+`GET /v1/auto-combo/{channel}/candidates` menyenaraikan setiap calon, termasuk yang pengawal ini tidak akan dihantar, dan masing-masing membawa `freeAccessExclusion` — `null` apabila pengawal berpuas hati, sebaliknya sebabnya. Laporan penyenaraian; ia tidak pernah menguatkuasakan. Mematikan polisi meninggalkan medan `null` di mana-mana dan tiada kos.
 
-| `freeAccessExclusion`  | Maksudnya                                                                                                                           | Tindakan yang perlu diambil                                                                                                             |
-| :--------------------- | :---------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------- |
-| `not-in-catalog`       | Pasangan penyedia/model tiada dalam `FREE_MODEL_BUDGETS`.                                                                           | Tambahkan entri terpilih susun, atau terima bahawa pasangan baharu dikecualikan pada awalnya — itu memang reka bentuknya.               |
-| `regime-not-free`      | Disenaraikan dalam katalog, tetapi `freeType`-nya bukan jenis yang memberikan akses percuma (contohnya peringkat yang dihentikan).  | Tiada apa-apa untuk dibetulkan. Model tersebut memerlukan bayaran.                                                                      |
-| `no-hard-stop`         | Rejim percuma, tetapi `hardStopGuaranteed` bukan `true`, jadi penggunaan melebihi elaun mungkin memulakan pengebilan secara senyap. | Sahkan terma penyedia dan tetapkan bendera itu dengan sumber dalam ulasan — jangan sekali-kali semata-mata untuk mengembangkan katalog. |
-| `contradictory-noauth` | Calon tanpa pengesahan yang entri katalognya bukan `keyless`. Gagal secara tertutup apabila metadata tidak konsisten.               | Betulkan entri katalog; kedua-dua fakta tersebut bercanggah.                                                                            |
-| `exhausted`            | Bacaan terkini menunjukkan elaun telah habis digunakan.                                                                             | Tunggu sehingga penetapan semula. Keadaan ini akan pulih dengan sendirinya.                                                             |
-| `state-unknown`        | Tiada bacaan kuota, atau bacaan terlalu lama untuk dipercayai.                                                                      | Siasat: penyedia mungkin tidak mempunyai penyesuai penggunaan yang didaftarkan, atau pengambilan kuota sedang gagal.                    |
-| `no-connection`        | Calon langsung tidak mempunyai akaun untuk diperiksa.                                                                               | Bukan masalah kuota: calon dibina tanpa sambungan, jadi tiada apa-apa yang pernah dicari. Semak cara kelompok tersebut dibentuk.        |
+| `freeAccessExclusion`  | Maksudnya                                                                                                          | Apa yang perlu dilakukan mengenainya                                                                                          |
+| :--------------------- | :----------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------- |
+| `not-in-catalog`       | Pasangan provider/model tiada dari `FREE_MODEL_BUDGETS`.                                                           | Tambahkan entri dipilih susun atau terima bahawa pasangan baharu mula mengecualikan — iaitu reka bentuk.                      |
+| `regime-not-free`      | Dikatalogkan, tetapi `freeType` bukanlah satu yang memberikan akses percuma (peringkat yang dihentikan, misalnya). | Tiada apa yang perlu diperbaiki. Model itu memerlukan wang.                                                                   |
+| `no-hard-stop`         | Rejim percuma, tetapi `hardStopGuaranteed` bukan `true`, jadi melebihi elaun mungkin mula mengebil secara senyap.  | Sahkan syarat penyedia dan tetapkan bendera dengan sumber dalam ulasan — jangan sekali-kali mengembangkan katalog.            |
+| `contradictory-noauth` | Calon tidak sah yang entri katalognya bukan `keyless`. Gagal ditutup pada metadata yang tidak konsisten.           | Betulkan entri katalog; dua fakta tidak bersetuju.                                                                            |
+| `exhausted`            | Bacaan baru mengatakan elaun sudah habis.                                                                          | Tunggu set semula. Yang ini menyelesaikan sendiri.                                                                            |
+| `state-unknown`        | Tiada bacaan kuota, atau terlalu lama untuk dipercayai.                                                            | Pergi lihat: pembekal mungkin tidak mempunyai penyesuai penggunaan yang didaftarkan, atau pengambilan kuota gagal.            |
+| `no-connection`        | Calon tidak mempunyai akaun untuk menyemak sama sekali.                                                            | Bukan masalah kuota: calon dibina tanpa sambungan, jadi tiada apa-apa yang pernah dicari. Semak bagaimana kolam itu dipasang. |
 
-Dua yang terakhir ialah pasangan yang wajar dibezakan. Elaun yang telah habis akan ditetapkan semula dengan sendirinya; bacaan
-yang tidak pernah tiba bermakna carian itu sendiri rosak, dan sebelum ini kedua-duanya kelihatan sama dari
-luar — calon tersebut hilang begitu sahaja.
+Dua yang terakhir adalah pasangan yang patut dipisahkan. Elaun yang habis ditetapkan semula dengan sendirinya; bacaan yang tidak pernah tiba bermakna carian itu sendiri rosak, dan sehingga kini kedua-duanya kelihatan sama dari luar — calon itu lenyap begitu sahaja.
 
-**Masih terdapat satu jurang, dan ia disengajakan.** `excludeTosAvoid` masih menyingkirkan calon sebelum
-penyenaraian dibina, jadi model yang dipilih susun dengan `tos: "avoid"` tidak hadir tanpa sebarang sebab diberikan — ketidaknampakan
-yang sama seperti yang baru ditutup oleh bahagian ini untuk pengadang kos sifar. Menutup jurang itu juga memerlukan keputusan tentang perkara
-yang patut dilaporkan oleh pengecualian ToS, yang merupakan persoalan berasingan daripada keselamatan ekonomi; halaman ini menyatakan
-jurang tersebut dan bukannya berpura-pura bahawa ia tidak wujud.
+**Satu jurang kekal, dan ia disengajakan.** `excludeTosAvoid` masih mengalih keluar calon sebelum penyenaraian dibina, jadi model yang dipilih susun `tos: "avoid"` tidak hadir tanpa sebab yang diberikan — halimunan yang sama bahagian ini baru sahaja ditutup untuk pengawal kos sifar. Menutupnya juga bermakna memutuskan perkara yang perlu dilaporkan oleh pengecualian ToS, yang merupakan persoalan yang berasingan daripada keselamatan ekonomi; halaman ini menamakan jurang daripada berpura-pura ia tiada.
 
-Untuk perbandingan sebelum/selepas secara luar talian, `npx tsx scripts/ad-hoc/dry-run-strict-zero-cost.ts` masih berfungsi
-dengan output calon daripada tika langsung; ia membaca `connectionId` sebenar bagi setiap calon, jadi ia
-turut menguji laluan keselamatan sambungan. Calon `keyless` mesti disertakan dengan
-`connectionId` tanpa pengesahan sintetik, bukan sambungan sebenar. bilangan calon yang tepat
-masih bergantung pada penemuan model secara langsung dan hendaklah diukur pada pengerahan sasaran dan bukannya
-disalin daripada pelaksanaan lama. Calon `recurring-*` hanya lulus apabila ia mempunyai kedua-dua penyesuai
-penggunaan yang berdaftar dan `hardStopGuaranteed: true`; metadata yang tidak lengkap kekal gagal secara tertutup.
+Untuk before/after luar talian, `npx tsx scripts/ad-hoc/dry-run-strict-zero-cost.ts` masih berfungsi terhadap keluaran calon contoh langsung; ia membaca `connectionId` sebenar setiap calon, jadi ia juga menggunakan laluan keselamatan sambungan. Calon tanpa kunci mesti tiba dengan `connectionId` no-auth sintetik, bukan sambungan sebenar. Kiraan calon yang tepat masih bergantung pada penemuan model langsung dan harus diukur pada penempatan sasaran dan bukannya disalin daripada larian yang lebih lama. Calon `recurring-*` lulus hanya apabila ia mempunyai kedua-dua penyesuai penggunaan berdaftar dan `hardStopGuaranteed: true`; metadata yang tidak lengkap tetap gagal ditutup.
 
-Dengan `excludeTosAvoid: true`, setiap calon yang dipilih susun sebagai `tos: "avoid"` akan disingkirkan. Ini ialah kompromi yang dijangkakan apabila menghidupkan pengadang ToS, bukannya pepijat: pengadang tersebut ialah `false`
-secara lalai tepat atas sebab ini (lihat "Pengadang ToS" di atas).
+Dengan `excludeTosAvoid: true`, lalai, setiap calon dipilih susun sebagai `tos: "avoid"` dialih keluar, yang boleh mengosongkan kumpulan tanpa kunci yang tinggal. Ini ialah pertukaran jangkaan pengawal ToS, bukan pepijat. Untuk menerima pembekal tersebut dalam laluan `auto`, hidupkan "Sertakan pembekal bertanda ToS: elakkan secara automatik" pada halaman Kombo atau simpan `excludeTosAvoid: false`.
 
-## Pengaktifan
+## Mendayakan
 
 ```json
 PUT /api/settings
 { "freeAccessPolicy": "strict", "excludeTosAvoid": false }
 ```
 
-Kedua-dua tetapan baharu menggunakan nilai sebelum ciri masing-masing secara lalai (`"off"` / `false`) — jika kedua-duanya tidak didayakan, tiada perubahan akan berlaku pada tingkah laku penghalaan `auto/*` sedia ada.
+`freeAccessPolicy` lalai kepada `"off"`, yang tidak mengubah apa-apa dalam penghalaan `auto/*`. `excludeTosAvoid` lalai kepada `true`; contoh di atas mematikannya.

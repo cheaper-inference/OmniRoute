@@ -35,7 +35,7 @@ Iż-żewġ profili hawnhekk huma **għażliet ta’ scale-out għal deployments 
 
 | Servizz  | Immaġni                 | Portijiet   | Noti                                                   |
 | -------- | ----------------------- | ----------- | ------------------------------------------------------ |
-| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | HNSW indiċi; volum persistenti `omniroute_qdrant_data` |
+| `qdrant` | `qdrant/qdrant:v1.20.4` | `6333` HTTP | HNSW indiċi; volum persistenti `omniroute-qdrant-data` |
 
 **Attivazzjoni:** flip `qdrantEnabled = true` -Settings UI** jew** issettja `QDRANT_HOST=qdrant` env. Ara [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) għar-regoli ta' preċedenza (settings table → env var → default).
 

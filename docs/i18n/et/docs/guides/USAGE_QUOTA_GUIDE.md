@@ -382,7 +382,7 @@ Kasutusajaloo säilitamine konfigureeritakse UI või `/api/settings/database` an
 
 Vaikimisi säilitatakse kasutusajalugu** 90 päeva** .
 
-Pakkuja kvoodi hetktõmmised pühitakse eraldi, sisseehitatud 90-päevase piiranguga. Salvestatud väärtus asendab selle:** Kvoodi hetktõmmised (päevades)** Andmebaasi seadetes aktsepteeritakse väärtusi 1 kuni 365 ja `retention.quotaSnapshots` API 1 kuni 3650. Kõik sellel armatuurlaua lehel olevad salvestused salvestavad ka väljal näidatud väärtuse.
+Pakkuja kvoodi hetktõmmised pühitakse eraldi, sisseehitatud 90-päevase piiranguga. Salvestatud väärtus asendab selle:** Kvoodi hetktõmmised (päevades)** Andmebaasiseadetes aktsepteeritakse väärtusi 1 kuni 365 ja `retention.quotaSnapshots` API -s 1 kuni 3650. Andmebaasi sätete salvestamine armatuurlauale salvestab ka sellel väljal näidatud väärtuse.
 
 ### Puhastamine
 

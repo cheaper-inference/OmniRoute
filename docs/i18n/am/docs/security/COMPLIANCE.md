@@ -10,75 +10,59 @@ OmniRoute አስተዳደራዊ እርምጃዎችን፣ የማረጋገጫ ክ�
 
 አተገባበሩ በ `src/lib/compliance/index.ts` ውስጥ ይኖራል (T-43 — "ተገዢነት መቆጣጠሪያዎች") እና `src/lib/compliance/providerAudit.ts`. ኦዲት ፈጽሞ አይጣሉ ይጽፋል፡ በማንኛውም ውድቀት ላይ ጥሪው በጸጥታ ስለሚዋጥ የኦዲት ምዝግብ ማስታወሻ ዋናውን የጥያቄ ፍሰት ሊሰብር አይችልም።
 
-## የሚመዘገበው
+## ምን እንደሚመዘገብ
 
-### የአስተዳደር ኦዲት ክስተቶች (`audit_log`)
+### አስተዳደራዊ የኦዲት ዝግጅቶች (`audit_log`)
 
-እያንዳንዱ `logAuditEvent({ action, actor, target, details, ... })` ጥሪ
-አንድ ረድፍ ያመነጫል። የእርምጃ ሕብረቁምፊዎች `domain.verb` (ወይም
-`domain.verb.outcome`) ንድፍን ይከተላሉ። በኮድ ውስጥ የተረጋገጡ የእርምጃ
-ዓይነቶች፦
+እያንዳንዱ ወደ `logAuditEvent({ action, actor, target, details, ... })` ጥሪ አንድ ረድፍ ያወጣል። የድርጊት ሕብረቁምፊዎች `domain.verb` (ወይም `domain.verb.outcome`) ጥለት ይከተላሉ። የተረጋገጡ በዛፎች ውስጥ የእርምጃ ዓይነቶች የሚከተሉትን ያካትታሉ:
 
-| Action                               | Source                                   |
-| ------------------------------------ | ---------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
-| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
+| ድርጊት                                 | ምንጭ                                                                 |
+| ------------------------------------ | ------------------------------------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`                                   |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`                                  |
+| `auth.oidc.session_ended`            | `src/lib/auth/oidcSessionRevalidation.ts`, `src/lib/db/settings.ts` |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`                                    |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`                                    |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`                                  |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`                             |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`                                       |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts`                            |
 
-እያንዳንዱ መዝገብ `action`፣ `actor` (ነባሪው `"system"` ነው)፣ `target`፣
-`details`/`metadata` (JSON)፣ `ip_address`፣ `resource_type`፣ `status`፣
-`request_id` እና `timestamp` ይይዛል። ሚስጥራዊ ቁልፎች
-(`apiKey`፣ `accessToken`፣ `refreshToken`፣ `password`፣ `*token`/`*secret`/`*apikey`
-ጋር የሚዛመዱ ማንኛውም ቁልፎች ወዘተ) ረድፉ ከመጻፉ በፊት በተደጋጋሚ
-ይደበቃሉ፤ የሚተኩትም `"[redacted]"` ነው።
+እያንዳንዱ ግቤት `action`, `actor` (ነባሪ ለ `"system"`) , `target`, `details`/`metadata` (JSON) `ip_address`, `resource_type`, `status`, `request_id` እና `timestamp` ይይዛል. ረድፉ ከመጻፉ በፊት ሚስጥራዊነት ያላቸው ቁልፎች (`apiKey`፣ `accessToken`፣ `refreshToken`፣ `password`፣ ማንኛውም የሚዛመድ `*token`/`*secret`/`*apikey`፣ ወዘተ.) በተከታታይ ወደ `"[redacted]"` ተቀይረዋል።
 
-`api_key.auth.touch` ረድፎች የተሳካ የAPI ቁልፍ ሜታዳታ እና ወደ የጥያቄ
-መዝገብ የማይደርሱ የግኝት ንባቦችን (GET/HEAD) ይመዘግባሉ፦ የትኛው ቁልፍ፣
-መቼ እና መደበኛ የተደረገው ዱካ፤ እንዲሁም መዝገቦቹ ተጣምረው በ1,000 ረድፎች
-ይገደባሉ። `noLog` ያላቸው ቁልፎች እና የአካባቢ ቁልፉ ይዘለላሉ።
-የጠሪው የIP አድራሻ እና የተጠቃሚ-ወኪል የሚጨመሩት
-`API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` የባህሪ ባንዲራ ሲነቃ ብቻ ነው
-(በነባሪ የተዘጋ ነው)።
+`api_key.auth.touch` ረድፎች የተሳካ የኤፒአይ-ቁልፍ ሜታዳታ እና የግኝት ንባቦች (GET/HEAD) የጥያቄ ምዝግብ ማስታወሻው ላይ ፈጽሞ የማይደርሱ ናቸው፡ የትኛው ቁልፍ፣ መቼ እና መደበኛው መንገድ በ1,000 ረድፎች ተጣምረው እና ተዘግተዋል። `noLog` ያላቸው ቁልፎች እና የአካባቢ ቁልፍ ተዘለዋል. የደዋዩ IP አድራሻ እና የተጠቃሚ-ወኪሉ የሚታከሉት የ `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` ባህሪ ባንዲራ ሲበራ ብቻ ነው (በነባሪ ጠፍቷል)።
 
-### የMCP መሣሪያ ጥሪዎች (`mcp_tool_audit`)
+### MCP የመሳሪያ ጥሪዎች (`mcp_tool_audit`)
 
-እያንዳንዱ የMCP መሣሪያ ጥሪ በ
-`open-sse/mcp-server/audit.ts` በኩል አንድ ረድፍ ይጽፋል። እቅዱ
-(ከ `src/lib/db/migrations/002_mcp_a2a_tables.sql`)፦
+እያንዳንዱ MCP መሣሪያ ጥሪ በ `open-sse/mcp-server/audit.ts` በኩል አንድ ረድፍ ይጽፋል። እቅድ (ከ `src/lib/db/migrations/002_mcp_a2a_tables.sql`):
 
-| Column           | Notes                     |
-| ---------------- | ------------------------- |
-| `id`             | በራስ-ሰር የሚጨምር              |
-| `tool_name`      | የMCP መሣሪያ መለያ             |
-| `input_hash`     | የግብዓት sha256 (ይዘት አይቀመጥም) |
-| `output_summary` | አጭር፣ የተቆረጠ ማጠቃለያ          |
-| `duration_ms`    | ያለፈው ጊዜ                   |
-| `api_key_id`     | ጠሪው (ባዶ ሊሆን ይችላል)         |
-| `success`        | `1` / `0`                 |
-| `error_code`     | ሲከሽፍ የሚመጣ የመጨረሻ የስህተት ኮድ  |
-| `created_at`     | የISO የጊዜ ማህተም             |
+| አምድ              | ማስታወሻዎች                         |
+| ---------------- | ------------------------------- |
+| `id`             | ራስን መጨመር                        |
+| `tool_name`      | MCP መሣሪያ መለያ                    |
+| `input_hash`     | sha256 የግቤት (ምንም የተከማቸ ጭነት የለም) |
+| `output_summary` | አጭር፣ የተቆረጠ ማጠቃለያ                |
+| `duration_ms`    | የግድግዳ ጊዜ                        |
+| `api_key_id`     | ደዋይ (የማይቻል)                     |
+| `success`        | `1` / `0`                       |
+| `error_code`     | ተርሚናል ስህተት ኮድ ውድቀት ላይ           |
+| `created_at`     | ISO timestamp                   |
 
-### የጥያቄ / አጠቃቀም መዝገቦች
+### የጥያቄ/የአጠቃቀም ምዝግብ ማስታወሻዎች
 
-እነዚህ የአሠራር ቴሌሜትሪ ናቸው (በጥብቅ ሲታይ የአስተዳደር ኦዲት
-አይደሉም)፣ ነገር ግን ተመሳሳዩን የማቆያ ሂደት ይጋራሉ፦
+እነዚህ ኦፕሬሽናል ቴሌሜትሪ ናቸው (በአስተዳዳሪ ኦዲት ጥብቅ ያልሆነ) ነገር ግን ተመሳሳይ የማቆያ ቧንቧ መስመር ይጋራሉ፡
 
-- `usage_history` — በእያንዳንዱ ጥያቄ የሚደረግ የአጠቃቀም ማጠቃለያ
-- `call_logs` — ሙሉ በሙሉ በእያንዳንዱ ጥያቄ የሚመዘገብ መዝገብ (ለረድፍ ገደብ ተገዢ፣ ከዚህ በታች ይመልከቱ)
-- `proxy_logs` — የፕሮክሲ ትራፊክ መዝገብ (ለረድፍ ገደብ ተገዢ)
-- `request_detail_logs` — የቆየ ዝርዝር የጥያቄ መዝገብ (ካለ አሁንም ይጸዳል)
+- `usage_history` — በጥያቄ የአጠቃቀም ጥቅል
+- `call_logs` — ሙሉ የጥያቄ ምዝግብ ማስታወሻ (በረድፍ ካፕ የሚወሰን፣ ከታች ይመልከቱ)
+- `proxy_logs` — የተኪ ትራፊክ መዝገብ (በረድፍ ካፕ የሚወሰን)
+- `request_detail_logs` — ቅርስ ዝርዝር የጥያቄ መዝገብ (አሁንም ካለ ተቆርጧል)
 
 ## የማከማቻ መዋቅር
 

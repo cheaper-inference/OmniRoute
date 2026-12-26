@@ -735,7 +735,7 @@ To send a built-in **Anthropic** API-key connection through a gateway, edit the 
 2. **姓名**：节点的显示标签。
 3. **前缀**：路由名称。客户端将模型称为`<prefix>/<model>`，因此前缀为`mygw`节点服务`mygw/gpt-4o-mini`。必需的;没有字符限制。
 4. **API型**：网关服务的端点系列（聊天完成、响应、嵌入、音频、图像）。
-5. **基地URL** ： API根目录，直到并包括`/v1` （例如`https://gateway.example.com/v1`），而不是完整的`/chat/completions`路径。具有非标准路径的网关将其设置为**高级设置**（聊天路径，模型路径）。
+5. **基地URL** ： API根，直到并包括`/v1` （例如`https://gateway.example.com/v1`），而不是完整的`/chat/completions`路径。具有非标准路径的网关将其设置为**高级设置**（聊天路径，模型路径）。
 6. 这**API密钥（用于检查）**字段仅测试连接。创建节点后，打开并使用**添加连接**存储请求将使用的密钥。
 
 节点获得`openai-compatible-<apiType>-<uuid>`形式的内部 id；您永远不需要键入它，前缀是公共名称。
@@ -756,7 +756,7 @@ prefix: "<prefix>" is a reserved provider prefix — choose a different prefix (
 
 - `toolNameMaxLength` （整数，1–1024） —用于OpenAI聊天格式兼容的连接，其网关拒绝长工具名称。较长的名称作为短别名发送并在响应中恢复。 OpenAI、 Azure OpenAI、 Azure AI Foundry、 Mistral、 NVIDIA、 OpenCode Zen/Go和 Muse Code 的别名已超过 64 个字符，无需设置。连接值替换 Azure OpenAI / Azure AI Foundry 默认值（更严格网关后面的 Azure 连接）并设置自定义兼容节点的限制； OpenAI、 Mistral、 NVIDIA、 OpenCode Zen/Go和 Muse Code 保留其注册表限制并忽略它。
 - `quotaEndpoint` —网关的quota/credits端点，读取仪表板配额条和配额感知路由。适用于 OpenAI 和 Anthropic 兼容连接；完整的形状记录在`open-sse/services/usage/openaiCompatible.ts`中。
-- `cache.cacheControlPassthrough`：将其设置为`"openai-format"`以将客户端`cache_control`标记保留在 OpenAI 格式请求中，供接受它们的上游（例如LiteLLM或 Anthropic 兼容代理）使用。默认情况下它是关闭的。与 OpenAI 兼容的连接也出现在仪表板中，如下所示**缓存控制透传**在“添加”和“编辑连接”对话框中。该选项本身还不够。和**客户端缓存控制**自动（默认）时，仅针对Claude代码请求保留标记，并且仅当连接也将`cache.supportsPromptCaching`设置为`true`时，如下例所示。要为每个客户保留它们，请选择**永远保存**反而。 `PUT`替换整个`cache`对象，因此发送两个密钥。
+- `cache.cacheControlPassthrough`：将其设置为`"openai-format"`以将客户端`cache_control`标记保留在 OpenAI 格式请求中，供接受它们的上游（例如LiteLLM或 Anthropic 兼容代理）使用。默认情况下它是关闭的。与 OpenAI 兼容的连接也出现在仪表板中，如下所示**缓存控制透传**在“添加”和“编辑连接”对话框中。该选项本身还不够。和**客户端缓存控制**自动（默认）时，仅针对Claude代码请求保留标记，并且仅当连接也将`cache.supportsPromptCaching`设置为`true`时，如下例所示。要为每个客户保留它们，请保持直通并设置**客户端缓存控制**到**永远保存**。 `PUT`替换整个`cache`对象，因此发送两个密钥。
 
 ```json
 {
@@ -1130,10 +1130,10 @@ Content-Type: multipart/form-data
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@audio.mp3" \
-  -F "model=openai/whisper-1"
+  -F "model=openai/gpt-transcribe"
 ```
 
-`deepgram/nova-3`是 Deepgram 的原生路由，需要 Deepgram API密钥。如果仅配置了OpenRouter ，则使用`openrouter/deepgram/nova-3`。
+前缀选择提供者。当该提供程序没有密钥时，请求将发送到列出相同模型的第一个连接的提供程序，因此如果只有OpenRouter有密钥，则`deepgram/nova-3`会通过OpenRouter 。
 
 **语音转文本（转录）**提供者：
 
@@ -1181,7 +1181,7 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 
 全局组合默认值可以在**仪表板→设置→路由→组合默认值**。默认情况下，组合目标超时继承当前请求超时。使用**目标超时（秒）**仅当较短的每个目标限制应触发更快的回退时，才在组合默认值或单个组合上。
 
-零延迟组合优化是可选的。离开**零延迟优化**禁用以防止这些延迟功能与后备目标竞争、根据TTFT历史跳过目标或压缩后备请求；启用它允许配置对冲、预测TTFT跳过和主动回退压缩，以牺牲routing/request保真度来降低尾部延迟。
+零延迟组合优化是可选的。离开**零延迟优化**禁用以防止这些延迟功能与回退目标竞争、根据TTFT历史跳过目标或压缩回退请求；启用它允许配置对冲、预测TTFT跳过和主动回退压缩，以牺牲routing/request保真度来降低尾部延迟。
 
 禁用**推理令牌缓冲区**当上游提供者需要严格的`max_tokens` / `maxOutputTokens`限制时。启用后，组合路由只会为具有已知输出上限的模型添加推理模型余量，并在安全缓冲值超过该上限时保持客户端令牌限制不变。如果客户端限制已经高于已知上限， OmniRoute在发送上游请求之前将其限制到该上限。
 

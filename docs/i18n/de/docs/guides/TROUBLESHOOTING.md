@@ -500,18 +500,18 @@ Wenn ein Anbieter wiederholt in den Zustand OPEN wechselt:
 
 ---
 
-## Probleme bei der Audiotranskription
+## Probleme mit der Audiotranskription
 
-### Fehler „Nicht unterstütztes Modell“
+### Fehler „Nicht unterstütztes Modell“.
 
-- Verwenden Sie eine Modell-ID, deren erstes Segment einem Anbieter entspricht, für den Sie Anmeldedaten besitzen (`openai/whisper-1`, `openrouter/deepgram/nova-3`). Für `deepgram/nova-3` ohne Präfix ist ein nativer Deepgram-Schlüssel erforderlich.
-- Stellen Sie unter **Dashboard → Providers** sicher, dass der Anbieter verbunden ist
+- Verwenden Sie eine Modell-ID, deren erstes Segment ein Anbieter ist, für den Sie Anmeldeinformationen haben (`openai/gpt-transcribe`, `openrouter/deepgram/nova-3`), oder einer, den ein anderer verbundener Anbieter ebenfalls auflistet.
+- Stellen Sie sicher, dass der Anbieter verbunden ist** Dashboard- → Anbieter**
 
-### Transkription ist leer oder schlägt fehl
+### Die Transkription ist leer oder schlägt fehl
 
 - Überprüfen Sie die unterstützten Audioformate: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
-- Stellen Sie sicher, dass die Dateigröße innerhalb der Anbieterlimits liegt (üblicherweise < 25MB)
-- Überprüfen Sie auf der Anbieterkarte die Gültigkeit des API-Schlüssels
+- Stellen Sie sicher, dass die Dateigröße innerhalb der Anbietergrenzen liegt (normalerweise < 25 MB).
+- Überprüfen Sie die Gültigkeit API -Schlüssels des Anbieters auf der Anbieterkarte
 
 ---
 

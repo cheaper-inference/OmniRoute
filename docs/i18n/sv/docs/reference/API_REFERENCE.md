@@ -1604,7 +1604,7 @@ Kanalmodellen (`latest` = v3 tills 4.0 GA, `next` = rc, `nightly` = `develop` bu
 
 ---
 
-## Ljudtranskribering
+## Ljudtranskription
 
 ```bash
 POST /v1/audio/transcriptions
@@ -1612,28 +1612,13 @@ Authorization: Bearer your-api-key
 Content-Type: multipart/form-data
 ```
 
-Transkribera ljudfiler med valfri konfigurerad STT-leverantör. Det första segmentsökvägen
-väljer den inbyggda leverantören (`openai/…`, `deepgram/…`). Gateways som
-återexporterar en annan leverantörs modell använder ett kvalificerat id
-(`openrouter/deepgram/nova-3`).
+Transkribera ljudfiler med valfri konfigurerad STT leverantör. Det första sökvägssegmentet väljer den ursprungliga leverantören (`openai/…`, `deepgram/…`). Gateways som återexporterar en annan leverantörs modell använder ett kvalificerat id (`openrouter/deepgram/nova-3`).
 
-Välj **Codex Transcribe (OAuth)** på fliken **Tal till text**, eller skicka
-`model=cx/transcribe` (`codex/transcribe` fungerar också). OmniRoute återanvänder en
-befintlig Codex OAuth-anslutning och skickar inspelningen till ChatGPT:s interna
-transkriberingsslutpunkt.
+Välja**Codex transkribera (OAuth)** i** Tal till text** tab, eller skicka `model=cx/transcribe` (`codex/transcribe` fungerar också). OmniRoute återanvänder en befintlig Codex OAuth anslutning och skickar inspelningen till ChatGPT interna transkriptionsslutpunkt.
 
-> **Inofficiell slutpunkt.** Detta är inte ett dokumenterat OpenAI-API. Ljudet skickas till
-> OpenAI under Codex OAuth-kontot (via anslutningens konfigurerade proxy), och
-> slutpunkten kan ändras eller sluta fungera utan förvarning. Den aktiveras endast efter modell:
-> `cx/transcribe` väljs aldrig automatiskt. Använd den endast för ljud som du har behörighet att
-> skicka till OpenAI.
+> **Inofficiell slutpunkt.** Detta är inte en dokumenterad OpenAI API. Ljudet skickas till OpenAI under Codex OAuth kontot (via anslutningens konfigurerade proxy), och slutpunkten kan ändras eller sluta fungera utan föregående meddelande. Det kan endast väljas efter modell: `cx/transcribe` väljs aldrig automatiskt. Använd den endast för ljud som du har behörighet att skicka till OpenAI.
 
-Den här modellen accepterar en multipart-`file` på upp till 25 MiB och 120 sekunder. Den valfria
-`response_format` är `json` (standard, med ett `text`-fält) eller `text`. Språk,
-prompter, tidsstämplar och undertextformat stöds inte. FFmpeg konverterar ljudet lokalt till mono
-16 kHz PCM16 WAV. FFmpeg måste finnas på `PATH`: standardavbildningen för Docker
-innehåller det inte, så bygg med `--build-arg OMNIROUTE_INSTALL_FFMPEG=1`.
-Utan FFmpeg misslyckas begäran med 503.
+Denna modell accepterar en flerdelad `file` upp till 25 MiB och 120 sekunder. Den valfria `response_format` är `json` (standard, med ett `text` -fält) eller `text`. Språk, uppmaningar, tidsstämplar och undertextformat stöds inte. FFmpeg konverterar ljudet lokalt till mono 16 kHz PCM16 WAV. FFmpeg måste vara på `PATH`: standardbilden Docker inkluderar den inte, så bygg med `--build-arg OMNIROUTE_INSTALL_FFMPEG=1`. Utan FFmpeg misslyckas begäran med 503.
 
 **Begäran:**
 
@@ -1641,7 +1626,7 @@ Utan FFmpeg misslyckas begäran med 503.
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@recording.mp3" \
-  -F "model=openai/whisper-1"
+  -F "model=openai/gpt-transcribe"
 ```
 
 **Svar:**
@@ -1649,26 +1634,17 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 ```json
 {
   "text": "Hello, this is the transcribed audio content.",
-  "task": "transcribe",
-  "language": "en",
-  "duration": 12.5
+  "languages": [{ "code": "en" }]
 }
 ```
 
-**Exempel på modell-id:n:** `openai/whisper-1` (kräver en OpenAI-nyckel),
-`openrouter/deepgram/nova-3` (kräver en OpenRouter-nyckel),
-`deepgram/nova-3` (kräver en inbyggd Deepgram-nyckel). En begäran med enbart
-`deepgram/nova-3` använder **inte** OpenRouter.
+**Exempel på modell-ID:** `openai/gpt-transcribe`, `deepgram/nova-3`, `openrouter/deepgram/nova-3`. Prefixet väljer leverantören. När den leverantören inte har någon nyckel, går begäran till den första anslutna leverantören som listar samma modell och som din API nyckel inte blockerar, så `deepgram/nova-3` går igenom OpenRouter om bara OpenRouter har en nyckel. Ljud för en anpassad leverantör stannar hos den leverantören.
 
 **Format som stöds:** `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`.
 
-**Gemini Live (`gemini/gemini-3.5-transcribe-live`):** transkribering i filläge via Gemini Live
-WebSocket (kräver en Gemini API-nyckel). Uppladdningen konverteras till 16 kHz mono PCM med `ffmpeg`
-(måste finnas på `PATH`, såvida filen inte redan är en 16 kHz mono PCM WAV), strömmas till sessionen och
-den slutgiltiga texten returneras som `{ "text": "..." }`. Valfria formulärfält för `language` och
-`prompt` vidarebefordras. Begränsningar: uppladdningar över 25 MiB eller avkodat ljud som är längre än 10 minuter besvaras med
-`413`; en konvertering som körs längre än 60 s avslutas och besvaras med `504`. API-nyckeln skickas
-endast i huvudet `x-goog-api-key`, aldrig i WebSocket-URL:en.
+**OpenAI (`openai/gpt-transcribe`, `openai/whisper-1`):** använd `json` formatet med `gpt-transcribe`. Det tar upprepade `languages[]` och `keywords[]` -formulärfält; en enda `language` vidarebefordras som `languages[]`. För tidsstämplar, `verbose_json`, `srt` eller `vtt`, använd `whisper-1`, som OpenAI stänger av 2027-02-26 tillsammans med `/v1/audio/translations`.
+
+**Gemini Live (`gemini/gemini-3.5-transcribe-live`):** fil-mode-transkription över Gemini Live WebSocket (kräver en Gemini API nyckel). Uppladdningen konverteras till 16 kHz mono PCM med `ffmpeg` (måste vara på `PATH`, om inte filen redan är en 16 kHz mono PCM WAV), streamas till sessionen och den slutförda texten returneras som `{ "text": "..." }`. Valfria `language` och `prompt` -formulärfält vidarebefordras. Begränsningar: uppladdningar över 25 MiB eller avkodat ljud längre än 10 minuter svarar `413`; en konvertering som pågår längre än 60 s dödas och svarar `504`. API nyckeln skickas endast i `x-goog-api-key` huvudet, aldrig i WebSocket URL.
 
 ---
 

@@ -1596,7 +1596,7 @@ A csatornamodellt (`latest` = v3 a 4.0 GA ig, `next` = rc, `nightly` = `develop`
 
 ---
 
-## Hangátirat készítése
+## Hang átírása
 
 ```bash
 POST /v1/audio/transcriptions
@@ -1604,35 +1604,21 @@ Authorization: Bearer your-api-key
 Content-Type: multipart/form-data
 ```
 
-Hangfájlok átírása bármely konfigurált STT-szolgáltató használatával. Az első útvonalszegmens
-a natív szolgáltatót választja ki (`openai/…`, `deepgram/…`). Azok az átjárók, amelyek
-egy másik gyártó modelljét teszik elérhetővé, minősített azonosítót használnak
-(`openrouter/deepgram/nova-3`).
+Írjon át hangfájlokat bármely konfigurált STT szolgáltató segítségével. Az első útvonalszegmens kiválasztja a natív szolgáltatót (`openai/…`, `deepgram/…`). Azok az átjárók, amelyek egy másik szállító modelljét újraexportálják, minősített azonosítót (`openrouter/deepgram/nova-3`) használnak.
 
-Válassza a **Codex Transcribe (OAuth)** lehetőséget a **Beszédből szöveg** lapon, vagy küldje a
-`model=cx/transcribe` értéket (a `codex/transcribe` szintén működik). Az OmniRoute újra felhasználja
-a meglévő Codex OAuth-kapcsolatot, és a felvételt elküldi a ChatGPT belső átírási végpontjára.
+Válassza ki**Codex átírás (OAuth)** a** Beszéd szöveggé** fület, vagy küldje el `model=cx/transcribe` (`codex/transcribe` is működik). OmniRoute újrafelhasznál egy meglévő Codex OAuth kapcsolatot, és elküldi a felvételt a ChatGPT belső átírási végpontjára.
 
-> **Nem hivatalos végpont.** Ez nem dokumentált OpenAI API. A hanganyagot az OpenAI a
-> Codex OAuth-fiók alatt kapja meg (a kapcsolat konfigurált proxyján keresztül), és a
-> végpont előzetes értesítés nélkül megváltozhat vagy megszűnhet. Ez kizárólag modell alapján
-> engedélyezhető: a `cx/transcribe` soha nem kerül automatikusan kiválasztásra. Csak olyan
-> hanganyaggal használja, amelynek OpenAI részére történő elküldésére jogosult.
+> **Nem hivatalos végpont.** Ez nem egy dokumentált OpenAI API. A hang OpenAI be kerül a Codex OAuth fiók alatt (a kapcsolat konfigurált proxyján keresztül), és a végpont értesítés nélkül megváltozhat vagy leállhat. Csak modellenként választható: `cx/transcribe` soha nem kerül automatikusan kiválasztásra. Csak olyan hanghoz használja, amelyet jogosult a OpenAI be küldeni.
 
-Ez a modell legfeljebb 25 MiB méretű és 120 másodperc hosszúságú, többrészes `file` fájlt fogad el. Az opcionális
-`response_format` értéke `json` (alapértelmezés szerint, egy `text` mezővel) vagy `text` lehet. A nyelv,
-a promptok, az időbélyegek és a feliratformátumok nem támogatottak. Az FFmpeg helyben monó, 16 kHz-es
-PCM16 WAV formátumra alakítja a hangot. Az FFmpeg-nek szerepelnie kell a `PATH` változóban: az alapértelmezett Docker
--lemezkép nem tartalmazza, ezért a létrehozást a `--build-arg OMNIROUTE_INSTALL_FFMPEG=1` paraméterrel végezze.
-FFmpeg nélkül a kérés 503-as hibával meghiúsul.
+Ez a modell többrészes `file` fogad 25 MiB és 120 másodpercig. Az opcionális `response_format` `json` (alapértelmezett, `text` mezővel) vagy `text`. A nyelv, az üzenetek, az időbélyegek és a feliratformátumok nem támogatottak. FFmpeg a hangot helyileg monóvá alakítja 16 kHz PCM16 WAV. FFmpeg `PATH` kell lennie: az alapértelmezett Docker kép nem tartalmazza, ezért építsd `--build-arg OMNIROUTE_INSTALL_FFMPEG=1` nel. FFmpeg nélkül a kérés 503-mal meghiúsul.
 
-**Kérés:**
+**Kér:**
 
 ```bash
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@recording.mp3" \
-  -F "model=openai/whisper-1"
+  -F "model=openai/gpt-transcribe"
 ```
 
 **Válasz:**
@@ -1640,27 +1626,19 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 ```json
 {
   "text": "Hello, this is the transcribed audio content.",
-  "task": "transcribe",
-  "language": "en",
-  "duration": 12.5
+  "languages": [{ "code": "en" }]
 }
 ```
 
-**Példa modellazonosítók:** `openai/whisper-1` (OpenAI-kulcs szükséges),
-`openrouter/deepgram/nova-3` (OpenRouter-kulcs szükséges),
-`deepgram/nova-3` (natív Deepgram-kulcs szükséges). A pusztán
-`deepgram/nova-3` modellazonosítóval küldött kérés **nem** használja az OpenRoutert.
+**Példa modellazonosítókra:** `openai/gpt-transcribe`, `deepgram/nova-3`, `openrouter/deepgram/nova-3`. Az előtag kiválasztja a szolgáltatót. Ha az adott szolgáltatónak nincs kulcsa, a kérés az első csatlakoztatott szolgáltatóhoz érkezik, amelyik felsorolja ugyanazt a modellt, és amelyet API kulcs nem blokkol, így `deepgram/nova-3` átmegy OpenRouter, ha csak OpenRouter van kulcsa. Az egyéni szolgáltató hangja az adott szolgáltatónál marad.
 
 **Támogatott formátumok:** `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`.
 
-**Gemini Live (`gemini/gemini-3.5-transcribe-live`):** fájlalapú átírás a Gemini Live
-WebSocketen keresztül (Gemini API-kulcs szükséges). A feltöltött fájlt az `ffmpeg`
-16 kHz-es monó PCM-re alakítja (ennek szerepelnie kell a `PATH` változóban, kivéve, ha a fájl már
-16 kHz-es monó PCM WAV), majd az adatfolyamot továbbítja a munkamenetnek, és a véglegesített szöveget
-`{ "text": "..." }` formában adja vissza. Az opcionális `language` és `prompt` űrlapmezők továbbításra kerülnek.
-Korlátok: a 25 MiB-nál nagyobb feltöltések vagy a 10 percnél hosszabb dekódolt hanganyagok esetén
-`413`-as válasz érkezik; ha az átalakítás 60 másodpercnél tovább fut, a folyamat leáll, és
-`504`-es válasz érkezik. Az API-kulcs csak az `x-goog-api-key` fejlécben kerül elküldésre, a WebSocket URL-jében soha.
+**OpenAI (`openai/gpt-transcribe`, `openai/whisper-1`):** használja a `json` formátumot a `gpt-transcribe`. Ismétlődő `languages[]` és `keywords[]` űrlapmezőket igényel; egyetlen `language` `languages[]` néven továbbítódik. `verbose_json`, `srt` vagy `vtt` időbélyegek esetén használja `whisper-1`, amelyet OpenAI 2027-02-26-án `/v1/audio/translations`-val együtt leállít.
+
+**Gemini Live (`gemini/gemini-3.5-transcribe-live`):** fájlmódú átírás a Gemini Live WebSocket keresztül ( Gemini API kulcs szükséges). A feltöltés 16 kHz mono PCM formátumúvá konvertálódik `ffmpeg` vel ( `PATH`-n kell lennie, kivéve, ha a fájl már 16 kHz mono PCM WAV), streamelésre kerül a munkamenetbe, és a véglegesített szöveg `{ "text": "..." }`-ként jelenik meg. Az opcionális `language` és `prompt` űrlapmezők továbbításra kerülnek. Korlátok: 25 MiB feletti feltöltések vagy 10 percnél hosszabb dekódolt hangok válasz `413`; a 60 másodpercnél tovább tartó konverzió megszakad, és `504` választ ad. A API kulcs csak a `x-goog-api-key` fejlécben kerül elküldésre, a WebSocket URL-ban soha.
+
+---
 
 ## Ollama kompatibilitás
 
@@ -1758,9 +1736,9 @@ Content-Type: application/json
 }
 ```
 
-> **Sémajegyzetek** (`setBudgetSchema`): `apiKeyId` is required; `dailyLimitUsd`, `weeklyLimitUsd` vagy `monthlyLimitUsd` közül legalább az egyiknek nagyobbnak kell lennie nullánál. Nem kötelező mezők: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). The legacy `{keyId, limit, period}` shape returns `400 Bad Request`.
+> **Sémajegyzetek** (`setBudgetSchema`): `apiKeyId` kötelező; `dailyLimitUsd`, `weeklyLimitUsd` vagy `monthlyLimitUsd` közül legalább az egyiknek nagyobbnak kell lennie nullánál. Nem kötelező mezők: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). Az örökölt `{keyId, limit, period}` alakzat `400 Bad Request` ad vissza.
 
-> Minden nulla feletti határérték a saját időszakában érvényesül (nap, hétfőtől kezdődő hét, naptári hónap; UTC, `resetTime`-vel eltolva). `resetInterval` kiválasztja azt az időszakot, amelyre az összefoglaló és a figyelmeztető jelentés vonatkozik. Egy régebbi szabály még mindig érvényes: ha `resetInterval` `weekly` vagy `monthly`, és az adott időszak határa nulla, `dailyLimitUsd` rendszer a teljes időszak költésével is összeveti. Az elutasított kérés `Retry-After` értéke a visszautasító korlát visszaállítása; when several do, the latest.
+> Minden nulla feletti határérték a saját időszakában érvényesül (nap, hétfőtől kezdődő hét, naptári hónap; UTC, `resetTime`-vel eltolva). `resetInterval` kiválasztja azt az időszakot, amelyre az összefoglaló és a figyelmeztető jelentés vonatkozik. Egy régebbi szabály még mindig érvényes: ha `resetInterval` `weekly` vagy `monthly`, és az adott időszak határértéke nulla, `dailyLimitUsd` rendszer a teljes időszak költésével is összeveti. Az elutasított kérés `Retry-After` értéke a visszautasító korlát visszaállítása; amikor többen megteszik, a legújabb.
 
 ## Tokenkorlátok
 

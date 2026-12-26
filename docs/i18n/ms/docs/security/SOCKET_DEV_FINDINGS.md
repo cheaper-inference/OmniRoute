@@ -24,47 +24,32 @@ kami akan melanjutkan pengesahan di sini.
 
 ---
 
-## §1 — Pemasangan CA akar MITM (`77484.js`)
+## §1 — MITM root-CA install (`77484.js`)
 
-**Fail sumber**:
+**Fail sumber** :
 
-- `src/mitm/cert/install.ts` — `installCert()` / `uninstallCert()` awam,
-  `installCertWindows/Mac/Linux` bagi setiap platform.
-- `src/mitm/systemCommands.ts` — pembantu `execFile` / `spawn` / PowerShell
-  dikongsi yang digunakan oleh laluan pemasangan.
+- `src/mitm/cert/install.ts` — `installCert()` awam / `uninstallCert()`, `installCertWindows/Mac/Linux` setiap platform.
+- `src/mitm/systemCommands.ts` — berkongsi `execFile` / `spawn` / PowerShell pembantu yang digunakan oleh laluan pemasangan.
 
-**Pencetus**: pengguna mengklik "Dayakan proksi MITM" dalam papan pemuka setempat di
-`/dashboard/cli-tools/mitm`. Laluan ini hanya untuk gelung balik — lihat peraturan tegas #17 dalam
-`CLAUDE.md` dan `src/server/authz/routeGuard.ts::isLocalOnlyPath()`. JWT bocor
-yang terdedah melalui terowong **tidak boleh** mencetuskan laluan kod ini.
+**Pencetus** : pengguna memulakan pelayan MITM dalam papan pemuka tempatan, pada `/dashboard/tools/agent-bridge` atau pada kad Antigravity `/dashboard/cli-code/antigravity`, atau klik** Sijil Amanah** pada muka surat pertama. Laluan adalah — tempatan sahaja lihat peraturan keras #17 dalam `CLAUDE.md` dan `src/server/authz/routeGuard.ts::isLocalOnlyPath()`. JWT yang bocor terdedah melalui terowong** tidak boleh** mencetuskan laluan kod ini.
 
-**Operasi berkeistimewaan yang dilakukan (mengikut platform)**:
+**Operasi istimewa dilakukan (setiap platform)** :
 
 | OS                     | Perintah                                                                                                          |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | Windows                | `certutil -addstore Root <cert>` melalui UAC                                                                      |
 | macOS                  | `sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain <cert>`                     |
 | Linux                  | `sudo cp <cert> <distro-trust-dir>` + `sudo update-ca-certificates` (Debian) / `sudo update-ca-trust` (RHEL/SUSE) |
-| Linux+Firefox/Chromium | kemas kini DB NSS bagi setiap profil melalui `certutil -d sql:<profile>`                                          |
+| Linux+Firefox/Chromium | kemas kini NSS DB setiap profil melalui `certutil -d sql:<profile>`                                               |
 
-Ini ialah perintah yang sama yang digunakan oleh `mitmproxy`, Charles Proxy, Fiddler, dan
-Caddy. Hakikat bahawa perintah ini wujud dalam OmniRoute didokumenkan di
-`docs/security/STEALTH_GUIDE.md`.
+Ini adalah perintah yang sama yang digunakan oleh `mitmproxy`, Charles Proxy, Fiddler dan Caddy. Hakikat bahawa mereka wujud dalam OmniRoute didokumenkan di `docs/security/STEALTH_GUIDE.md`.
 
-**Mitigasi v3.8.6**:
+**v3.8.6 mitigasi** :
 
-- `runElevatedPowerShell()` tidak lagi menggunakan `-EncodedCommand <base64utf16le>`.
-  Muatan berkeistimewaan ditulis ke fail `.ps1` sementara bagi setiap panggilan (mod 0o600,
-  dalam direktori peribadi `mkdtempSync`) dan dirujuk melalui `-File`. Fail
-  dinyahpaut dalam `finally`. Ini menghapuskan cap jari lazim
-  peningkatan-keistimewaan-melalui-PowerShell menggunakan base64 yang ditandai oleh pengelas AI
-  Socket.dev.
-- `installCertWindows` mengandungi blok sebaris `SECURITY-AUDITOR-NOTE:`
-  yang merujuk ke sini.
+- `runElevatedPowerShell()` dah tak guna `-EncodedCommand <base64utf16le>`. Muatan dinaikkan ditulis pada fail `.ps1` temp setiap panggilan (mod 0o600, di dalam direktori `mkdtempSync` peribadi) dan dirujuk melalui `-File`. Fail dinyahpautkan dalam `finally`. Ini mengalih keluar cap jari base64-elevation-via-PowerShell buku teks yang dibenderakan oleh pengelas AI Socket.dev.
+- `installCertWindows` membawa blok `SECURITY-AUDITOR-NOTE:` sebaris menghala ke sini.
 
-**Sebab kami mengekalkannya**: proksi MITM ialah ciri yang didokumenkan dan digunakan oleh
-`docs/security/STEALTH_GUIDE.md` dan `docs/frameworks/MITM-PROXY.md`. Mengalih keluarnya
-akan menjejaskan set ciri jambatan ejen.
+**Mengapa kita menyimpannya** : proksi MITM ialah ciri yang didokumenkan yang digunakan oleh `docs/security/STEALTH_GUIDE.md` dan `docs/frameworks/AGENTBRIDGE.md`. Mengalih keluarnya akan memecahkan set ciri jambatan ejen.
 
 ---
 

@@ -4,19 +4,15 @@
 
 ---
 
-Rulați CLI-ul `omniroute` pe laptopul dvs., în timp ce OmniRoute rulează în altă parte
-(un VPS, un server de acasă, o altă mașină din Tailnet-ul dvs.). Vă autentificați o singură dată cu
-`omniroute connect`, iar de atunci **fiecare** comandă CLI vizează serverul
-la distanță — aceleași comenzi, același rezultat, doar că sunt executate pe serverul la distanță.
+Rulați `omniroute` CLI pe laptop în timp ce OmniRoute în sine rulează în altă parte (un VPS, un server de acasă, o altă mașină de pe Tailnet). Vă autentificați o dată cu `omniroute connect`, iar de atunci comenzile CLI vizează acel server la distanță — aceleași comenzi, aceeași ieșire, doar executate împotriva telecomenzii. Câțiva pot acționa doar asupra mașinii pe care rulează: consultați [Comenzi care rămân pe mașina dvs.](#commands-that-stay-on-your-machine).
 
-Nu există un al doilea instrument de instalat: modul la distanță folosește CLI-ul `omniroute`
-obișnuit plus **tokenuri de acces** cu domeniu de aplicare.
+Nu există un al doilea instrument de instalat: modul la distanță este `omniroute` CLI plus scoped obișnuit** jetoane de acces** .
 
 ```bash
-npm install -g omniroute                 # CLI-ul obișnuit
-omniroute connect 192.168.0.15           # autentificare (parolă → token cu domeniu de aplicare)
-omniroute models list                    # ← listează acum modelele serverului LA DISTANȚĂ
-omniroute configure codex                # ← scrie un profil Codex local din catalogul de la distanță
+npm install -g omniroute                 # the normal CLI
+omniroute connect 192.168.0.15           # log in (password → scoped token)
+omniroute models list                    # ← now lists the REMOTE server's models
+omniroute configure codex                # ← writes a local Codex profile from the remote catalog
 ```
 
 ---
@@ -82,19 +78,43 @@ CLI îl validează prin `GET /api/cli/whoami` și îl salvează ca context activ
 
 Trei niveluri, ierarhice (`admin ⊃ write ⊃ read`):
 
-| Domeniu | Acțiuni permise                                                                                               |
-| ------- | ------------------------------------------------------------------------------------------------------------- |
-| `read`  | listare/inspectare — `models list`, `providers status`, `logs`, `usage`, `cost`                               |
-| `write` | citire **+** configurare/aplicare — `setup-codex`, `keys add`, `config set`, combinații                       |
-| `admin` | scriere **+** administrare — operații CRUD pentru `tokens`, adăugarea furnizorilor, servicii, politici, oauth |
+| Domeniul de aplicare | Pot face                                                                             |
+| -------------------- | ------------------------------------------------------------------------------------ |
+| `read`               | list/inspect — `models list`, `providers status`, `logs`, `usage`, `cost`            |
+| `write`              | citire**+** configure/apply — `setup-codex`, `config set`, combo                     |
+| `admin`              | scrie**+** gestionați — `tokens` CRUD, adăugați furnizori, servicii, politică, oauth |
 
-Serverul deduce domeniul necesar fiecărei rute din metoda HTTP
-(`GET`→citire, mutații→scriere), împreună cu o listă de permisiuni administrative pentru zonele sensibile
-(mutații pentru `/api/cli/tokens`, `/api/providers`, `/api/oauth`, `/api/services`, …).
-Un token cu un domeniu insuficient primește răspunsul `403` cu un mesaj clar.
+Serverul deduce domeniul de aplicare pe care îl necesită fiecare rută din metoda HTTP (`GET` → read, mutations → write ) plus o listă de permis administrare pentru suprafețele sensibile (`/api/cli/tokens`, `/api/providers` mutations, `/api/oauth`, `/api/services`, …). Un token cu un scop insuficient primește `403` cu un mesaj clar.
 
-> Rutele care pornesc procese (`/api/services/*`, `/api/mcp/*`, …) rămân
-> accesibile **doar prin loopback** — un token la distanță nu le poate accesa niciodată, indiferent de domeniul său.
+> Rutele care generează procese (`/api/services/*`, `/api/mcp/*`, …) rămân** doar loopback** — un token de la distanță nu le poate ajunge niciodată, indiferent de domeniul de aplicare.
+
+---
+
+## Comenzi care rămân pe mașina dvs
+
+Aceste comenzi funcționează pe baza de date, fișierele sau procesele mașinii pe care rulează:
+
+| Comanda                                                                                                                                                  | Pentru serverul de la distanță, utilizați                                     |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `keys add`, `setup`                                                                                                                                      | `providers add <provider>` (`keys add` ajunge la el pentru un nod compatibil) |
+| `keys list`, `providers list`                                                                                                                            | `providers status`                                                            |
+| `keys remove`                                                                                                                                            | `providers remove <connection>`                                               |
+| `providers rotate`                                                                                                                                       | `providers edit <connection> --credential-stdin`                              |
+| `providers test`, `providers test-all`                                                                                                                   | `test <connection>`, `test --all-providers`                                   |
+| `serve`, `stop`, `restart`, `update`, `uninstall`, `backup`, `restore`, `providers validate`, `auth export`, `reset-password`, `reset-encrypted-columns` | aceeași comandă, pe acea mașină                                               |
+
+Când denumești un server la distanță cu `--context` sau `--base-url`, ele se opresc, nu schimbă nimic și imprimă comanda pe care să o folosești. Când vine doar din contextul activ sau din mediu, `keys add`, `keys list`, `keys remove` și `providers rotate` se opresc și ele; ceilalți acționează asupra mașinii tale și spun așa.
+
+`keys add`, `keys list`, `keys remove`, `providers rotate` și comenzile `combo` se îndreaptă către baza de date a mașinii dvs. numai atunci când ținta este propriul server al mașinii dvs. și acel server este oprit. Cele trei comenzi `keys` o fac și atunci când acel server nu are ruta de care au nevoie. Serverul propriu al mașinii dvs. înseamnă o adresă de loopback pe `PORT` (implicit `20128`), `DASHBOARD_PORT` sau `API_PORT`. Orice alt port loopback poate fi un tunel către un server la distanță, deci contează ca unul. Un tunel pe unul dintre porturile mașinii tale nu poate fi separat: închideți-l înainte de a rula aceste comenzi.
+
+Dacă schimbați `PORT` după salvarea unui context, contextul `default` păstrează vechiul port și contează și ca un server la distanță. Salvați un context cu noul port și comutați la el:
+
+```bash
+omniroute contexts add local --url http://localhost:3000
+omniroute contexts use local
+```
+
+---
 
 ## Conectarea Antigravity la o instalare la distanță
 
@@ -308,58 +328,58 @@ opencode -m omniroute/glm/glm-5.2 "..."          # exportă mai întâi OMNIROUT
 
 ---
 
-## Gestionarea contextelor (comutarea între servere)
+## Gestionarea contextelor (comutați între servere)
 
-Un **context** este un server salvat (baseUrl + credențial + scop). `omniroute connect` creează unul și îl activează; de atunci, fiecare comandă îl vizează. Gestionați și comutați între ele cu `omniroute contexts`:
+O** context** este un server salvat (baseUrl + credential + scope). `omniroute connect` creează unul și îl face activ; de atunci, comenzile îl vizează. Gestionați și comutați între ele cu `omniroute contexts`:
 
 ```bash
-omniroute contexts list            # toate contextele; cel activ este marcat ●
-omniroute contexts current         # serverul activ, starea autentificării, scopul
+omniroute contexts list            # all contexts; the active one is marked ●
+omniroute contexts current         # the active server, auth status, scope
 ```
 
 ```text
-  | Nume    | URL de bază               | Autentificare | Scop  | Descriere
-● | vps     | http://100.67.86.91:20128 | token         | admin | OmniRoute la distanță (…)
-  | default | http://localhost:20128    | ✗             |       |
+  | Name    | Base URL                  | Auth  | Scope | Description
+● | vps     | http://100.67.86.91:20128 | token | admin | Remote OmniRoute (…)
+  | default | http://localhost:20128    | ✗     |       |
 ```
 
-**Comutați serverele** — fiecare comandă ulterioară urmează contextul activ:
+**Schimbați serverele** Comenzile — urmează contextul activ, cu excepția [celor care rămân pe computer](#commands-that-stay-on-your-machine) :
 
 ```bash
-omniroute contexts use vps         # → toate comenzile vizează acum VPS-ul la distanță
-omniroute tokens list              #   (rulează pe VPS)
+omniroute contexts use vps         # → commands now go to the remote VPS
+omniroute tokens list              #   (runs against the VPS)
 
-omniroute contexts use default     # → înapoi la localhost
-omniroute tokens list              #   (rulează pe serverul local)
+omniroute contexts use default     # → back to localhost
+omniroute tokens list              #   (runs against the local server)
 ```
 
-**Adăugați un context manual** (în loc de `connect`), inspectați sau redenumiți:
+**Adăugați manual un context** (în loc de `connect`), inspectați sau redenumiți:
 
 ```bash
 omniroute contexts add staging --url https://staging.example.com:20128 \
   --access-token oma_live_xxxx --scope write --description "staging box"
-omniroute contexts show staging    # detalii complete pentru un context
+omniroute contexts show staging    # full details for one context
 omniroute contexts rename staging stg
 ```
 
-**Eliminați un context** — solicită confirmare; treceți `--yes` pentru a o omite (necesar pentru scripturi / shell-uri non-interactive, care altfel refuză în siguranță):
+**Eliminați un context** — solicită confirmare; treceți `--yes` pentru a-l omite (necesar pentru scripturi/shell-uri non-interactive, care altfel declin în siguranță):
 
 ```bash
 omniroute contexts remove stg --yes
 ```
 
-> `default` (localhost) nu poate fi eliminat. Eliminarea contextului activ revine la `default`. Sfat: eliminarea unui context șterge doar credențialul salvat **local** — revocați tokenul pe server cu `omniroute tokens revoke <id>` pentru a anula efectiv accesul.
+> `default` (localhost) nu poate fi eliminat. Eliminarea contextului activ revine la `default`. Sfat: eliminarea unui context nu face decât să scadă** local** acreditările salvate — revocă jetonul de pe server cu `omniroute tokens revoke <id>` pentru a opri accesul.
 
-**Exportați / importați** contextele (de exemplu, pentru a le muta între mașini). Exporturile omit credențialele în mod implicit, inclusiv credențialele stocate prin fallback-ul de fișiere. Utilizați `--include-secrets` explicit atunci când este necesară o copie de rezervă portabilă care conține credențiale:
+**Export/import** contexte (de ex. pentru a le muta între mașini). Exporturile omit acreditările în mod implicit, inclusiv acreditările stocate de fișierul alternativ. Utilizați `--include-secrets` în mod explicit atunci când este nevoie de o copie de rezervă portabilă cu acreditări:
 
 ```bash
-omniroute contexts export --out contexts.json     # redactat; destinație implicită: stdout
+omniroute contexts export --out contexts.json     # redacted; default destination: stdout
 omniroute contexts export --include-secrets --out private-contexts.json
-omniroute contexts import contexts.json            # suprascrie; --merge pentru a păstra cele existente
-omniroute contexts migrate --yes                  # mută tokenurile plaintext vechi în portofelul de chei
+omniroute contexts import contexts.json            # overwrite; --merge to keep existing
+omniroute contexts migrate --yes                  # move legacy plaintext tokens to keychain
 ```
 
-`--include-secrets` rezolvă referințele portofelului de chei înainte de export și eșuează dacă orice credențial referențiat nu poate fi citit. `--no-secrets` are întotdeauna prioritate. Fișierele exportate sunt scrise atomic cu modul `0600`. Tratați un export explicit care conține secrete ca material secret. Pe sistemele fără interfață grafică și fără un portofel de chei al sistemului de operare utilizabil, CLI-ul revine la `config.json` cu modul `0600` și afișează un avertisment unic; un export implicit rămâne redactat în acest mod.
+`--include-secrets` rezolvă referințele brelocului înainte de export și nu reușește dacă vreo acreditare la care se face referire nu poate fi citită. `--no-secrets` are întotdeauna prioritate. Fișierele de export sunt scrise atomic cu modul `0600`. Tratați un export explicit cu secrete ca material secret. Pe sistemele fără cap fără un breloc OS utilizabil, CLI revine la `config.json` cu modul `0600` și imprimă un avertisment unic; un export implicit rămâne redactat în acest mod.
 
 ---
 

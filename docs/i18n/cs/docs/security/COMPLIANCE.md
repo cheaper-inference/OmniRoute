@@ -14,70 +14,55 @@ Implementace žije v `src/lib/compliance/index.ts` (T-43 — "Kontrola dodržov�
 
 ### Události administrativního auditu (`audit_log`)
 
-Každé volání `logAuditEvent({ action, actor, target, details, ... })` vytvoří
-jeden řádek. Řetězce akcí se řídí vzorem
-`domain.verb` (nebo `domain.verb.outcome`). Potvrzené typy akcí ve stromu
-zdrojového kódu zahrnují:
+Každé volání `logAuditEvent({ action, actor, target, details, ... })` vytvoří jeden řádek. Řetězce akcí sledují vzor `domain.verb` (nebo `domain.verb.outcome`). Mezi potvrzené typy akcí ve stromu patří:
 
-| Akce                                 | Zdroj                                    |
-| ------------------------------------ | ---------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
-| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
+| Akce                                 | Zdroj                                                               |
+| ------------------------------------ | ------------------------------------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`                                   |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`                                  |
+| `auth.oidc.session_ended`            | `src/lib/auth/oidcSessionRevalidation.ts`, `src/lib/db/settings.ts` |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`                                    |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`                                    |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`                                  |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`                             |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`                                       |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts`                            |
 
-Každá položka zachycuje `action`, `actor` (výchozí hodnota je `"system"`),
-`target`, `details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`,
-`request_id` a `timestamp`. Citlivé klíče (`apiKey`, `accessToken`,
-`refreshToken`, `password`, vše odpovídající `*token`/`*secret`/`*apikey`
-apod.) jsou před zápisem řádku rekurzivně redigovány na `"[redacted]"`.
+Každý záznam zachycuje `action`, `actor` (výchozí `"system"`), `target`, `details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`, `request_id` a `timestamp`. Citlivé klíče (`apiKey`, `accessToken`, `refreshToken`, `password`, cokoli odpovídající `*token`/`*secret`/`*apikey` atd.) jsou rekurzivně redukovány na `"[redacted]"` před zapsáním řádku.
 
-Řádky `api_key.auth.touch` zaznamenávají úspěšná čtení metadat klíčů API
-a čtení pro zjišťování (GET/HEAD), která se nikdy nedostanou do protokolu
-požadavků: který klíč, kdy a normalizovaná cesta; záznamy jsou slučovány
-a jejich počet je omezen na 1 000 řádků. Klíče s `noLog` a klíč prostředí
-jsou vynechány. IP adresa a user-agent volajícího se přidávají pouze tehdy,
-když je zapnut příznak funkce `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED`
-(ve výchozím nastavení je vypnutý).
+Řádky `api_key.auth.touch` zaznamenávají úspěšná metadata klíče API a čtení zjišťování (GET/HEAD), která se nikdy nedostanou do protokolu požadavků: který klíč, kdy a normalizovaná cesta se spojily a omezily na 1 000 řádků. Klíče se `noLog` a klíč prostředí jsou přeskočeny. Adresa IP volajícího a uživatelský agent jsou přidány pouze tehdy, když je příznak funkce `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` zapnutý (ve výchozím nastavení vypnuto).
 
-### Volání nástrojů MCP (`mcp_tool_audit`)
+### volání nástroje MCP (`mcp_tool_audit`)
 
-Každé vyvolání nástroje MCP zapíše řádek prostřednictvím
-`open-sse/mcp-server/audit.ts`. Schéma (ze souboru
-`src/lib/db/migrations/002_mcp_a2a_tables.sql`):
+Každé vyvolání nástroje MCP zapíše řádek přes `open-sse/mcp-server/audit.ts`. Schéma (od `src/lib/db/migrations/002_mcp_a2a_tables.sql`):
 
-| Sloupec          | Poznámky                            |
-| ---------------- | ----------------------------------- |
-| `id`             | automaticky inkrementované          |
-| `tool_name`      | identifikátor nástroje MCP          |
-| `input_hash`     | sha256 vstupu (payload se neukládá) |
-| `output_summary` | krátké, zkrácené shrnutí            |
-| `duration_ms`    | uplynulý čas                        |
-| `api_key_id`     | volající (může být prázdný)         |
-| `success`        | `1` / `0`                           |
-| `error_code`     | koncový kód chyby při selhání       |
-| `created_at`     | časové razítko ISO                  |
+| Sloupec          | Poznámky                                             |
+| ---------------- | ---------------------------------------------------- |
+| `id`             | autoinkrementace                                     |
+| `tool_name`      | identifikátor nástroje MCP                           |
+| `input_hash`     | sha256 vstupu (není uloženo žádné užitečné zatížení) |
+| `output_summary` | krátké, zkrácené shrnutí                             |
+| `duration_ms`    | čas zdi                                              |
+| `api_key_id`     | volající (s možností null)                           |
+| `success`        | `1` / `0`                                            |
+| `error_code`     | kód chyby terminálu při selhání                      |
+| `created_at`     | časové razítko ISO                                   |
 
-### Protokoly požadavků / využití
+### Protokoly požadavků / použití
 
-Jedná se o provozní telemetrii (nikoli striktně o administrativní audit),
-sdílejí však stejný proces uchovávání:
+Jedná se o provozní telemetrii (nikoli striktně administrátorský audit), ale sdílejí stejný kanál uchovávání:
 
-- `usage_history` — souhrn využití pro jednotlivé požadavky
-- `call_logs` — úplný protokol jednotlivých požadavků (podléhá omezení počtu řádků, viz níže)
-- `proxy_logs` — protokol provozu proxy (podléhá omezení počtu řádků)
-- `request_detail_logs` — starší podrobný protokol požadavků (pokud existuje, stále se čistí)
+- `usage_history` — souhrn využití na žádost
+- `call_logs` — úplný protokol pro jednotlivé požadavky (v závislosti na omezení řádků, viz níže)
+- protokol provozu proxy `proxy_logs` — (v závislosti na omezení řádků)
+- `request_detail_logs` — starší podrobný protokol požadavků (stále ořezaný, pokud existuje)
 
 ## Schéma úložiště
 

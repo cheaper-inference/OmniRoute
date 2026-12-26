@@ -60,97 +60,51 @@ takoj za `filterPaidOnlyCandidates`):
      vrednost) in sporoča `remainingFreeAllowance`, ki presega majhno varnostno rezervo.
 4. **`freeType: "discontinued"`** → vedno izključen.
 
-## Varnost povezav (preverjanje za vsako povezavo, nikoli za vsakega kandidata)
+## Varnost povezave (preverjanje posamezne povezave, nikoli posameznega kandidata)
 
-Kandidat v naboru samodejnih kombinacij ni vedno vezan na eno povezavo. »Logični« kandidat
-(`connectionId: null`) vsebuje seznam dovoljenih `allowedConnectionIds` — eno ali več dejanskih
-povezav/računov ponudnika, od katerih lahko kateri koli obravnava zahtevo — dejansko uporabljeni
-račun pa je določen pozneje, ob pošiljanju, v `open-sse/services/combo/autoStrategy.ts`
-(s presekom `allowedConnectionIds` z lastno logiko izbire povezave, približno vrstice 315–331).
+Kandidat v skupini samodejnih kombinacij ni vedno vezan na eno povezavo. "Logični" kandidat (`connectionId: null`) nosi seznam dovoljenih `allowedConnectionIds` — enega ali več dejanskih ponudnikov connections/accounts od katerih bi kateri koli lahko služil zahtevi —, o dejansko uporabljenem računu pa se pozneje, ob času odpreme, odloči `open-sse/services/combo/autoStrategy.ts` (preseka `allowedConnectionIds` z lastno logiko izbire povezave, vrstica ~ 315-331).
 
-STRICT_ZERO_COST preveri stanje brezplačnega dostopa za **vsako povezavo na tem seznamu dovoljenih
-posebej** (`evaluateCandidateConnections()` v `strictZeroCostFilter.ts`) in prepiše
-`allowedConnectionIds` tako, da vsebuje natanko podmnožico povezav, za katere je bil vrnjen rezultat
-`SAFE` — nikoli celotnega prvotnega seznama in nikoli enega poljubno izbranega člana. Konkretno:
+STRICT_ZERO_COST preveri stanje prostega dostopa** vsako povezavo na tem seznamu dovoljenih posebej** (`evaluateCandidateConnections()` v `strictZeroCostFilter.ts`) in prepiše `allowedConnectionIds` natančno na podmnožico, ki se je vrnila `SAFE` — nikoli celotnega prvotnega seznama in nikoli enega samega poljubno izbranega člana. Konkretno:
 
-- Račun A je `SAFE`, račun B pa `UNKNOWN`/izčrpan/plačljiv → za izbiro ostane na voljo samo A.
-- Vsi računi so `UNKNOWN` → kandidat je v celoti odstranjen (prazen varni nabor).
-- Kandidat z eno samo povezavo (`connectionId` je nastavljen neposredno, brez seznama dovoljenih), ki ne prestane preverjanja, je
-  v celoti odstranjen in nikoli vrnjen s praznim `allowedConnectionIds`.
+- Račun A `SAFE`, račun B `UNKNOWN`/izčrpan/plačljiv → Samo A ostane na izbiro.
+- Vsi računi `UNKNOWN` → kandidat v celoti izpade (prazen sef).
+- Kandidat za enojno povezavo (`connectionId` nastavljen neposredno, brez seznama dovoljenih), ki ne uspe, je takoj opuščen in nikoli vrnjen s praznim `allowedConnectionIds`.
 
-Ker `autoStrategy.ts` že uveljavlja `allowedConnectionIds` kot strog seznam dovoljenih povezav, preden
-izbere povezavo, na katero bo poslana zahteva, prepis tega seznama na preverjeno podmnožico `SAFE`
-zadostuje za zagotovitev, da je povezava, ki je dejansko uporabljena ob pošiljanju, vedno tista, ki jo
-je preveril ta filter — in nikoli drug, nepreverjen račun istega kandidata. Regresijski dokaz je v
-`tests/unit/autoCombo/strict-zero-cost-connection-safety.test.ts`
-(primeri A/B/C za obhod brez ključa, primeri 1–5 z več računi).
+Ker `autoStrategy.ts` že uveljavlja `allowedConnectionIds` kot trdi seznam dovoljenih, preden izbere povezavo za odpošiljanje, je ponovno pisanje v podmnožico verified-SAFE zadostno za zagotovitev, da je povezava, ki je dejansko uporabljena pri odpošiljanju, vedno tista, ki jo je ta filter sam preveril — nikoli drug, nepreverjen račun na istem kandidatu. Glejte `tests/unit/autoCombo/strict-zero-cost-connection-safety.test.ts` za dokaz regresije (primeri obvoda brez ključa A/B/C, primeri več računov 1–5).
 
-`samodejno odkrito`: ponudnika/model, ki bo objavljen jutri z ustreznimi metapodatki (v katalogu,
-s prilagojevalnikom uporabe in `hardStopGuaranteed: true`), je mogoče uporabiti takoj, ko OmniRoute
-izve zanj — brez spremembe kode, brez vnosa na seznam dovoljenih in brez urejanja česar koli v tem
-modulu. Ponudnik/model, odstranjen iz kataloga, izgine na enak način. Regresijski dokaz je v
-`tests/unit/autoCombo/strict-zero-cost-autodiscovery.test.ts` (prek
-vstavljivih testnih podatkov, ne s spreminjanjem dejanskega kataloga).
+`discovered automatically`: provider/model odposlan jutri s pravimi metapodatki (v katalogu, z adapterjem za uporabo, `hardStopGuaranteed: true`), je uporaben v trenutku, ko OmniRoute izve zanj — brez spremembe kode, brez vnosa na beli seznam, v tem modulu ni ničesar za urejanje. Odstranjen iz kataloga izgine na enak način. Glejte `tests/unit/autoCombo/strict-zero-cost-autodiscovery.test.ts` za regresijski dokaz (prek vbrizganih napeljav, ne z mutacijo pravega kataloga).
 
 ## Predpomnjenje kvote (`open-sse/services/autoCombo/freeAccessQuota.ts`)
 
-Ponovno uporabi `getUsageForProvider()` — brez drugega sistema kvot. Pred njim je kratkotrajen
-predpomnilnik v pomnilniku za čas trajanja procesa (TTL je enak privzeti vrednosti
-`autoRefreshProviderQuotaInterval`), zato pogostost zahtev na ravni Telegrama nikoli ne sproži
-neposrednega klica obračunskega API-ja za vsakega kandidata pri vsaki zahtevi. Branja so sinhrona:
-zgrešitev predpomnilnika vrne `undefined` (→ izključeno, varno zavrnjeno) in sproži osvežitev v ozadju
-za _naslednje_ branje — nič v poti gradnje nabora kandidatov nikoli ne čaka na omrežni klic.
+Ponovno uporabi `getUsageForProvider()` — brez drugega sistema kvot. Pred njim je kratek predpomnilnik v pomnilniku z življenjsko dobo procesa (TTL je enak privzetemu `autoRefreshProviderQuotaInterval`), tako da stopnja zahtev v merilu Telegram nikoli ne sproži klica API-ja za obračunavanje v živo na kandidata na zahtevo. Branja so sinhrona: zgrešen predpomnilnik vrne `undefined` (→ izključen, zaprt zaradi napake) in sproži osvežitev ozadja za _naslednje_ branje — nič v poti gradnje bazena kandidatov ne čaka na omrežni klic. Sama zahteva čaka enkrat: ko je manjkajoče branje vse, zaradi česar je zaprta pot prazna, jo `buildAutoRoute()` (`src/sse/handlers/autoRouting.ts`) prebere do 2,5 sekunde in znova zgradi bazen, preden je pot [zavrnjena](./AUTO-COMBO.md#when-an-auto-route-is-refused-http-503). To branje najprej obnovi potekel žeton OAuth ; tisti v ozadju nikoli.
 
-`invalidateFreeAccessState(provider, connectionId)` je poklican iz
-`src/sse/services/auth.ts::markAccountUnavailable()` takoj, ko povezava iz kakršnega koli razloga
-odpove, zato že naslednja gradnja nabora prebere čisto zgrešitev predpomnilnika namesto zastarelega
-vnosa `SAFE` — po odgovoru 402/403 ali odgovoru zaradi izčrpane kvote ni treba čakati na iztek TTL-ja.
+`invalidateFreeAccessState(provider, connectionId)` se pokliče iz `src/sse/services/auth.ts::markAccountUnavailable()` v trenutku, ko povezava iz kakršnega koli razloga ne uspe, tako da že naslednja zgradba bazena prebere napako čistega predpomnilnika namesto zastarelega vnosa `SAFE` — brez čakanja na TTL po odgovoru 402/403/quota-exhausted.
 
-## Varovalo ToS (neodvisno od ekonomske varnosti)
+## varovalo ToS (neodvisno od ekonomske varnosti)
 
-`excludeTosAvoid` (privzeto `false`) odstrani vsakega kandidata, katerega skrbniško določen rezultat `tos`
-(`FreeModelBudget.tos`) je `"avoid"` — uporablja isto polje, ki ga že izpolnjuje dokumentacija, sorodna možnosti `hidePaidModels`
-(`docs/reference/FREE_TIERS.md`). Namenoma je ločeno od
-`freeAccessPolicy`: kandidat je lahko ekonomsko `SAFE`, vendar je tukaj vseeno izključen zaradi
-pogodbenih razlogov, ali pa ostane vključen, ko je to varovalo izklopljeno, tudi če je možnost `freeAccessPolicy: "strict"` vklopljena.
+`excludeTosAvoid` (privzeto `true`) izloči vsakega kandidata, katerega izbrana razsodba `tos` (`FreeModelBudget.tos`) je `"avoid"` — ponovno uporabi isto polje, ki so ga že zapolnili sorodni dokumenti `hidePaidModels`(`docs/reference/FREE_TIERS.md`). Namerno ločeno od `freeAccessPolicy`: kandidat je lahko ekonomsko `SAFE` in še vedno izključen zaradi pogodbenih razlogov ali pa je izključen, ko je ta zaščita izklopljena, tudi če je `freeAccessPolicy: "strict"` vklopljen.
 
-## Ogled tega, kar varovalo izključuje
+## Videti, kaj stražar izključuje
 
-`GET /v1/auto-combo/{channel}/candidates` izpiše vse kandidate, vključno s tistimi, ki bi jim to varovalo
-preprečilo pošiljanje, vsak pa vsebuje `freeAccessExclusion` — `null`, ko so pogoji varovala
-izpolnjeni, sicer razlog. Seznam zgolj poroča; pravil nikoli ne uveljavlja. Če pravilnik
-izklopite, je polje povsod `null`, delovanje pa je brez stroškov.
+`GET /v1/auto-combo/{channel}/candidates` navede vsakega kandidata, vključno s tistimi, ki bi jih ta stražar preprečil, da bi jih poslali, in vsak nosi `freeAccessExclusion` — `null` ko je stražar zadovoljen, sicer razlog. Poročila o kotaciji; nikoli ne uveljavlja. Če pravilnik izklopite, ostane polje `null` povsod in nič ne stane.
 
-| `freeAccessExclusion`  | Kaj pomeni                                                                                                                    | Kaj storiti                                                                                                                                   |
-| :--------------------- | :---------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------- |
-| `not-in-catalog`       | Par ponudnika in modela ni v `FREE_MODEL_BUDGETS`.                                                                            | Dodajte skrbniško določen vnos ali sprejmite, da so novi pari na začetku izključeni — tako je zasnovano.                                      |
-| `regime-not-free`      | Vnos je v katalogu, vendar njegov `freeType` ni tak, ki omogoča brezplačen dostop (na primer ukinjena raven).                 | Ničesar ni treba popraviti. Model je plačljiv.                                                                                                |
-| `no-hard-stop`         | Brezplačen režim, vendar `hardStopGuaranteed` ni `true`, zato bi prekoračitev omejitve lahko neopazno sprožila zaračunavanje. | Preverite pogoje ponudnika in nastavite zastavico z virom v komentarju — nikoli zgolj zaradi razširitve kataloga.                             |
-| `contradictory-noauth` | Kandidat brez preverjanja pristnosti, katerega vnos v katalogu ni `keyless`. Ob nedoslednih metapodatkih se dostop zavrne.    | Popravite vnos v katalogu; dejstvi si nasprotujeta.                                                                                           |
-| `exhausted`            | Sveže odčitavanje kaže, da je razpoložljiva količina porabljena.                                                              | Počakajte na ponastavitev. Ta težava se odpravi sama.                                                                                         |
-| `state-unknown`        | Odčitka kvote ni ali pa je prestar, da bi mu lahko zaupali.                                                                   | Preverite: ponudnik morda nima registriranega vmesnika za uporabo ali pa pridobivanje kvote ne deluje.                                        |
-| `no-connection`        | Kandidat sploh nima računa, ki bi ga bilo mogoče preveriti.                                                                   | To ni težava s kvoto: kandidat je bil ustvarjen brez povezave, zato ni bilo mogoče ničesar poiskati. Preverite, kako je bil nabor sestavljen. |
+| `freeAccessExclusion`  | Kaj to pomeni                                                                                                            | Kaj storiti glede tega                                                                                                                 |
+| :--------------------- | :----------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------- |
+| `not-in-catalog`       | Par provider/model ni v `FREE_MODEL_BUDGETS`.                                                                            | Dodajte kuriran vnos ali sprejmite, da novi pari začnejo izključeno —, kar je zasnova.                                                 |
+| `regime-not-free`      | Katalogizirano, vendar njegova `freeType` ni tista, ki omogoča brezplačen dostop (na primer ukinjena raven).             | Nič za popraviti. Model stane denar.                                                                                                   |
+| `no-hard-stop`         | Brezplačni režim, vendar `hardStopGuaranteed` ni `true`, tako da bi prekoračitev dodatka lahko tiho začela obračunavati. | Preverite pogoje ponudnika in nastavite zastavico z virom v komentarju — da se katalog nikoli ne poveča.                               |
+| `contradictory-noauth` | Kandidat brez avtorizacije, katerega vnos v katalog ni `keyless`. Neuspešno zaprto zaradi nedoslednih metapodatkov.      | Popravite vnos v katalogu; dejstvi se ne strinjata.                                                                                    |
+| `exhausted`            | Nov odčitek pravi, da je dodatek porabljen.                                                                              | Počakajte na ponastavitev. Ta se reši sam od sebe.                                                                                     |
+| `state-unknown`        | Ni kvote branja ali pa je prestar, da bi mu lahko zaupali.                                                               | Poglejte: ponudnik morda nima registriranega vmesnika za uporabo ali pa pridobivanje kvote ne uspe.                                    |
+| `no-connection`        | Kandidat sploh nima računa za preverjanje.                                                                               | Ni problem s kvoto: kandidat je bil zgrajen brez povezave, tako da ni bilo nikoli nič iskano. Preverite, kako je bil bazen sestavljen. |
 
-Zadnja dva je pomembno razlikovati. Porabljena razpoložljiva količina se ponastavi sama; odčitek,
-ki nikoli ne prispe, pa pomeni, da je pokvarjeno samo iskanje. Doslej sta bila oba primera od zunaj
-videti enako — kandidat je preprosto izginil.
+Zadnja dva sta par, ki ga je vredno ločiti. Izčrpan dodatek se ponastavi sam; branje, ki nikoli ne prispe, pomeni, da je samo iskanje pokvarjeno in do zdaj sta oba izgledala enako od zunaj — kandidat je preprosto izginil.
 
-**Ena vrzel ostaja, in to namenoma.** `excludeTosAvoid` še vedno odstrani kandidate, preden je
-seznam ustvarjen, zato model s skrbniško določenim `tos: "avoid"` manjka brez navedenega razloga — gre za isto
-nevidnost, ki jo je ta razdelek pravkar odpravil za varovalo ničelnih stroškov. Zaprtje tudi te vrzeli
-zahteva odločitev o tem, kaj naj izključitev zaradi ToS sporoči, kar je ločeno vprašanje od ekonomske
-varnosti; ta stran vrzel poimenuje, namesto da bi se pretvarjala, da je ni.
+**Ena vrzel ostaja, in to namerno.** `excludeTosAvoid` še vedno odstrani kandidate, preden je seznam sestavljen, zato je model, kuriran `tos: "avoid"` odsoten brez razloga, — pa je enaka nevidnost, ki se je ta razdelek pravkar zaprl za varovalo brez stroškov. Tudi njegovo zaprtje pomeni odločitev, kaj naj poroča izključitev ToS, kar je ločeno vprašanje od ekonomske varnosti; ta stran poimenuje vrzel, namesto da bi se pretvarjala, da je ni.
 
-Za primerjavo pred in po spremembi brez povezave ukaz `npx tsx scripts/ad-hoc/dry-run-strict-zero-cost.ts` še vedno deluje
-z izhodom kandidatov delujočega primerka; prebere dejanski `connectionId` vsakega kandidata, zato
-preveri tudi pot varnosti povezave. Kandidati brez ključa morajo prispeti s sintetičnim
-`connectionId` brez preverjanja pristnosti, nikoli z resnično povezavo. natančno število kandidatov
-je še vedno odvisno od sprotnega odkrivanja modelov in ga je treba izmeriti v ciljni postavitvi,
-namesto da bi ga prekopirali iz starejšega zagona. Kandidat `recurring-*` je sprejet le, če ima
-registriran vmesnik za uporabo in `hardStopGuaranteed: true`; pri nepopolnih metapodatkih se dostop še vedno zavrne.
+Za before/after brez povezave `npx tsx scripts/ad-hoc/dry-run-strict-zero-cost.ts` še vedno deluje proti izhodu kandidatov primerka v živo; prebere resnični `connectionId` vsakega kandidata, zato izvaja tudi varnostno pot povezave. Kandidati brez ključa morajo prispeti s sintetičnim `connectionId` brez avtifikacije, nikoli s pravo povezavo. Natančno število kandidatov je še vedno odvisno od odkritja modela v živo in bi ga bilo treba meriti na ciljni uvedbi, namesto da bi ga kopirali iz starejšega izvajanja. Kandidat `recurring-*` je uspešen le, če ima registriran uporabniški adapter in `hardStopGuaranteed: true`; nepopolni metapodatki ostanejo neuspešno zaprti.
 
-Ko je `excludeTosAvoid: true`, se odstrani vsak kandidat s skrbniško določenim `tos: "avoid"`. To je pričakovan kompromis ob vklopu varovala ToS in ne napaka: varovalo je privzeto nastavljeno na `false`
-prav iz tega razloga (glejte »Varovalo ToS« zgoraj).
+Z `excludeTosAvoid: true`, privzeto, je odstranjen vsak kandidat, kuriran kot `tos: "avoid"`, kar lahko izprazni preostalo skupino brez ključa za uvedbo. To je pričakovani kompromis varovala ToS, ne napaka. Če želite sprejeti te ponudnike v `auto` poti, vklopite »Vključi ponudnike z oznako ToS: izogibaj se samodejno« na strani Combos ali shranite `excludeTosAvoid: false`.
 
 ## Omogočanje
 
@@ -159,5 +113,4 @@ PUT /api/settings
 { "freeAccessPolicy": "strict", "excludeTosAvoid": false }
 ```
 
-Obe novi nastavitvi imata privzeto vrednosti iz časa pred uvedbo funkcije (`"off"` / `false`) — če ne omogočite nobene,
-se obstoječe vedenje usmerjanja `auto/*` ne spremeni.
+`freeAccessPolicy` je privzeto nastavljena na `"off"`, kar ne spremeni ničesar v usmerjanju `auto/*`. `excludeTosAvoid` privzeto `true`; zgornji primer ga izklopi.

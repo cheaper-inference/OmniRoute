@@ -54,7 +54,7 @@ Belgilangan modullar Next.js/server-only bog'liqligisiz import qilinadigan bo'li
 
 ### Foydali yuklar (so'rovlar va to'ldirishlar)
 
-Sukut bo'yicha eksport faqat Jurnallar jamlama maydonlarini olib yuradi** ro'yxati** ko'rsatadi. Yoqilmoqda** Ko'rsatmalar va javoblarni eksport qiling** (`includeBodies`) qo'shimcha ravishda Jurnallarni jo'natadi** tafsilot** Har bir qo'ng'iroq uchun panel ko'rsatiladi:
+Sukut bo'yicha eksport faqat Jurnallar jamlama maydonlarini olib yuradi** ro'yxati** ko'rsatadi. Yoqilmoqda** Ko'rsatmalar va javoblarni eksport qiling** (`includeBodies`) qo'shimcha ravishda Jurnallarni jo'natadi** tafsilot** panel har bir qo'ng'iroq uchun ko'rsatiladi:
 
 | Maydon                           | U nimani ushlab turadi                                                         |
 | -------------------------------- | ------------------------------------------------------------------------------ |
@@ -68,7 +68,11 @@ Sukut bo'yicha eksport faqat Jurnallar jamlama maydonlarini olib yuradi** ro'yxa
 | `pipeline_error`                 | Muvaffaqiyatsiz qo‘ng‘iroq uchun quvur liniyasi darajasidagi xato tafsilotlari |
 | `bodies_truncated`               | Yuqoridagi istalgan maydon `maxBodyBytes` tegsa to'g'ri                        |
 
-Bu tezkor kontent, shuning uchun ham shunday** sukut bo'yicha o'chirilgan** va ataylab har bir maqsadni tanlash. Qaysi kemalar asboblar panelida ko'rsatiladi, chunki eksport va `getCallLogById` batafsil o'lchamlarini taqsimlaydi: foydali yuklar allaqachon PII-sanitatsiya qilingan va ular yozilganda maxfiy tahrirlangan va `noLog` API kaliti bilan qilingan qo'ng'iroq umuman yukni saqlamaydi, shuning uchun eksport qilinadigan hech narsa yo'q.
+Bu tezkor kontent, shuning uchun ham shunday** sukut bo'yicha o'chirilgan** va ataylab har bir maqsadni tanlash. Qaysi kemalar asboblar panelida ko'rsatiladi, chunki eksport va `getCallLogById` batafsil o'lchamlarini baham ko'radi. Redaksiya qo'ng'iroq eksport qilinganda emas, balki jurnalga kiritilganda sodir bo'ladi:
+
+- **Hisob maʼlumotlari:** `api_key`, `authorization` va `password` kabi maydonlar `[REDACTED]` sifatida saqlanadi. So'rovga qo'yilgan kalit maydon emas, matn bo'lib, u yozilganidek saqlanadi.
+- **Shaxsiy ma'lumotlar:** sukut bo'yicha qabul qilinganidek saqlanadi. `PII_RESPONSE_SANITIZATION` yoqilgan bo'lsa, `redact` (standart rejim) yoki `block` rejimida turlar** Boshqaruv paneli → Sozlamalar → Xavfsizlik → PII maskalash** so'rov va javoblarda niqoblangan. `PII_REDACTION_ENABLED` o'zi etarli emas: u provayderga yuborilgan so'rovni maskalaydi, so'rov esa mijoz tomonidan yuborilgan va javoblar qabul qilingan holda saqlanadi. Bayroqni yoqish allaqachon ro'yxatga olingan qo'ng'iroqlarni o'zgartirmaydi.
+- **Jurnalsiz kalitlar:** `noLog` API kaliti bilan qilingan qo'ng'iroq hech qanday foydali yukni saqlamaydi, shuning uchun eksport qilinadigan hech narsa yo'q.
 
 Foydali yuklar fayl tizimi artefaktidan har bir satrda o'qiladi, shuning uchun hidratsiya faqat uni so'ragan manzillar uchun ishlaydi. Yo'qolgan yoki buzilgan artefakt o'z xulosasini to'plamda ishlamay qolish va kursorni bog'lash o'rniga null foydali yuklar bilan eksport qiladi.
 

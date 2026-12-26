@@ -35,7 +35,7 @@ Os dois perfis aqui apresentados são **opções de expansão para implementaç�
 
 | Serviço  | Imagem                  | Portas      | Notas                                                    |
 | -------- | ----------------------- | ----------- | -------------------------------------------------------- |
-| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | índice HNSW ; volume persistente `omniroute_qdrant_data` |
+| `qdrant` | `qdrant/qdrant:v1.20.4` | `6333` HTTP | índice HNSW ; volume persistente `omniroute-qdrant-data` |
 
 **Ativação:** vire `qdrantEnabled = true` nas definições UI** ou** set ambiente `QDRANT_HOST=qdrant`. Consulte [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) para obter as regras de precedência (tabela de definições → env var → default).
 

@@ -724,7 +724,7 @@ omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` sú najprv API, a preto fungujú proti aktívnemu lokálnemu alebo vzdialenému kontextu. Zadávanie poverení by malo používať `--credential-stdin` alebo `--credential-env`; `--dry-run --json` hlási iba redigované presence/shape. `providers available` číta katalóg OmniRoute ; `providers list/test/test-all/validate` si zachovajú svoje lokálne správanie SQLite a nevyžadujú spustenie servera.
+`providers add/import/auth/edit/remove` sú najprv API, a preto fungujú proti aktívnemu lokálnemu alebo vzdialenému kontextu. Zadávanie poverení by malo používať `--credential-stdin` alebo `--credential-env`; `--dry-run --json` hlási iba redigované presence/shape. `providers available` číta katalóg OmniRoute ; `providers list/test/test-all/validate` číta databázu tohto počítača a nevyžaduje spustenie servera. Informácie o vzdialenom serveri nájdete v [časti Príkazy, ktoré zostávajú na vašom počítači](../guides/REMOTE-MODE.md#commands-that-stay-on-your-machine).
 
 V prípade vlastného uzla kompatibilného s OpenAI alebo Anthropic pripojte poverenia k uzlu ID vrátenému `omniroute nodes add` pomocou `omniroute keys add "$NODE_ID" --stdin`. Vyžaduje si to spustený server a overenie správy pre aktívny kontext. CLI používa `POST /api/providers`, ktorý overuje uzol a skopíruje jeho nastavenia koncového bodu do pripojenia. Chýbajúci uzol, zlyhanie autorizácie alebo nedostupný server vráti chybu bez vytvorenia miestneho záložného poverenia.
 
@@ -748,7 +748,7 @@ omniroute auth export --force --format env               # Emit OMNIROUTE_<PROVI
 omniroute auth export --force --out creds.json           # Write to a file (created with 0600 permissions)
 ```
 
-`auth export` je** len miestne** (priame čítanie SQLite, žiadna trasa HTTP ) a zámerne prints/writes** čistý text** `apiKey`/`accessToken`/`refreshToken`/`idToken` hodnoty — to je funkcia, nie chyba. Z databázy sa nič nečíta a nič sa nedešifruje bez `--force`. Varovný banner stderr sa vždy vytlačí predtým, ako sa vyšle akýkoľvek čistý text. Vyžaduje nastavenie `STORAGE_ENCRYPTION_KEY`. Pole, ktoré sa nepodarí dešifrovať (zastaraný kľúč, poškodený šifrový text), sa nahlási ako `<field>DecryptFailed: true` namiesto prerušenia celého exportu alebo úniku základnej chyby.
+`auth export` je** len miestne** (priame čítanie SQLite, žiadna trasa HTTP ) a zámerne prints/writes** čistý text** `apiKey`/`accessToken`/`refreshToken`/`idToken` hodnoty — to je funkcia, nie chyba. Z databázy sa nič nečíta a nič sa nedešifruje bez `--force`. Výstražný pruh stderr sa vždy vytlačí predtým, ako sa vyšle akýkoľvek čistý text. Vyžaduje nastavenie `STORAGE_ENCRYPTION_KEY`. Pole, ktoré sa nepodarí dešifrovať (zastaraný kľúč, poškodený šifrový text), sa nahlási ako `<field>DecryptFailed: true` namiesto prerušenia celého exportu alebo úniku základnej chyby.
 
 ### Ďalšie čiastkové príkazy
 
@@ -792,7 +792,7 @@ omniroute completion                   # Generate shell completion
 
 | Vlajka              | Popis                                                       |
 | ------------------- | ----------------------------------------------------------- |
-| `--no-open`         | Neotvárajte prehliadač pri spustení automaticky             |
+| `--no-open`         | Neotvárajte prehliadač pri štarte automaticky               |
 | `--port <n>`        | Prepísať port API (predvolené 20128)                        |
 | `--mcp`             | Spustiť ako server MCP cez stdio (pre IDEs)                 |
 | `--non-interactive` | režim CI (žiadne výzvy; číta z env/flags)                   |

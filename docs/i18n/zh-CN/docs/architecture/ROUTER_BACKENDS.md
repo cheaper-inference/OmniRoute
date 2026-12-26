@@ -87,7 +87,7 @@
 
 ## B轴—中继路由后端（调度侧）
 
-只有中继代理路径`/api/v1/relay/chat/completions`选择调度后端；主`/api/v1/chat/completions`表面从不咨询`routingBackend.ts`。
+中继代理路径`/api/v1/relay/chat/completions`选择调度后端。 `/v1/chat/completions`和`/v1/messages`通过`src/shared/services/bifrost/bifrostRouting.ts`读取相同的设置，并在本机管道上保留一些请求：请参阅[Bifrost 端点](../frameworks/EMBEDDED-SERVICES.md#44-bifrost-endpoints-8-routes)。
 
 - **选择**(`resolveRelayRoutingBackend`)：单个全局环境切换— `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}。如果未设置， `auto`在配置 Bifrost 时为+启用，否则为`ts`。
 - **行为：**

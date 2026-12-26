@@ -33,22 +33,18 @@ Monitoring     ← REORGANIZED (Group B, plan 16)
 
 ---
 
-## Sekcja Costs (nowa, poziom 1)
+## Sekcja Koszty (nowa, poziom 1)
 
-Prefiks ścieżki: `/dashboard/costs/`
+Przedrostek ścieżki: `/dashboard/costs/`
 
-| Element       | URL                                  | Opis                                                     |
-| ------------- | ------------------------------------ | -------------------------------------------------------- |
-| Overview      | `/dashboard/costs`                   | Zagregowany dashboard kosztów (przeniesiony z Analytics) |
-| Pricing       | `/dashboard/costs/pricing`           | Tabela cen per model                                     |
-| Budget        | `/dashboard/costs/budget`            | Progi budżetu + alerty                                   |
-| Quota Sharing | `/dashboard/costs/quota-share`       | Pule Quota Share + użycie                                |
-| Plan Config   | `/dashboard/costs/quota-share/plans` | Nadpisania planów per provider                           |
+| Przedmiot          | URL                            | Opis                                                   |
+| ------------------ | ------------------------------ | ------------------------------------------------------ |
+| Przegląd           | `/dashboard/costs`             | Panel zagregowanych kosztów (przeniesiony z Analytics) |
+| Wycena             | `/dashboard/costs/pricing`     | Tabela cen dla poszczególnych modeli                   |
+| Budżet             | `/dashboard/costs/budget`      | Progi budżetowe + alerty                               |
+| Udostępnianie kwot | `/dashboard/costs/quota-share` | Pule udziału przydziału, limity planu i wykorzystanie  |
 
-**Uzasadnienie**: Pricing, Budget i Quota Sharing były wcześniej pod
-`Monitoring > Costs Parameters`. Przeniesienie ich do dedykowanej sekcji
-najwyższego poziomu sprawia, że są odkrywalne bez nawigowania przez narzędzia
-obserwowalności.
+**Racjonalne uzasadnienie** : Ceny, budżet i podział przydziałów znajdowały się wcześniej w obszarze `Monitoring > Costs Parameters`. Przeniesienie ich do dedykowanej sekcji najwyższego poziomu umożliwia ich wykrycie bez konieczności poruszania się po narzędziach umożliwiających obserwację.
 
 ---
 

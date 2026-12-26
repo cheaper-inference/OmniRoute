@@ -30,13 +30,12 @@ Kostnader       ← NYTT (Grupp B, plan 16)
 
 Sökvägsprefix: `/dashboard/costs/`
 
-| Punkt        | URL                                  | Beskrivning                                              |
-| ------------ | ------------------------------------ | -------------------------------------------------------- |
-| Översikt     | `/dashboard/costs`                   | Översikt över samlade kostnader (flyttad från Analytics) |
-| Prissättning | `/dashboard/costs/pricing`           | Pristabell per modell                                    |
-| Budget       | `/dashboard/costs/budget`            | Budgettrösklar + varningar                               |
-| Kvotdelning  | `/dashboard/costs/quota-share`       | Quota Share pooler + användning                          |
-| Plan Config  | `/dashboard/costs/quota-share/plans` | Åsidosätter planen per leverantör                        |
+| Punkt        | URL                            | Beskrivning                                              |
+| ------------ | ------------------------------ | -------------------------------------------------------- |
+| Översikt     | `/dashboard/costs`             | Översikt över samlade kostnader (flyttad från Analytics) |
+| Prissättning | `/dashboard/costs/pricing`     | Pristabell per modell                                    |
+| Budget       | `/dashboard/costs/budget`      | Budgettrösklar + varningar                               |
+| Kvotdelning  | `/dashboard/costs/quota-share` | Quota Share-pooler, plangränser och användning           |
 
 **Logisk grund** : Prissättning, budget och kvotdelning var tidigare under `Monitoring > Costs Parameters`. Att flytta dem till en dedikerad toppnivåsektion gör dem upptäckbara utan att behöva navigera genom observerbarhetsverktyg.
 

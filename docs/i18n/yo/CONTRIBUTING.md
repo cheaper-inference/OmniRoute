@@ -171,7 +171,7 @@ refactor(db): consolidate rate limit tables
 npm run test:all
 
 # Single test file (Node.js native test runner — most tests use this)
-node --import tsx/esm --test tests/unit/your-file.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/your-file.test.ts
 
 # Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
 npm run test:scoped            # changes in the last commit (or the working tree)
@@ -213,7 +213,7 @@ npm run test:combo:live:vps              # 7 HTTP scenarios (priority/round-robi
 npm run test:combo:live:vps:failover     # adds a real cross-provider failover scenario (8 total)
 ```
 
-Awọn akọsilẹ agbegbe:
+Awọn akọsilẹ ibora:
 
 - `npm run test:coverage` ko `coverage/` kuro ṣaaju ṣiṣe `c8`. O ṣe iwọn agbegbe orisun fun suite idanwo ẹyọkan akọkọ, yọkuro `tests/**`, ati pẹlu `open-sse/**`.
 - Awọn asia `--check-coverage` rẹ fi agbara mu 60% statements/lines/functions/branches. Iyẹn ni ilẹ pipe ti Ofin Lile 9 ni [`AGENTS.md`](../../../AGENTS.md), kii ṣe igi ti o pinnu ibeere fa.
@@ -229,7 +229,7 @@ Awọn akọsilẹ agbegbe:
 
 Ṣaaju ki o to ṣii PR kan, lo [Ọna goolu ti Idasi](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) lati ṣiṣẹ lupu idojukọ fun ohun ti o yipada. Awọn ni kikun kuro suite (sharded ni CI, wo [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, awọn agbegbe pakà ati ratchet (wo "Ideri awọn akọsilẹ" loke), ati awọn gbóògì Kọ ni o wa CI's ojuse — nṣiṣẹ wọn tibile ko si ifihan agbara awọn PR sọwedowo yoo ko tẹlẹ fun o, ati lori kere ero o le saturate awọn ogun (#8084):
 
-- Ṣiṣe awọn faili idanwo ti o bo iyipada rẹ: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- Ṣiṣe awọn faili idanwo ti o bo iyipada rẹ: `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts`
 - Ṣiṣe `npm run lint`
 - Ṣafikun tabi ṣe imudojuiwọn awọn idanwo adaṣe ni PR kanna nigbakugba ti koodu iṣelọpọ ba yipada
 - Ninu awọn faili `node:test`, fi gbogbo `await` ipele oke (gẹgẹbi `await import(...)`) ṣaaju akọkọ `test()` / `describe()`: labẹ `--test-force-exit`, awọn idanwo ti a forukọsilẹ lẹhin ti ko le dakẹ rara (#18045; ti fi agbara mu nipasẹ `npm run check:test-tla-order`)
@@ -240,7 +240,7 @@ Ipo idanwo lọwọlọwọ:** 122 kuro igbeyewo awọn faili** ibora:
 
 - Awọn onitumọ olupese ati iyipada ọna kika
 - Idiwọn oṣuwọn, fifọ Circuit, ati resilience
-- Kaṣe atunmọ, arapotency, ipasẹ ilọsiwaju
+- kaṣe atunmọ, idempotency, ipasẹ ilọsiwaju
 - Awọn iṣẹ ṣiṣe aaye data ati ero (awọn modulu DB 21)
 - OAuth óę ati ìfàṣẹsí
 - API afọwọsi ipari ipari (Zod v4)
@@ -408,7 +408,7 @@ Kọ àwọn unit test sínú `tests/unit/` tí yóò kéré tán bo:
 
    ```bash
    npm run check:free-catalog-evidence
-   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/catalog-drift-live-manifest.test.ts
    ```
 
 6. Ṣii PR ki o ṣafikun `Closes #<issue>` si apejuwe rẹ.

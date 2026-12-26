@@ -286,14 +286,14 @@ Za postavljanje prijenosa i dodjelu opsega pogledajte [MCP-SERVER.md](./MCP-SERV
 
 ---
 
-## Savjeti za rad
+## Operativni savjeti
 
-- **Glavni prekidač:** `settings.skillsEnabled = false` blokira sva izvršavanja i vraća HTTP `503` na `/api/skills/executions`. Registar se nastavlja učitavati.
-- **Ograničite izlazni promet:** ostavite `SKILLS_SANDBOX_NETWORK_ENABLED` nepostavljenim (zadano) za potpuno mrežno izolirano izvršavanje u sigurnom okruženju. Vrijednost `networkEnabled: true` za pojedinačni poziv i dalje zahtijeva dopuštenje glavnog kontrolnog mehanizma.
-- **Dopustite određene slike:** postavite `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"` kako biste proširili popis dopuštenih stavki.
-- **Revidirajte izvršavanja:** `/dashboard/skills/executions` i `omniroute_skills_executions` izvršavaju upite nad `skill_executions`. Uspješna izvođenja uključuju `durationMs`; neuspješna uključuju `errorMessage`.
-- **Poništavanje predmemorije:** pozovite `skillRegistry.invalidateCache()` nakon ručnih izmjena baze podataka; u suprotnom pričekajte 60 s.
-- **Anonimni radni prostor:** kada je `apiKeyId` prazan, svi se pozivi sažimaju u isti radni prostor `"anonymous"` — kod koji podržava dijeljenje uvijek bi trebao proslijediti pravi ključ.
+- **Glavni prekidač:** `settings.skillsEnabled = false` blokira sve izvršenje i vraća HTTP `503` na `/api/skills/executions`. Registar se nastavlja učitavati.
+- **Zaključaj izlaz:** ostavite `SKILLS_SANDBOX_NETWORK_ENABLED` nepostavljenim (zadano) za sandboxing s potpuno zračnim otvorom. Po pozivu `networkEnabled: true` i dalje zahtijeva glavna vrata.
+- **Dopusti određene slike:** postavite `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"` za proširenje popisa dopuštenih.
+- **Izvršenja revizije:** kartica Izvršenja `/dashboard/omni-skills` i `omniroute_skills_executions` MCP alat oba upit `skill_executions`. Uspješna trčanja uključuju `durationMs`; kvarovi uključuju `errorMessage`.
+- **Poništavanje predmemorije:** poziv `skillRegistry.invalidateCache()` nakon ručnog uređivanja DB ; inače pričekajte 60 s.
+- **Anonimni radni prostor:** kada je `apiKeyId` prazan, svi pozivi hash-a na isti `"anonymous"` radni prostor — share-aware kod treba uvijek proslijediti pravi ključ.
 
 ---
 

@@ -577,18 +577,18 @@ sqlite3 ~/.omniroute/storage.sqlite "PRAGMA integrity_check;"
 
 ---
 
-## ከአደጋ መልሶ ማግኛ
+## የአደጋ ማገገም
 
-### ሁኔታ 1፦ የWAL ፋይል ጠፍቷል
+### ሁኔታ 1 WAL ፋይል ጠፍቷል
 
-የ`-wal` ፋይል ጠፍቷል፣ ነገር ግን `-shm` እና ዋናው DB ሳይበላሹ አሉ፦
+የ `-wal` ፋይል ይጎድላል ግን `-shm` እና ዋና DB ሳይበላሹ ናቸው፡-
 
 ```bash
-# በሚቀጥለው መክፈት ጊዜ በራስ-ሰር ይመለሳል
+# Recovers automatically on next open
 omniroute
 ```
 
-SQLite በራስ-ሰር መልሶ ማግኘት ካልቻለ፦
+SQLite በራስ ሰር መመለስ ካልቻለ፡-
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite ".recover" > recovered.sql
@@ -596,29 +596,28 @@ sqlite3 recovered.db < recovered.sql
 mv recovered.db ~/.omniroute/storage.sqlite
 ```
 
-### ሁኔታ 2፦ ዋናው የDB ፋይል ተበላሽቷል
+### ሁኔታ 2፡ ዋና DB ፋይል ተበላሽቷል።
 
-ከመጠባበቂያ ቅጂ ይመልሱ፦
+ከመጠባበቂያ እነበረበት መልስ፦
 
 ```bash
-omniroute backup restore <backup-id>
+omniroute restore <backup-id>
 ```
 
-`omniroute sync pull [outPath]` ሙሉ የ`.tar.gz` ማህደርን ከሚሰራ አገልጋይ ብቻ ያወርዳል
-(`GET /api/db-backups/exportAll`፣ የኦፕሬተር ማረጋገጫ ያስፈልጋል)፤ ምንም ነገር መልሶ አያገኝም።
+`omniroute sync pull [outPath]` ሙሉ `.tar.gz` ማህደርን ከሚሰራ አገልጋይ ብቻ ያወርዳል (`GET /api/db-backups/exportAll`፣ ከዋኝ ምስክርነት ያስፈልጋል)። ምንም ነገር አይመልስም.
 
-### ሁኔታ 3፦ የምስጠራ ቁልፉ ጠፍቷል
+### ሁኔታ 3፡ የምስጠራ ቁልፍ ጠፋ
 
-ቁልፉ ከሌለ **መልሶ ማግኘት አይቻልም**። የተመሰጠሩት መስኮች ሊነበቡ አይችሉም። ሁሉንም አቅራቢዎች በአዲስ የመግቢያ ማረጋገጫዎች በእጅ እንደገና ያክሉ።
+**ማገገም አይቻልም** ያለ ቁልፉ. የተመሰጠሩት መስኮች የማይነበቡ ናቸው። ሁሉንም አቅራቢዎች ከአዲስ ምስክርነቶች ጋር እንደገና ያክሉ።
 
-> **መከላከያ**፦ ሁልጊዜ የምስጠራ ቁልፉን ለብቻው ምትኬ ያስቀምጡ፤ በተሻለ ሁኔታ በይለፍ ቃል አስተዳዳሪ ወይም KMS ውስጥ።
+> **ቅነሳ** የምስጠራ ቁልፉን ሁል ጊዜ በተናጥል ያስቀምጡ ፣ በይለፍ ቃል አስተዳዳሪ ወይም KMS ውስጥ።
 
-### ሁኔታ 4፦ ዲስኩ ሞልቷል
+### ሁኔታ 4፡ ዲስክ ሙሉ
 
-SQLite የ`SQLITE_FULL` ስህተቶችን ይመልሳል። የዲስክ ቦታ ነጻ ያድርጉ፣ ከዚያ፦
+SQLite `SQLITE_FULL` ስህተቶችን ይመልሳል። ነፃ የዲስክ ቦታ፣ ከዚያ፡-
 
 ```bash
-# ቦታ ነጻ ለማድረግ WALን የፍተሻ ነጥብ ያከናውኑ
+# Checkpoint WAL to free up space
 sqlite3 ~/.omniroute/storage.sqlite "PRAGMA wal_checkpoint(TRUNCATE);"
 ```
 

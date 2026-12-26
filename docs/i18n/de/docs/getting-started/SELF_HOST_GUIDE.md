@@ -10,7 +10,7 @@
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env      # then edit the 2 lines marked "EDIT ME"
@@ -47,11 +47,11 @@ Keine Build-Toolchain, kein Knoten, kein Git-Klon erforderlich: Sie laden zwei D
 
 ## Schritt 1 — Konfigurieren (1 Min.)
 
-Laden Sie die beiden Self-Host-Dateien in ein leeres Verzeichnis herunter, heften Sie sie an das Release-Tag und erstellen Sie Ihr `.env` aus der Vorlage:
+Laden Sie die beiden Self-Host-Dateien in ein leeres Verzeichnis herunter und erstellen Sie Ihr `.env` aus der Vorlage. Der `main` Zweig enthält die neueste Version:
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env
@@ -84,7 +84,7 @@ Die anderen Variablen (`DASHBOARD_PORT`, `API_PORT`, `LIVE_WS_PORT`, `OMNIROUTE_
 docker compose -f docker-compose.selfhost.yml up -d
 ```
 
-Ruft `cheaperinference/omniroute:latest` (multi-arch AMD64 + ARM64, ~ 530 MB komprimiert) und `redis:8.8.5-alpine`, startet beide und wartet, bis Redis fehlerfrei ist, bevor die App startet.
+Ruft `cheaperinference/omniroute:latest` (multi-arch AMD64 + ARM64, ~ 530 MB komprimiert) und `redis:8.8.6-alpine`, startet beide und wartet, bis Redis fehlerfrei ist, bevor die App startet.
 
 ### Schritt 3 — Verify (30 s)
 
@@ -204,7 +204,7 @@ Führen Sie für TLS /a-Domänen Caddy oder Traefik voran und belassen Sie `APP_
 <details>
 <summary><code>cp: cannot stat '.env.selfhost.example': No such file or directory</code></summary>
 
-Die Self-Host-Dateien befinden sich nicht in Ihrem aktuellen Verzeichnis. Laden Sie sie zuerst herunter (siehe [Schritt 1](#step-1--configure-1-min) ); Sie werden ab Version 3.8.51 ausgeliefert, sodass die mit Tags versehenen URLs für Version 3.8.50 oder früher nicht vorhanden sind. Verwenden Sie in Version 3.8.50 den [`docker run` Flow](../guides/DOCKER_GUIDE.md#quick-run).
+Die Self-Host-Dateien befinden sich nicht in Ihrem aktuellen Verzeichnis. Laden Sie sie zuerst herunter (siehe [Schritt 1](#step-1--configure-1-min) ). Sie gelten für Version 3.8.51 und höher. Verwenden Sie in Version 3.8.50 den [`docker run` Flow](../guides/DOCKER_GUIDE.md#quick-run).
 </details>
 
 <details>

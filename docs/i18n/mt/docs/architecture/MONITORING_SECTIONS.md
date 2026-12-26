@@ -26,21 +26,18 @@ Monitoraġġ       ← ORGANIZZAT MILL-ĠDID (Grupp B, pjan 16)
 
 ---
 
-## Taqsima tal-Ispejjeż (ġdida, livell 1)
+## Taqsima tal-ispejjeż (ġdida, livell 1)
 
-Prefiss tal-perkors: `/dashboard/costs/`
+Prefiss tat-triq: `/dashboard/costs/`
 
-| Element                  | URL                                  | Deskrizzjoni                                              |
-| ------------------------ | ------------------------------------ | --------------------------------------------------------- |
-| Ħarsa Ġenerali           | `/dashboard/costs`                   | Dashboard aggregat tal-ispejjeż (imċaqlaq mill-Analitika) |
-| Ipprezzar                | `/dashboard/costs/pricing`           | Tabella tal-ipprezzar għal kull mudell                    |
-| Baġit                    | `/dashboard/costs/budget`            | Limiti tal-baġit + twissijiet                             |
-| Kondiviżjoni tal-Kwota   | `/dashboard/costs/quota-share`       | Pools tal-Kondiviżjoni tal-Kwota + użu                    |
-| Konfigurazzjoni tal-Pjan | `/dashboard/costs/quota-share/plans` | Sostituzzjonijiet tal-pjan għal kull fornitur             |
+| Oġġett         | URL                            | Deskrizzjoni                                           |
+| -------------- | ------------------------------ | ------------------------------------------------------ |
+| Ħarsa ġenerali | `/dashboard/costs`             | Dashboard tal-ispiża aggregata (ċaqlaq minn Analytics) |
+| Ipprezzar      | `/dashboard/costs/pricing`     | Tabella tal-prezzijiet għal kull mudell                |
+| Baġit          | `/dashboard/costs/budget`      | Budget thresholds + alerts                             |
+| Qsim tal-Kwoti | `/dashboard/costs/quota-share` | Quota Share pools, limiti tal-pjan u użu               |
 
-**Raġuni**: L-Ipprezzar, il-Baġit u l-Kondiviżjoni tal-Kwota qabel kienu taħt
-`Monitoring > Costs Parameters`. Iċ-ċaqliq tagħhom għal taqsima ddedikata tal-ogħla livell
-jagħmilhom faċli biex jinstabu mingħajr il-ħtieġa li wieħed jinnaviga fl-għodod tal-osservabbiltà.
+**Motivazzjoni** : Prezzijiet, Baġit, u Qsim tal-Kwoti qabel kienu taħt `Monitoring > Costs Parameters`. Li tmexxihom għal sezzjoni dedikata tal-ogħla livell tagħmilhom skoperti mingħajr ma jinnavigaw permezz ta 'għodda ta' osservabilità.
 
 ---
 

@@ -10,7 +10,7 @@
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env      # then edit the 2 lines marked "EDIT ME"
@@ -28,10 +28,10 @@ OmniRoute প্রোফাইল সহ একটি পরিশীলিত 
 
 `docker-compose.selfhost.yml` হল KISS ওভারলে:** একটি কমান্ড, প্রকাশিত চিত্র, শুধুমাত্র লুপব্যাক, Redis অন্তর্ভুক্ত, কোন প্রোফাইল পছন্দ নেই, কোন বিল্ড স্টেপ নেই।** আপনি যখন এটিকে ছাড়িয়ে যাবেন, তখন সম্পূর্ণ [DOCKER_GUIDE](../guides/DOCKER_GUIDE.md) প্রোফাইলে স্নাতক হন।
 
-| শ্রোতা                                                          | এখানে শুরু করুন | থেকে স্নাতক                   |
-| --------------------------------------------------------------- | --------------- | ----------------------------- |
-| স্ব-হোস্টার, একক ব্যবহারকারী                                    | এই গাইড         | —                             |
-| পাওয়ার ব্যবহারকারী, CLI টুলস / ওয়েব-কুকি প্রদানকারী / সাইডকার | —               | `docker-compose.yml` প্রোফাইল |
+| শ্রোতা                                                     | এখানে শুরু করুন | থেকে স্নাতক                   |
+| --------------------------------------------------------- | ------------ | ---------------------------- |
+| স্ব-হোস্টার, একক ব্যবহারকারী                                 | এই গাইড      | —                            |
+| পাওয়ার ব্যবহারকারী, CLI টুলস / ওয়েব-কুকি প্রদানকারী / সাইডকার | —            | `docker-compose.yml` প্রোফাইল |
 
 ---
 
@@ -47,11 +47,11 @@ OmniRoute প্রোফাইল সহ একটি পরিশীলিত 
 
 ## ধাপ 1 — কনফিগার করুন (1 মিনিট)
 
-রিলিজ ট্যাগে পিন করা একটি খালি ডিরেক্টরিতে দুটি স্ব-হোস্ট ফাইল ডাউনলোড করুন এবং টেমপ্লেট থেকে আপনার `.env` তৈরি করুন:
+দুটি স্ব-হোস্ট ফাইল একটি খালি ডিরেক্টরিতে ডাউনলোড করুন এবং টেমপ্লেট থেকে আপনার `.env` তৈরি করুন। `main` শাখা সর্বশেষ রিলিজ ধারণ করে:
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env
@@ -84,7 +84,7 @@ docker logs omniroute | grep BOOTSTRAP
 docker compose -f docker-compose.selfhost.yml up -d
 ```
 
-`cheaperinference/omniroute:latest` (মাল্টি-আর্ক AMD64 + ARM64, ~ 530 MB সংকুচিত) এবং `redis:8.8.5-alpine`, উভয়ই শুরু করে এবং অ্যাপ বুট হওয়ার আগে Redis সুস্থ হওয়ার জন্য অপেক্ষা করে।
+`cheaperinference/omniroute:latest` (মাল্টি-আর্ক AMD64 + ARM64, ~ 530 MB সংকুচিত) এবং `redis:8.8.6-alpine`, উভয়ই শুরু করে এবং অ্যাপ বুট হওয়ার আগে Redis সুস্থ হওয়ার জন্য অপেক্ষা করে।
 
 ### ধাপ 3 — যাচাই করুন (30 s)
 
@@ -108,11 +108,11 @@ http://127.0.0.1:20128
 
 ## বন্দর
 
-| বন্দর   | কি                                                | ডিফল্ট বাঁধাই |
-| ------- | ------------------------------------------------- | ------------- |
-| `20128` | ড্যাশবোর্ড + `/v1` LLM প্রক্সি (ইউনিফাইড এন্ট্রি) | `127.0.0.1`   |
-| `20129` | API পোর্ট (সার্ভার থেকে সার্ভার)                  | `127.0.0.1`   |
-| `20132` | লাইভ WebSocket (রিয়েলটাইম ড্যাশবোর্ড আপডেট)      | `127.0.0.1`   |
+| বন্দর    | কি                                          | ডিফল্ট বাঁধাই |
+| ------- | ------------------------------------------- | ----------- |
+| `20128` | ড্যাশবোর্ড + `/v1` LLM প্রক্সি (ইউনিফাইড এন্ট্রি) | `127.0.0.1` |
+| `20129` | API পোর্ট (সার্ভার থেকে সার্ভার)               | `127.0.0.1` |
+| `20132` | লাইভ WebSocket (রিয়েলটাইম ড্যাশবোর্ড আপডেট)   | `127.0.0.1` |
 
 তিনটিই আবদ্ধ** শুধুমাত্র লুপব্যাক** ডিফল্টরূপে Redis হয়** না** সমস্ত — এ হোস্টে প্রকাশিত অ্যাপটি কম্পোজ নেটওয়ার্কের মাধ্যমে এটি পৌঁছায়। এটি ইচ্ছাকৃত: `0.0.0.0` এ একটি অননুমোদিত Redis শিপিং করা একটি ফুটগান।
 
@@ -204,7 +204,7 @@ TLS /a ডোমেনের জন্য, সামনে Caddy বা Traefik 
 <details>
 <summary><code>cp: cannot stat '.env.selfhost.example': No such file or directory</code></summary>
 
-স্ব-হোস্ট ফাইলগুলি আপনার বর্তমান ডিরেক্টরিতে নেই। সেগুলি প্রথমে ডাউনলোড করুন ( [ধাপ 1](#step-1--configure-1-min) দেখুন); তারা v3.8.51 থেকে শিপ করে, তাই ট্যাগ-পিন করা URLs v3.8.50 বা তার আগের জন্য বিদ্যমান নেই। v3.8.50-এ [`docker run` ফ্লো](../guides/DOCKER_GUIDE.md#quick-run) ব্যবহার করুন।
+স্ব-হোস্ট ফাইলগুলি আপনার বর্তমান ডিরেক্টরিতে নেই। সেগুলি প্রথমে ডাউনলোড করুন ( [ধাপ 1](#step-1--configure-1-min) দেখুন)। সেগুলি v3.8.51 এবং তার পরের জন্য। v3.8.50-এ [`docker run` ফ্লো](../guides/DOCKER_GUIDE.md#quick-run) ব্যবহার করুন।
 </details>
 
 <details>

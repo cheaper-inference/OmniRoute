@@ -24,48 +24,32 @@
 
 ---
 
-## §1 — MITM روٹ-CA کی تنصیب (`77484.js`)
+## §1 — MITM روٹ-CA انسٹال (`77484.js`)
 
-**سورس فائلیں**:
+**ماخذ فائلیں۔** :
 
-- `src/mitm/cert/install.ts` — عوامی `installCert()` / `uninstallCert()`،
-  ہر پلیٹ فارم کے لیے `installCertWindows/Mac/Linux`۔
-- `src/mitm/systemCommands.ts` — تنصیب کے پاتھز کے زیرِ استعمال مشترکہ
-  `execFile` / `spawn` / PowerShell ہیلپرز۔
+- `src/mitm/cert/install.ts` — عوامی `installCert()` / `uninstallCert()`, فی پلیٹ فارم `installCertWindows/Mac/Linux`.
+- `src/mitm/systemCommands.ts` — مشترکہ `execFile` / `spawn` / PowerShell مددگار جو انسٹال پاتھز استعمال کرتے ہیں۔
 
-**ٹرگر**: صارف مقامی ڈیش بورڈ میں
-`/dashboard/cli-tools/mitm` پر "MITM پراکسی فعال کریں" پر کلک کرتا ہے۔ یہ
-روٹ صرف لوپ بیک تک محدود ہے — `CLAUDE.md` میں سخت اصول #17 اور
-`src/server/authz/routeGuard.ts::isLocalOnlyPath()` ملاحظہ کریں۔ ٹنل کے ذریعے
-سامنے آنے والا لیک شدہ JWT اس کوڈ پاتھ کو **فعال نہیں** کر سکتا۔
+**محرک** : صارف MITM سرور کو مقامی ڈیش بورڈ میں، `/dashboard/tools/agent-bridge` پر یا `/dashboard/cli-code/antigravity` کے Antigravity کارڈ پر شروع کرتا ہے، یا کلک کرتا ہے۔** ٹرسٹ سرٹیفکیٹ** پہلے صفحے پر راستے صرف مقامی ہیں — `CLAUDE.md` اور `src/server/authz/routeGuard.ts::isLocalOnlyPath()` میں سخت اصول #17 دیکھیں۔ ایک لیک شدہ JWT ایک سرنگ کے ذریعے بے نقاب** نہیں کر سکتے** اس کوڈ کے راستے کو متحرک کریں۔
 
-**انجام دیے جانے والے مراعات یافتہ آپریشنز (ہر پلیٹ فارم کے لحاظ سے)**:
+**مراعات یافتہ آپریشنز (فی پلیٹ فارم)** :
 
-| OS                     | کمانڈ (کمانڈز)                                                                                                    |
+| OS                     | حکم (حکم)                                                                                                         |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Windows                | UAC کے ذریعے `certutil -addstore Root <cert>`                                                                     |
+| Windows                | `certutil -addstore Root <cert>` بذریعہ UAC                                                                       |
 | macOS                  | `sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain <cert>`                     |
 | Linux                  | `sudo cp <cert> <distro-trust-dir>` + `sudo update-ca-certificates` (Debian) / `sudo update-ca-trust` (RHEL/SUSE) |
-| Linux+Firefox/Chromium | `certutil -d sql:<profile>` کے ذریعے ہر پروفائل کی NSS DB اپ ڈیٹ                                                  |
+| Linux+Firefox/Chromium | فی پروفائل NSS DB اپ ڈیٹ بذریعہ `certutil -d sql:<profile>`                                                       |
 
-یہ وہی کمانڈز ہیں جو `mitmproxy`، Charles Proxy، Fiddler، اور
-Caddy استعمال کرتے ہیں۔ OmniRoute میں ان کی موجودگی
-`docs/security/STEALTH_GUIDE.md` میں دستاویز کی گئی ہے۔
+یہ وہی کمانڈز ہیں جو `mitmproxy`، Charles Proxy، Fiddler، اور Caddy استعمال کرتے ہیں۔ حقیقت یہ ہے کہ وہ OmniRoute میں موجود ہیں `docs/security/STEALTH_GUIDE.md` پر دستاویزی ہے۔
 
-**v3.8.6 کی تخفیف**:
+**v3.8.6 تخفیف** :
 
-- `runElevatedPowerShell()` اب `-EncodedCommand <base64utf16le>` استعمال نہیں
-  کرتا۔ اعلیٰ مراعات والا پے لوڈ ہر کال کے لیے ایک عارضی `.ps1` فائل میں
-  لکھا جاتا ہے (موڈ 0o600، نجی `mkdtempSync` ڈائریکٹری کے اندر) اور `-File`
-  کے ذریعے اس کا حوالہ دیا جاتا ہے۔ فائل کو `finally` میں ان لنک کر دیا جاتا
-  ہے۔ اس سے PowerShell کے ذریعے base64-اعلیٰ مراعات حاصل کرنے کا وہ معروف
-  فنگر پرنٹ ختم ہو جاتا ہے جسے Socket.dev کے AI کلاسیفائر نے نشان زد کیا تھا۔
-- `installCertWindows` میں ایک اِن لائن `SECURITY-AUDITOR-NOTE:` بلاک موجود
-  ہے جو یہاں کی طرف اشارہ کرتا ہے۔
+- `runElevatedPowerShell()` اب `-EncodedCommand <base64utf16le>` استعمال نہیں کرتا۔ ایلیویٹڈ پے لوڈ کو فی کال temp `.ps1` فائل میں لکھا جاتا ہے (موڈ 0o600، نجی `mkdtempSync` ڈائرکٹری کے اندر) اور `-File` کے ذریعے حوالہ دیا جاتا ہے۔ فائل کو `finally` میں ان لنک کر دیا گیا ہے۔ یہ Socket.dev کے AI کلاسیفائر کے ذریعے جھنڈا لگائے گئے ٹیکسٹ بک base64-elevation-via-PowerShell فنگر پرنٹ کو ہٹا دیتا ہے۔
+- `installCertWindows` ایک ان لائن `SECURITY-AUDITOR-NOTE:` بلاک رکھتا ہے جو یہاں اشارہ کرتا ہے۔
 
-**ہم اسے کیوں برقرار رکھتے ہیں**: MITM پراکسی ایک دستاویزی فیچر ہے جسے
-`docs/security/STEALTH_GUIDE.md` اور `docs/frameworks/MITM-PROXY.md` استعمال
-کرتے ہیں۔ اسے ہٹانے سے agent-bridge فیچر سیٹ متاثر ہو جائے گا۔
+**ہم اسے کیوں رکھتے ہیں۔** : MITM پراکسی ایک دستاویزی خصوصیت ہے جو `docs/security/STEALTH_GUIDE.md` اور `docs/frameworks/AGENTBRIDGE.md` کے ذریعہ استعمال ہوتی ہے۔ اسے ہٹانے سے ایجنٹ برج فیچر سیٹ ٹوٹ جائے گا۔
 
 ---
 

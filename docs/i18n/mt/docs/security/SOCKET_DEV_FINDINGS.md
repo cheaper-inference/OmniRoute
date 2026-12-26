@@ -24,47 +24,32 @@ aħna nestendu l-attestazzjoni hawnhekk.
 
 ---
 
-## §1 — Installazzjoni ta’ root CA għall-MITM (`77484.js`)
+## §1 — MITM root-CA install (`77484.js`)
 
-**Fajls tas-sors**:
+**Fajls tas-sors** :
 
-- `src/mitm/cert/install.ts` — `installCert()` / `uninstallCert()` pubbliċi,
-  u `installCertWindows/Mac/Linux` għal kull pjattaforma.
-- `src/mitm/systemCommands.ts` — helpers kondiviżi ta’ `execFile` / `spawn` / PowerShell
-  użati mill-mogħdijiet tal-installazzjoni.
+- `src/mitm/cert/install.ts` — public `installCert()` / `uninstallCert()`, per-platform `installCertWindows/Mac/Linux`.
+- `src/mitm/systemCommands.ts` — kondiviż `execFile` / `spawn` / PowerShell helpers użati mill-mogħdijiet ta 'installazzjoni.
 
-**Attivatur**: l-utent jikklikkja "Ippermetti l-proxy MITM" fid-dashboard lokali f’
-`/dashboard/cli-tools/mitm`. Ir-rotta hija disponibbli biss permezz tal-loopback — ara r-regola stretta #17 f’
-`CLAUDE.md` u `src/server/authz/routeGuard.ts::isLocalOnlyPath()`. JWT żvelat
-permezz ta’ mina **ma jistax** jattiva din il-mogħdija tal-kodiċi.
+**Trigger** : l-utent jibda s-server MITM fid-dashboard lokali, `/dashboard/tools/agent-bridge` jew fuq il-karta Antigravity ta' `/dashboard/cli-code/antigravity`, jew ikklikkja** Trust Cert** fl-ewwel paġna. Ir-rotot huma lokali biss — ara r-regola iebsa #17 `CLAUDE.md` u `src/server/authz/routeGuard.ts::isLocalOnlyPath()`. JWT leaked espost permezz ta' mina** ma jistax** iqanqal din il-mogħdija tal-kodiċi.
 
-**Operazzjonijiet privileġġati mwettqa (għal kull pjattaforma)**:
+**Operazzjonijiet privileġġjati mwettqa (għal kull pjattaforma)** :
 
 | OS                     | Kmand(i)                                                                                                          |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Windows                | `certutil -addstore Root <cert>` permezz tal-UAC                                                                  |
+| Windows                | `certutil -addstore Root <cert>` via UAC                                                                          |
 | macOS                  | `sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain <cert>`                     |
 | Linux                  | `sudo cp <cert> <distro-trust-dir>` + `sudo update-ca-certificates` (Debian) / `sudo update-ca-trust` (RHEL/SUSE) |
-| Linux+Firefox/Chromium | aġġornament tad-DB NSS għal kull profil permezz ta’ `certutil -d sql:<profile>`                                   |
+| Linux+Firefox/Chromium | per-profile NSS DB update permezz ta `certutil -d sql:<profile>`                                                  |
 
-Dawn huma l-istess kmandi użati minn `mitmproxy`, Charles Proxy, Fiddler, u
-Caddy. Il-fatt li jeżistu f’OmniRoute huwa ddokumentat f’
-`docs/security/STEALTH_GUIDE.md`.
+Dawn huma l-istess kmandi użati minn `mitmproxy`, Charles Proxy, Fiddler, u Caddy. Il-fatt li jeżistu OmniRoute huwa dokumentat `docs/security/STEALTH_GUIDE.md`.
 
-**Mitigazzjoni ta’ v3.8.6**:
+**mitigazzjoni v3.8.6** :
 
-- `runElevatedPowerShell()` ma għadux juża `-EncodedCommand <base64utf16le>`.
-  Il-payload elevat jinkiteb f’fajl temporanju `.ps1` għal kull sejħa (modalità 0o600,
-  ġewwa direttorju privat `mkdtempSync`) u ssir referenza għalih permezz ta’ `-File`. Il-
-  fajl jitneħħa f’`finally`. Dan ineħħi l-marka distintiva tipika ta’
-  elevazzjoni permezz ta’ PowerShell bil-base64 li ġiet immarkata mill-klassifikatur tal-AI ta’
-  Socket.dev.
-- `installCertWindows` jinkludi blokka inline `SECURITY-AUDITOR-NOTE:`
-  li tindika din it-taqsima.
+- `runElevatedPowerShell()` m'għadux juża `-EncodedCommand <base64utf16le>`. It-tagħbija għolja hija miktuba f'fajl `.ps1` temp għal kull sejħa (mod 0o600, ġewwa direttorju `mkdtempSync` privat) u referenzjata permezz `-File`. Il-fajl mhuwiex marbut `finally`. Dan ineħħi l-marki tas-swaba base64-elevation-via-PowerShell tal-ktieb tat-test immarkat mill-klassifikatur AI ta' Socket.dev.
+- `installCertWindows` iġorr blokka `SECURITY-AUDITOR-NOTE:` inline li tipponta hawn.
 
-**Għaliex inżommuh**: il-proxy MITM huwa funzjonalità ddokumentata użata minn
-`docs/security/STEALTH_GUIDE.md` u `docs/frameworks/MITM-PROXY.md`. It-tneħħija
-tiegħu tkisser is-sett ta’ funzjonalitajiet tal-agent bridge.
+**Għaliex inżommuha** : il-prokura MITM hija karatteristika dokumentata użata minn `docs/security/STEALTH_GUIDE.md` u `docs/frameworks/AGENTBRIDGE.md`. It-tneħħija tagħha tikser is-sett tal-karatteristiċi tal-aġent-pont.
 
 ---
 

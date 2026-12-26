@@ -8,20 +8,19 @@
 
 ## Ringkasan Eksekutif
 
-OmniRoute adalah gateway perutean AI lokal dan dasbor yang dibangun di atas Next.js.
-OmniRoute menyediakan satu endpoint yang kompatibel dengan OpenAI (`/v1/*`) dan merutekan lalu lintas di berbagai penyedia upstream dengan penerjemahan, fallback, penyegaran token, dan pelacakan penggunaan.
+OmniRoute adalah gateway perutean dan dasbor AI lokal yang dibangun di atas Next.js. Ini menyediakan satu titik akhir yang kompatibel dengan OpenAI (`/v1/*`) dan merutekan lalu lintas di beberapa penyedia upstream dengan terjemahan, fallback, penyegaran token, dan pelacakan penggunaan.
 
-Kemampuan utama:
+Kemampuan inti:
 
-- Antarmuka API yang kompatibel dengan OpenAI untuk CLI/alatan (541 penyedia, 159 modul eksekutor)
-- Penerjemahan permintaan/respons di antara berbagai format penyedia
-- Fallback kombinasi model (urutan multi-model)
-- Langkah kombinasi terstruktur (`provider + model + connection`) dengan pengurutan runtime berdasarkan `compositeTiers`
-- Fallback tingkat akun (multi-akun per penyedia)
-- Pra-penerbangan kuota dan pemilihan akun P2C yang mempertimbangkan kuota pada jalur chat utama
-- Pengelolaan koneksi penyedia OAuth + kunci API (27 modul penyedia OAuth)
-- Pembuatan embedding melalui `/v1/embeddings` (18 penyedia)
-- Pembuatan gambar melalui `/v1/images/generations` (10+ penyedia, 20+ model)
+- Permukaan API yang kompatibel dengan OpenAI untuk CLI/tools (541 penyedia, 159 modul pelaksana)
+- terjemahan Request/response lintas format penyedia
+- Penggantian kombo model (urutan multi-model)
+- Langkah kombo terstruktur (`provider + model + connection`) dengan pengurutan waktu proses berdasarkan `compositeTiers`
+- Penggantian tingkat akun (multi-akun per penyedia)
+- Pilihan akun P2C pra-penerbangan dan kuota-sadar kuota di jalur obrolan utama
+- OAuth + Manajemen koneksi penyedia kunci API (27 modul penyedia OAuth )
+- Menanamkan generasi melalui `/v1/embeddings` (18 penyedia)
+- Pembuatan gambar melalui `/v1/images/generations` (10 penyedia +, 20 model + )
 - Transkripsi audio melalui `/v1/audio/transcriptions` (18 penyedia)
 - Text-to-speech melalui `/v1/audio/speech` (24 penyedia bawaan)
 - Pembuatan video melalui `/v1/videos/generations` (ComfyUI + SD WebUI)
@@ -29,56 +28,56 @@ Kemampuan utama:
 - Pencarian web melalui `/v1/search` (20 penyedia)
 - Moderasi melalui `/v1/moderations`
 - Pemeringkatan ulang melalui `/v1/rerank`
-- Penguraian tag pemikiran (`<think>...</think>`) untuk model penalaran
-- Sanitasi respons untuk kompatibilitas ketat dengan OpenAI SDK
-- Normalisasi peran (developer→system, system→user) untuk kompatibilitas lintas penyedia
-- Konversi output terstruktur (json_schema → Gemini responseSchema)
-- Persistensi lokal untuk penyedia, kunci, alias, kombinasi, pengaturan, harga (122 modul DB)
-- Pelacakan penggunaan/biaya dan pencatatan permintaan
-- Sinkronisasi cloud opsional untuk sinkronisasi multi-perangkat/status
-- Daftar izinkan/tolak IP untuk kontrol akses API
-- Pengelolaan anggaran pemikiran (passthrough/otomatis/kustom/adaptif)
-- Injeksi system prompt global
-- Pelacakan sesi dan pembuatan sidik jari
-- Pembatasan laju yang ditingkatkan per akun dengan profil khusus penyedia
-- Pola circuit breaker untuk ketahanan penyedia
-- Perlindungan terhadap thundering herd dengan penguncian mutex
+- Pikirkan penguraian tag (`<think>...</think>`) untuk model penalaran
+- Sanitasi respons untuk kompatibilitas OpenAI SDK yang ketat
+- Normalisasi peran (pengembang sistem →, sistem → pengguna) untuk kompatibilitas lintas penyedia
+- Konversi keluaran terstruktur (json_schema → Gemini responseSchema)
+- Persistensi lokal untuk penyedia, kunci, alias, kombo, pengaturan, harga (122 modul DB )
+- pelacakan Usage/cost dan pencatatan permintaan
+- Sinkronisasi cloud opsional untuk sinkronisasi multi-device/state
+- IP allowlist/blocklist untuk kontrol akses API
+- Berpikir manajemen anggaran (passthrough/auto/custom/adaptive)
+- Injeksi cepat sistem global
+- Pelacakan sesi dan sidik jari
+- Pembatasan tarif yang ditingkatkan per akun dengan profil khusus penyedia
+- Pola pemutus sirkuit untuk ketahanan penyedia layanan
+- Perlindungan kawanan anti-guntur dengan penguncian mutex
 - Cache deduplikasi permintaan berbasis tanda tangan
-- Lapisan domain: aturan biaya, kebijakan fallback, kebijakan penguncian
-- Context Relay: ringkasan serah-terima sesi untuk kesinambungan rotasi akun
-- Persistensi status domain (cache write-through SQLite untuk fallback, anggaran, penguncian, circuit breaker)
-- Mesin kebijakan untuk evaluasi permintaan terpusat (penguncian → anggaran → fallback)
-- Telemetri permintaan dengan agregasi latensi p50/p95/p99
-- Telemetri target kombinasi dan kesehatan target kombinasi historis melalui `combo_execution_key` / `combo_step_id`
-- ID korelasi (X-Request-Id) untuk pelacakan menyeluruh
-- Pencatatan audit kepatuhan dengan opsi menonaktifkan per kunci API
-- Kerangka kerja evaluasi untuk jaminan kualitas LLM
-- Dasbor kesehatan dengan status circuit breaker penyedia secara waktu nyata
-- MCP Server (110 alat) dengan 3 transportasi (stdio/SSE/Streamable HTTP)
-- A2A Server (JSON-RPC 2.0 + SSE) dengan kemampuan dan siklus hidup tugas
-- Sistem memori (ekstraksi, injeksi, pengambilan, peringkasan)
-- Sistem kemampuan (registri, eksekutor, sandbox, kemampuan bawaan)
-- Proksi MITM dengan pengelolaan sertifikat dan penanganan DNS
-- Middleware penjaga injeksi prompt
-- Pipeline kompresi prompt dengan Caveman, RTK, pipeline bertumpuk, kombinasi kompresi, paket bahasa, dan analitik
-- Registri ACP (Agent Communication Protocol)
+- Lapisan domain: aturan biaya, kebijakan fallback, kebijakan lockout
+- Relai Konteks: ringkasan penyerahan sesi untuk kontinuitas rotasi akun
+- Persistensi status domain (SQLite write-through cache untuk fallback, anggaran, penguncian, pemutus sirkuit)
+- Mesin kebijakan untuk evaluasi permintaan terpusat (lockout → budget → fallback)
+- Minta telemetri dengan agregasi latensi p50/p95/p99
+- Telemetri target kombo dan kesehatan target kombo historis melalui `combo_execution_key` / `combo_step_id`
+- Korelasi ID (X-Request-Id) untuk penelusuran ujung ke ujung
+- Pencatatan audit kepatuhan dengan penyisihan per kunci API
+- Kerangka evaluasi untuk jaminan kualitas LLM
+- Dasbor kesehatan dengan status pemutus sirkuit penyedia waktu nyata
+- MCP Server (110 alat) dengan 3 transport (stdio/SSE/Streamable HTTP)
+- A2A Server (JSON-RPC 2.0 + SSE) dengan keterampilan dan siklus hidup tugas
+- Sistem memori (ekstraksi, injeksi, pengambilan, ringkasan)
+- Sistem keterampilan (registrasi, pelaksana, kotak pasir, keterampilan bawaan)
+- proksi MITM dengan manajemen sertifikat dan penanganan DNS
+- Middleware pelindung injeksi yang cepat
+- Pipeline kompresi cepat dengan Caveman, RTK, pipeline bertumpuk, kombo kompresi, paket bahasa, dan analitik
+- ACP (Agen Protokol Komunikasi) registri
 - Penyedia OAuth modular (22 modul individual di bawah `src/lib/oauth/providers/`)
-- Skrip penghapusan instalasi/penghapusan instalasi penuh
-- Tindakan perbaikan lingkungan OAuth
-- Jembatan WebSocket untuk klien WS yang kompatibel dengan OpenAI (`/v1/ws`)
-- Pengelolaan token sinkronisasi (penerbitan/pencabutan, pengunduhan bundel konfigurasi berversi ETag)
-- GLM Thinking (`glmt`) sebagai preset penyedia kelas utama
-- Penghitungan token hibrida (`/messages/count_tokens` sisi penyedia dengan fallback estimasi)
-- Pengisian otomatis alias model (30+ normalisasi dialek lintas-proksi saat startup)
-- Pengambilan outbound yang aman dengan penjaga SSRF, pemblokiran URL privat, dan percobaan ulang yang dapat dikonfigurasi
-- Percobaan ulang chat yang mempertimbangkan cooldown dengan `requestRetry` dan `maxRetryIntervalSec` yang dapat dikonfigurasi
+- skrip Uninstall/full-uninstall
+- tindakan perbaikan lingkungan OAuth
+- jembatan WebSocket untuk klien WS yang kompatibel dengan OpenAI (`/v1/ws`)
+- Manajemen token sinkronisasi (issue/revoke, unduhan bundel konfigurasi berversi ETag)
+- GLM Thinking (`glmt`) preset penyedia kelas satu
+- Penghitungan token hibrid ( `/messages/count_tokens` sisi penyedia dengan estimasi fallback)
+- Model alias penyemaian otomatis (30 + normalisasi dialek lintas-proksi saat startup)
+- Pengambilan keluar yang aman dengan SSRF guard, pemblokiran URL pribadi, dan percobaan ulang yang dapat dikonfigurasi
+- Percobaan ulang obrolan yang sadar masa cooldown dengan `requestRetry` dan `maxRetryIntervalSec` yang dapat dikonfigurasi
 - Validasi lingkungan runtime dengan Zod saat startup
-- Audit kepatuhan v2 dengan pagination, peristiwa CRUD penyedia, dan pencatatan validasi yang diblokir SSRF
+- Audit kepatuhan v2 dengan penomoran halaman, peristiwa CRUD penyedia, dan pencatatan validasi yang diblokir SSRF
 
-Model runtime utama:
+Model waktu proses utama:
 
-- Rute aplikasi Next.js di bawah `src/app/api/*` mengimplementasikan API dasbor dan API kompatibilitas
-- Inti SSE/perutean bersama di `src/sse/*` + `open-sse/*` menangani eksekusi penyedia, penerjemahan, streaming, fallback, dan penggunaan
+- rute aplikasi Next.js di bawah `src/app/api/*` mengimplementasikan dasbor APIs dan kompatibilitas APIs
+- Inti SSE/routing bersama di `src/sse/*` + `open-sse/*` menangani eksekusi penyedia, terjemahan, streaming, fallback, dan penggunaan
 
 ## Diagram Referensi
 
@@ -116,47 +115,42 @@ sisanya ditautkan dari panduan khusus domain masing-masing.
 
 Halaman utama di bawah `src/app/(dashboard)/dashboard/`:
 
-- `/dashboard` — panduan mulai cepat + ringkasan penyedia
-- `/dashboard/endpoint` — tab proksi endpoint + MCP + A2A + endpoint API
-- `/dashboard/providers` — koneksi dan kredensial penyedia
-- `/dashboard/combos` — strategi combo, templat, builder berbasis langkah, aturan perutean model, pengurutan persisten manual
-- `/dashboard/auto-combo` — Auto Combo Engine: bobot penilaian, paket mode, preset pabrik virtual, telemetri
+- `/dashboard` — ikhtisar penyedia + mulai cepat
+- `/dashboard/endpoint` — proksi titik akhir + MCP + A2A + API titik akhir
+- koneksi dan kredensial penyedia `/dashboard/providers` —
+- strategi kombo `/dashboard/combos` —, templat, pembuat berbasis langkah, aturan perutean model, pemesanan tetap manual
+- `/dashboard/auto-combo` — Auto Combo Engine: penilaian bobot, paket mode, preset pabrik virtual, telemetri
 - `/dashboard/costs` — agregasi biaya dan visibilitas harga
-- `/dashboard/analytics` — analitik penggunaan, evaluasi, kesehatan target combo
-- `/dashboard/limits` — kontrol kuota/laju
-- `/dashboard/cli-tools` — orientasi CLI, deteksi runtime, pembuatan konfigurasi
-- `/dashboard/agents` — agen ACP yang terdeteksi + pendaftaran agen kustom
+- `/dashboard/analytics` — analisis penggunaan, evaluasi, kesehatan target kombo
+- kontrol `/dashboard/limits` — quota/rate
+- `/dashboard/cli-tools` — CLI onboarding, deteksi runtime, pembuatan konfigurasi
+- `/dashboard/agents` — mendeteksi agen ACP + pendaftaran agen khusus
 - `/dashboard/cloud-agents` — tugas agen yang dihosting di cloud (Codex Cloud, Devin, Jules) dan siklus hidup tugas
-- `/dashboard/skills` — registri skill A2A, eksekusi sandbox, katalog skill bawaan
+- `/dashboard/skills` — A2A skill registry, eksekusi sandbox, katalog skill bawaan
 - `/dashboard/memory` — pemeriksaan dan pengambilan memori percakapan persisten
-- `/dashboard/webhooks` — langganan webhook keluar, rotasi rahasia, statistik percobaan ulang
-- `/dashboard/batch` — pengiriman tugas batch dan progres
-- `/dashboard/cache` — statistik cache read-through dan penalaran, kontrol pengeluaran
-- `/dashboard/playground` — playground obrolan interaktif terhadap combo/model apa pun yang dikonfigurasi
+- langganan webhook keluar `/dashboard/webhooks` —, rotasi rahasia, statistik percobaan ulang
+- `/dashboard/batch` — pengiriman dan kemajuan pekerjaan batch
+- `/dashboard/cache` — pembacaan dan penalaran statistik cache, kontrol penggusuran
+- `/dashboard/playground` — taman bermain obrolan interaktif terhadap combo/model yang dikonfigurasi
 - `/dashboard/changelog` — penampil changelog dalam aplikasi (merender `CHANGELOG.md`)
-- `/dashboard/system` — diagnostik runtime, informasi versi, permukaan validasi lingkungan
-- `/dashboard/onboarding` — wizard penyiapan saat pertama kali dijalankan untuk instalasi baru
-- `/dashboard/media` — playground gambar/video/musik
-- `/dashboard/search-tools` — pengujian dan riwayat penyedia pencarian
-- `/dashboard/health` — waktu aktif, circuit breaker, batas laju, sesi yang dipantau kuotanya
-- `/dashboard/logs` — log permintaan/proksi/audit/konsol
-- `/dashboard/settings` — tab pengaturan sistem (umum, perutean, default combo, dll.)
-- `/dashboard/context/caveman` — aturan kompresi Caveman, paket bahasa, pratinjau, dan mode keluaran
-- `/dashboard/context/rtk` — filter keluaran perintah RTK, pratinjau, dan pengaturan keamanan runtime
-- `/dashboard/context/combos` — pipeline kompresi bernama yang ditetapkan ke combo perutean
-- `/dashboard/translator` — pemeriksaan penerjemah dan pratinjau konversi format permintaan
-- `/dashboard/audit` — penjelajah log audit kepatuhan dengan paginasi dan metadata terstruktur
-- `/dashboard/usage` — penjelajah penggunaan per permintaan yang terkait dengan `usage_history`
-- `/dashboard/compression` — analitik kompresi, statistik, dan penetapan pipeline
-- `/dashboard/api-manager` — siklus hidup kunci API dan izin model
+- `/dashboard/runtime` — pemutus sirkuit langsung, cooldown, penguncian model, sesi dan peringatan kuota
+- `/dashboard/system/proxy` — pengaturan proksi hulu untuk koneksi penyedia keluar
+- `/dashboard/onboarding` — menjalankan wizard pengaturan pertama untuk instalasi baru
+- penyedia `/dashboard/media-providers` — dikelompokkan berdasarkan jenis media, seperti gambar, video, musik, dan ucapan
+- pengujian dan riwayat penyedia pencarian `/dashboard/search-tools` —
+- `/dashboard/health` — uptime, pemutus sirkuit, batas kecepatan, sesi yang dipantau kuota
+- `/dashboard/logs` — request/proxy/audit/console log
+- tab pengaturan sistem `/dashboard/settings` — (umum, perutean, default kombo, dll.)
+- `/dashboard/context/caveman` — Aturan kompresi Caveman, paket bahasa, pratinjau, dan mode keluaran
+- `/dashboard/context/rtk` — RTK filter keluaran perintah, pratinjau, dan pengaturan keamanan waktu proses
+- `/dashboard/context/combos` — bernama jalur pipa kompresi yang ditugaskan ke kombo perutean
+- `/dashboard/translator` — inspeksi penerjemah dan pratinjau konversi format permintaan
+- browser log audit kepatuhan `/dashboard/audit` — dengan pagination dan metadata terstruktur
+- `/dashboard/usage` — browser penggunaan per permintaan terkait dengan `usage_history`
+- `/dashboard/compression` — analisis kompresi, statistik, dan penetapan saluran pipa
+- `/dashboard/api-manager` — API siklus hidup kunci dan izin model
 
-Lapisan UI: setiap halaman dirender di dalam satu shell — `src/app/(dashboard)/layout.tsx` →
-`src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` (`SidebarProvider`/`SidebarInset`
-milik kit, serta `Sidebar.tsx` dan `Header.tsx` milik OmniRoute). Halaman mengimpor blok penyusunnya
-dari `@/shared/components` (adaptor di atas Keak CI UI Kit yang disertakan di
-`packages/ui-kit`) atau dari subpath komponen kit (`@omniroute/ui-kit/table`, `…/page-header`), serta
-ikon melalui `<Icon>` (`ICON_MAP` → Lucide). Tema (`system` secara default, terang/gelap) dan token berasal
-dari kit melalui bridge di `src/app/globals.css`. Detail: `docs/architecture/DESIGN_SYSTEM.md`.
+UI layer: setiap halaman ditampilkan di dalam satu shell — `src/app/(dashboard)/layout.tsx` → `src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` ( `SidebarProvider`/`SidebarInset`, OmniRoute's `Sidebar.tsx` dan `Header.tsx`). Halaman mengimpor blok penyusunnya dari `@/shared/components` (adaptor melalui Keak CI UI Kit yang dijual di `packages/ui-kit`) atau dari subjalur komponen kit (`@omniroute/ui-kit/table`, `…/page-header`), dan ikon melalui `<Icon>` (`ICON_MAP` → Lucide). Tema (`system` secara default, light/dark) dan token berasal dari kit melalui jembatan di `src/app/globals.css`. Detail: `docs/architecture/DESIGN_SYSTEM.md`.
 
 ## Konteks Sistem Tingkat Tinggi
 
@@ -367,7 +361,7 @@ Kombo Otomatis secara dinamis menilai dan memilih target perutean pada waktu per
 
 Kemampuan utama:
 
-- **22 strategi perutean** (prioritas, berbobot, isi terlebih dahulu, round-robin, P2C, acak, paling jarang digunakan, dioptimalkan biaya, sadar-reset, jendela-reset, kadaluarsa-pertama, ruang kepala, tertimbang kuota, acak-ketat,** mobil** , lkgp, dioptimalkan konteks, dioptimalkan cache, relai konteks,** fusi** , pipeline, jev) — auto adalah tambahan judul di v3.8.0; `fusion` (sintesis juri + fan-out panel, `open-sse/services/fusion.ts`) baru di v3.8.36.
+- **22 strategi perutean** (prioritas, berbobot, isi terlebih dahulu, round-robin, P2C, acak, paling jarang digunakan, dioptimalkan biaya, sadar-reset, jendela-reset, kadaluwarsa-pertama, ruang kepala, tertimbang kuota, acak-ketat,** mobil** , lkgp, dioptimalkan konteks, dioptimalkan cache, relai konteks,** fusi** , pipeline, jev) — auto adalah tambahan judul di v3.8.0; `fusion` (sintesis juri + fan-out panel, `open-sse/services/fusion.ts`) baru di v3.8.36.
 - **penilaian 16 faktor** : kuota, kesehatan, biaya terbalik, latensi terbalik, kesesuaian tugas, dan sepuluh lainnya. Tabel kanonik faktor-faktor dan bobot defaultnya berada di [`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md) —, menyatakannya kembali di sini akan menjadikannya tabel kedua yang akan menjadi basi.
 - **Pabrik maya** mewujudkan kombo sementara ketika tidak ada kombo bernama yang cocok, mengambil kandidat dari koneksi penyedia aktif yang sehat.
 - **Awalan otomatis** : `auto/coding`, `auto/cheap`, `auto/fast`, `auto/offline`, `auto/smart`, `auto/lkgp` — masing-masing didukung oleh profil bobot yang disetel.
@@ -416,7 +410,7 @@ Jalur obrolan langsung memanggil `enforceApiKeyPolicy()` dari `src/shared/utils/
 - penggabung aturan Connection/model : `src/domain/connectionModelRules.ts`
 - Cuplikan ketersediaan model: `src/domain/modelAvailability.ts`
 - Pelacakan kedaluwarsa penyedia: `src/domain/providerExpiration.ts`
-- Cache kuota: `src/domain/quotaCache.ts`. Penyedia menambah dan menghapus jendela kuota (OpenAI menghapus jendela Codex 5 jam untuk beberapa paket), jadi pembacaan penggunaan yang dibuktikan oleh adaptor penyedia sebagai selesai (`quotasComplete`, lihat `src/lib/usage/usageReading.ts`) adalah kumpulan jendela lengkap akun: jendela yang diketahui sebelumnya tetapi tidak ada di dalamnya akan dihentikan, di cache, di `quota_snapshots` restart rehidrasi (catatan penghentian yang ditambahkan), dalam status kuota Codex yang bertahan dan di ember saturasi Claude. Bukti parsial (header respons, salinan basi) hanya memperbarui jendela yang dibawanya.
+- Cache kuota: `src/domain/quotaCache.ts`. Penyedia menambah dan menghapus jendela kuota (OpenAI menghapus jendela Codex 5 jam untuk beberapa paket), jadi pembacaan penggunaan yang dibuktikan oleh adaptor penyedia sebagai selesai (`quotasComplete`, lihat `src/lib/usage/usageReading.ts`) adalah kumpulan jendela lengkap akun: jendela yang diketahui sebelumnya tetapi tidak ada di dalamnya akan dihentikan, di cache, di `quota_snapshots` restart rehydrates (catatan penghentian yang ditambahkan), dalam status kuota Codex yang bertahan dan di ember saturasi Claude. Bukti parsial (header respons, salinan basi) hanya memperbarui jendela yang dibawanya.
 - Keadaan degradasi: `src/domain/degradation.ts`
 - Audit konfigurasi: `src/domain/configAudit.ts`
 - pembuat metadata respons OmniRoute : `src/domain/omnirouteResponseMeta.ts`
@@ -441,6 +435,8 @@ Untuk aturan klasifikasi rute selengkapnya, lihat [`docs/architecture/AUTHZ_GUID
 ### F. Alur Kerja FSM dan Router Sadar Tugas
 
 Router yang digerakkan oleh mesin dengan status terbatas yang berlapis di atas pilihan kombo untuk mengarahkan lalu lintas berdasarkan tahap alur kerja yang terdeteksi (perencanaan, pelaksanaan, peninjauan) dan afinitas tugas latar belakang.
+
+Ketika router yang sadar tugas memilih rute `auto` yang akan [ditolak](../routing/AUTO-COMBO.md#when-an-auto-route-is-refused-http-503), permintaan akan tetap menggunakan model yang diminta (`src/sse/handlers/chat/taskAwareRoute.ts`).
 
 - Alur kerja FSM: `open-sse/services/workflowFSM.ts`
 - Router yang sadar tugas: `open-sse/services/taskAwareRouter.ts`

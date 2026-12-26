@@ -437,17 +437,16 @@ Straffet tillämpas efter alla andra poängfaktorer. Det sänker sannolikheten f
 
 Komponenter (alla i `src/app/(dashboard)/dashboard/costs/quota-share/`):
 
-| Komponent              | Ändamål                                                                 |
-| ---------------------- | ----------------------------------------------------------------------- |
-| `QuotaConceptCard`     | Introduktionskort som förklarar kvotdelning för nya användare           |
-| `CreatePoolModal`      | Skapa en ny kvotpool (anslutning + namn + initiala tilldelningar)       |
-| `PoolCard`             | Sammanfattning per pool: namn, anslutning, tilldelningsantal            |
-| `DimensionBar`         | Staplad stapel per dimension: varje nyckels andel + global användning   |
-| `AllocationTable`      | Bord med konsumerad, fair share, deficit/surplus, lånande flagga        |
-| `BurnRateChart`        | EMA burn-rate linjediagram (lazy Recharts via `dynamic()`)              |
-| `EditAllocationsModal` | Redigera allokeringsvikter, tak och policyer för en pool                |
-| `BorrowModeField`      | Lånelägesväljare (`saturation` eller `consent`) i guiden                |
-| `LendingBadge`         | Skrivskyddat märke på en nyckel som lånar ut, endast i `consent` pooler |
+| Komponent          | Ändamål                                                                     |
+| ------------------ | --------------------------------------------------------------------------- |
+| `QuotaConceptCard` | Introduktionskort som förklarar kvotdelning för nya användare               |
+| `PoolWizard`       | Skapa eller redigera en pool: konto, plangränser, nycklar och tilldelningar |
+| `PoolCard`         | Sammanfattning per pool: namn, anslutning, tilldelningsantal                |
+| `DimensionBar`     | Staplad stapel per dimension: varje nyckels andel + global användning       |
+| `AllocationTable`  | Bord med konsumerad, fair share, deficit/surplus, lånande flagga            |
+| `BurnRateChart`    | EMA burn-rate linjediagram (lata Recharts via `dynamic()`)                  |
+| `BorrowModeField`  | Lånelägesväljare (`saturation` eller `consent`) i guiden                    |
+| `LendingBadge`     | Skrivskyddat märke på en nyckel som lånar ut, endast i `consent` pooler     |
 
 Utlåningsbrickan visar procentandelen och, när den har ställts in, deadline i UTC med zonen angiven. Den bedömer deadline vid tidpunkten för användningsögonblicksbilden. En utgången eller oläsbar deadline visas som `lending expired`.
 
@@ -459,11 +458,11 @@ Sidan hakar:
 
 Nyckelsteget i poolguiden har en `Show usage by member to key holders` låda. Den ställer in poolens `memberBreakdown` alternativ (se [Medlemsanvändning](#member-usage) ). Under den varnar guiden att någon som vet vilken nyckel som användes kan matcha en stapel med den nyckeln. Med rutan markerad står det så när steget listar färre än tre eller fler än 20 nycklar, eftersom staplarna då förblir dolda. Den räknar nycklarna i steget och kan inte säga vem av dem som kan göra förfrågningar.
 
-### `/dashboard/costs/quota-share/plans` — Konfiguration av leverantörsplan
+### Konfiguration av leverantörsplan
 
-- `ProviderPlanConfigClient.tsx`: rullgardinsmeny för att välja en leverantör, se löst plan (auto från katalog eller manuell åsidosättning) och redigera dimensioner.
+- Det andra steget i poolguiden redigerar planmåtten för poolens första anslutning.
 - Ändringar skriv till `PUT /api/quota/plans/[connectionId]`.
-- Borttagning återgår till katalog eller tom plan.
+- `DELETE` på samma sökväg återgår till katalogen eller till en tom plan.
 
 ---
 

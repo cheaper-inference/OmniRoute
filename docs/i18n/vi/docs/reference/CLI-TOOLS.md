@@ -724,7 +724,7 @@ omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` là API đầu tiên và do đó hoạt động dựa trên bối cảnh cục bộ hoặc từ xa đang hoạt động. Đầu vào thông tin xác thực nên sử dụng `--credential-stdin` hoặc `--credential-env`; báo cáo `--dry-run --json` chỉ xử lý lại presence/shape. `providers available` đọc danh mục OmniRoute ; `providers list/test/test-all/validate` giữ lại hành vi SQLite cục bộ của chúng và không yêu cầu máy chủ phải chạy.
+`providers add/import/auth/edit/remove` là API đầu tiên và do đó hoạt động dựa trên bối cảnh cục bộ hoặc từ xa đang hoạt động. Đầu vào thông tin xác thực nên sử dụng `--credential-stdin` hoặc `--credential-env`; báo cáo `--dry-run --json` chỉ xử lý lại presence/shape. `providers available` đọc danh mục OmniRoute ; `providers list/test/test-all/validate` đọc cơ sở dữ liệu của máy này và không yêu cầu máy chủ đang chạy. Đối với máy chủ từ xa, hãy xem [Các lệnh lưu trên máy của bạn](../guides/REMOTE-MODE.md#commands-that-stay-on-your-machine).
 
 Đối với nút tùy chỉnh tương thích với OpenAI hoặc tương thích với Anthropic, hãy đính kèm thông tin xác thực vào nút ID được `omniroute nodes add` trả về bằng cách sử dụng `omniroute keys add "$NODE_ID" --stdin`. Điều này yêu cầu một máy chủ đang chạy và xác thực quản lý cho bối cảnh hoạt động. CLI sử dụng `POST /api/providers`, xác thực nút và sao chép cài đặt điểm cuối của nó vào kết nối. Nút bị thiếu, lỗi ủy quyền hoặc máy chủ không khả dụng sẽ trả về lỗi mà không tạo thông tin xác thực dự phòng cục bộ.
 
@@ -748,11 +748,11 @@ omniroute auth export --force --format env               # Emit OMNIROUTE_<PROVI
 omniroute auth export --force --out creds.json           # Write to a file (created with 0600 permissions)
 ```
 
-`auth export` là** chỉ địa phương** (đọc SQLite trực tiếp, không có tuyến HTTP ) và prints/writes có chủ ý** bản rõ** `apiKey`/`accessToken`/`refreshToken`/`idToken` coi trọng — là tính năng chứ không phải lỗi. Không có gì được đọc từ cơ sở dữ liệu và không có gì được giải mã mà không có `--force`. Biểu ngữ cảnh báo stderr luôn được in trước khi bất kỳ bản rõ nào được phát ra. Yêu cầu phải thiết lập `STORAGE_ENCRYPTION_KEY`. Trường không giải mã được (khóa cũ, văn bản mã hóa bị hỏng) được báo cáo là `<field>DecryptFailed: true` thay vì hủy bỏ toàn bộ quá trình xuất hoặc rò rỉ lỗi cơ bản.
+`auth export` là** chỉ địa phương** (đọc SQLite trực tiếp, không có tuyến HTTP ) và prints/writes có chủ ý** bản rõ** `apiKey`/`accessToken`/`refreshToken`/`idToken` giá trị — là tính năng chứ không phải lỗi. Không có gì được đọc từ cơ sở dữ liệu và không có gì được giải mã mà không có `--force`. Biểu ngữ cảnh báo stderr luôn được in trước khi bất kỳ bản rõ nào được phát ra. Yêu cầu phải thiết lập `STORAGE_ENCRYPTION_KEY`. Trường không giải mã được (khóa cũ, văn bản mã hóa bị hỏng) được báo cáo là `<field>DecryptFailed: true` thay vì hủy bỏ toàn bộ quá trình xuất hoặc rò rỉ lỗi cơ bản.
 
 ### Các lệnh phụ khác
 
-Chúng giả sử một máy chủ OmniRoute đang chạy, trừ khi có ghi chú khác:
+Chúng giả định một máy chủ OmniRoute đang chạy, trừ khi có ghi chú khác:
 
 ```bash
 omniroute status                       # Comprehensive runtime status

@@ -724,13 +724,13 @@ omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` pirmiausia yra API, todėl veikia prieš aktyvų vietinį ar nuotolinį kontekstą. Kredencialų įvestis turėtų būti naudojama `--credential-stdin` arba `--credential-env`; `--dry-run --json` praneša tik redaguotus presence/shape. `providers available` skaito OmniRoute katalogą; `providers list/test/test-all/validate` išlaiko savo vietinį SQLite elgesį ir nereikalauja, kad serveris veiktų.
+`providers add/import/auth/edit/remove` pirmiausia yra API, todėl veikia prieš aktyvų vietinį ar nuotolinį kontekstą. Kredencialų įvestis turėtų būti naudojama `--credential-stdin` arba `--credential-env`; `--dry-run --json` praneša tik redaguotus presence/shape. `providers available` skaito OmniRoute katalogą; `providers list/test/test-all/validate` nuskaito šio įrenginio duomenų bazę ir nereikalauja, kad serveris veiktų. Dėl nuotolinio serverio žr. [Komandos, kurios lieka jūsų kompiuteryje](../guides/REMOTE-MODE.md#commands-that-stay-on-your-machine).
 
 Jei norite pasirinkti tinkintą su „OpenAI“ arba „Anthropic“ suderinamą mazgą, prijunkite kredencialus prie mazgo ID, kurį grąžino `omniroute nodes add`, naudodami `omniroute keys add "$NODE_ID" --stdin`. Tam reikalingas veikiantis serveris ir valdymo autentifikavimas aktyviam kontekstui. CLI naudoja `POST /api/providers`, kuris patvirtina mazgą ir nukopijuoja jo galutinio taško nustatymus į ryšį. Trūkstamas mazgas, prieigos klaida arba nepasiekiamas serveris pateikia klaidą nesukūrę vietinio atsarginio kredencialo.
 
 `nodes add --base-url` nustato mazgo galinį tašką; jis skiriasi nuo serverio adreso `OMNIROUTE_BASE_URL`. OpenAPI failams naudokite `omniroute openapi dump --format json --out ./openapi.json`; visuotinis `--output` pasirenka CLI ekrano formatavimą, o ne paskirties failo pavadinimą.
 
-### Atkūrimas ir nustatymas iš naujo
+### Atkūrimas ir atstatymas
 
 ```bash
 omniroute reset-password                # Reset the admin password (also: omniroute-reset-password)

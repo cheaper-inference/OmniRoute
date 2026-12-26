@@ -166,7 +166,7 @@ refactor(db): consolidate rate limit tables
 npm run test:all
 
 # Single test file (Node.js native test runner — most tests use this)
-node --import tsx/esm --test tests/unit/your-file.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/your-file.test.ts
 
 # Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
 npm run test:scoped            # changes in the last commit (or the working tree)
@@ -224,7 +224,7 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 
 PR açmazdan əvvəl, dəyişdirdiyiniz şeyə yönəlmiş döngəni işə salmaq üçün [Töhfə Qızıl Yolundan](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) istifadə edin. Tam bölmə dəsti ( CI ilə parçalanıb, [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) baxın), Vitest, əhatə dairəsi və ratchet (yuxarıda "Əhatə dairəsi qeydləri"nə baxın) və istehsal quruluşu CI-nin məsuliyyətidir — onları yerli olaraq idarə etmək PR yoxlamalarının sizə artıq verməyəcəyi heç bir siqnal əlavə etmir və daha kiçik maşınlarda o, host (#8084) edə bilər:
 
-- Dəyişikliklərinizi əhatə edən test fayllarını işə salın: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- Dəyişikliklərinizi əhatə edən test fayllarını işə salın: `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts`
 - `npm run lint` çalıştırın
 - İstehsal kodu dəyişdikdə avtomatlaşdırılmış testləri eyni PR -ya daxil edin və ya yeniləyin
 - `node:test` fayllarında hər bir yüksək səviyyəli `await` (məsələn, `await import(...)`) birinci `test()` / `describe()` dən əvvəl qoyun: `--test-force-exit` altında, ondan sonra qeydə alınmış testlər heç vaxt səssizcə işləyə bilməz (#18045; `npm run check:test-tla-order` tərəfindən tətbiq edilir )
@@ -403,7 +403,7 @@ Model təriflərini `open-sse/config/providerRegistry.ts` faylına əlavə edin.
 
    ```bash
    npm run check:free-catalog-evidence
-   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/catalog-drift-live-manifest.test.ts
    ```
 
 6. PR açın və onun təsvirinə `Closes #<issue>` əlavə edin.

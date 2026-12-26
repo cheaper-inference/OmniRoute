@@ -288,12 +288,12 @@ Xem [MCP-SERVER.md](./MCP-SERVER.md) để biết cách thiết lập phương t
 
 ## Mẹo vận hành
 
-- **Công tắc chính:** `settings.skillsEnabled = false` chặn mọi hoạt động thực thi và trả về HTTP `503` trên `/api/skills/executions`. Registry vẫn tiếp tục tải.
-- **Hạn chế lưu lượng đi:** giữ `SKILLS_SANDBOX_NETWORK_ENABLED` ở trạng thái chưa thiết lập (mặc định) để sandbox hoàn toàn cách ly mạng. `networkEnabled: true` trên từng lệnh gọi vẫn yêu cầu cổng kiểm soát chính.
-- **Cho phép các image cụ thể:** đặt `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"` để mở rộng danh sách cho phép.
-- **Kiểm tra hoạt động thực thi:** `/dashboard/skills/executions` và `omniroute_skills_executions` đều truy vấn `skill_executions`. Các lần chạy thành công bao gồm `durationMs`; các lần thất bại bao gồm `errorMessage`.
-- **Vô hiệu hóa bộ nhớ đệm:** gọi `skillRegistry.invalidateCache()` sau khi chỉnh sửa DB theo cách thủ công; nếu không, hãy chờ 60 giây.
-- **Workspace ẩn danh:** khi `apiKeyId` trống, tất cả lệnh gọi đều được băm vào cùng một workspace `"anonymous"` — mã có nhận thức về việc chia sẻ phải luôn truyền một khóa thực.
+- **Công tắc chính:** `settings.skillsEnabled = false` chặn tất cả việc thực thi và trả về HTTP `503` trên `/api/skills/executions`. Sổ đăng ký tiếp tục tải.
+- **Khóa lối ra:** giữ `SKILLS_SANDBOX_NETWORK_ENABLED` không được đặt (mặc định) để có hộp cát có khe hở không khí hoàn toàn. `networkEnabled: true` mỗi cuộc gọi vẫn yêu cầu cổng chính.
+- **Cho phép hình ảnh cụ thể:** đặt `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"` để mở rộng danh sách cho phép.
+- **Thực hiện kiểm toán:** tab Thực thi của `/dashboard/omni-skills` và công cụ `omniroute_skills_executions` MCP đều truy vấn `skill_executions`. Các lần chạy thành công bao gồm `durationMs`; thất bại bao gồm `errorMessage`.
+- **Vô hiệu hóa bộ đệm:** gọi `skillRegistry.invalidateCache()` sau khi chỉnh sửa DB thủ công; nếu không hãy đợi 60 giây.
+- **Không gian làm việc ẩn danh:** khi `apiKeyId` trống, tất cả các cuộc gọi băm đến cùng một không gian làm việc `"anonymous"`, mã nhận biết chia sẻ — phải luôn chuyển một khóa thực.
 
 ---
 

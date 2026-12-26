@@ -24,49 +24,32 @@ v3.8.6 の緩和策がリリースされた後、以下のいずれかの呼び�
 
 ---
 
-## §1 — MITMルートCAのインストール（`77484.js`）
+## §1 — MITM root-CA インストール (`77484.js`)
 
 **ソースファイル**:
 
-- `src/mitm/cert/install.ts` — 公開 `installCert()` / `uninstallCert()`、
-  プラットフォーム別の `installCertWindows/Mac/Linux`。
-- `src/mitm/systemCommands.ts` — インストールパスで使用される、共有の `execFile` / `spawn` / PowerShell
-  ヘルパー。
+- `src/mitm/cert/install.ts` —パブリック`installCert()` / `uninstallCert()`、プラットフォームごとの`installCertWindows/Mac/Linux`。
+- `src/mitm/systemCommands.ts` —インストール パスで使用される共有`execFile` / `spawn` / PowerShellヘルパー。
 
-**トリガー**: ユーザーがローカルダッシュボードの
-`/dashboard/cli-tools/mitm` で「MITMプロキシを有効化」をクリックします。このルートは
-ループバック専用です — `CLAUDE.md` の厳格なルール #17 および
-`src/server/authz/routeGuard.ts::isLocalOnlyPath()` を参照してください。トンネル経由で
-漏洩したJWTから、このコードパスをトリガーすることは**できません**。
+**トリガー**: ユーザーはローカル ダッシュボード、 `/dashboard/tools/agent-bridge`または`/dashboard/cli-code/antigravity`のAntigravityカードでMITMサーバーを起動するか、**トラスト証明書**最初のページにあります。ルートはローカル専用の—です。 `CLAUDE.md`および`src/server/authz/routeGuard.ts::isLocalOnlyPath()`のハード ルール#17を参照してください。漏洩したJWTトンネル経由で暴露される**できない**このコードパスをトリガーします。
 
-**実行される特権操作（プラットフォーム別）**:
+**実行される特権操作 (プラットフォームごと)** :
 
-| OS                     | コマンド                                                                                                           |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| Windows                | UAC経由で `certutil -addstore Root <cert>`                                                                         |
-| macOS                  | `sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain <cert>`                      |
-| Linux                  | `sudo cp <cert> <distro-trust-dir>` + `sudo update-ca-certificates`（Debian）/ `sudo update-ca-trust`（RHEL/SUSE） |
-| Linux+Firefox/Chromium | `certutil -d sql:<profile>` を介したプロファイルごとのNSS DB更新                                                   |
+| OS                     | コマンド                                                                                                          |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Windows                | UAC経由の`certutil -addstore Root <cert>`                                                                         |
+| macOS                  | `sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain <cert>`                     |
+| Linux                  | `sudo cp <cert> <distro-trust-dir>` + `sudo update-ca-certificates` (Debian) / `sudo update-ca-trust` (RHEL/SUSE) |
+| Linux+Firefox/Chromium | プロファイルごとのNSS DB `certutil -d sql:<profile>`経由の更新                                                    |
 
-これらは、`mitmproxy`、Charles Proxy、Fiddler、および
-Caddyで使用されているものと同じコマンドです。これらがOmniRouteに存在することは、
-`docs/security/STEALTH_GUIDE.md` に記載されています。
+これらは、 `mitmproxy`、 Charles Proxy、Fiddler、および Caddy で使用されるコマンドと同じです。それらがOmniRouteに存在するという事実は、 `docs/security/STEALTH_GUIDE.md`に文書化されています。
 
 **v3.8.6 の緩和策**:
 
-- `runElevatedPowerShell()` は、`-EncodedCommand <base64utf16le>` を使用しなくなりました。
-  昇格されたペイロードは、呼び出しごとの一時 `.ps1` ファイル（モード 0o600、
-  非公開の `mkdtempSync` ディレクトリ内）に書き込まれ、`-File` を介して参照されます。
-  このファイルは `finally` でリンク解除されます。これにより、Socket.devのAI
-  分類器によってフラグ付けされた、PowerShell経由のbase64権限昇格という典型的な
-  フィンガープリントが除去されます。
-- `installCertWindows` には、ここを参照するインラインの
-  `SECURITY-AUDITOR-NOTE:` ブロックがあります。
+- `runElevatedPowerShell()` `-EncodedCommand <base64utf16le>`を使用しなくなりました。昇格されたペイロードは、呼び出しごとの一時`.ps1`ファイル (モード 0o600、プライベート`mkdtempSync`ディレクトリ内) に書き込まれ、 `-File`経由で参照されます。ファイルは`finally`でリンク解除されています。これにより、Socket.dev のAI分類器によってフラグが立てられた教科書のbase64-elevation-via-PowerShellフィンガープリントが削除されます。
+- `installCertWindows`ここを指すインライン`SECURITY-AUDITOR-NOTE:`ブロックを運びます。
 
-**これを維持する理由**: MITMプロキシは、
-`docs/security/STEALTH_GUIDE.md` および `docs/frameworks/MITM-PROXY.md` で使用される
-文書化済みの機能です。これを削除すると、エージェントブリッジ機能群が
-動作しなくなります。
+**保管する理由**: MITMプロキシは、 `docs/security/STEALTH_GUIDE.md`および`docs/frameworks/AGENTBRIDGE.md`で使用される文書化された機能です。これを削除すると、エージェント ブリッジの機能セットが壊れてしまいます。
 
 ---
 

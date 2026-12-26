@@ -31,15 +31,15 @@ password ma’ kull invokazzjoni.
    mistenni bl-istess salt u jqabblu permezz ta’ `timingSafeEqual` sabiex
    jipprevjeni l-estrazzjoni bbażata fuq il-ħin.
 
-## Karatteristiċi tas-sigurtà
+## Proprjetajiet tas-sigurtà
 
-| Karatteristika                         | Dettall                                                                                                                                                                                                                                         |
-| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Loopback biss**                      | Jiġi aċċettat biss meta l-marka affidabbli tas-server dwar il-lokalità tal-peer (derivata mill-indirizz reali tal-peer TCP) tindika loopback. Il-header `Host`, ikkontrollat mill-klijent, qatt ma jiġi fdat biex tiġi ddeterminata l-lokalità. |
-| **Tqabbil b’ħin kostanti**             | `crypto.timingSafeEqual` jipprevjeni attakki bbażati fuq il-ħin.                                                                                                                                                                                |
-| **Mhux riversibbli**                   | L-output tal-HMAC ma jistax jintuża biex tiġi rkuprata l-ID tal-magna.                                                                                                                                                                          |
-| **Ebda qbiż tal-protezzjoni `always`** | `isAlwaysProtectedPath()` jiġi evalwat qabel il-verifika tat-token tal-CLI. `/api/shutdown` u `/api/settings/database` dejjem jeħtieġu JWT.                                                                                                     |
-| **Mhux esportabbli**                   | It-token qatt ma jinkiteb fuq id-diska jew fir-reġistri.                                                                                                                                                                                        |
+| Proprjetà                         | Dettall                                                                                                                                                                                                   |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Loopback-biss**                 | Aċċettat biss meta t-timbru tal-lokalità tal-pari fdati tas-server (derivat mill-indirizz reali tal-pari TCP ) jgħid loopback. L-header `Host` ikkontrollat mill-klijent qatt ma huwa fdat għal-lokalità. |
+| **Qabbel f'ħin kostanti**         | `crypto.timingSafeEqual` jipprevjeni attakki timing.                                                                                                                                                      |
+| **Mhux riversibbli**              | HMAC output ma jistax jirkupra l-magna-id.                                                                                                                                                                |
+| **Fuq rotot `always` -protected** | Aċċettat, bħal fuq ir-rotot ta 'ġestjoni l-oħra: it-token jiġi ċċekkjat qabel `isAlwaysProtectedPath()`, li jżomm dawn ir-rotot biss imsakkra meta l-login ikun diżattivat.                               |
+| **Mhux esportabbli**              | Token qatt ma jinkiteb fuq disk jew illoggjat.                                                                                                                                                            |
 
 ## Salt predefinit (każwali għal kull installazzjoni)
 

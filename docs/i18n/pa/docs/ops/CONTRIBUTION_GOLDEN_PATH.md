@@ -29,7 +29,7 @@
 
 ## ਤਬਦੀਲੀ ਦੀ ਕਿਸਮ ਦੁਆਰਾ ਸੁਨਹਿਰੀ ਮਾਰਗ
 
-ਹੇਠਾਂ ਦਿੱਤੀਆਂ ਕਮਾਂਡਾਂ ਘੱਟੋ-ਘੱਟ ਫੋਕਸ ਕੀਤੀਆਂ ਜਾਂਚਾਂ ਹਨ, ਕਿਸੇ ਟੈਸਟ ਨੂੰ ਛੱਡਣ ਦੀ ਇਜਾਜ਼ਤ ਨਹੀਂ ਹੈ ਜੋ ਤੁਹਾਡੇ ਦੁਆਰਾ ਬਦਲੇ ਗਏ ਵਿਵਹਾਰ ਨੂੰ ਸਿੱਧਾ ਕਵਰ ਕਰਦਾ ਹੈ।
+ਹੇਠਾਂ ਦਿੱਤੀਆਂ ਕਮਾਂਡਾਂ ਘੱਟੋ-ਘੱਟ ਫੋਕਸ ਕੀਤੀਆਂ ਜਾਂਚਾਂ ਹਨ, ਕਿਸੇ ਟੈਸਟ ਨੂੰ ਛੱਡਣ ਦੀ ਇਜਾਜ਼ਤ ਨਹੀਂ ਜੋ ਤੁਹਾਡੇ ਦੁਆਰਾ ਬਦਲੇ ਗਏ ਵਿਵਹਾਰ ਨੂੰ ਸਿੱਧਾ ਕਵਰ ਕਰਦਾ ਹੈ।
 
 ### ਪ੍ਰਦਾਤਾ
 
@@ -45,13 +45,13 @@
 ```bash
 npm run check:provider-consistency
 npm run check:provider-assets
-node --import tsx/esm --test tests/unit/provider-translate-path-golden.test.ts
-node --import tsx/esm --test tests/unit/<provider-or-executor>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/provider-translate-path-golden.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<provider-or-executor>.test.ts
 npm run gen:provider-reference   # preview the generated reference; do not commit it
 npm run lint
 ```
 
-ਹਰੇਕ ਪ੍ਰਭਾਵਿਤ ਬੇਨਤੀ ਪਰਿਵਾਰ ਦੀ ਵੀ ਜਾਂਚ ਕਰੋ: ਚੈਟ, ਜਵਾਬ, ਚਿੱਤਰ, ਏਮਬੈਡਿੰਗ, ਆਡੀਓ, ਜਾਂ ਵੀਡੀਓ। ਇਕਰਾਰਨਾਮੇ ਵਿੱਚ ਤਬਦੀਲੀਆਂ ਦੇ ਰੂਪ ਵਿੱਚ ਤਿਆਰ ਕੈਟਾਲਾਗ ਅਤੇ ਸੁਨਹਿਰੀ ਅੰਤਰਾਂ ਦੀ ਸਮੀਖਿਆ ਕਰੋ; ਉਹਨਾਂ ਨੂੰ ਅੰਨ੍ਹੇਵਾਹ ਸਵੀਕਾਰ ਨਾ ਕਰੋ।
+ਹਰ ਪ੍ਰਭਾਵਿਤ ਬੇਨਤੀ ਪਰਿਵਾਰ ਦੀ ਵੀ ਜਾਂਚ ਕਰੋ: ਚੈਟ, ਜਵਾਬ, ਚਿੱਤਰ, ਏਮਬੈਡਿੰਗ, ਆਡੀਓ, ਜਾਂ ਵੀਡੀਓ। ਇਕਰਾਰਨਾਮੇ ਵਿੱਚ ਤਬਦੀਲੀਆਂ ਦੇ ਰੂਪ ਵਿੱਚ ਤਿਆਰ ਕੈਟਾਲਾਗ ਅਤੇ ਸੁਨਹਿਰੀ ਅੰਤਰਾਂ ਦੀ ਸਮੀਖਿਆ ਕਰੋ; ਉਹਨਾਂ ਨੂੰ ਅੰਨ੍ਹੇਵਾਹ ਸਵੀਕਾਰ ਨਾ ਕਰੋ।
 
 ### ਰੂਟਿੰਗ
 
@@ -59,13 +59,13 @@ npm run lint
 
 - `src/shared/constants/routingStrategies.ts` ਵਿੱਚ ਜਨਤਕ ਰਣਨੀਤੀ ਮੁੱਲ ਅਤੇ UI ਮੈਟਾਡੇਟਾ।
 - `open-sse/services/combo.ts` ਅਤੇ `open-sse/services/combo/` ਦੇ ਅਧੀਨ ਡਿਸਪੈਚ ਅਤੇ ਆਰਡਰ ਕਰਨਾ।
-- ਕੰਬੋ ਸਕੀਮਾਂ, ਸਥਿਰਤਾ, ਲਚਕੀਲੇਪਣ ਦੀ ਸਥਿਤੀ, ਮਾਡਲ ਸਮਰੱਥਾਵਾਂ, ਅਤੇ API/UI ਨਿਯੰਤਰਣ।
-- [ਆਟੋ-ਕੋਂਬੋ ਇੰਜਣ](../routing/AUTO-COMBO.md) ਅਤੇ ਲਚਕੀਲੇਪਣ ਦਸਤਾਵੇਜ਼ ਜਦੋਂ ਵਿਵਹਾਰ ਬਦਲਦਾ ਹੈ।
+- ਕੰਬੋ ਸਕੀਮਾ, ਸਥਿਰਤਾ, ਲਚਕੀਲੇਪਣ ਦੀ ਸਥਿਤੀ, ਮਾਡਲ ਸਮਰੱਥਾਵਾਂ, ਅਤੇ API/UI ਨਿਯੰਤਰਣ।
+- [ਆਟੋ-ਕੋਂਬੋ ਇੰਜਣ](../routing/AUTO-COMBO.md) ਅਤੇ ਲਚਕੀਲੇਪਣ ਦਸਤਾਵੇਜ਼ ਜਦੋਂ ਵਿਹਾਰ ਬਦਲਦਾ ਹੈ।
 
 **ਫੋਕਸ ਲੂਪ**
 
 ```bash
-node --import tsx/esm --test tests/unit/combo-<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/combo-<behavior>.test.ts
 npm run test:combo:matrix        # strategy or dispatch changes
 npm run check:known-symbols      # strategy registration changes
 npm run lint
@@ -84,13 +84,13 @@ npm run lint
 **ਫੋਕਸ ਲੂਪ**
 
 ```bash
-node --import tsx --test tests/unit/dashboard/<feature>.test.ts
+node --import tsx --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/dashboard/<feature>.test.ts
 npx vitest run --config vitest.config.ts tests/unit/ui/<component>.test.tsx
 npm run check:dashboard-typecheck
 npm run lint
 ```
 
-ਇੰਟਰਐਕਸ਼ਨ ਜਾਂ ਵਿਜ਼ੂਅਲ ਬਦਲਾਅ ਲਈ ਐਪ ਚਲਾਓ ਅਤੇ ਤੰਗ ਅਤੇ ਚੌੜੇ ਵਿਊਪੋਰਟ ਦੋਵਾਂ ਦੀ ਜਾਂਚ ਕਰੋ। CI ਪ੍ਰੋਡਕਸ਼ਨ ਬਿਲਡ ਅਤੇ ਵਿਆਪਕ ਸੂਟ ਚਲਾਉਂਦਾ ਹੈ; ਵਿਜ਼ੂਅਲ ਵਿਵਹਾਰ ਨੂੰ ਅਜੇ ਵੀ ਇੱਕ ਫੋਕਸ ਕੰਪੋਨੈਂਟ, Playwright, ਜਾਂ ਦਸਤਾਵੇਜ਼ੀ ਦਸਤੀ ਜਾਂਚ ਦੀ ਲੋੜ ਹੈ ਜੋ ਤਬਦੀਲੀ ਲਈ ਢੁਕਵੀਂ ਹੈ।
+ਇੰਟਰਐਕਸ਼ਨ ਜਾਂ ਵਿਜ਼ੂਅਲ ਬਦਲਾਅ ਲਈ ਐਪ ਚਲਾਓ ਅਤੇ ਤੰਗ ਅਤੇ ਚੌੜੇ ਵਿਊਪੋਰਟ ਦੋਵਾਂ ਦੀ ਜਾਂਚ ਕਰੋ। CI ਉਤਪਾਦਨ ਬਿਲਡ ਅਤੇ ਵਿਆਪਕ ਸੂਟ ਚਲਾਉਂਦਾ ਹੈ; ਵਿਜ਼ੂਅਲ ਵਿਵਹਾਰ ਨੂੰ ਅਜੇ ਵੀ ਇੱਕ ਫੋਕਸ ਕੰਪੋਨੈਂਟ, Playwright, ਜਾਂ ਦਸਤਾਵੇਜ਼ੀ ਦਸਤੀ ਜਾਂਚ ਦੀ ਲੋੜ ਹੈ ਜੋ ਤਬਦੀਲੀ ਲਈ ਢੁਕਵੀਂ ਹੈ।
 
 ### i18n
 
@@ -100,7 +100,7 @@ npm run lint
 - CLI ਕੈਟਾਲਾਗ `bin/cli/locales/` ਦੇ ਅਧੀਨ ਵੱਖਰੇ ਤੌਰ 'ਤੇ ਰਹਿੰਦੇ ਹਨ।
 - ICU ਪਲੇਸਹੋਲਡਰ ਅਤੇ ਟੈਗਸ ਨੂੰ ਬਿਲਕੁਲ ਸੁਰੱਖਿਅਤ ਰੱਖੋ। product/provider/model ਨਾਮ, ਪ੍ਰੋਟੋਕੋਲ ਅਤੇ ਸਿਰਲੇਖ ਦੇ ਨਾਮ, ਕਮਾਂਡਾਂ, code/JSON ਪਛਾਣਕਰਤਾ, URLs, ਵਾਤਾਵਰਣ ਵੇਰੀਏਬਲ, ਜਾਂ ਸੁਰੱਖਿਅਤ ਸ਼ਬਦਾਂ ਜਿਵੇਂ ਕਿ `OmniRoute`, `OAuth`, `MCP`, ਅਤੇ `A2A` ਦਾ ਅਨੁਵਾਦ ਨਾ ਕਰੋ। ਮੌਜੂਦਾ ਸਰੋਤ ਸੂਚੀ `scripts/i18n/glossary/protected-terms.json` ਹੈ।
 
-ਇੱਕ ਵਿਸ਼ੇਸ਼ਤਾ PR ਕੇਵਲ `src/i18n/messages/en.json` (CLI: `bin/cli/locales/en.json`) ਨੂੰ ਸੰਪਾਦਿਤ ਕਰਦਾ ਹੈ; ਹੋਰ ਲੋਕੇਲ ਰੀਲਿਜ਼ ਰਿਫਰੈਸ਼ ਜਾਂ ਅਨੁਵਾਦ ਵੇਵ (`docs/guides/I18N.md` → "ਫੀਚਰ PRs touch `en.json` ਸਿਰਫ਼") ਦੁਆਰਾ ਪ੍ਰਤੀ ਰੀਲੀਜ਼ ਇੱਕ ਵਾਰ ਪੂਰੇ ਕੀਤੇ ਜਾਂਦੇ ਹਨ। `npm run check:pr-derived-paths` ਇੱਕ ਵਿਸ਼ੇਸ਼ਤਾ PR ਅਸਫਲ ਕਰਦਾ ਹੈ ਜੋ ਕਿਸੇ ਹੋਰ ਲੋਕੇਲ ਕੈਟਾਲਾਗ ਨੂੰ ਸੰਪਾਦਿਤ ਕਰਦਾ ਹੈ।
+ਇੱਕ ਵਿਸ਼ੇਸ਼ਤਾ PR ਕੇਵਲ `src/i18n/messages/en.json` (CLI: `bin/cli/locales/en.json`) ਨੂੰ ਸੰਪਾਦਿਤ ਕਰਦਾ ਹੈ; ਹੋਰ ਲੋਕੇਲ ਰੀਲਿਜ਼ ਰਿਫਰੈਸ਼ ਜਾਂ ਅਨੁਵਾਦ ਤਰੰਗ (`docs/guides/I18N.md` → "ਫੀਚਰ PRs touch `en.json` ਸਿਰਫ਼") ਦੁਆਰਾ ਪ੍ਰਤੀ ਰੀਲੀਜ਼ ਇੱਕ ਵਾਰ ਪੂਰੇ ਕੀਤੇ ਜਾਂਦੇ ਹਨ। `npm run check:pr-derived-paths` ਇੱਕ ਵਿਸ਼ੇਸ਼ਤਾ PR ਅਸਫਲ ਕਰਦਾ ਹੈ ਜੋ ਕਿਸੇ ਹੋਰ ਲੋਕੇਲ ਕੈਟਾਲਾਗ ਨੂੰ ਸੰਪਾਦਿਤ ਕਰਦਾ ਹੈ।
 
 **ਫੋਕਸ ਲੂਪ**
 
@@ -114,7 +114,7 @@ npm run i18n:check-glossary
 npm run lint
 ```
 
-`--mode=pr` ਤੋਂ ਬਿਨਾਂ ਇਹ ਗੇਟ ਸਥਾਨਕ ਤੌਰ 'ਤੇ ਰੀਲੀਜ਼ ਮੋਡ ਵਿੱਚ ਚੱਲਦੇ ਹਨ ਅਤੇ `en.json` ਵਿੱਚ ਸ਼ਾਮਲ ਕੀਤੇ ਜਾਂ ਦੁਬਾਰਾ ਲਿਖੇ ਗਏ ਹਰ ਕੁੰਜੀ ਦੀ ਰਿਪੋਰਟ ਕਰਦੇ ਹਨ; ਇਹ ਰੀਲਿਜ਼ ਰਿਫਰੈਸ਼ ਦਾ ਕੰਮ ਹੈ, ਤੁਹਾਡੇ PR ਦਾ ਨਹੀਂ।
+`--mode=pr` ਤੋਂ ਬਿਨਾਂ ਇਹ ਗੇਟ ਸਥਾਨਕ ਤੌਰ 'ਤੇ ਰੀਲੀਜ਼ ਮੋਡ ਵਿੱਚ ਚੱਲਦੇ ਹਨ ਅਤੇ ਹਰ ਕੁੰਜੀ ਦੀ ਰਿਪੋਰਟ ਕਰਦੇ ਹਨ ਜੋ ਚੱਕਰ ਨੂੰ `en.json` ਵਿੱਚ ਜੋੜਿਆ ਜਾਂ ਦੁਬਾਰਾ ਲਿਖਿਆ ਜਾਂਦਾ ਹੈ; ਇਹ ਰੀਲਿਜ਼ ਰਿਫਰੈਸ਼ ਦਾ ਕੰਮ ਹੈ, ਤੁਹਾਡੇ PR ਦਾ ਨਹੀਂ।
 
 ਇਹ ਮੌਜੂਦਾ ਸਿਸਟਮ ਲਈ ਮਾਰਗਦਰਸ਼ਨ ਹੈ, ਇਸਦੇ ਟੂਲਿੰਗ ਜਾਂ ਕੁੰਜੀ ਮਾਡਲ ਨੂੰ ਵਧਾਉਣ ਦਾ ਸੱਦਾ ਨਹੀਂ। i18n ਪੈਚਾਂ ਨੂੰ ਸਰਜੀਕਲ ਰੱਖੋ ਜਦੋਂ ਬਦਲੀ ਪ੍ਰਣਾਲੀ ਤਿਆਰ ਕੀਤੀ ਜਾ ਰਹੀ ਹੈ। ਅਨੁਵਾਦ ਕਮਾਂਡਾਂ ਨੂੰ ਨਾ ਚਲਾਓ ਜੋ ਬਾਹਰੀ ਸੇਵਾਵਾਂ ਨੂੰ ਕਾਲ ਕਰਦੇ ਹਨ ਜਦੋਂ ਤੱਕ ਕਿ ਕਾਰਜ ਲਈ ਸਪਸ਼ਟ ਤੌਰ 'ਤੇ ਤਿਆਰ ਕੀਤੇ ਅਨੁਵਾਦਾਂ ਦੀ ਲੋੜ ਨਹੀਂ ਹੁੰਦੀ ਹੈ ਅਤੇ ਤੁਸੀਂ ਨਤੀਜੇ ਵਾਲੇ ਅੰਤਰ ਦੀ ਸਮੀਖਿਆ ਨਹੀਂ ਕੀਤੀ ਹੈ।
 
@@ -129,7 +129,7 @@ npm run lint
 **ਫੋਕਸ ਲੂਪ**
 
 ```bash
-node --import tsx/esm --test tests/unit/cli/<command>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/cli/<command>.test.ts
 node scripts/check/check-cli-i18n.mjs --mode=pr
 npm run build:cli             # generated/bundled CLI changes
 npm run check:pack-policy     # package-surface changes
@@ -151,8 +151,8 @@ npm run lint
 ```bash
 npm run check:migration-numbering
 npm run check:db-rules
-node --import tsx/esm --test tests/unit/db/<domain>.test.ts
-node --import tsx/esm --test tests/unit/db/migration-<number>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/<domain>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/migration-<number>.test.ts
 npm run lint
 ```
 
@@ -169,7 +169,7 @@ npm run lint
 **ਫੋਕਸ ਲੂਪ**
 
 ```bash
-node --import tsx/esm --test tests/unit/build/<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/build/<behavior>.test.ts
 npm run check:build-scope
 npm run check:lockfile         # dependency or lockfile changes
 npm run check:pack-policy      # published package surface changes
@@ -244,11 +244,11 @@ Exit codes: ਸਫਲਤਾ ਲਈ `0`, ਅਸਫਲ validation ਜਾਂ promot
 
 ## ਸਥਾਨਕ ਲੂਪ ਬਨਾਮ CI
 
-| ਹਰ ਪੈਚ ਲਈ ਸਥਾਨਕ ਤੌਰ 'ਤੇ ਚਲਾਓ                                                    | CI ਵਿਆਪਕ ਸੰਕੇਤ ਪ੍ਰਦਾਨ ਕਰਦਾ ਹੈ                                  |
-| ------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| ਉੱਪਰ ਦਿੱਤੇ ਸਿੱਧੇ ਵਿਹਾਰ ਟੈਸਟ ਅਤੇ ਸ਼੍ਰੇਣੀ ਗੇਟ                                     | ਸ਼ਾਰਡ ਕੀਤਾ ਪੂਰਾ ਯੂਨਿਟ ਸੂਟ ਅਤੇ ਕ੍ਰਮਵਾਰ ਟੈਸਟ                     |
-| `npm run lint`                                                                  | Vitest ਸੂਟ ਅਤੇ ਕਵਰੇਜ/ਗੁਣਵੱਤਾ ਰੈਚਿਟ                             |
-| ਟਾਈਪ-ਚੈਕ ਜਾਂ ਬਿਲਡ ਸਿਰਫ਼ ਉਦੋਂ, ਜਦੋਂ ਪ੍ਰਭਾਵਿਤ ਕੰਟਰੈਕਟ ਲਈ ਇਸਦੀ ਲੋੜ ਹੋਵੇ            | ਪ੍ਰੋਡਕਸ਼ਨ ਬਿਲਡ, ਸੁਰੱਖਿਆ, ਦਸਤਾਵੇਜ਼, ਡਿਪੈਂਡੈਂਸੀ ਅਤੇ PR-ਨੀਤੀ ਗੇਟ  |
+| ਹਰ ਪੈਚ ਲਈ ਸਥਾਨਕ ਤੌਰ 'ਤੇ ਚਲਾਓ                                     | CI ਵਿਆਪਕ ਸੰਕੇਤ ਪ੍ਰਦਾਨ ਕਰਦਾ ਹੈ                        |
+| ------------------------------------------------------------- | ------------------------------------------------ |
+| ਉੱਪਰ ਦਿੱਤੇ ਸਿੱਧੇ ਵਿਹਾਰ ਟੈਸਟ ਅਤੇ ਸ਼੍ਰੇਣੀ ਗੇਟ                              | ਸ਼ਾਰਡ ਕੀਤਾ ਪੂਰਾ ਯੂਨਿਟ ਸੂਟ ਅਤੇ ਕ੍ਰਮਵਾਰ ਟੈਸਟ              |
+| `npm run lint`                                                | Vitest ਸੂਟ ਅਤੇ ਕਵਰੇਜ/ਗੁਣਵੱਤਾ ਰੈਚਿਟ                     |
+| ਟਾਈਪ-ਚੈਕ ਜਾਂ ਬਿਲਡ ਸਿਰਫ਼ ਉਦੋਂ, ਜਦੋਂ ਪ੍ਰਭਾਵਿਤ ਕੰਟਰੈਕਟ ਲਈ ਇਸਦੀ ਲੋੜ ਹੋਵੇ       | ਪ੍ਰੋਡਕਸ਼ਨ ਬਿਲਡ, ਸੁਰੱਖਿਆ, ਦਸਤਾਵੇਜ਼, ਡਿਪੈਂਡੈਂਸੀ ਅਤੇ PR-ਨੀਤੀ ਗੇਟ |
 | ਮੈਨੁਅਲ ਇੰਟਰੈਕਸ਼ਨ/ਲਾਈਵ ਜਾਂਚਾਂ ਸਿਰਫ਼ ਉਦੋਂ, ਜਦੋਂ ਆਟੋਮੇਸ਼ਨ ਵਿਹਾਰ ਨੂੰ ਸਾਬਤ ਨਾ ਕਰ ਸਕੇ | ਵਰਕਫ਼ਲੋ ਦੁਆਰਾ ਸੰਰਚਿਤ ਕ੍ਰਾਸ-ਜੌਬ ਇੰਟੀਗ੍ਰੇਸ਼ਨ ਅਤੇ ਪਲੇਟਫਾਰਮ ਜਾਂਚਾਂ |
 
 ਇੱਕ ਸਫਲ ਕੇਂਦ੍ਰਿਤ ਲੂਪ ਬਦਲੇ ਹੋਏ ਕੰਟਰੈਕਟ ਬਾਰੇ ਸਬੂਤ ਹੈ, ਇਹ ਇਸ ਗੱਲ ਦਾ ਪ੍ਰਮਾਣ ਨਹੀਂ ਕਿ ਗੈਰ-ਸੰਬੰਧਿਤ CI ਜਾਂਚਾਂ

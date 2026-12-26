@@ -4,66 +4,44 @@
 
 ---
 
-> **Əhatə dairəsi qeydi:** `socket.yml` Socket.dev xidmətinin npm artefaktı üçün reyestr tərəfində, dərcdən sonra apardığı skanı konfiqurasiya edir (`tests/`, `docs/` və yığım hesabatları kimi paketə daxil edilməyən məzmun üçün nəzərə alınmayan yollar). O, CI/PR birləşdirmə nəzarətini qoşmur — `.github/workflows` daxilində heç bir iş axını, heç bir `package.json` skripti və heç bir `Makefile` hədəfi Socket.dev xidmətini çağırmır.
+> **Əhatə dairəsi qeydi:** `socket.yml` npm artefaktının Socket.dev-in reyestr tərəfində dərc olunduqdan sonra skanını konfiqurasiya edir ( `tests/`, `docs/` və tərtib hesabatları kimi göndərilməyən məzmun üçün yolları nəzərə alma). O CI/PR birləşmə qapısını bağlamır, `.github/workflows` — heç bir iş axını, `package.json` skripti yoxdur və heç bir `Makefile` hədəfi Socket.dev-i işə salmır.
 
-Bu sənəd `omniroute@3.8.5` üçün bildirilmiş altı
-`Süni intellekt tərəfindən aşkarlanmış potensial zərərli proqram` tapıntısı və
-`omniroute@3.8.6` versiyasında tətbiq edilmiş yumşaltma tədbirləri barədə müşayiətçi tərəfindən hazırlanmış təsdiq bəyanatıdır. Bu sənəd aşağıdakı məqsədlər üçün mövcuddur:
+Bu sənəd `omniroute@3.8.5` qarşı qaldırılan altı `AI-detected potential malware` tapıntısı və `omniroute@3.8.6` də tətbiq olunan təsir azaltma tədbirləri üçün baxıcı tərəfindən hazırlanmış sertifikatdır. Belə mövcuddur:
 
-1. Təhlükəsizlik konveyerinin operatorları tapıntıları faktiki mənbə kodu ilə
-   müqayisəli şəkildə qiymətləndirməli olduqda istinad edə biləcəkləri vahid mənbəyə malik olsunlar.
-2. Gələcək süni intellekt skanerləri işarələnmiş hər bir yolun məqsədli,
-   seçim əsasında aktivləşdirilən və sənədləşdirilmiş olduğuna dair müşayiətçi tərəfindən imzalanmış bəyanatı aşkarlaya bilsinlər.
-3. Hər bir çağırış nöqtəsinin _niyə_ məhz bu şəkildə qurulduğuna dair yazılı qeydimiz olsun —
-   beləliklə, gələcək refaktorinq qəsdən aradan qaldırılmış bir barmaq izini
-   təsadüfən yenidən təqdim etməsin.
+1. Təhlükəsizlik boru kəməri operatorları tapıntıları faktiki mənbəyə qarşı qiymətləndirmək lazım olduqda istinad etmək üçün tək istinada malikdirlər.
+2. Gələcək AI skanerləri hər bir işarələnmiş yolun qəsdən, qoşulma və sənədləşdirilmiş olması ilə bağlı baxıcı tərəfindən imzalanmış iddianı qəbul edə bilər.
+3. Gələcək refaktor qəsdən silinmiş barmaq izini təsadüfən yenidən təqdim etməsin deyə, hər bir zəng saytının — kimi formalaşdığına dair yazılı qeydimiz var.
 
-v3.8.6 üçün yumşaltma tədbirləri yayımlandıqdan sonra aşağıdakı çağırış
-nöqtələrindən hər hansı birini yenidən işarələyən skaner işlədirsinizsə, skan izi ilə birlikdə problem bildirişi açın və
-biz buradakı təsdiq bəyanatını genişləndirəcəyik.
+Əgər v3.8.6 azaldılması göndərildikdən sonra aşağıdakı zəng saytlarından hər hansı birini yenidən işarələyən skaner işlədirsinizsə, lütfən, skan izi ilə bağlı problem açın və biz burada attestasiyanı uzadacağıq.
 
 ---
 
-## §1 — MITM kök CA quraşdırılması (`77484.js`)
+## §1 — MITM root-CA quraşdırma (`77484.js`)
 
-**Mənbə faylları**:
+**Mənbə fayllar** :
 
-- `src/mitm/cert/install.ts` — açıq `installCert()` / `uninstallCert()`,
-  hər platforma üçün `installCertWindows/Mac/Linux`.
-- `src/mitm/systemCommands.ts` — quraşdırma yollarının istifadə etdiyi ortaq `execFile` / `spawn` / PowerShell
-  köməkçiləri.
+- `src/mitm/cert/install.ts` — ictimai `installCert()` / `uninstallCert()`, hər platforma `installCertWindows/Mac/Linux`.
+- `src/mitm/systemCommands.ts` —, quraşdırma yolları tərəfindən istifadə edilən `execFile` / `spawn` / PowerShell köməkçilərini paylaşdı.
 
-**Tətikləyici**: istifadəçi `/dashboard/cli-tools/mitm` ünvanındakı lokal idarəetmə panelində
-"MITM proksisini aktivləşdir" düyməsinə klikləyir. Marşrut yalnız geridöngə interfeysi üçündür — `CLAUDE.md`
-faylındakı sərt qayda #17-yə və `src/server/authz/routeGuard.ts::isLocalOnlyPath()` funksiyasına baxın. Tunel vasitəsilə
-ifşa edilmiş JWT bu kod yolunu **tətikləyə bilməz**.
+**Tətik** : istifadəçi MITM serverini yerli idarə panelində, `/dashboard/tools/agent-bridge` də və ya `/dashboard/cli-code/antigravity` nin Antigravity kartında işə salır və ya klikləyir** Güvən Sertifikatı** birinci səhifədə. Marşrutlar yalnız yerlidir — `CLAUDE.md` və `src/server/authz/routeGuard.ts::isLocalOnlyPath()`-da #17 sərt qaydasına baxın. Tunel vasitəsilə sızan JWT ifşa edildi** bilməz** bu kod yolunu işə salın.
 
-**Yerinə yetirilən imtiyazlı əməliyyatlar (platforma üzrə)**:
+**İmtiyazlı əməliyyatlar (platforma başına)** :
 
-| ƏS                     | Əmr(lər)                                                                                                          |
+| OS                     | Əmr(lər)                                                                                                          |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Windows                | UAC vasitəsilə `certutil -addstore Root <cert>`                                                                   |
+| Windows                | `certutil -addstore Root <cert>` UAC vasitəsilə                                                                   |
 | macOS                  | `sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain <cert>`                     |
 | Linux                  | `sudo cp <cert> <distro-trust-dir>` + `sudo update-ca-certificates` (Debian) / `sudo update-ca-trust` (RHEL/SUSE) |
-| Linux+Firefox/Chromium | `certutil -d sql:<profile>` vasitəsilə hər profil üzrə NSS DB yeniləməsi                                          |
+| Linux+Firefox/Chromium | `certutil -d sql:<profile>` vasitəsilə hər profil NSS DB yeniləməsi                                               |
 
-Bunlar `mitmproxy`, Charles Proxy, Fiddler və Caddy tərəfindən istifadə olunan eyni əmrlərdir.
-Onların OmniRoute daxilində mövcud olması
-`docs/security/STEALTH_GUIDE.md` sənədində qeyd edilib.
+Bunlar `mitmproxy`, Charles Proxy, Fiddler və Caddy tərəfindən istifadə edilən eyni əmrlərdir. Onların OmniRoute -də olması faktı `docs/security/STEALTH_GUIDE.md`-də sənədləşdirilir.
 
-**v3.8.6 qarşı tədbiri**:
+**v3.8.6 yumşaldılması** :
 
-- `runElevatedPowerShell()` artıq `-EncodedCommand <base64utf16le>` istifadə etmir.
-  Yüksəldilmiş imtiyazlarla icra ediləcək faydalı yük hər çağırış üçün müvəqqəti `.ps1` faylına (`mkdtempSync`
-  ilə yaradılmış məxfi qovluğun daxilində, 0o600 rejimində) yazılır və ona `-File` vasitəsilə istinad edilir.
-  Fayl `finally` daxilində silinir. Bu, Socket.dev-in süni intellekt
-  təsnifatçısı tərəfindən işarələnmiş PowerShell vasitəsilə base64 yüksəltməsinin klassik izini aradan qaldırır.
-- `installCertWindows` buraya yönləndirən sətirdaxili `SECURITY-AUDITOR-NOTE:` bloku
-  ehtiva edir.
+- `runElevatedPowerShell()` artıq `-EncodedCommand <base64utf16le>` istifadə etmir. Artırılmış faydalı yük hər zəng üçün temp `.ps1` faylına (rejim 0o600, şəxsi `mkdtempSync` kataloqu daxilində) yazılır və `-File` vasitəsilə istinad edilir. Fayl `finally` ilə əlaqəsi kəsildi. Bu, Socket.dev-in AI təsnifatı ilə işarələnmiş base64-elevation-via-PowerShell barmaq izini dərslikdən çıxarır.
+- `installCertWindows` bura işarə edən daxili `SECURITY-AUDITOR-NOTE:` blokunu daşıyır.
 
-**Niyə bunu saxlayırıq**: MITM proksisi
-`docs/security/STEALTH_GUIDE.md` və `docs/frameworks/MITM-PROXY.md` tərəfindən istifadə olunan sənədləşdirilmiş funksiyadır. Onun silinməsi
-agent-körpüsü funksiyalar dəstini pozardı.
+**Niyə saxlayırıq** : MITM proxy `docs/security/STEALTH_GUIDE.md` və `docs/frameworks/AGENTBRIDGE.md` tərəfindən istifadə edilən sənədləşdirilmiş xüsusiyyətdir. Onu silmək agent-körpü funksiya dəstini pozar.
 
 ---
 

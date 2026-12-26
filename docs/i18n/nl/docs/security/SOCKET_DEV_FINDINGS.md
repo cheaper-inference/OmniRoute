@@ -24,47 +24,32 @@ zullen we de verklaring hier uitbreiden.
 
 ---
 
-## §1 — Installatie van MITM-root-CA (`77484.js`)
+## §1 — MITM root-CA-installatie (`77484.js`)
 
-**Bronbestanden**:
+**Bronbestanden** :
 
-- `src/mitm/cert/install.ts` — publieke `installCert()` / `uninstallCert()`,
-  platformspecifieke `installCertWindows/Mac/Linux`.
-- `src/mitm/systemCommands.ts` — gedeelde `execFile`- / `spawn`- / PowerShell-
-  helpers die door de installatiepaden worden gebruikt.
+- `src/mitm/cert/install.ts` — public `installCert()` / `uninstallCert()`, per platform `installCertWindows/Mac/Linux`.
+- `src/mitm/systemCommands.ts` — gedeelde `execFile` / `spawn` / PowerShell -helpers gebruikt door de installatiepaden.
 
-**Trigger**: de gebruiker klikt op "MITM-proxy inschakelen" in het lokale dashboard op
-`/dashboard/cli-tools/mitm`. De route is uitsluitend toegankelijk via loopback — zie harde regel #17 in
-`CLAUDE.md` en `src/server/authz/routeGuard.ts::isLocalOnlyPath()`. Een gelekte
-JWT die via een tunnel is blootgesteld, **kan** dit codepad niet activeren.
+**Trekker** : de gebruiker start de MITM server in het lokale dashboard, op `/dashboard/tools/agent-bridge` of op de Antigravity -kaart van `/dashboard/cli-code/antigravity`, of klikt** Vertrouwenscertificaat** op de eerste pagina. De routes zijn alleen lokaal — zie de harde regel #17 in `CLAUDE.md` en `src/server/authz/routeGuard.ts::isLocalOnlyPath()`. Een gelekte JWT blootgelegd via een tunnel** kan niet** activeer dit codepad.
 
-**Uitgevoerde bevoorrechte bewerkingen (per platform)**:
+**Uitgevoerde bevoorrechte bewerkingen (per platform)** :
 
-| Besturingssysteem      | Opdracht(en)                                                                                                      |
+| OS                     | Commando('s)                                                                                                      |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | Windows                | `certutil -addstore Root <cert>` via UAC                                                                          |
 | macOS                  | `sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain <cert>`                     |
 | Linux                  | `sudo cp <cert> <distro-trust-dir>` + `sudo update-ca-certificates` (Debian) / `sudo update-ca-trust` (RHEL/SUSE) |
-| Linux+Firefox/Chromium | update van de NSS-database per profiel via `certutil -d sql:<profile>`                                            |
+| Linux+Firefox/Chromium | per profiel NSS DB -update via `certutil -d sql:<profile>`                                                        |
 
-Dit zijn dezelfde opdrachten die worden gebruikt door `mitmproxy`, Charles Proxy, Fiddler en
-Caddy. Het feit dat ze in OmniRoute aanwezig zijn, is gedocumenteerd in
-`docs/security/STEALTH_GUIDE.md`.
+Dit zijn dezelfde opdrachten die worden gebruikt door `mitmproxy`, Charles Proxy, Fiddler en Caddy. Het feit dat ze bestaan in OmniRoute is gedocumenteerd op `docs/security/STEALTH_GUIDE.md`.
 
-**Mitigerende maatregel in v3.8.6**:
+**v3.8.6-beperking** :
 
-- `runElevatedPowerShell()` gebruikt niet langer `-EncodedCommand <base64utf16le>`.
-  De payload met verhoogde bevoegdheden wordt naar een tijdelijk `.ps1`-bestand per aanroep geschreven (modus 0o600,
-  in een persoonlijke `mkdtempSync`-map) en via `-File` aangeroepen. Het
-  bestand wordt in `finally` verwijderd. Hiermee wordt het klassieke
-  patroon van base64-elevatie via PowerShell verwijderd dat door de AI-
-  classifier van Socket.dev werd gemarkeerd.
-- `installCertWindows` bevat een inline `SECURITY-AUDITOR-NOTE:`-blok
-  dat hiernaar verwijst.
+- `runElevatedPowerShell()` gebruikt `-EncodedCommand <base64utf16le>` niet meer. De verhoogde payload wordt naar een tijdelijk `.ps1` bestand per oproep geschreven (modus 0o600, in een privé `mkdtempSync` -map) en er wordt naar verwezen via `-File`. Het bestand is ontkoppeld in `finally`. Hiermee wordt de base64-elevation-via-PowerShell vingerafdruk uit het leerboek verwijderd die is gemarkeerd door AI classifier van Socket.dev.
+- `installCertWindows` draagt een inline `SECURITY-AUDITOR-NOTE:` blok dat hierheen wijst.
 
-**Waarom we dit behouden**: de MITM-proxy is een gedocumenteerde functie die wordt gebruikt door
-`docs/security/STEALTH_GUIDE.md` en `docs/frameworks/MITM-PROXY.md`. Verwijdering
-ervan zou de functionaliteit van de agent-bridge verstoren.
+**Waarom we het behouden** : de MITM proxy is een gedocumenteerde functie die wordt gebruikt door `docs/security/STEALTH_GUIDE.md` en `docs/frameworks/AGENTBRIDGE.md`. Als u dit verwijdert, wordt de agent-bridge-functieset verbroken.
 
 ---
 

@@ -8,77 +8,76 @@
 
 ## Takaitaccen Bayani
 
-OmniRoute ƙofa ce ta routing da dashboard na AI na gida, wanda aka gina a kan Next.js.
-Yana samar da endpoint guda ɗaya mai dacewa da OpenAI (`/v1/*`), kuma yana rarraba zirga-zirga tsakanin masu samarwa na upstream da yawa tare da fassara, madadin aiki, sabunta token, da bibiyar amfani.
+OmniRoute kofa ce ta AI da kuma dashboard da aka gina akan Next.js. Yana ba da madaidaicin madaidaicin OpenAI guda ɗaya (`/v1/*`) da hanyoyin zirga-zirgar ababen hawa da yawa tare da fassarar, faɗuwa, wartsakewa, da bin diddigin amfani.
 
-Manyan abubuwan da yake iya yi:
+Babban damar iyawa:
 
-- Fannin API mai dacewa da OpenAI don CLI/kayan aiki (masu samarwa 541, ƙwayoyin executor 159)
-- Fassara buƙatu/amsa tsakanin tsarin masu samarwa daban-daban
-- Madadin haɗin model (jerin model da yawa)
-- Matakan haɗi tsararru (`provider + model + connection`) tare da tsara su a lokacin aiki ta `compositeTiers`
-- Madadin matakin account (account da yawa ga kowane mai samarwa)
-- Binciken quota kafin aiwatarwa da zaɓen account na P2C mai lura da quota a babban hanyar tattaunawa
-- Gudanar da haɗin masu samarwa ta OAuth + API key (ƙwayoyin OAuth masu samarwa 27)
-- Samar da embedding ta `/v1/embeddings` (masu samarwa 18)
-- Samar da hoto ta `/v1/images/generations` (masu samarwa 10+, model 20+)
-- Juya sautin magana zuwa rubutu ta `/v1/audio/transcriptions` (masu samarwa 18)
-- Juya rubutu zuwa magana ta `/v1/audio/speech` (masu samarwa 24 da aka gina a ciki)
-- Samar da bidiyo ta `/v1/videos/generations` (ComfyUI + SD WebUI)
-- Samar da kiɗa ta `/v1/music/generations` (ComfyUI)
-- Binciken yanar gizo ta `/v1/search` (masu samarwa 20)
-- Moderations ta `/v1/moderations`
-- Sake jera sakamako ta `/v1/rerank`
-- Nazarin tag na tunani (`<think>...</think>`) ga model masu tunani
-- Tsabtace amsa domin dacewa sosai da OpenAI SDK
-- Daidaita role (developer→system, system→user) domin dacewa tsakanin masu samarwa
-- Juyar da fitarwa tsararru (json_schema → Gemini responseSchema)
-- Adanawa a gida ga masu samarwa, keys, aliases, combos, settings, pricing (ƙwayoyin DB 122)
-- Bibiyar amfani/kuɗi da rajistar buƙatu
-- Zaɓin daidaita cloud domin daidaita na’urori/jihar aiki da yawa
-- Jerin IP da aka yarda/katange domin sarrafa damar API
-- Gudanar da kasafin tunani (passthrough/auto/custom/adaptive)
-- Shigar da saƙon tsarin duniya baki ɗaya
-- Bibiyar session da fingerprinting
-- Ƙarin iyakance ƙimar buƙatu ga kowane account tare da bayanan martaba na musamman ga mai samarwa
-- Tsarin circuit breaker domin juriyar mai samarwa
-- Kariya daga taruwar buƙatu lokaci guda tare da kulle mutex
-- Cache na gano maimaituwar buƙatu bisa signature
-- Layer na domain: ƙa’idojin kuɗi, manufofin madadin aiki, manufofin kullewa
-- Context Relay: taƙaitattun bayanan miƙa session domin ci gaba yayin juyawar account
-- Adana jihar domain (SQLite write-through cache don madadin aiki, kasafin kuɗi, kullewa, circuit breakers)
-- Injin policy domin kimanta buƙatu a tsakiya (lockout → budget → fallback)
-- Telemetry na buƙatu tare da tarawar latency na p50/p95/p99
-- Telemetry na target na combo da lafiyar target na combo ta tarihi ta `combo_execution_key` / `combo_step_id`
-- Correlation ID (X-Request-Id) domin bibiyar aiki daga farko zuwa ƙarshe
-- Rajistar binciken bin ƙa’ida tare da zaɓin kashewa ga kowane API key
-- Tsarin eval domin tabbatar da ingancin LLM
-- Dashboard na lafiya tare da matsayin circuit breaker na masu samarwa a ainihin lokaci
-- MCP Server (kayan aiki 110) tare da hanyoyin sufuri 3 (stdio/SSE/Streamable HTTP)
-- A2A Server (JSON-RPC 2.0 + SSE) tare da skills da tsarin rayuwar task
-- Tsarin memory (cirewa, shigarwa, retrieval, taƙaitawa)
-- Tsarin skills (registry, executor, sandbox, skills da aka gina a ciki)
-- MITM proxy tare da sarrafa certificate da DNS
-- Middleware na kariya daga allurar prompt
-- Pipeline na matse prompt tare da Caveman, RTK, pipelines da aka jera, combos na matsewa, fakitin harshe, da nazari
-- Registry na ACP (Agent Communication Protocol)
-- Masu samar da OAuth na zamani (ƙwayoyi guda 22 ƙarƙashin `src/lib/oauth/providers/`)
-- Scripts na uninstall/full-uninstall
-- Aikin gyaran yanayin OAuth
-- Gadar WebSocket ga abokan cinikin WS masu dacewa da OpenAI (`/v1/ws`)
-- Gudanar da sync token (samarwa/soke, sauke bundle na daidaitawar ETag-versioned)
-- GLM Thinking (`glmt`) a matsayin preset na mai samarwa na matakin farko
-- Ƙirga token na hybrid (mai samarwa na gefen `/messages/count_tokens` tare da fallback na kimantawa)
-- Samar da model alias ta atomatik (daidaita salon proxy daban-daban 30+ a lokacin farawa)
-- Safe outbound fetch tare da SSRF guard, toshe URL na sirri, da retry mai daidaitawa
-- Retry na chat mai lura da cooldown tare da `requestRetry` da `maxRetryIntervalSec` masu daidaitawa
-- Tabbatar da yanayin runtime da Zod a lokacin farawa
-- Binciken bin ƙa’ida v2 tare da pagination, abubuwan CRUD na mai samarwa, da rajistar tabbatarwar da aka toshe saboda SSRF
+- Buɗe AI mai dacewa da API surface don CLI/tools (Masu samar da 541, 159 masu zartarwa)
+- fassarar Request/response a cikin tsarin mai bayarwa
+- Model combo fallback (jerin samfuri da yawa)
+- Matakan haɗe-haɗe (`provider + model + connection`) tare da oda lokacin aiki ta `compositeTiers`
+- koma baya matakin-asusu (asusu da yawa ga mai bayarwa)
+- Ƙididdigar farko da zaɓin asusun P2C mai ƙididdigewa a babban hanyar taɗi
+- OAuth + API-maɓalli mai ba da haɗin haɗin kai (na'urorin mai bada OAuth 27)
+- Haɗa tsara ta hanyar `/v1/embeddings` (masu samarwa 18)
+- Ƙirƙirar hoto ta hanyar `/v1/images/generations` (masu samar da + 10, ƙirar + 20)
+- Rubutun sauti ta hanyar `/v1/audio/transcriptions` (masu samarwa 18)
+- Rubutu-zuwa-magana ta hanyar `/v1/audio/speech` (masu samar da ciki 24)
+- Ƙirƙirar bidiyo ta hanyar `/v1/videos/generations` (ComfyUI + SD WebUI)
+- Ƙirƙirar kiɗa ta hanyar `/v1/music/generations` (ComfyUI)
+- Binciken Yanar Gizo ta hanyar `/v1/search` (masu samarwa 20)
+- Daidaitawa ta hanyar `/v1/moderations`
+- Reranking via `/v1/rerank`
+- Ka yi tunanin karkatar da alamar (`<think>...</think>`) don ƙirar tunani
+- Tsaftatar amsawa don tsananin dacewa OpenAI SDK
+- Daidaita rawar aiki (tsarin → mai haɓakawa, mai amfani da tsarin →) don daidaitawar mai bayarwa
+- Canjin fitarwa da aka tsara (json_schema → Gemini responseSchema)
+- Dagewar gida don masu samarwa, maɓallai, laƙabi, haɗe-haɗe, saituna, farashi (Modules 122 DB )
+- bin diddigin Usage/cost da neman shiga
+- Aiki tare na zaɓi na girgije don daidaita multi-device/state
+- IP allowlist/blocklist don sarrafa damar API
+- Gudanar da kasafin kuɗi (passthrough/auto/custom/adaptive)
+- Tsarin duniya da gaggawa allura
+- Bin sawun zama da buga yatsa
+- Ƙididdigar ƙimar kowane-asusu tare da takamaiman bayanan mai bada sabis
+- Tsarin keɓaɓɓen kewayawa don juriya na mai bayarwa
+- Kariyar garken garken tsawa tare da kulle baki
+- cache na tushen sa hannu
+- Domain Layer: dokokin farashi, manufar koma baya, manufar kullewa
+- Fassara Magana: Takaitattun abubuwan hannu don ci gaba da jujjuya asusu
+- Dagewar jihar yanki (SQLite rubuta-ta hanyar cache don koma baya, kasafin kuɗi, makullai, masu watsewa)
+- Injin siyasa don kimanta buƙatun tsakiya (kulle → kasafin kudin → fallback)
+- Nemi na'urar sadarwa tare da tara latency p50/p95/p99
+- Combo manufa na'urar hangen nesa da tarihin haduwar kiwon lafiya manufa ta hanyar `combo_execution_key` / `combo_step_id`
+- Daidaita ID (X-Request-Id) don gano ƙarshen zuwa ƙarshe
+- Bincika rajistan shiga tare da ficewa ta kowane maɓallin API
+- Tsarin kimantawa don tabbatar da ingancin LLM
+- Dashboard na lafiya tare da ainihin mai ba da sabis na keɓancewa
+- MCP Server (kayan aikin 110) tare da jigilar kayayyaki 3 (stdio/SSE/Streamable HTTP)
+- uwar garken A2A (JSON-RPC 2.0 + SSE) tare da ƙwarewa da zagayen rayuwa
+- Tsarin ƙwaƙwalwar ajiya (hako, allura, maidowa, taƙaitawa)
+- Tsarin gwaninta (rajista, mai zartarwa, akwatin sandbox, gwaninta na ciki)
+- MITM wakili tare da gudanar da takaddun shaida da sarrafa DNS
+- Tsakanin allura mai gadi na gaggawa
+- Bututun matsawa da sauri tare da Caveman, RTK, bututun da aka dasa, damfara combos, fakitin harshe, da nazari
+- ACP (Agent Communication Protocol) rajista
+- Masu samar da OAuth na yau da kullun (Modules guda 22 a ƙarƙashin `src/lib/oauth/providers/`)
+- rubutun Uninstall/full-uninstall
+- aikin gyaran muhalli OAuth
+- gadar WebSocket don abokan cinikin WS masu jituwa na OpenAI (`/v1/ws`)
+- Gudanar da alamar daidaitawa (issue/revoke, ETag-versioned config bundle download)
+- GLM Tunani (`glmt`) saitaccen mai bada sabis na farko
+- Ƙididdiga masu haɗaka ( `/messages/count_tokens` -gefen mai bayarwa tare da ƙididdige ƙididdiga)
+- Model wanda ake kira auto-seeding (30 + giciye yaren giciye na yau da kullun a farawa)
+- Amintaccen fitar da fita tare da gadin SSRF, toshe URL mai zaman kansa, da sake gwadawa mai daidaitawa
+- Cooldown-sane ta sake yin taɗi tare da daidaitawar `requestRetry` da `maxRetryIntervalSec`
+- Tabbatar da yanayin lokacin aiki tare da Zod a farawa
+- Bincika ƙa'ida v2 tare da pagination, mai bada abubuwan CRUD, da SSRF da aka toshe rajistar tabbatarwa
 
-Babban tsarin runtime:
+Samfurin lokacin aiki na farko:
 
-- Hanyoyin app na Next.js ƙarƙashin `src/app/api/*` suna aiwatar da API na dashboard da kuma API masu dacewa
-- Shared SSE/routing core a `src/sse/*` + `open-sse/*` yana kula da aiwatar da masu samarwa, fassara, streaming, madadin aiki, da amfani
+- hanyoyin Next.js app karkashin `src/app/api/*` aiwatar da duka dashboard APIs da dacewa APIs
+- Zuciyar SSE/routing da aka raba a cikin `src/sse/*` + `open-sse/*` tana sarrafa aiwatar da mai badawa, fassarar, yawo, koma baya, da amfani
 
 ## Zanen Bayani
 
@@ -112,51 +111,46 @@ sauran suna da hanyoyin haɗi daga jagororinsu na takamaiman fanni.
 - SLA/filin sarrafa mai samarwa da ke wajen tsarin cikin gida
 - Su kansu binaries na CLI na waje (Claude CLI, Codex CLI, da sauransu)
 
-## Fuskar Dashboard (A Yanzu)
+## Dashboard Surface (Yanzu)
 
-Manyan shafukan da ke ƙarƙashin `src/app/(dashboard)/dashboard/`:
+Manyan shafuka a karkashin `src/app/(dashboard)/dashboard/`:
 
-- `/dashboard` — farawa cikin sauri + bayani game da masu samarwa
-- `/dashboard/endpoint` — wakilin endpoint + MCP + A2A + shafukan endpoint na API
-- `/dashboard/providers` — haɗin masu samarwa da bayanan shaida
-- `/dashboard/combos` — dabarun combo, samfura, magini mai matakai, ƙa'idojin karkatar da samfura, da jeri mai ɗorewa da ake yi da hannu
-- `/dashboard/auto-combo` — Injin Auto Combo: ma'aunin maki, tarin yanayi, saitattun ƙimar masana'anta ta kama-da-wane, da telemetri
-- `/dashboard/costs` — tara kuɗaɗe da bayyana farashi
-- `/dashboard/analytics` — nazarin amfani, kimantawa, da lafiyar maƙasudin combo
-- `/dashboard/limits` — sarrafa ƙayyadaddun kaso/sauri
-- `/dashboard/cli-tools` — shiryarwar fara amfani da CLI, gano yanayin aiki, da samar da saituna
-- `/dashboard/agents` — wakilan ACP da aka gano + rajistar wakili na musamman
-- `/dashboard/cloud-agents` — ayyukan wakilai da aka masauƙa a gajimare (Codex Cloud, Devin, Jules) da zagayowar rayuwar aiki
-- `/dashboard/skills` — rajistar ƙwarewar A2A, aiwatarwa a sandbox, da kundin ƙwarewar da aka gina a ciki
-- `/dashboard/memory` — dubawa da dawo da ƙwaƙwalwar tattaunawa mai ɗorewa
-- `/dashboard/webhooks` — rajistar webhook masu fita, sabunta sirri, da ƙididdigar sake gwadawa
-- `/dashboard/batch` — miƙa ayyukan rukuni da bin diddigin ci gaba
-- `/dashboard/cache` — ƙididdigar cache na read-through da tunani, da sarrafa gogewa
-- `/dashboard/playground` — filin gwajin hira mai hulɗa da kowane combo/samfuri da aka saita
-- `/dashboard/changelog` — mai nuna rajistar sauye-sauye a cikin manhaja (yana nuna `CHANGELOG.md`)
-- `/dashboard/system` — binciken yanayin aiki, bayanan siga, da fuskar tabbatar da muhalli
-- `/dashboard/onboarding` — mayen saitin amfani na farko don sabbin girkawa
-- `/dashboard/media` — filin gwajin hoto/bidiyo/kiɗa
-- `/dashboard/search-tools` — gwajin masu samar da bincike da tarihin bincike
-- `/dashboard/health` — lokacin aiki, masu katse da'ira, iyakokin sauri, da zaman da ake sa ido kan ƙayyadaddun kasonsu
-- `/dashboard/logs` — rajistan buƙata/wakili/binciken aiki/console
-- `/dashboard/settings` — shafukan saitunan tsarin (na gaba ɗaya, karkatarwa, saitattun ƙimar combo, da sauransu)
-- `/dashboard/context/caveman` — ƙa'idojin matsewa na Caveman, fakitin harsuna, samfoti, da yanayin fitarwa
-- `/dashboard/context/rtk` — matatan fitarwar umarnin RTK, samfoti, da saitunan amincin yanayin aiki
-- `/dashboard/context/combos` — jerin ayyukan matsewa masu suna waɗanda aka sanya wa combos na karkatarwa
-- `/dashboard/translator` — duba mai fassara da samfotin sauya tsarin buƙata
-- `/dashboard/audit` — burauzar rajistar binciken bin ƙa'ida mai rarraba shafuka da tsararrun metadata
-- `/dashboard/usage` — burauzar amfani ta kowace buƙata da ke da alaƙa da `usage_history`
-- `/dashboard/compression` — nazarin matsewa, ƙididdiga, da sanya jerin ayyuka
-- `/dashboard/api-manager` — zagayowar rayuwar maɓallin API da izinin samfura
+- `/dashboard` — saurin farawa + bayanin mai bada
+- `/dashboard/endpoint` — wakili na ƙarshe + MCP + A2A + API masu ƙarewa
+- `/dashboard/providers` — haɗin kai da takaddun shaida
+- dabarun haɗa `/dashboard/combos` —, samfuri, maginin mataki-mataki, ƙa'idodin sarrafa samfuri, dagewar tsari
+- `/dashboard/auto-combo` — Auto Combo Engine: ma'aunin ƙira, fakitin yanayi, saitattun masana'anta, na'urar hangen nesa
+- `/dashboard/costs` — tara farashi da hangen farashin farashi
+- `/dashboard/analytics` — nazari na amfani, kimantawa, lafiya manufa
+- `/dashboard/limits` — quota/rate controls
+- `/dashboard/cli-tools` — CLI akan jirgi, gano lokacin aiki, tsara tsarawa
+- `/dashboard/agents` — da aka gano ACP wakilan + rajistar wakili na al'ada
+- `/dashboard/cloud-agents` — girgije mai ɗaukar nauyin ayyuka (Codex Cloud, Devin, Jules) da zagayen rayuwan ɗawainiya
+- `/dashboard/skills` — A2A gwaninta rajista, sandbox kisa, ginanniyar katalojin fasaha
+- `/dashboard/memory` — duba ƙwaƙwalwar ajiyar tattaunawa da maidowa
+- `/dashboard/webhooks` — biyan kuɗin shiga yanar gizo mai fita, juyawar sirri, sake gwada ƙididdiga
+- `/dashboard/batch` — batch aiki sallama da ci gaba
+- `/dashboard/cache` — karanta-ta da tunani kididdigar cache, sarrafa korar
+- `/dashboard/playground` — filin wasan tattaunawa na mu'amala da duk wani ingantaccen combo/model
+- `/dashboard/changelog` — in-app mai duba log (yana fassara `CHANGELOG.md`)
+- `/dashboard/runtime` — live circuit breakers, cooldowns, model lockouts, zaman da faɗakarwar rabo
+- `/dashboard/system/proxy` — saitunan wakili na sama don haɗin mai ba da waje
+- `/dashboard/onboarding` — mayen saitin farko don sababbin shigarwa
+- `/dashboard/media-providers` — masu samar da nau'ikan kafofin watsa labaru, kamar hoto, bidiyo, kiɗa da magana
+- gwaji da tarihi `/dashboard/search-tools` — mai bada bincike
+- `/dashboard/health` — uptime, masu watsewar da'ira, iyakoki na ƙididdigewa, zaman sa ido na ƙididdiga
+- `/dashboard/logs` — request/proxy/audit/console
+- Shafukan saitunan tsarin `/dashboard/settings` — (gabaɗaya, mai ba da hanya, rashin daidaituwa, da sauransu)
+- `/dashboard/context/caveman` — Dokokin matsawa na Caveman, fakitin harshe, samfoti, da yanayin fitarwa
+- `/dashboard/context/rtk` — RTK tace-fitarwa na umarni, samfoti, da saitunan aminci na lokacin aiki
+- `/dashboard/context/combos` — mai suna bututun matsawa da aka sanya wa haɗakarwa
+- Binciken fassarar `/dashboard/translator` — da buƙatar samfotin jujjuya tsarin
+- `/dashboard/audit` — bin bin doka mai binciken log tare da fage da tsarin metadata
+- `/dashboard/usage` — kowane buƙatun mai amfani da aka ɗaure zuwa `usage_history`
+- `/dashboard/compression` — matsi na nazari, ƙididdiga, da aikin bututun mai
+- `/dashboard/api-manager` — API maɓalli na rayuwa da izinin ƙira
 
-Matakin UI: kowane shafi yana bayyana a cikin shell guda — `src/app/(dashboard)/layout.tsx` →
-`src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` (`SidebarProvider`/`SidebarInset` na kit, da
-`Sidebar.tsx` da `Header.tsx` na OmniRoute). Shafuka suna shigo da tubalan gina su
-daga `@/shared/components` (adapters a kan Keak CI UI Kit da aka haɗa a
-`packages/ui-kit`) ko daga ƙananan hanyoyin components na kit (`@omniroute/ui-kit/table`, `…/page-header`), sannan
-icons ta hanyar `<Icon>` (`ICON_MAP` → Lucide). Theme (`system` ne na asali, mai haske/duhu) da tokens suna fitowa
-daga kit ta hanyar bridge da ke cikin `src/app/globals.css`. Cikakkun bayanai: `docs/architecture/DESIGN_SYSTEM.md`.
+Layer UI : kowane shafi yana fassara a cikin harsashi ɗaya — `src/app/(dashboard)/layout.tsx` → `src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` (kait's `SidebarProvider`/`SidebarInset`, OmniRoute's `Sidebar.tsx` da `Header.tsx`). Shafuna suna shigo da tubalan ginin su daga `@/shared/components` (masu adaftan Keak CI UI Kit a cikin `packages/ui-kit`) ko daga ƙananan hanyoyin kayan aikin (`@omniroute/ui-kit/table`, `…/page-header`), da gumaka ta hanyar `<Icon>` (`ICON_MAP` → Lucide). Jigo (`system` ta tsohuwa, light/dark) da alamu sun fito daga kit ta gada a `src/app/globals.css`. Cikakkun bayanai: `docs/architecture/DESIGN_SYSTEM.md`.
 
 ## Mahallin Tsarin Gabaɗaya
 
@@ -367,7 +361,7 @@ Auto Combo yana ƙididdige ƙima kuma yana zaɓar maƙasudin tuƙi a lokacin bu�
 
 Mabuɗin iyawa:
 
-- **22 dabarun kwatance** (fififi, ma'auni, cika-farko, zagaye-robin, P2C, bazuwar, mafi ƙarancin amfani, ingantaccen farashi, sake saiti-sane, sake saiti-taga, ƙarewa-farko, ɗakin kai, ƙididdiga-nauyi, tsattsauran bazuwar,** mota** , lkgp, ingantaccen mahallin mahallin, ingantaccen cache-sabuntawa, watsa mahallin mahallin,** hadewa** , bututun, jev) — auto shine ƙarin kanun labarai a cikin v3.8.0; `fusion` (panel fan-out + alkali kira, `open-sse/services/fusion.ts`) sabo ne a cikin v3.8.36.
+- **22 dabarun kwatance** (fififi, ma'auni, cika-farko, zagaye-robin, P2C, bazuwar, mafi ƙarancin amfani, ingantaccen farashi, sake saiti-sane, sake saiti-taga, ƙarewa-farko, ɗakin kai, ƙididdiga-nauyi, tsattsauran bazuwar,** mota** , lkgp, ingantaccen mahallin mahallin, ingantaccen cache-sabuntawa, watsa mahallin mahallin,** hadewa** , bututun mai, jev) — auto shine ƙarin kanun labarai a cikin v3.8.0; `fusion` (panel fan-out + alkali kira, `open-sse/services/fusion.ts`) sabo ne a cikin v3.8.36.
 - **Maki 16-factor** : ƙididdiga, kiwon lafiya, ƙidayar farashi, rashin jinkiri, dacewa da aiki da wasu goma. Taswirar abubuwan da ke cikin canonical da tsoffin ma'auninsu suna rayuwa a cikin [`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md) — suna sake maimaita shi a nan zai ba shi wuri na biyu don tsayawa.
 - **Ma'aikata na zahiri** yana haɓaka haɗaɗɗun ephemeral lokacin da babu mai daidaitawa mai suna combo da ya wanzu, yana samar da ƴan takara daga ingantattun hanyoyin sadarwa masu aiki.
 - **Prefixes ta atomatik** : `auto/coding`, `auto/cheap`, `auto/fast`, `auto/offline`, `auto/smart`, `auto/lkgp` — kowanne yana goyan bayan bayanin martabar nauyi.
@@ -442,6 +436,8 @@ Don cikakkun ƙa'idodin rarraba hanya, duba [`docs/architecture/AUTHZ_GUIDE.md`]
 
 Madaidaicin na'ura mai sarrafa na'ura mai ba da hanya tsakanin hanyoyin sadarwa da aka jera sama da zaɓin haɗakarwa don jagorantar zirga-zirga dangane da matakin gudanawar aiki da aka gano (tsari, aiwatarwa, bita) da alaƙar ɗawainiya ta baya.
 
+Lokacin da na'ura mai ba da hanya tsakanin hanyoyin sadarwa ya zaɓi hanyar `auto` da za a [ƙi](../routing/AUTO-COMBO.md#when-an-auto-route-is-refused-http-503), buƙatar tana kiyaye ƙirar da ta nema (`src/sse/handlers/chat/taskAwareRoute.ts`).
+
 - FSM aiki: `open-sse/services/workflowFSM.ts`
 - Mai ba da hanya tsakanin hanyoyin sadarwa: `open-sse/services/taskAwareRouter.ts`
 - Mai gano aikin bango: `open-sse/services/backgroundTaskDetector.ts`
@@ -464,7 +460,7 @@ Don cikakken littafin wasan leƙen asiri da jagorar aiki, duba `docs/security/ST
 
 ### H. Webhooks, Ma'ajiyar Hannu, Karanta Cache
 
-- **Webhooks** aika fitar da — don abubuwan provider/account/task.
+- **Webhooks** aika fitar da — don abubuwan da suka faru provider/account/task.
   - Dispatcher: `src/lib/webhookDispatcher.ts`
   - Adana: tebur `webhooks` SQLite (ta hanyar `src/lib/db/webhooks.ts`)
   - Dashboard: `/dashboard/webhooks` (biyan kuɗi, sirri, sake gwada tarihi)
@@ -473,7 +469,7 @@ Don cikakken littafin wasan leƙen asiri da jagorar aiki, duba `docs/security/ST
   - DB : `src/lib/db/reasoningCache.ts`
   - Layer sabis: `open-sse/services/reasoningCache.ts`
   - Don sake kunna tatsuniyoyi, duba [`docs/routing/REASONING_REPLAY.md`](../routing/REASONING_REPLAY.md).
-- **Karanta Cache** — ma'ajiyar amsa na ɗan gajeren lokaci da aka sanya ta sa hannu kuma ana amfani da ita don rugujewa iri ɗaya na sake gwadawa daga fashe SDKs na sama.
+- **Karanta Cache** — ma'ajiyar amsa na ɗan gajeren lokaci da aka sanya ta sa hannu kuma ana amfani da ita don rugujewa iri ɗaya na sake dubawa daga fashe SDKs na sama.
   - DB : `src/lib/db/readCache.ts`
   - Ƙarshen ƙididdiga: `GET /api/cache/stats`, dashboard a `/dashboard/cache`
 

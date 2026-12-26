@@ -435,17 +435,16 @@ if (candidate.quotaSoftPenalty) {
 
 구성요소(모두 `src/app/(dashboard)/dashboard/costs/quota-share/` 에 있음):
 
-| 요소                   | 목적                                                        |
-| ---------------------- | ----------------------------------------------------------- |
-| `QuotaConceptCard`     | 신규 사용자에게 할당량 공유를 설명하는 소개 카드            |
-| `CreatePoolModal`      | 새 할당량 풀 생성(연결 + 이름 + 초기 할당)                  |
-| `PoolCard`             | 풀별 요약: 이름, 연결, 할당 횟수                            |
-| `DimensionBar`         | 차원별 누적 막대: 각 키의 공유 + 전역 사용량                |
-| `AllocationTable`      | 소비, 공정 분배, deficit/surplus, 차용 플래그가 있는 테이블 |
-| `BurnRateChart`        | EMA 연소율 선 차트( `dynamic()` 통한 게으른 Recharts)       |
-| `EditAllocationsModal` | 풀의 할당 가중치, 한도 및 정책 편집                         |
-| `BorrowModeField`      | 마법사의 대여 모드 선택기(`saturation` 또는 `consent`)      |
-| `LendingBadge`         | `consent` 풀에서만 빌려주는 키의 읽기 전용 배지             |
+| 요소               | 목적                                                        |
+| ------------------ | ----------------------------------------------------------- |
+| `QuotaConceptCard` | 신규 사용자에게 할당량 공유를 설명하는 소개 카드            |
+| `PoolWizard`       | 풀 생성 또는 편집: 계정, 계획 한도, 키 및 할당              |
+| `PoolCard`         | 풀별 요약: 이름, 연결, 할당 횟수                            |
+| `DimensionBar`     | 차원별 누적 막대: 각 키의 공유 + 전역 사용량                |
+| `AllocationTable`  | 소비, 공정 분배, deficit/surplus, 차용 플래그가 있는 테이블 |
+| `BurnRateChart`    | EMA 연소율 선 차트( `dynamic()` 통한 게으른 Recharts)       |
+| `BorrowModeField`  | 마법사의 대여 모드 선택기(`saturation` 또는 `consent`)      |
+| `LendingBadge`     | `consent` 풀에서만 빌려주는 키의 읽기 전용 배지             |
 
 대출 배지에는 백분율이 표시되며 설정된 경우 해당 구역의 이름과 함께 UTC 에 마감일이 표시됩니다. 사용량 스냅샷 시점을 기준으로 기한을 판단합니다. 만료되었거나 읽을 수 없는 기한은 `lending expired` 로 표시됩니다.
 
@@ -455,13 +454,13 @@ if (candidate.quotaSoftPenalty) {
 - `usePoolUsage` — 요청 시 `GET /api/quota/pools/[id]/usage` 가져옵니다.
 - `useLocalStoragePoolMigration` — 마운트 시 한 번 실행되어 레거시 LS 데이터를 마이그레이션합니다.
 
-풀 마법사의 핵심 단계에는 `Show usage by member to key holders` 상자가 있습니다. 풀의 `memberBreakdown` 옵션을 설정합니다( [멤버 사용법](#member-usage) 참조). 그 아래에는 어떤 키가 사용되었는지 아는 사람이 막대를 해당 키와 일치시킬 수 있다는 경고가 표시됩니다. 상자를 선택하면 단계에 3개 미만 또는 20개 이상의 키가 나열되면 막대가 숨겨진 상태로 유지됩니다. 단계의 키 수를 세고 그 중 어느 것이 요청을 할 수 있는지 알 수 없습니다.
+풀 마법사의 핵심 단계에는 `Show usage by member to key holders` 상자가 있습니다. 풀의 `memberBreakdown` 옵션을 설정합니다( [멤버 사용법](#member-usage) 참조). 그 아래에는 마법사가 어떤 키를 사용했는지 아는 사람이 막대를 해당 키와 일치시킬 수 있다고 경고합니다. 상자를 선택하면 단계에 3개 미만 또는 20개 이상의 키가 나열되면 막대가 숨겨진 상태로 유지됩니다. 단계의 키 수를 세고 그 중 어느 키가 요청을 할 수 있는지 알 수 없습니다.
 
-### `/dashboard/costs/quota-share/plans` — 공급자 계획 구성
+### 공급자 계획 구성
 
-- `ProviderPlanConfigClient.tsx`: 제공자를 선택하고, 해결된 계획을 보고(카탈로그에서 자동으로 또는 수동 재정의), 차원을 편집하는 드롭다운입니다.
+- 풀 마법사의 두 번째 단계에서는 풀의 첫 번째 연결 계획 차원을 편집합니다.
 - 변경 사항은 `PUT /api/quota/plans/[connectionId]` 에 기록됩니다.
-- 삭제하면 카탈로그 또는 빈 계획으로 되돌아갑니다.
+- 동일한 경로의 `DELETE` 카탈로그 또는 빈 계획으로 되돌아갑니다.
 
 ---
 

@@ -116,7 +116,7 @@ Umiiral din ang mga nested na gabay sa tabi ng code na inilalarawan nila: `open-
 | `eslint.complexity.config.mjs`            | Standalone na config na may lamang core `complexity` + `max-lines-per-function` (ginagamit ng mga pagsubok) |
 | `prettier.config.mjs` / `.prettierignore` | mga tuntunin at pagbubukod Prettier                                                                         |
 | `.editorconfig`                           | Mga default ng editor (2-space indentation)                                                                 |
-| `.markdownlint.json`                      | Advisory markdown lint (`npm run lint:md`)                                                                  |
+| `.markdownlint.json`                      | Advisory markdown lint (`npm run lint:md`), mga file na nilalaktawan nito sa `.markdownlint-cli2.jsonc`     |
 | `.vale.ini`                               | Advisory prose lint (`npm run lint:prose`), bokabularyo sa `.vale/`                                         |
 
 ### Mga pagsubok, pagsusuri at saklaw
@@ -262,14 +262,14 @@ Mga nangungunang antas na module na dapat malaman:
 
 ### `src/lib/db/` — database
 
-| Daan                  | Layunin                                                                                                                                             |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `db/core.ts`          | `getDbInstance()` singleton (WAL journaling)                                                                                                        |
-| `db/migrations/`      | May numero, idempotent `.sql` migration (236 na file sa oras ng pagsulat; `check-migration-numbering.mjs` guards numbering)                         |
-| `db/migrationRunner/` | runner ng migration                                                                                                                                 |
-| `db/adapters/`        | SQLite driver adapters (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                                            |
-| `db/repositories/`    | SQLite repository na mga pagpapatupad (combos, playground preset, routing config)                                                                   |
-| `db/<domain>.ts`      | Humigit-kumulang 213 na mga module ng domain (mga provider, combo, apiKeys, mga setting, paggamit, ...) palaging direktang ini-import — ang mga ito |
+| Daan                  | Layunin                                                                                                                              |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `db/core.ts`          | `getDbInstance()` singleton (WAL journaling)                                                                                         |
+| `db/migrations/`      | May numero, idempotent `.sql` migration (236 na file sa oras ng pagsulat; `check-migration-numbering.mjs` guards numbering)          |
+| `db/migrationRunner/` | runner ng migration                                                                                                                  |
+| `db/adapters/`        | SQLite driver adapters (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                             |
+| `db/repositories/`    | SQLite repository na mga pagpapatupad (combos, playground preset, routing config)                                                    |
+| `db/<domain>.ts`      | Humigit-kumulang 213 domain modules (provider, combo, apiKeys, mga setting, paggamit, …) — palaging direktang ini-import ang mga ito |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 

@@ -1737,55 +1737,39 @@ Authorization: Bearer your-api-key
 Content-Type: multipart/form-data
 ```
 
-使用任何已設定的 STT 提供者轉錄音訊檔案。第一個路徑區段會選取原生提供者（`openai/…`、`deepgram/…`）。會重新匯出其他廠商模型的閘道則使用限定 ID（`openrouter/deepgram/nova-3`）。
+使用任何配置的STT提供者轉錄音訊檔案。第一個路徑段選擇本機提供者（`openai/…`、 `deepgram/…`）。重新匯出其他提供者模型的閘道使用合格的 ID (`openrouter/deepgram/nova-3`)。
 
-在 **語音轉文字** 分頁中選取 **Codex Transcribe (OAuth)**，或傳送
-`model=cx/transcribe`（`codex/transcribe` 也可使用）。OmniRoute 會重複使用現有的 Codex OAuth 連線，並將錄音傳送至 ChatGPT 的內部轉錄端點。
+選擇**Codex轉錄 (OAuth)**在**語音轉文字**Tab，或發送`model=cx/transcribe` （`codex/transcribe`也可以）。 OmniRoute重複使用現有的Codex OAuth連接並將錄音傳送到ChatGPT的內部轉錄端點。
 
-> **非官方端點。** 這不是有文件記載的 OpenAI API。音訊會透過連線所設定的 Proxy，
-> 使用 Codex OAuth 帳戶傳送至 OpenAI，而此端點可能在未事先通知的情況下變更或停止運作。這項功能僅可由模型選擇啟用：
-> `cx/transcribe` 絕不會自動選取。僅在您獲得授權可將音訊傳送至 OpenAI 時使用。
+> **非官方端點。**這不是有記錄的OpenAI API。音訊發送到Codex OAuth帳戶下的OpenAI （透過連接配置的代理），端點可以更改或停止工作，恕不另行通知。它僅按模型選擇加入： `cx/transcribe`永遠不會自動選擇。僅將其用於您有權發送到OpenAI音訊。
 
-此模型接受大小上限為 25 MiB、長度上限為 120 秒的 multipart `file`。選用的
-`response_format` 可以是 `json`（預設，包含 `text` 欄位）或 `text`。不支援語言、
-提示、時間戳記和字幕格式。FFmpeg 會在本機將音訊轉換為單聲道 16 kHz PCM16 WAV。FFmpeg
-必須位於 `PATH` 中：預設 Docker 映像不包含它，因此請使用
-`--build-arg OMNIROUTE_INSTALL_FFMPEG=1` 進行建置。沒有 FFmpeg 時，請求會失敗並回傳 503。
+此模型接受最多 25 MiB和 120 秒的多部分`file` 。可選的`response_format`是`json` （預設，帶有`text`欄位）或`text`。不支援語言、提示、時間戳記和字幕格式。 FFmpeg將音訊本地轉換為單聲道 16 kHz PCM16 WAV。 FFmpeg必須位於`PATH`上：預設Docker映像不包含它，因此使用`--build-arg OMNIROUTE_INSTALL_FFMPEG=1`建置。如果沒有FFmpeg請求將失敗並傳回 503。
 
-**請求：**
+**要求：**
 
 ```bash
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@recording.mp3" \
-  -F "model=openai/whisper-1"
+  -F "model=openai/gpt-transcribe"
 ```
 
-**回應：**
+**回覆:**
 
 ```json
 {
   "text": "Hello, this is the transcribed audio content.",
-  "task": "transcribe",
-  "language": "en",
-  "duration": 12.5
+  "languages": [{ "code": "en" }]
 }
 ```
 
-**模型 ID 範例：** `openai/whisper-1`（需要 OpenAI 金鑰）、
-`openrouter/deepgram/nova-3`（需要 OpenRouter 金鑰）、
-`deepgram/nova-3`（需要原生 Deepgram 金鑰）。不帶前綴的
-`deepgram/nova-3` 請求**不會**使用 OpenRouter。
+**型號 ID 範例：** `openai/gpt-transcribe`、 `deepgram/nova-3`、 `openrouter/deepgram/nova-3`。前綴選擇提供者。當該提供者沒有金鑰時，請求將發送到列出相同模型且您的API密鑰不會阻塞的第一個連接的提供程序，因此如果只有OpenRouter有密鑰，則`deepgram/nova-3`會通過OpenRouter 。自訂提供者的音訊保留在該提供者處。
 
-**支援的格式：** `mp3`、`wav`、`m4a`、`flac`、`ogg`、`webm`。
+**支援的格式：** `mp3`、 `wav`、 `m4a`、 `flac`、 `ogg`、 `webm`。
 
-**Gemini Live（`gemini/gemini-3.5-transcribe-live`）：** 透過 Gemini Live
-WebSocket 進行檔案模式轉錄（需要 Gemini API 金鑰）。上傳的檔案會使用 `ffmpeg`
-轉換為 16 kHz 單聲道 PCM（除非檔案已是 16 kHz 單聲道 PCM WAV，否則
-`ffmpeg` 必須位於 `PATH` 中），接著串流至工作階段，並以 `{ "text": "..." }` 的形式傳回
-最終文字。選用的 `language` 和 `prompt` 表單欄位會轉送。限制：超過 25 MiB 的上傳檔案或解碼後長度超過 10 分鐘的音訊會回應
-`413`；執行時間超過 60 秒的轉換會被終止，並回應 `504`。API 金鑰僅會在
-`x-goog-api-key` 標頭中傳送，絕不會放在 WebSocket URL 中。
+**OpenAI （`openai/gpt-transcribe`， `openai/whisper-1`）：** `json`格式與`gpt-transcribe`結合使用。它需要重複的`languages[]`和`keywords[]`表單欄位；單一`language`被轉送為`languages[]`。對於時間戳`verbose_json`、 `srt`或`vtt`，請使用`whisper-1`， OpenAI與`/v1/audio/translations`一起於 2027 年 2 月 26 日關閉。
+
+**Gemini直播（`gemini/gemini-3.5-transcribe-live`）：**透過Gemini Live WebSocket進行檔案模式轉錄（需要Gemini API鑰）。上傳內容將使用`ffmpeg`轉換為 16 kHz mono PCM （必須位於`PATH`上，除非檔案已經是 16 kHz mono PCM WAV），串流到會話，最終文字以`{ "text": "..." }`形式傳回。可選的`language`和`prompt`表單欄位被轉送。限制：上傳25個以上MiB或解碼音訊長度超過10分鐘的回答`413`；運行時間超過 60 秒的轉換將被終止並回答`504`。 API金鑰僅在`x-goog-api-key`標頭中傳送，而不會在WebSocket URL中傳送。
 
 ---
 
@@ -1868,10 +1852,10 @@ GET /api/telemetry/summary
 ## 預算
 
 ```bash
-# 取得所有 API 金鑰的預算狀態
+# Get budget status for all API keys
 GET /api/usage/budget
 
-# 設定或更新預算
+# Set or update a budget
 POST /api/usage/budget
 Content-Type: application/json
 
@@ -1885,7 +1869,7 @@ Content-Type: application/json
 }
 ```
 
-> **結構描述注意事項** (`setBudgetSchema`)：`apiKeyId` 為必要欄位；`dailyLimitUsd`、`weeklyLimitUsd` 或 `monthlyLimitUsd` 至少其中一個必須大於零。選用欄位：`warningThreshold`（0–1）、`resetInterval`（`daily` | `weekly` | `monthly`）、`resetTime`（`HH:MM`）。舊版 `{keyId, limit, period}` 格式會回傳 `400 Bad Request`。
+> **架構註解**(`setBudgetSchema`): `apiKeyId`為必填項； `dailyLimitUsd`、 `weeklyLimitUsd`或`monthlyLimitUsd`中至少之一必須大於零。可選欄位： `warningThreshold` (0–1)、 `resetInterval` (`daily` | `weekly` | `monthly`)、 `resetTime` (`HH:MM`)。舊版`{keyId, limit, period}`形狀回傳`400 Bad Request`。
 
 > 每個大於零的限制都在其自己的時間內強制執行（日、從星期一開始的周、日曆月； UTC，由`resetTime`移動）。 `resetInterval`選擇摘要和警告報告的時間段。一項較舊的規則仍然適用：當`resetInterval`為`weekly`或`monthly`並且該期間的限制為零時，也會根據整個期間的支出檢查`dailyLimitUsd` 。被拒絕的請求的`Retry-After`是拒絕它的限制的重置；當有幾個這樣做時，最新的。
 

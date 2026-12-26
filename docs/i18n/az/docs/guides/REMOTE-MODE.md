@@ -4,16 +4,15 @@
 
 ---
 
-OmniRoute özü başqa bir yerdə (VPS-də, ev serverində, Tailnet-dəki başqa bir maşında) işləyərkən `omniroute` CLI-ni noutbukunuzda işə salın.
-`omniroute connect` ilə bir dəfə daxil olursunuz və bundan sonra **hər bir** CLI əmri həmin uzaq serveri hədəfləyir — eyni əmrlər, eyni çıxış, sadəcə uzaq serverdə icra olunur.
+OmniRoute özü başqa yerdə ( VPS, ev serveri, Tailnetinizdə başqa bir maşın) işlədiyi halda laptopunuzda `omniroute` CLI işə salın. Siz `omniroute connect` ilə bir dəfə daxil olursunuz və bundan sonra CLI əmrləri həmin uzaq serveri hədəfləyir — eyni əmrləri, eyni çıxışı yalnız pultla yerinə yetirir. Bəziləri yalnız işlədiyi maşında hərəkət edə bilər: [maşınınızda qalan əmrlərə](#commands-that-stay-on-your-machine) baxın.
 
-Quraşdırılacaq ikinci bir alət yoxdur: uzaq rejim adi `omniroute` CLI-dən və əhatə dairəsi müəyyən edilmiş **giriş tokenlərindən** istifadə edir.
+Quraşdırmaq üçün ikinci alət yoxdur: uzaq rejim adi `omniroute` CLI plus əhatəlidir** giriş nişanları** .
 
 ```bash
-npm install -g omniroute                 # adi CLI
-omniroute connect 192.168.0.15           # daxil olun (parol → əhatə dairəli token)
-omniroute models list                    # ← indi UZAQ serverin modellərini siyahıya alır
-omniroute configure codex                # ← uzaq kataloqdan lokal Codex profili yaradır
+npm install -g omniroute                 # the normal CLI
+omniroute connect 192.168.0.15           # log in (password → scoped token)
+omniroute models list                    # ← now lists the REMOTE server's models
+omniroute configure codex                # ← writes a local Codex profile from the remote catalog
 ```
 
 ---
@@ -77,21 +76,43 @@ CLI onu `GET /api/cli/whoami` vasitəsilə təsdiqləyir və aktiv kontekst kimi
 
 ## Əhatə dairələri
 
-İyerarxik üç səviyyə (`admin ⊃ write ⊃ read`):
+Üç səviyyə, iyerarxik (`admin ⊃ write ⊃ read`):
 
-| Əhatə dairəsi | İcazə verilən əməliyyatlar                                                                 |
-| ------------- | ------------------------------------------------------------------------------------------ |
-| `read`        | siyahıya alma/yoxlama — `models list`, `providers status`, `logs`, `usage`, `cost`         |
-| `write`       | oxuma **+** konfiqurasiya/tətbiq — `setup-codex`, `keys add`, `config set`, kombinasiyalar |
-| `admin`       | yazma **+** idarəetmə — `tokens` CRUD, provayder əlavə etmək, xidmətlər, siyasət, oauth    |
+| Əhatə dairəsi | edə bilər                                                                               |
+| ------------- | --------------------------------------------------------------------------------------- |
+| `read`        | list/inspect — `models list`, `providers status`, `logs`, `usage`, `cost`               |
+| `write`       | oxumaq**+** configure/apply — `setup-codex`, `config set`, kombinlər                    |
+| `admin`       | yaz**+** — `tokens` CRUD idarə edin, provayderlər, xidmətlər, siyasət, oauth əlavə edin |
 
-Server hər marşrut üçün tələb olunan əhatə dairəsini HTTP metodundan
-(`GET`→read, dəyişikliklər→write), həmçinin həssas səthlər üçün admin icazə siyahısından
-(`/api/cli/tokens`, `/api/providers` dəyişiklikləri, `/api/oauth`, `/api/services`, …)
-müəyyən edir. Əhatə dairəsi kifayət etməyən token aydın mesajla `403` cavabı alır.
+Server HTTP metodundan (`GET` → oxumaq, mutasiyalar → yazma) və həssas səthlər üçün admin icazə siyahısından (`/api/cli/tokens`, `/api/providers` mutasiyaları, `/api/oauth`, `/api/services`, …) hər marşrutun tələb etdiyi əhatə dairəsini çıxarır. Qeyri-kafi əhatə dairəsi olan token aydın mesajla `403` alır.
 
-> Proseslər başladan marşrutlar (`/api/services/*`, `/api/mcp/*`, …)
-> **yalnız loopback** üçün əlçatan qalır — əhatə dairəsindən asılı olmayaraq, uzaq token onlara heç vaxt daxil ola bilməz.
+> Prosesləri doğuran marşrutlar (`/api/services/*`, `/api/mcp/*`, …) qalır** yalnız geri dönmə** — əhatə dairəsindən asılı olmayaraq, uzaq bir işarə heç vaxt onlara çata bilməz.
+
+---
+
+## Maşınınızda qalan əmrlər
+
+Bu əmrlər verilənlər bazası, faylları və ya işlədikləri maşının prosesləri üzərində işləyir:
+
+| Əmr                                                                                                                                                      | Uzaq server üçün istifadə edin                                    |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `keys add`, `setup`                                                                                                                                      | `providers add <provider>` (`keys add` uyğun node üçün ona çatır) |
+| `keys list`, `providers list`                                                                                                                            | `providers status`                                                |
+| `keys remove`                                                                                                                                            | `providers remove <connection>`                                   |
+| `providers rotate`                                                                                                                                       | `providers edit <connection> --credential-stdin`                  |
+| `providers test`, `providers test-all`                                                                                                                   | `test <connection>`, `test --all-providers`                       |
+| `serve`, `stop`, `restart`, `update`, `uninstall`, `backup`, `restore`, `providers validate`, `auth export`, `reset-password`, `reset-encrypted-columns` | həmin maşında eyni əmr                                            |
+
+Uzaq serveri `--context` və ya `--base-url` ilə adlandırdığınız zaman, onlar dayanır, heç nə dəyişmir və əvəzinə istifadə etmək üçün əmri çap edir. Yalnız aktiv kontekstdən və ya mühitdən gələndə `keys add`, `keys list`, `keys remove` və `providers rotate` da dayanır; digərləri sizin maşında hərəkət edir və belə deyirlər.
+
+`keys add`, `keys list`, `keys remove`, `providers rotate` və `combo` əmrləri yalnız hədəf maşınınızın öz serveri olduqda və həmin server söndürüldükdə maşınınızın verilənlər bazasına çevrilir. Üç `keys` əmri də bunu həmin serverin onlara lazım olan marşrutu olmayanda edir. Maşınınızın öz serveri `PORT` (standart `20128`), `DASHBOARD_PORT` və ya `API_PORT`-də geri dönmə ünvanı deməkdir. Hər hansı digər geri dönmə portu uzaq serverə tunel ola bilər, ona görə də o, bir kimi sayılır. Maşınınızın öz portlarından birindəki tuneli bir-birindən ayırmaq olmaz: bu əmrləri yerinə yetirməzdən əvvəl onu bağlayın.
+
+Konteksti saxladıqdan sonra `PORT` dəyişsəniz, `default` konteksti köhnə portu saxlayır və uzaq server kimi də hesablanır. Konteksti yeni portla yadda saxlayın və ona keçin:
+
+```bash
+omniroute contexts add local --url http://localhost:3000
+omniroute contexts use local
+```
 
 ---
 
@@ -283,11 +304,11 @@ opencode -m omniroute/glm/glm-5.2 "..."          # əvvəlcə OMNIROUTE_API_KEY-
 
 ## Kontekstləri idarə etmək (serverlər arasında keçid)
 
-**Kontekst** yadda saxlanmış serverdir (baseUrl + credential + scope). `omniroute connect` birini yaradır və onu aktiv edir; bundan sonra hər bir əmr onu hədəfləyir. Onları `omniroute contexts` ilə idarə edin və aralarında keçid edin:
+A** kontekst** saxlanılan serverdir (baseUrl + etimadnamə + əhatə dairəsi). `omniroute connect` birini yaradır və onu aktivləşdirir; bundan sonra əmrlər onu hədəf alır. `omniroute contexts` ilə idarə edin və onlar arasında keçid edin:
 
 ```bash
-omniroute contexts list            # bütün kontekstlər; aktiv olan ● ilə işarələnib
-omniroute contexts current         # aktiv server, autentifikasiya statusu, əhatə dairəsi
+omniroute contexts list            # all contexts; the active one is marked ●
+omniroute contexts current         # the active server, auth status, scope
 ```
 
 ```text
@@ -296,43 +317,43 @@ omniroute contexts current         # aktiv server, autentifikasiya statusu, əha
   | default | http://localhost:20128    | ✗     |       |
 ```
 
-**Serverləri dəyişdirin** — hər sonrakı əmr aktiv konteksti izləyir:
+**Serverləri dəyişdirin** — əmrləri [maşınınızda qalanlar](#commands-that-stay-on-your-machine) istisna olmaqla, aktiv konteksti izləyir:
 
 ```bash
-omniroute contexts use vps         # → bütün əmrlər indi uzaq VPS-ə yönəlir
-omniroute tokens list              #   (VPS-ə qarşı işləyir)
+omniroute contexts use vps         # → commands now go to the remote VPS
+omniroute tokens list              #   (runs against the VPS)
 
-omniroute contexts use default     # → localhost-a qayıdır
-omniroute tokens list              #   (yerli serverə qarşı işləyir)
+omniroute contexts use default     # → back to localhost
+omniroute tokens list              #   (runs against the local server)
 ```
 
-**Konteksti əl ilə əlavə edin** (`connect` əvəzinə), yoxlayın və ya adını dəyişdirin:
+**Konteksti əl ilə əlavə edin** ( `connect` əvəzinə), yoxlayın və ya adını dəyişin:
 
 ```bash
 omniroute contexts add staging --url https://staging.example.com:20128 \
   --access-token oma_live_xxxx --scope write --description "staging box"
-omniroute contexts show staging    # bir kontekst üçün tam detallar
+omniroute contexts show staging    # full details for one context
 omniroute contexts rename staging stg
 ```
 
-**Konteksti silin** — təsdiq üçün sorğu verir; onu atlamaq üçün `--yes` keçirin (skriptlər / interaktiv olmayan shell-lər üçün tələb olunur, əks halda təhlükəsiz şəkildə imtina edir):
+**Konteksti silin** — təsdiq tələb edir; onu keçmək üçün `--yes` keçin (əks halda təhlükəsiz şəkildə azalan skriptlər/interaktiv olmayan qabıqlar üçün tələb olunur):
 
 ```bash
 omniroute contexts remove stg --yes
 ```
 
-> `default` (localhost) silinə bilməz. Aktiv kontekstin silinməsi `default`a qayıdır. İpucu: kontekstin silinməsi yalnız **yerli** yadda saxlanmış etimadnaməni silir — girişi tamamilə dayandırmaq üçün serverdə `omniroute tokens revoke <id>` ilə tokeni ləğv edin.
+> `default` (localhost) silinə bilməz. Aktiv kontekstin silinməsi `default`-ə qayıdır. İpucu: konteksti silməklə, yalnız** yerli** saxlanılan etimadnamə — girişi həqiqətən öldürmək üçün `omniroute tokens revoke <id>` ilə serverdəki nişanı ləğv edin.
 
-Kontekstləri **ixrac / idxal edin** (məsələn, onları maşınlar arasında köçürmək üçün). İxraclar, fayl ehtiyatı ilə saxlanılan etimadnamələr daxil olmaqla, etimadnamələri standart olaraq buraxır. Portativ etimadnamə daşıyan ehtiyat nüsxəsi lazım olduqda `--include-secrets` açıq şəkildə istifadə edin:
+**İxrac / idxal** kontekstlər (məsələn, onları maşınlar arasında köçürmək üçün). İxraclar defolt olaraq etimadnamələri, o cümlədən fayl ehtiyatı tərəfindən saxlanılan etimadnaməsini buraxır. Portativ etimadnaməsini daşıyan ehtiyat nüsxəsinə ehtiyac olduqda `--include-secrets` açıq şəkildə istifadə edin:
 
 ```bash
-omniroute contexts export --out contexts.json     # redaktə edilmiş; standart təyinat: stdout
+omniroute contexts export --out contexts.json     # redacted; default destination: stdout
 omniroute contexts export --include-secrets --out private-contexts.json
-omniroute contexts import contexts.json            # üzərinə yaz; mövcud olanları saxlamaq üçün --merge
-omniroute contexts migrate --yes                  # köhnə düz mətn tokenlərini açar zəncirinə köçürün
+omniroute contexts import contexts.json            # overwrite; --merge to keep existing
+omniroute contexts migrate --yes                  # move legacy plaintext tokens to keychain
 ```
 
-`--include-secrets` ixrac etməzdən əvvəl açar zənciri istinadlarını həll edir və istinad edilən hər hansı bir etimadnamə oxuna bilməzsə uğursuz olur. `--no-secrets` həmişə üstünlük təşkil edir. İxrac faylları `0600` rejimi ilə atomik şəkildə yazılır. Açıq şəkildə sirr daşıyan ixracı sirr materialı kimi qəbul edin. İstifadə edilə bilən OS açar zənciri olmayan başsız sistemlərdə, CLI `0600` rejimi ilə `config.json`a qayıdır və bir dəfəlik xəbərdarlıq çap edir; standart ixrac bu rejimdə redaktə edilmiş olaraq qalır.
+`--include-secrets` ixrac etməzdən əvvəl açar zəncirinin istinadlarını həll edir və hər hansı istinad edilmiş etimadnaməni oxumaq mümkün olmadıqda uğursuz olur. `--no-secrets` həmişə üstünlük təşkil edir. İxrac faylları `0600` rejimi ilə atomik şəkildə yazılır. Açıq-aşkar məxfi ixracatı məxfi material kimi qəbul edin. İstifadəyə yararlı OS açarlığı olmayan başsız sistemlərdə CLI `0600` rejimi ilə yenidən `config.json` vəziyyətinə düşür və birdəfəlik xəbərdarlıq çap edir; defolt ixrac bu rejimdə redaktə edilmiş olaraq qalır.
 
 ---
 

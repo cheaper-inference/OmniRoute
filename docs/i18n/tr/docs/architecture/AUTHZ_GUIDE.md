@@ -14,138 +14,87 @@ OmniRoute her API isteğini kapsayan, rotaya duyarlı bir yetkilendirme hattına
 
 ## İki Kimlik Doğrulama Modu
 
-### 1. API Anahtarı (Bearer)
+### 1. API Anahtarı (Taşıyıcı)
 
-OpenAI/Anthropic/Gemini uyumlu istemci API'leri ve anahtarın `manage` kapsamına sahip olduğu birkaç yönetim rotası için kullanılır.
+Anahtar `manage` kapsamına sahip olduğunda OpenAI/Anthropic/Gemini-compatible istemcisi APIs ve birkaç yönetim rotası için kullanılır.
 
 ```
 Authorization: Bearer <api-key>
 ```
 
-`src/sse/services/auth.ts` içindeki `isValidApiKey()` / `extractApiKey()` tarafından doğrulanır ve `src/shared/utils/apiAuth.ts` üzerinden yeniden dışa aktarılır. Doğrulayıcı, kalıcı geçiş anahtarları olarak `OMNIROUTE_API_KEY` / `ROUTER_API_KEY` ortam değişkenlerini de kabul eder (issue #1350).
+`src/sse/services/auth.ts` `isValidApiKey()` / `extractApiKey()` tarafından doğrulandı ve `src/shared/utils/apiAuth.ts` aracılığıyla yeniden dışa aktarıldı. Doğrulayıcı ayrıca `OMNIROUTE_API_KEY` / `ROUTER_API_KEY` env değişkenlerini kalıcı geçiş anahtarları olarak kabul eder ( #1350 sorunu).
 
-### 2. Dashboard Oturumu (auth_token çerezi)
+### 2. Kontrol Paneli Oturumu (auth_token çerezi)
 
-Dashboard sayfaları ve yönetici işlemleri için kullanılır.
+Kontrol paneli sayfaları ve yönetici işlemleri için.
 
 ```
 Cookie: auth_token=<JWT signed with JWT_SECRET>
 ```
 
-Bir çerez, yalnızca JWT doğrulanıyor **ve** `authenticated: true` değerini taşıyorsa oturumdur
-(`src/shared/utils/dashboardSessionToken.ts` → `verifyDashboardSessionToken`). Çerezin her tüketicisi (dashboard rota koruması (`isDashboardSessionAuthenticated()`), authz pipeline yenilemesi, WebSocket el sıkışması, canlı sunucu, `/api/settings/require-login`, `/api/auth/status`) bu yardımcı işlev üzerinden geçer.
-`JWT_SECRET` ile imzalanan başka JWT'ler de vardır — Cursor CLI passthrough, anahtar sahipleri için
-`iss "omniroute" / aud "cursor-cli"` token'ları üretir — ve bunlar hiçbir zaman oturum değildir
-(#13298).
+Bir çerez yalnızca JWT doğrulandığında bir oturumdur** Ve** `authenticated: true` (`src/shared/utils/dashboardSessionToken.ts` → `verifyDashboardSessionToken`) taşır. Çerezin her tüketicisi (kontrol paneli rota koruması (`isDashboardSessionAuthenticated()`), authz boru hattı yenilemesi, WebSocket anlaşması, canlı sunucu, `/api/settings/require-login`, `/api/auth/status`) bu yardımcıdan geçer. `JWT_SECRET` ile imzalanan diğer JWTs Cursor CLI doğrudan geçişli —, — anahtar sahipleri için `iss "omniroute" / aud "cursor-cli"` belirteçlerinde mevcuttur ve hiçbir zaman oturum değildir (#13298).
 
-`src/shared/utils/apiAuth.ts` içindeki `isDashboardSessionAuthenticated()` tarafından doğrulanır. Pipeline, 30 günlük ömründe 7 günden az süre kaldığında JWT'yi otomatik olarak yeniler.
+`src/shared/utils/apiAuth.ts` `isDashboardSessionAuthenticated()` tarafından doğrulandı. İşlem hattı, 30 günlük ömründe 7 günden az süre kaldığında JWT otomatik olarak yeniler.
 
-Bir oturum, 30 günü dolmadan da sona erebilir; çünkü her üretici `mintDashboardSessionToken` üzerinden geçer (bir issue zamanı `iat` ve bir kimlik `jti` eklenir) ve doğrulayıcı iki ayarı kontrol eder: Bir parola değişikliğiyle ayarlanan `sessionsValidAfter`, böylece bu zamandan önce oluşturulan her oturum doğrulanamaz hâle gelir (parolayı değiştiren tarayıcı yeni bir çerez alır) ve `POST /api/auth/logout` tarafından oturumu kapatılan oturumun `jti` değerinin eklendiği `revokedDashboardSessions`. Daha eski bir sürüm tarafından oluşturulan oturumlar bu claim'lerin hiçbirini taşımaz ve ilk parola değişikliğine kadar geçerli kalır. Ayarlar okunamazsa oturuma güvenilmez.
+Bir oturum 30 gün dolmadan da sona erebilir, çünkü her toplantı `mintDashboardSessionToken` (bir sorun zamanı `iat` ve bir kimlik `jti`) geçer ve doğrulayıcı iki ayarı kontrol eder: `sessionsValidAfter`, doğrulamayı durdurmadan önce yayınlanan her oturum için bir şifre değişikliğiyle ayarlanır (şifreyi değiştiren tarayıcı yeni bir çerez alır) ve `POST /api/auth/logout` oturum kapatılan oturumun `jti` eklediği `revokedDashboardSessions`. Daha eski bir sürüm tarafından oluşturulan oturumlar herhangi bir hak talebinde bulunmaz ve ilk şifre değişikliğine kadar geçerli kalır. Ayarlar okunamıyorsa oturum güvenilir değildir.
 
-Bazı yönetim rotaları **her iki** modu kabul eder: Çerez **veya**, API anahtarı `manage` (ya da `admin`) kapsamına sahip olduğunda, `Bearer <key>`. Bu, v3.8'de eklenen "API çağrılarıyla yapılandırılabilir" iş akışını etkinleştirir.
+Bazı yönetim yolları kabul eder** herhangi biri** mod: API anahtarı `manage` (veya `admin`) kapsamına sahip olduğunda çerez OR `Bearer <key>`. Bu, v3.8'de eklenen " API çağrıları yoluyla yapılandırılabilir" iş akışını etkinleştiren şeydir.
 
 #### İsteğe bağlı OIDC giriş kapısı (#6973)
 
-Dashboard yönetici girişi, varsayılan parola girişinin yanında **isteğe bağlı olarak etkinleştirilen** bir OIDC (OpenID Connect) akışını da destekler — parola girişi hiçbir zaman kaldırılmaz, yalnızca
-tamamlanır:
+Kontrol paneli yönetici girişi aynı zamanda bir** katılım** OIDC (OpenID Connect) akışı, varsayılan parola girişiyle birlikte — parola girişi hiçbir zaman kaldırılmaz, yalnızca eklenir:
 
-- `settings.oidcEnabled === true` **ve** `oidcIssuer` /
-  `oidcClientId` / `oidcClientSecret` öğelerinin tümü yapılandırılmadıkça devre dışıdır (Ayarlar → Kimlik Doğrulama).
-  Aksi durumda `GET /api/auth/oidc/login` `400` döndürür.
-- `GET /api/auth/oidc/login`, sağlayıcının `/.well-known/openid-configuration` adresinden
-  `authorization_endpoint` değerini keşfeder (başarısız olursa
-  `<issuer>/authorize` adresine geri döner), gelen istekten (`x-forwarded-proto` dikkate alınarak)
-  yönlendirme URI'sini oluşturur ve rastgele bir `state` değerini
-  `httpOnly` `oidc_state` çerezinde saklayarak IdP'ye yönlendirir.
-- `GET /api/auth/oidc/callback`, `state` değerini doğrular, yetkilendirme
-  kodunu değiş tokuş eder ve ID token imzasını sağlayıcının JWKS'si üzerinden
-  (`jose`'un `createRemoteJWKSet` işleviyle, JWKS URI'si başına önbelleğe alınarak)
-  `issuer`/`audience` kontrolleriyle doğrular. Dashboard'a erişim için boş olmayan bir
-  `oidcAllowedSubjects` listesi, bir `oidcAdmissionClaim` ilkesi veya her ikisi
-  gereklidir. Konu listesi, yalnızca `email_verified === true` olduğunda `sub` veya
-  `email` ile eşleşir. İsteğe bağlı claim ilkesi, noktayla ayrılmış bir ID-token claim
-  yolu (örneğin, `realm_access.roles`) ve kabul edilen değerlerden oluşan bir dizi
-  alır; çözümlenen claim, kabul edilen değerlerden en az birini içeren bir dize dizisi
-  olmalıdır. Her iki ilke de yapılandırılmışsa ikisi de geçmelidir. Eksik veya hatalı
-  claim'ler güvenli şekilde reddedilir ve iki ilkeden hiçbiri olmadan callback oturum
-  açmayı reddeder (`not_configured`). Yalnızca konuya dayalı mevcut yapılandırmalar
-  değişmeden çalışmaya devam eder.
-- Keycloak, realm rollerini normalde ID token'larına değil, erişim token'larına
-  eşler. Realm `admin` rolünü zorunlu kılmak için bu istemciye, `realm_access.roles`
-  değerini **ID token'ına** dahil eden bir protokol eşleyicisi yapılandırın ve ardından
-  `oidcAdmissionClaim` değerini `{ "path": "realm_access.roles", "values": ["admin"] }`
-  olarak ayarlayın. Yalnızca role dayalı erişimi etkinleştirmeden önce bu istemci için
-  gerçek ID-token claim'ini kontrol edin; uygulama erişim token'larındaki rolleri
-  okumaz. IdP tarafındaki token reddi bu kontrolü tamamlayabilir, ancak uygulama
-  tarafındaki kontrolün yerini tutmaz.
-- Başarılı olduğunda, parola ile oturum açmanın verdiği **tam olarak aynı** 30 günlük
-  `auth_token` JWT'sini (`src/app/api/auth/login/route.ts`) üretir. Bu nedenle dashboard
-  oturumunun geri kalan işlem hattı (otomatik yenileme, çerez işaretleri) değişmeden
-  kalır — OIDC yalnızca çerezin nasıl üretildiğini değiştirir, sağladığı yetkileri değil.
-  IdP rollerinde/gruplarında yapılan değişiklikler mevcut OmniRoute oturumlarını geçersiz
-  kılmaz; oturum kapatma, parola döndürme veya oturum süresinin dolması yaşam sürelerini
-  belirlemeye devam eder.
-- Her `oidc*` ayarı (`oidcEnabled`, `oidcDisablePasswordLogin`,
-  `oidcIssuer`, `oidcClientId`, `oidcClientSecret`, `oidcAllowedSubjects`,
-  `oidcAdmissionClaim`, `oidcRedirectPath`, `oidcScopes`),
-  `SECURITY_IMPACTING_SETTINGS_KEYS` içinde yer alır
-  (`src/shared/constants/securityImpactingSettings.ts`): `PATCH /api/settings`,
-  gövde yönetim parolasını `currentPassword` olarak taşımadıkça `400 PASSWORD_REQUIRED`
-  döndürür (parola yanlış olduğunda `401 PASSWORD_MISMATCH`). `oidcDisablePasswordLogin`,
-  parola _ile oturum açmayı_ (`POST /api/auth/login`) reddeder ancak kayıtlı parola
-  özetini korur ve yeniden kimlik doğrulama hâlâ `currentPassword` değerini bununla
-  karşılaştırır.
-- `corsOrigins` ve `bruteForceProtection` da `SECURITY_IMPACTING_SETTINGS_KEYS`
-  içinde yer alır: ikisinden birini gevşetmek oturum açma savunmalarını zayıflatır.
-  Bu nedenle aynı `currentPassword` yeniden kimlik doğrulamasını gerektirirler
-  (Güvenlik sekmesi bunu ister) ve JSON içe aktarma işlemi bunları atar.
-- Her güvenlik ilkesi anahtarı — `SECURITY_IMPACTING_SETTINGS_KEYS` girdileri,
-  her `oidc*` anahtarı ve dashboard oturum durumu — `PATCH /api/settings` üzerinde
-  **yalnızca operatöre özeldir**: manage kapsamlı bir API anahtarı veya `oma_` erişim
-  token'ı, doğru `currentPassword` değerini gönderse bile `403` ile reddedilir ve
-  ret, `reason: OPERATOR_REQUIRED` (`src/lib/api/operatorCredential.ts` içindeki
-  `requireOperatorCredential()`) ile `settings.update_failed` olarak denetlenir.
-  Sıradan ayarlar (tema, görüntüleme tercihleri), bir `manage` anahtarı veya
-  `admin` erişim token'ı ile yazılabilir olmaya devam eder. `/api/settings` üzerindeki
-  her değişiklik (ve `/api/settings/require-login` üzerindeki değişiklik) ayrıca
-  `admin` erişim token'ı kapsamını gerektirir
-  (`src/server/authz/accessScopes.ts` içindeki `ADMIN_MUTATION_EXACT_PATHS`, tam yol
-  eşleşmesi); `GET` işlemi `read` olarak kalır ve diğer `/api/settings/*` alt yolları
-  (proxy'ler, combo varsayılanları, model takma adları, sıkıştırma, temizlemeler…)
-  yönteme göre çıkarılan `write` kapsamını korur.
-- `POST /api/settings/import-json` bu yeniden kimlik doğrulamayı atlar; bu nedenle
-  yazma işleminden önce `IMPORT_STRIPPED_SETTINGS_KEYS` içindeki her anahtarı (aynı
-  dosyada) atar: parola ve `currentPassword`, `SECURITY_IMPACTING_SETTINGS_KEYS`
-  içindeki her girdi ve dashboard oturum durumu
-  (`sessionsValidAfter`, `revokedDashboardSessions`). Daha eski bir yedeğin içe
-  aktarılması bu nedenle parola değişikliği veya oturum kapatma ile sonlandırılmış bir
-  oturumu yeniden etkinleştiremez.
+- `settings.oidcEnabled === true` olmadığı sürece devre dışı** Ve** `oidcIssuer` / `oidcClientId` / `oidcClientSecret` tümü yapılandırılmıştır (Ayarlar → Kimlik Doğrulaması). aksi takdirde `GET /api/auth/oidc/login` `400` döndürür.
+- `GET /api/auth/oidc/login` verenin `/.well-known/openid-configuration` `authorization_endpoint` keşfeder ( `<issuer>/authorize` geri döner), gelen istekten URI yönlendirmesini oluşturur (`x-forwarded-proto` -aware) ve bir `httpOnly` `oidc_state` çerezinde depolanan rastgele bir `state` ile IdP yeniden yönlendirir.
+- `GET /api/auth/oidc/callback`, `state` doğrular, yetkilendirme kodunu değiştirir ve ID belirtecinin imzasını, verenin JWKS (`jose` `createRemoteJWKSet`, JWKS URI başına önbelleğe alınmış) aracılığıyla `issuer`/`audience` kontrolleriyle doğrular. Kontrol paneline kabul, boş olmayan bir `oidcAllowedSubjects` listesi, bir `oidcAdmissionClaim` politikası veya her ikisini birden gerektirir. Konu listesi `sub` veya `email` ile yalnızca `email_verified === true` olduğunda eşleşir. İsteğe bağlı talep politikası, noktalarla ayrılmış bir kimlik belirteci talep yolunu (örneğin, `realm_access.roles`) ve kabul edilen değerlerin bir dizisini alır; çözümlenen talep, en az bir kabul edilen değer içeren bir dize dizisi olmalıdır. Her iki politika da yapılandırılmışsa her ikisinin de geçmesi gerekir. Missing/malformed talepleri kapatılamaz ve her iki politika olmadan geri arama oturum açmayı reddeder (`not_configured`). Mevcut yalnızca konuya yönelik yapılandırmalar değişmeden kalır.
+- Keycloak normalde bölge rollerini ID belirteçleriyle değil, erişim belirteçleriyle eşler. `admin` bölge rolünü gerektirmek için, bu istemciye yönelik olarak `realm_access.roles` içeren bir protokol eşleyici yapılandırın.**ID jetonu** , ardından `oidcAdmissionClaim` `{ "path": "realm_access.roles", "values": ["admin"] }` olarak ayarlayın. Yalnızca rol kabulünü etkinleştirmeden önce bu istemcinin gerçek kimlik belirteci talebini kontrol edin; uygulama erişim belirteci rollerini okumaz. IdP tarafı jeton reddi, bu uygulama tarafı kontrolünü tamamlayabilir ancak yerini almaz.
+- Başarı durumunda, aynı 30 günlük `auth_token` JWT şifre oturum açma sorunlarını (`src/app/api/auth/login/route.ts`) ve ayrıca oturumun nasıl açıldığını belirten bir `oidc: true` talebini basar. Kontrol paneli oturum hattının geri kalanı (otomatik yenileme, çerez bayrakları) değiştirilmemiştir — OIDC, çerezin ne sağladığını değil, yalnızca nasıl basıldığını değiştirir. Varsayılan olarak IdP roles/groups yapılan değişiklikler mevcut OmniRoute oturumlarını geçersiz kılmaz; oturum kapatma, şifre rotasyonu veya oturumun sona ermesi hâlâ kullanım ömürlerini yönetmektedir. Bunu değiştirmek için [OIDC oturum yeniden doğrulamasına](#oidc-session-revalidation) bakın.
+- Her `oidc*` ayarı (`oidcEnabled`, `oidcDisablePasswordLogin`, `oidcIssuer`, `oidcClientId`, `oidcClientSecret`, `oidcAllowedSubjects`, `oidcAdmissionClaim`, `oidcRedirectPath`, `oidcScopes`, `oidcSessionRevalidationMinutes`) `SECURITY_IMPACTING_SETTINGS_KEYS` (`src/shared/constants/securityImpactingSettings.ts`) içindedir: vücut yönetim şifresini `currentPassword` olarak taşımadığı sürece `PATCH /api/settings` `400 PASSWORD_REQUIRED` yanıt verir (yanlış olduğunda `401 PASSWORD_MISMATCH` ). `oidcDisablePasswordLogin` _login_ (`POST /api/auth/login`) şifresini reddeder ancak saklanan şifre karmasını korur ve yeniden kimlik doğrulama, `currentPassword` buna göre kontrol etmeye devam eder.
+- `corsOrigins` ve `bruteForceProtection` de `SECURITY_IMPACTING_SETTINGS_KEYS` : gevşetmek oturum açma savunmasını zayıflatır, bu nedenle aynı `currentPassword` yeniden kimlik doğrulamasını alırlar (Güvenlik sekmesi bunu ister) ve JSON içe aktarma bunları düşürür.
+- Her güvenlik politikası anahtarı — `SECURITY_IMPACTING_SETTINGS_KEYS` girişleri, her `oidc*` anahtarı ve kontrol paneli oturum durumu —,** yalnızca operatör** `PATCH /api/settings` üzerinde: yönetim kapsamlı bir API anahtarı veya bir `oma_` erişim belirteci, doğru `currentPassword` gönderse bile `403` ile reddedilir ve ret, `reason: OPERATOR_REQUIRED` ile `settings.update_failed` olarak denetlenir ( `src/lib/api/operatorCredential.ts` `requireOperatorCredential()` ). Sıradan ayarlar (tema, görüntüleme tercihleri), bir `manage` anahtarı veya `admin` erişim belirteci için yazılabilir durumda kalır. `/api/settings` (ve `/api/settings/require-login`) her mutasyonu aynı zamanda `admin` erişim belirteci kapsamına da ihtiyaç duyar ( `src/server/authz/accessScopes.ts` `ADMIN_MUTATION_EXACT_PATHS`, tam yol eşleşmesi); `GET`, `read` olarak kalır ve diğer `/api/settings/*` alt rotaları (proxy'ler, birleşik varsayılanlar, model takma adları, sıkıştırma, temizlemeler…) yöntemden çıkarılan `write` kapsamını korur.
+- `POST /api/settings/import-json` bu yeniden kimlik doğrulamayı atlar, bu nedenle yazmadan önce `IMPORT_STRIPPED_SETTINGS_KEYS` (aynı dosya) her anahtarı bırakır: şifre ve `currentPassword`, her `SECURITY_IMPACTING_SETTINGS_KEYS` girişi ve kontrol paneli oturum durumu (`sessionsValidAfter`, `oidcSessionsValidAfter`, `revokedDashboardSessions`). Bu nedenle, daha eski bir yedeğin içe aktarılması, parola değişikliğinin veya oturumu kapatmanın zaten sona erdiği bir oturumu yeniden canlandıramaz.
+
+#### OIDC oturum yeniden doğrulaması
+
+`oidcSessionRevalidationMinutes` (varsayılan `0` = kapalı, en fazla `1440`), OmniRoute kimlik sağlayıcıya bir OIDC kontrol paneli oturumunun devam edip edemeyeceğini tekrar sormasını sağlar. `15` makul bir başlangıçtır. `PATCH /api/settings` ile ayarlayın. `STORAGE_ENCRYPTION_KEY` ihtiyacı var; biri olmadan istek `OIDC_REVALIDATION_ENCRYPTION_REQUIRED` ile başarısız olur. Parola ve ortak anahtar oturumları ile `/v1/*` OIDC belirteçleri etkilenmez.
+
+**Nasıl çalışıyor?** Oturum açma sırasında yenileme belirteci, o oturumun kaydında şifrelenmiş olarak sunucuda saklanır. Hiçbir zaman bir çereze, bir günlüğe veya bir API yanıtına konulmaz. Aralık geçtikten sonra, kontrol panelini kullanan bir kişiden gelen bir sonraki istek, standart bir `grant_type=refresh_token` çağrısını (`src/lib/auth/oidcSessionRevalidation.ts`) tetikler. Paralel istekler bir çağrıyı paylaşır ve oturum devam etmeden önce döndürülmüş bir yenileme belirteci kaydedilir.
+
+| Sağlayıcı yanıtı                                                                             | Sonuç                                                                                                                                                                     |
+| -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Aynı `iss` ve `sub` için kabul kurallarını geçen bir ID jetonuyla başarı                     | Oturum devam ediyor                                                                                                                                                       |
+| ID belirteci olmadan başarı                                                                  | Geçerli izin verilenler listesi, oturum açma sırasında kaydedilen konu veya doğrulanmış e-postayla hâlâ eşleşiyorsa oturum devam eder;** roller tekrar kontrol edilmedi** |
+| Geçersiz bir ID jetonu, başka bir kullanıcı veya artık kabulü geçemeyen bir kullanıcı        | Oturum sona eriyor                                                                                                                                                        |
+| `invalid_grant`                                                                              | Oturum sona eriyor                                                                                                                                                        |
+| Zaman aşımı, ağ hatası, 5xx veya `invalid_client` (yanlış istemci sırrı) gibi başka bir hata | Her dakika yeniden denendi; oturum 10 dakika daha sonra sona eriyor                                                                                                       |
+
+Çerezin kabul edildiği her yerde sona eren bir oturum reddedilir ve `reason` ve `sessionFingerprint` ile `auth.oidc.session_ended` olarak denetlenir.
+
+**İptal gecikmesi.** Sağlayıcıda kaldırılan bir kullanıcı, bir sonraki kontrole kadar, yani aralığa kadar kontrol panelini kullanmaya devam edebilir. Sağlayıcıya ulaşılamıyorsa veya sekme yalnızca yoklama yapıyorsa sınır aralık artı 10 dakikadır. Normal oturum süresi hâlâ geçerlidir: bu mod, oturumu yalnızca daha erken sonlandırabilir.
+
+**Limitler ve yan etkiler:**
+
+- **Jetonun yenilenmesi gerekiyor.** Sağlayıcı hiçbiri döndürmezse, kontrol edilemeyen bir oturum açmak yerine `oidc_error=no_refresh_token` ile oturum açma işlemi başarısız olur. Bazı sağlayıcıların `oidcScopes` `offline_access` ihtiyacı vardır. Böyle bir belirteç, sağlayıcının kendi SSO oturumundan daha uzun süre dayanabilir, dolayısıyla orada oturum açmak OmniRoute oturumunu sonlandıramayabilir. `oidcSessionRevalidationMinutes` sağlayıcının yenileme belirtecinin ömründen daha kısa bir süreye ayarlayın; aksi halde her çek, süresi dolmuş bir belirteci karşılar ve oturumu sonlandırır.
+- **Rollerin yenilenmiş bir ID jetonuna ihtiyacı var.** OpenID Connect, sağlayıcının bunu atlamasına olanak tanır. Daha sonra yetkinin sonu hala kontrol edilir ve mevcut subject/verified-email izin verilenler listesi konuya uygulanır ve oturum açma sırasında kaydedilen doğrulanmış e-posta, ancak kaldırılan rol fark edilmez. Kabul kuralınızda okunan hak talebi veya doğrulanmış e-postayı içermeyen yenilenmiş bir ID jetonu onu geçemez ve oturum sona erer.
+- **Boş sekmeler.** Yenileme, sağlayıcıdaki etkinlik olarak sayılabilir. Yalnızca bir sayfayı veya bir isteği, işaretçi veya klavye girişinden sonraki bir dakika içinde açmak birini tetikler. Kontrol paneli, hiçbir şey sağlamayan kısa ömürlü `omniroute_active` çereziyle girişi bildirir. Açık bırakılan bir sekme oylamaya devam eder, ancak aradan 10 dakika sonra reddedilir. Kişi geri döndüğünde kontrol yapılır ve geçerse seansa devam edilir. Başarısız bir kontrolün ardından son tarih kesindir.
+- **Modun açılması** depolanmış yenileme belirteci olmadığından mevcut OIDC oturumlarını sonlandırır. Bu özelliğe sahip olmayan bir sürüm tarafından açılan oturumlarda `oidc` işareti yoktur ve parola oturumlarından ayrı olarak söylenemez: Oturum kapatılana, parola değiştirilene veya parolanın süresi dolana kadar sürer. Biri kullanımda tutulurken, `DASHBOARD_SESSION_MAX_AGE_HOURS` daha kısa bir mutlak sınır belirlemediği sürece, kayan oturum yenilemesi sona erme tarihini ileri alır. Bunları bir kerede sonlandırmak için yönetim şifresini değiştirin. Parolayla oturum açma devre dışıyken modun açılması reddedilir çünkü mevcut OIDC oturumları sona erer ve bir sonraki oturum açma, sağlayıcının bir yenileme belirteci döndürmesine bağlı olacaktır.
+- **Modun kapatılması** saklanan tüm yenileme belirteçlerini siler. Oturumu kapatma, şifre değişikliği ve oturumun sona ermesi de bunları siler. Süresi dolmuş bir kayıt, bir sonraki oturum yazma işleminde veya programlanmış temizleme işleminde (her 6 saatte bir), hangisi önce gerçekleşirse kaldırılır.
+- **`oidcIssuer` veya `oidcClientId` değiştirme** etkilenen oturumları bir sonraki kontrolde sonlandırır. Belirteç hiçbir zaman yeni sağlayıcıya gönderilmez.
+- **Yönetim şifresini değiştirme** bir OIDC oturumundan o tarayıcının da oturumunu kapatır. Sağlayıcı aracılığıyla tekrar oturum açması gerekir.
+- **Oturum kapatma yereldir.** Saklanan jetonu siler ancak sağlayıcıda iptal etmez.
+- **Yedeklemeler.** Tam bir veritabanı yedeği, diğer saklanan kimlik bilgileri gibi şifrelenmiş belirteçleri içerir. Dışa aktarmanın JSON kısmı geçerli değildir.
 
 #### İsteğe bağlı TOTP iki faktörlü oturum açma (#16619)
 
-Ayarlar → Güvenlik bölümünden kaydedilir; operatör etkinleştirene kadar kapalıdır
-(`src/server/auth/dashboardMfa.ts`).
+Ayarlar → Güvenlik'ten kaydoldum; operatör onu açana kadar kapalıdır (`src/server/auth/dashboardMfa.ts`).
 
-- **Kapsadığı konular:** parola ile giriş (`POST /api/auth/login`, ardından
-  `POST /api/auth/mfa/verify` gerektirir) ve `omniroute connect` (`POST /api/cli/connect`,
-  yalnızca parolayla yapılan bir alışverişi reddeder ve kodu `totp` olarak alır).
-- **Kapsamadığı konular:** OIDC / SSO ile oturum açma (`/api/auth/oidc/callback`),
-  OmniRoute TOTP'sini sormaz. Kimlik sağlayıcının kendi ikinci faktörüne dayanır;
-  bu nedenle OIDC etkinse MFA'yı IdP'de zorunlu kılın.
-- **Kurtarma** (cihazın kaybolması, kurtarma kodlarının tükenmesi veya örneğin
-  `STORAGE_ENCRYPTION_KEY` değiştirildikten sonra bir faktörün artık
-  doğrulanamaması durumunda):
+- **Neleri kapsar:** parola girişi (`POST /api/auth/login`, daha sonra `POST /api/auth/mfa/verify` ihtiyaç duyar) ve `omniroute connect` (`POST /api/cli/connect`, yalnızca parola değişimini reddeder ve kodu `totp` olarak alır).
+- **Neleri kapsamaz:** OIDC / SSO oturum açma (`/api/auth/oidc/callback`), OmniRoute TOTP istemez. Kimlik sağlayıcının kendi ikinci faktörüne dayanır, dolayısıyla OIDC etkinse IdP MFA zorunlu kılın.
+- **İyileşmek** (cihazın kaybolması, kurtarma kodunun kalmaması veya artık doğrulanamayan bir faktör, örneğin `STORAGE_ENCRYPTION_KEY` değiştirildikten sonra):
   1. Sunucuyu `OMNIROUTE_DISABLE_MFA=true` ile yeniden başlatın.
-  2. Doğrudan ana makinede (loopback eş ve `http://localhost:20128` gibi
-     loopback `Host` ile) parolayla oturum açın. İkinci faktör yalnızca bu
-     kaynak için atlanır; diğer tüm kaynaklar yine de kodu gerektirir.
-  3. Ayarlar → Güvenlik → Devre Dışı Bırak bölümünde parolayı girin ve kodu
-     boş bırakın. `POST /api/auth/mfa/disable`, yalnızca değişken ayarlanmışken
-     ve istek ana makineden geldiğinde `code` içermeyen bir gövdeyi kabul eder;
-     yine de pano oturumu ile geçerli parolayı gerektirir ve
-     `secondFactor: "recovery_switch"` ile `auth.mfa.disabled` olarak denetlenir.
-  4. `OMNIROUTE_DISABLE_MFA` ayarını kaldırın, yeniden başlatın ve gerekirse
-     yeniden kaydolun.
+  2. Ana bilgisayarın kendisinde ( `http://localhost:20128` gibi geridöngü eşi ve geridöngü `Host`), parolayla oturum açın. İkinci faktör yalnızca bu köken için atlanır; diğer tüm kökenlerin hala koda ihtiyacı var.
+  3. Ayarlar → Güvenlik → Devre Dışı Bırak bölümünde şifreyi girin ve kodu boş bırakın. `POST /api/auth/mfa/disable` `code` bir gövdeyi yalnızca değişken ayarlandığında ve istek ana bilgisayardan geldiğinde kabul eder; yine de kontrol paneli oturumunu ve mevcut şifreyi gerektirir ve `secondFactor: "recovery_switch"` ile `auth.mfa.disabled` olarak denetlenir.
+  4. `OMNIROUTE_DISABLE_MFA` ayarını kaldırın, yeniden başlatın ve gerekirse yeniden kaydolun.
 
 ## Rota Sınıfları
 

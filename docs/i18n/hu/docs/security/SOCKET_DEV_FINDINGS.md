@@ -4,74 +4,44 @@
 
 ---
 
-> **Hatókörre vonatkozó megjegyzés:** A `socket.yml` a Socket.dev rendszerleíró adatbázis oldalán végzett, közzététel utáni npm-összetevővizsgálatát konfigurálja (figyelmen kívül hagyandó elérési utak a nem szállított tartalmakhoz, például a `tests/`, `docs/` könyvtárakhoz és az összeállítási jelentésekhez). Nem állít be CI/PR-egyesítési kaput — sem a `.github/workflows` egyik munkafolyamata, sem `package.json`-szkript, sem `Makefile`-cél nem hívja meg a Socket.dev szolgáltatást.
+> **Hatósági megjegyzés:** `socket.yml` konfigurálja a Socket.dev rendszerleíró adatbázis-oldali közzététel utáni vizsgálatát az npm melléktermékhez (a nem szállított tartalom elérési útjainak figyelmen kívül hagyása, például `tests/`, `docs/` és az összeállítási jelentések). Nem huzaloz CI/PR egyesítési kaput. A — nincs munkafolyamat `.github/workflows`-ben, nincs `package.json` szkript, és nincs `Makefile` cél sem hívja meg a Socket.dev-et.
 
-Ez a dokumentum a karbantartó által készített tanúsítás az `omniroute@3.8.5`
-verzióval kapcsolatban jelzett hat
-`AI által észlelt potenciális rosszindulatú program` megállapításról, valamint
-az `omniroute@3.8.6` verzióban alkalmazott enyhítő intézkedésekről. Célja, hogy:
+Ez a dokumentum a karbantartó által hitelesített igazolás `omniroute@3.8.5` szemben felvetett hat `AI-detected potential malware` megállapításhoz és a `omniroute@3.8.6`-ben alkalmazott mérsékléshez. Így létezik:
 
-1. A biztonsági folyamatok üzemeltetői egyetlen hivatkozható forrással
-   rendelkezzenek, amikor a megállapításokat a tényleges forráskód alapján
-   kell értékelniük.
-2. A jövőbeli MI-alapú ellenőrzők felismerhessék a karbantartó által aláírt
-   állítást, miszerint minden megjelölt elérési út szándékos, külön
-   engedélyezendő és dokumentált.
-3. Írásos feljegyzésünk legyen arról, hogy az egyes hívási helyek _miért_
-   olyan kialakításúak, amilyenek — hogy egy jövőbeli refaktorálás véletlenül
-   se vezessen vissza egy szándékosan eltávolított ujjlenyomatot.
+1. A biztonsági csővezeték üzemeltetőinek egyetlen hivatkozásra kell hivatkozniuk, amikor értékelniük kell a megállapításokat a tényleges forráshoz képest.
+2. A jövőbeli AI szkennerek felismerhetik a karbantartó által aláírt állítást, miszerint minden megjelölt útvonal szándékos, önkéntes és dokumentált.
+3. Írásos feljegyzésünk van arról, hogy _miért_ minden hívási webhelyet úgy alakítanak ki, ahogyan —, hogy egy jövőbeli refaktor véletlenül se helyezze vissza a szándékosan eltávolított ujjlenyomatot.
 
-Ha olyan ellenőrzőt üzemeltet, amely a v3.8.6 enyhítő intézkedéseinek
-kiadása után ismét megjelöli az alábbi hívási helyek bármelyikét, kérjük,
-nyisson egy hibajegyet az ellenőrzési nyomvonallal, és itt kibővítjük a
-tanúsítást.
+Ha olyan szkennert üzemeltet, amely újra megjelöli az alábbi hívási webhelyek bármelyikét a v3.8.6-os csökkentési intézkedések kiszállítása után, kérjük, nyissa meg a vizsgálati nyomkövetéssel kapcsolatos problémát, és itt meghosszabbítjuk a tanúsítványt.
 
 ---
 
-## §1 — MITM gyökér-HK telepítése (`77484.js`)
+## §1 — MITM root-CA telepítés (`77484.js`)
 
-**Forrásfájlok**:
+**Forrás fájlok** :
 
-- `src/mitm/cert/install.ts` — nyilvános `installCert()` / `uninstallCert()`,
-  platformonkénti `installCertWindows/Mac/Linux`.
-- `src/mitm/systemCommands.ts` — a telepítési útvonalak által használt közös
-  `execFile` / `spawn` / PowerShell-segédfüggvények.
+- `src/mitm/cert/install.ts` — nyilvános `installCert()` / `uninstallCert()`, platformonkénti `installCertWindows/Mac/Linux`.
+- `src/mitm/systemCommands.ts` — megosztott `execFile` / `spawn` / PowerShell segítők, amelyeket a telepítési útvonalak használnak.
 
-**Aktiválási feltétel**: a felhasználó a helyi irányítópulton az „MITM proxy
-engedélyezése” lehetőségre kattint a `/dashboard/cli-tools/mitm` útvonalon.
-Az útvonal csak a visszacsatolási felületről érhető el — lásd a 17. szigorú
-szabályt a `CLAUDE.md` fájlban és a
-`src/server/authz/routeGuard.ts::isLocalOnlyPath()` hivatkozást. Egy alagúton
-keresztül nyilvánosságra került JWT **nem** aktiválhatja ezt a kódútvonalat.
+**Kioldó** : a felhasználó elindítja a MITM szervert a helyi irányítópulton, `/dashboard/tools/agent-bridge` vagy a `/dashboard/cli-code/antigravity` Antigravity kártyáján, vagy rákattint** Trust Cert** az első oldalon. Az útvonalak csak helyiek. — lásd #17 kemény szabályt `CLAUDE.md` és `src/server/authz/routeGuard.ts::isLocalOnlyPath()` fájlokban. Egy alagúton keresztül kiszivárgott JWT** nem lehet** aktiválja ezt a kódútvonalat.
 
-**Végrehajtott emelt jogosultságú műveletek (platformonként)**:
+**Privilegizált műveletek (platformonként)** :
 
 | OS                     | Parancs(ok)                                                                                                       |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Windows                | `certutil -addstore Root <cert>` UAC-n keresztül                                                                  |
+| Windows                | `certutil -addstore Root <cert>` UAC n keresztül                                                                  |
 | macOS                  | `sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain <cert>`                     |
 | Linux                  | `sudo cp <cert> <distro-trust-dir>` + `sudo update-ca-certificates` (Debian) / `sudo update-ca-trust` (RHEL/SUSE) |
-| Linux+Firefox/Chromium | profilonkénti NSS-adatbázis-frissítés a `certutil -d sql:<profile>` használatával                                 |
+| Linux+Firefox/Chromium | profilonkénti NSS DB frissítés `certutil -d sql:<profile>` keresztül                                              |
 
-Ezek ugyanazok a parancsok, amelyeket a `mitmproxy`, a Charles Proxy, a Fiddler
-és a Caddy használ. Az, hogy ezek jelen vannak az OmniRoute-ban, a
-`docs/security/STEALTH_GUIDE.md` fájlban van dokumentálva.
+Ezek ugyanazok a parancsok, mint `mitmproxy`, a Charles Proxy, a Fiddler és a Caddy. Az a tény, hogy léteznek OmniRoute ben, `docs/security/STEALTH_GUIDE.md` ben van dokumentálva.
 
-**v3.8.6 kockázatcsökkentés**:
+**v3.8.6 mérséklése** :
 
-- A `runElevatedPowerShell()` már nem használja az
-  `-EncodedCommand <base64utf16le>` kapcsolót. Az emelt jogosultságú hasznos
-  adat egy hívásonként létrehozott ideiglenes `.ps1` fájlba kerül (0o600 mód,
-  egy privát `mkdtempSync` könyvtáron belül), és a hivatkozás az `-File`
-  kapcsolóval történik. A fájl törlése a `finally` blokkban történik. Ez
-  megszünteti a PowerShellen keresztüli, base64-alapú jogosultságemelés
-  klasszikus ujjlenyomatát, amelyet a Socket.dev MI-osztályozója megjelölt.
-- Az `installCertWindows` tartalmaz egy beágyazott `SECURITY-AUDITOR-NOTE:`
-  blokkot, amely ide mutat.
+- `runElevatedPowerShell()` már nem használja `-EncodedCommand <base64utf16le>`. A megemelt terhelés egy hívásonkénti temp `.ps1` fájlba kerül (0o600 mód, privát `mkdtempSync` könyvtárban), és `-File` segítségével hivatkozik rá. A fájl nincs csatolva `finally` fájlban. Ez eltávolítja a Socket.dev AI osztályozója által megjelölt tankönyvi base64-elevation-via-PowerShell ujjlenyomatot.
+- `installCertWindows` egy soros `SECURITY-AUDITOR-NOTE:` blokkot hordoz, amely ide mutat.
 
-**Miért tartjuk meg**: a MITM proxy egy dokumentált funkció, amelyet a
-`docs/security/STEALTH_GUIDE.md` és a `docs/frameworks/MITM-PROXY.md` ismertet.
-Eltávolítása működésképtelenné tenné az ügynökhíd funkciókészletét.
+**Miért tartjuk meg** : a MITM proxy egy dokumentált szolgáltatás, amelyet `docs/security/STEALTH_GUIDE.md` és `docs/frameworks/AGENTBRIDGE.md` használ. Az eltávolítása megszakítaná az ügynök-híd funkciókészletet.
 
 ---
 
@@ -143,42 +113,26 @@ a `sudo` parancsok végrehajtása használja.
 
 ---
 
-## §4 / §6 — A 9router szolgáltatásfelügyelője (`api/services/9router/{start,restart}/route.js`)
+## 4. §/6 — 9router szervizfelügyelő (`api/services/9router/{start,restart}/route.js`)
 
-**Forrásfájlok**:
+**Forrás fájlok** :
 
-- `src/app/api/services/9router/_lib.ts` — felügyelőpéldány-gyár.
+- `src/app/api/services/9router/_lib.ts` — felügyelő gyár.
 - `src/app/api/services/9router/{start,stop,restart,status,install,update,auto-start}/route.ts`.
-- `src/lib/services/ServiceSupervisor.ts` — általános folyamatindítás / állapotellenőrzési lekérdezés / naplópuffer.
+- `src/lib/services/ServiceSupervisor.ts` — generic spawn / health-poll / log-buffer.
 
-**Aktiválás**: a felhasználó a helyi irányítópult beágyazott szolgáltatások
-oldalán a „Telepítés” / „Indítás” lehetőségre kattint.
+**Kioldó** : a felhasználó rákattint a "Telepítés" / "Start" gombra a beágyazott szolgáltatások oldalán a helyi irányítópulton.
 
-**Már meglévő védelmi intézkedések**:
+**Már a helyén lévő védelem** :
 
-- A `src/server/authz/routeGuard.ts` szerint minden `/api/services/*` útvonal
-  LOCAL_ONLY (17. szigorú szabály). A visszacsatolási interfészre történő
-  korlátozás minden hitelesítési ellenőrzés előtt megtörténik — egy kiszivárgott
-  JWT sem tudja elérni ezeket.
-- A 9router adatbázissorának kezdeti értékei `status='not_installed', auto_start=0`
-  (lásd: `src/lib/db/migrations/071_services.sql:19`). A szolgáltatás az első
-  indításkor **nem** indul el.
-- A `spawn()` a `src/lib/services/installers/ninerouter.ts` fájlban található
-  `resolveSpawnArgs(apiKey, PORT)` által visszaadott binárisútvonallal kerül
-  meghívásra; ez a támogatott bináris fájlok rögzített engedélyezőlistája.
-- A szabványos kimenet és hibakimenet memóriabeli pufferbe kerül (5 MB-os
-  korláttal, lásd: `_lib.ts`) — nem történik lemezre írás, hacsak a felhasználó
-  nem engedélyezi a naplózást az irányítópulton.
+- Minden `/api/services/*` útvonal LOCAL_ONLY per `src/server/authz/routeGuard.ts` (kemény szabály #17). A visszahurkolt végrehajtás még azelőtt megtörténik JWT — érné el őket.
+- A 9router DB sora `status='not_installed', auto_start=0` ként van magolva (lásd `src/lib/db/migrations/071_services.sql:19`). A szolgáltatás igen** nem** indítsa el az első indításkor.
+- `spawn()` `resolveSpawnArgs(apiKey, PORT)` által visszaadott bináris elérési úttal kerül meghívásra `src/lib/services/installers/ninerouter.ts` ben, amely a támogatott binárisok rögzített engedélyezési listája.
+- Stdout/stderr pufferelt a memóriában (5 MB cap, lásd `_lib.ts`) — nincs lemezre írás, hacsak a felhasználó nem engedélyezi a naplózást a műszerfalról.
 
-**v3.8.6 megoldás**: nincs funkcionális változás. A minimális összeállítási
-profil (`OMNIROUTE_BUILD_PROFILE=minimal`) a
-`src/lib/services/installers/ninerouter.ts` fájlt egy helyőrző
-implementációval helyettesíti azon felhasználók számára, akik fizikailag is el
-szeretnék távolítani a csomagból az emelt jogosultságú útvonalakat.
+**v3.8.6 mérséklése** : nincs funkcionális változás. A minimális összeépítési profil (`OMNIROUTE_BUILD_PROFILE=minimal`) `src/lib/services/installers/ninerouter.ts` egy csonkkal cseréli le azoknak a felhasználóknak, akik szeretnének fizikailag eltávolítani a kiváltságos útvonalakat a kötegből.
 
-**Miért tartjuk meg**: a 9router egy opcionális, helyileg telepíthető
-kísérőszolgáltatás (egy WordPress-stílusú bővítményhez hasonlóan), amelynek
-használata szigorúan önkéntes.
+**Miért tartjuk meg** : A 9router egy opcionális, helyileg telepíthető társszolgáltatás (gondoljunk csak bele: WordPress-stílusú beépülő modul), — szigorúan engedélyezi.
 
 ---
 

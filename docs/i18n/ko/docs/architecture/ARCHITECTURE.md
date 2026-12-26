@@ -8,77 +8,76 @@
 
 ## 요약
 
-OmniRoute는 Next.js를 기반으로 구축된 로컬 AI 라우팅 게이트웨이이자 대시보드입니다.  
-단일 OpenAI 호환 엔드포인트(`/v1/*`)를 제공하며, 변환, 대체(fallback), 토큰 갱신, 사용량 추적 기능을 통해 여러 업스트림 프로바이더로 트래픽을 라우팅합니다.
+OmniRoute 는 Next.js 기반으로 구축된 로컬 AI 라우팅 게이트웨이이자 대시보드입니다. 단일 OpenAI 호환 엔드포인트(`/v1/*`)를 제공하고 변환, 폴백, 토큰 새로 고침 및 사용량 추적을 통해 여러 업스트림 공급자 간에 트래픽을 라우팅합니다.
 
 핵심 기능:
 
-- CLI/도구를 위한 OpenAI 호환 API 표면(프로바이더 541개, 실행기 모듈 159개)
-- 프로바이더 형식 간 요청/응답 변환
+- CLI/tools 용 OpenAI 호환 API 표면(공급자 541개, 실행기 모듈 159개)
+- 공급자 형식에 따른 Request/response 번역
 - 모델 콤보 대체(다중 모델 시퀀스)
-- 구조화된 콤보 단계(`provider + model + connection`) 및 `compositeTiers`를 사용한 런타임 순서 지정
-- 계정 수준 대체(프로바이더당 여러 계정)
-- 기본 채팅 경로에서 쿼터 사전 확인 및 쿼터 인식 P2C 계정 선택
-- OAuth 및 API 키 프로바이더 연결 관리(OAuth 프로바이더 모듈 27개)
-- `/v1/embeddings`를 통한 임베딩 생성(프로바이더 18개)
-- `/v1/images/generations`를 통한 이미지 생성(프로바이더 10개 이상, 모델 20개 이상)
-- `/v1/audio/transcriptions`를 통한 오디오 전사(프로바이더 18개)
-- `/v1/audio/speech`를 통한 텍스트 음성 변환(기본 제공 프로바이더 24개)
-- `/v1/videos/generations`를 통한 동영상 생성(ComfyUI + SD WebUI)
-- `/v1/music/generations`를 통한 음악 생성(ComfyUI)
-- `/v1/search`를 통한 웹 검색(프로바이더 20개)
-- `/v1/moderations`를 통한 모더레이션
-- `/v1/rerank`를 통한 재순위 지정
-- 추론 모델을 위한 사고 태그 파싱(`<think>...</think>`)
-- 엄격한 OpenAI SDK 호환성을 위한 응답 정제
-- 프로바이더 간 호환성을 위한 역할 정규화(developer→system, system→user)
+- `compositeTiers` 를 기준으로 런타임 순서를 지정하는 구조화된 콤보 단계(`provider + model + connection`)
+- 계정 수준 대체(공급업체당 다중 계정)
+- 기본 채팅 경로에서 할당량 프리플라이트 및 할당량 인식 P2C 계정 선택
+- OAuth + API 키 공급자 연결 관리(27 OAuth 공급자 모듈)
+- `/v1/embeddings` 통한 임베딩 생성(18개 제공자)
+- `/v1/images/generations` 통한 이미지 생성(+ 공급자 10개,+ 모델 20개)
+- `/v1/audio/transcriptions` 통한 오디오 전사(18개 제공자)
+- `/v1/audio/speech` 통한 텍스트 음성 변환(24개 내장 제공업체)
+- `/v1/videos/generations` 통한 비디오 생성(ComfyUI + SD WebUI)
+- `/v1/music/generations` (ComfyUI)를 통한 음악 생성
+- `/v1/search` 통한 웹 검색(공급자 20개)
+- `/v1/moderations` 통한 중재
+- `/v1/rerank` 통해 순위 재지정
+- 추론 모델을 위한 태그 구문 분석(`<think>...</think>`) 생각하기
+- 엄격한 OpenAI SDK 호환성을 위한 응답 삭제
+- 공급자 간 호환성을 위한 역할 정규화(개발자 → 시스템, 시스템 → 사용자)
 - 구조화된 출력 변환(json_schema → Gemini responseSchema)
-- 프로바이더, 키, 별칭, 콤보, 설정, 가격의 로컬 영속성(DB 모듈 122개)
-- 사용량/비용 추적 및 요청 로깅
-- 다중 디바이스/상태 동기화를 위한 선택적 클라우드 동기화
-- API 액세스 제어를 위한 IP 허용 목록/차단 목록
-- 사고 예산 관리(passthrough/auto/custom/adaptive)
-- 전역 시스템 프롬프트 주입
-- 세션 추적 및 핑거프린팅
-- 프로바이더별 프로필을 적용한 계정별 향상된 속도 제한
-- 프로바이더 복원력을 위한 회로 차단기 패턴
-- 뮤텍스 잠금을 통한 동시 폭주(thundering herd) 방지
+- 공급자, 키, 별칭, 콤보, 설정, 가격 책정에 대한 로컬 지속성(122 DB 모듈)
+- Usage/cost 추적 및 요청 로깅
+- multi-device/state 동기화를 위한 선택적 클라우드 동기화
+- API 액세스 제어를 위한 IP allowlist/blocklist
+- 생각하는 예산 관리(passthrough/auto/custom/adaptive)
+- 글로벌 시스템 프롬프트 주입
+- 세션 추적 및 지문 채취
+- 공급자별 프로필을 통한 계정별 강화된 비율 제한
+- 공급자 복원력을 위한 회로 차단기 패턴
+- 뮤텍스 잠금을 통한 천둥 방지 무리 보호
 - 서명 기반 요청 중복 제거 캐시
-- 도메인 계층: 비용 규칙, 대체 정책, 잠금 정책
-- Context Relay: 계정 순환 연속성을 위한 세션 인계 요약
-- 도메인 상태 영속성(대체, 예산, 잠금, 회로 차단기를 위한 SQLite 쓰기 관통 캐시)
+- 도메인 레이어: 비용 규칙, 대체 정책, 잠금 정책
+- 컨텍스트 릴레이: 계정 순환 연속성을 위한 세션 핸드오프 요약
+- 도메인 상태 지속성(폴백, 예산, 잠금, 회로 차단기를 위한 SQLite 연속 쓰기 캐시)
 - 중앙 집중식 요청 평가를 위한 정책 엔진(잠금 → 예산 → 대체)
-- p50/p95/p99 지연 시간 집계를 포함한 요청 텔레메트리
-- `combo_execution_key` / `combo_step_id`를 통한 콤보 대상 텔레메트리 및 과거 콤보 대상 상태
-- 엔드투엔드 추적을 위한 상관관계 ID(X-Request-Id)
-- API 키별 옵트아웃을 지원하는 컴플라이언스 감사 로깅
+- p50/p95/p99 대기 시간 집계를 통한 원격 분석 요청
+- `combo_execution_key` / `combo_step_id` 를 통한 콤보 대상 원격 측정 및 기록 콤보 대상 건강
+- 엔드투엔드 추적을 위한 상관관계 ID (X-Request-Id)
+- API 키당 옵트아웃 기능을 갖춘 규정 준수 감사 로깅
 - LLM 품질 보증을 위한 평가 프레임워크
-- 실시간 프로바이더 회로 차단기 상태를 제공하는 상태 대시보드
-- 3개 전송 방식을 지원하는 MCP 서버(110개 도구)(stdio/SSE/Streamable HTTP)
-- 스킬 및 작업 수명 주기를 지원하는 A2A 서버(JSON-RPC 2.0 + SSE)
-- 메모리 시스템(추출, 주입, 검색, 요약)
-- 스킬 시스템(레지스트리, 실행기, 샌드박스, 기본 제공 스킬)
-- 인증서 관리 및 DNS 처리를 지원하는 MITM 프록시
-- 프롬프트 인젝션 방어 미들웨어
-- Caveman, RTK, 스택형 파이프라인, 압축 콤보, 언어 팩, 분석 기능을 포함한 프롬프트 압축 파이프라인
-- ACP(Agent Communication Protocol) 레지스트리
-- 모듈식 OAuth 프로바이더(`src/lib/oauth/providers/` 아래의 개별 모듈 22개)
-- 제거/전체 제거 스크립트
-- OAuth 환경 복구 작업
-- OpenAI 호환 WS 클라이언트를 위한 WebSocket 브리지(`/v1/ws`)
-- 동기화 토큰 관리(발급/취소, ETag 버전 관리 구성 번들 다운로드)
-- GLM Thinking(`glmt`)을 기본 제공하는 일급 프로바이더 프리셋
-- 하이브리드 토큰 계산(프로바이더 측 `/messages/count_tokens` 및 추정 기반 대체)
-- 모델 별칭 자동 시딩(시작 시 프록시 간 방언 정규화 30개 이상)
-- SSRF 방어, 비공개 URL 차단, 구성 가능한 재시도를 지원하는 안전한 아웃바운드 fetch
-- 구성 가능한 `requestRetry` 및 `maxRetryIntervalSec`을 지원하는 쿨다운 인식 채팅 재시도
-- 시작 시 Zod를 사용한 런타임 환경 검증
-- 페이지 매김, 프로바이더 CRUD 이벤트, SSRF 차단 검증 로깅을 지원하는 컴플라이언스 감사 v2
+- 실시간 공급자 회로 차단기 상태가 포함된 상태 대시보드
+- 3개의 전송 기능이 있는 MCP 서버(110개 도구)(stdio/SSE/Streamable HTTP)
+- 기술과 작업 수명주기를 갖춘 A2A 서버(JSON-RPC 2.0 + SSE)
+- 기억 시스템(추출, 주입, 검색, 요약)
+- 스킬 시스템(레지스트리, 실행자, 샌드박스, 내장 스킬)
+- 인증서 관리 및 DNS 처리 기능을 갖춘 MITM 프록시
+- 프롬프트 주입 가드 미들웨어
+- Caveman, RTK, 스택 파이프라인, 압축 콤보, 언어 팩 및 분석을 포함한 신속한 압축 파이프라인
+- ACP (에이전트 통신 프로토콜) 레지스트리
+- 모듈 OAuth 공급자( `src/lib/oauth/providers/` 아래의 개별 모듈 22개)
+- Uninstall/full-uninstall 스크립트
+- OAuth 환경 복구 조치
+- OpenAI 호환 WS 클라이언트용 WebSocket 브리지(`/v1/ws`)
+- 동기화 토큰 관리(issue/revoke, ETag 버전 구성 번들 다운로드)
+- GLM Thinking(`glmt`) 일류 공급자 사전 설정
+- 하이브리드 토큰 계산(추정 대체 기능이 있는 제공자 측 `/messages/count_tokens` )
+- 모델 별칭 자동 시드(시작 시 30개의 + 교차 프록시 방언 정규화)
+- SSRF 가드, 비공개 URL 차단 및 구성 가능한 재시도를 통한 안전한 아웃바운드 가져오기
+- 구성 가능한 `requestRetry` 및 `maxRetryIntervalSec` 사용한 쿨다운 인식 채팅 재시도
+- 시작 시 Zod 사용한 런타임 환경 검증
+- 페이지 매김, 공급자 CRUD 이벤트 및 SSRF 차단 유효성 검사 로깅을 포함한 규정 준수 감사 v2
 
-주요 런타임 모델:
+기본 런타임 모델:
 
-- `src/app/api/*` 아래의 Next.js 앱 라우트가 대시보드 API와 호환성 API를 모두 구현
-- `src/sse/*` + `open-sse/*`의 공유 SSE/라우팅 코어가 프로바이더 실행, 변환, 스트리밍, 대체, 사용량 처리를 담당
+- `src/app/api/*` 아래의 Next.js 앱 경로는 대시보드 APIs 와 호환성 APIs 모두 구현합니다.
+- `src/sse/*` + `open-sse/*` 의 공유 SSE/routing 코어는 공급자 실행, 변환, 스트리밍, 대체 및 사용을 처리합니다.
 
 ## 참조 다이어그램
 
@@ -112,51 +111,46 @@ v3.8.0 플랫폼의 표준 버전 관리 Mermaid 소스는
 - 로컬 프로세스 외부의 공급자 SLA/제어 플레인
 - 외부 CLI 바이너리 자체(Claude CLI, Codex CLI 등)
 
-## 대시보드 화면 (현재)
+## 대시보드 표면(현재)
 
-`src/app/(dashboard)/dashboard/` 아래의 주요 페이지:
+`src/app/(dashboard)/dashboard/` 아래의 메인 페이지:
 
-- `/dashboard` — 빠른 시작 + 제공자 개요
+- `/dashboard` — 빠른 시작 + 공급자 개요
 - `/dashboard/endpoint` — 엔드포인트 프록시 + MCP + A2A + API 엔드포인트 탭
-- `/dashboard/providers` — 제공자 연결 및 자격 증명
-- `/dashboard/combos` — 콤보 전략, 템플릿, 단계 기반 빌더, 모델 라우팅 규칙, 수동 영구 정렬
-- `/dashboard/auto-combo` — Auto Combo Engine: 점수 가중치, 모드 팩, 가상 팩토리 프리셋, 텔레메트리
+- `/dashboard/providers` — 공급자 연결 및 자격 증명
+- `/dashboard/combos` — 콤보 전략, 템플릿, 단계 기반 빌더, 모델 라우팅 규칙, 수동 지속 주문
+- `/dashboard/auto-combo` — 자동 콤보 엔진: 가중치 채점, 모드 팩, 가상 공장 사전 설정, 원격 측정
 - `/dashboard/costs` — 비용 집계 및 가격 가시성
-- `/dashboard/analytics` — 사용량 분석, 평가, 콤보 대상 상태
-- `/dashboard/limits` — 할당량/속도 제어
+- `/dashboard/analytics` — 사용 분석, 평가, 콤보 대상 상태
+- `/dashboard/limits` — quota/rate 제어
 - `/dashboard/cli-tools` — CLI 온보딩, 런타임 감지, 구성 생성
-- `/dashboard/agents` — 감지된 ACP 에이전트 + 사용자 정의 에이전트 등록
+- `/dashboard/agents` — ACP 에이전트를 감지했습니다 + 사용자 정의 에이전트 등록
 - `/dashboard/cloud-agents` — 클라우드 호스팅 에이전트 작업(Codex Cloud, Devin, Jules) 및 작업 수명 주기
-- `/dashboard/skills` — A2A 스킬 레지스트리, 샌드박스 실행, 기본 제공 스킬 카탈로그
-- `/dashboard/memory` — 영구 대화 메모리 검사 및 검색
-- `/dashboard/webhooks` — 아웃바운드 웹후크 구독, 시크릿 교체, 재시도 통계
-- `/dashboard/batch` — 배치 작업 제출 및 진행 상황
-- `/dashboard/cache` — 읽기 통과 및 추론 캐시 통계, 제거 제어
-- `/dashboard/playground` — 구성된 모든 콤보/모델을 대상으로 하는 대화형 채팅 플레이그라운드
-- `/dashboard/changelog` — 앱 내 변경 로그 뷰어(`CHANGELOG.md` 렌더링)
-- `/dashboard/system` — 런타임 진단, 버전 정보, 환경 검증 화면
-- `/dashboard/onboarding` — 신규 설치를 위한 최초 실행 설정 마법사
-- `/dashboard/media` — 이미지/비디오/음악 플레이그라운드
-- `/dashboard/search-tools` — 검색 제공자 테스트 및 기록
-- `/dashboard/health` — 가동 시간, 서킷 브레이커, 속도 제한, 할당량 모니터링 세션
-- `/dashboard/logs` — 요청/프록시/감사/콘솔 로그
+- `/dashboard/skills` — A2A 스킬 레지스트리, 샌드박스 실행, 내장 스킬 카탈로그
+- `/dashboard/memory` — 지속적인 대화형 메모리 검사 및 검색
+- `/dashboard/webhooks` — 아웃바운드 웹훅 구독, 비밀 순환, 재시도 통계
+- `/dashboard/batch` — 배치 작업 제출 및 진행
+- `/dashboard/cache` — 읽기 및 추론 캐시 통계, 제거 제어
+- 구성된 모든 combo/model 에 대한 `/dashboard/playground` — 대화형 채팅 놀이터
+- `/dashboard/changelog` — 인앱 변경 로그 뷰어( `CHANGELOG.md` 렌더링)
+- `/dashboard/runtime` — 라이브 회로 차단기, 쿨다운, 모델 잠금, 세션 및 할당량 경고
+- 아웃바운드 공급자 연결을 위한 `/dashboard/system/proxy` — 업스트림 프록시 설정
+- 신규 설치를 위한 `/dashboard/onboarding` — 최초 실행 설정 마법사
+- 이미지, 비디오, 음악, 음성 등 미디어 종류별로 그룹화된 `/dashboard/media-providers` — 공급자
+- `/dashboard/search-tools` — 검색 공급자 테스트 및 기록
+- `/dashboard/health` — 가동 시간, 회로 차단기, 속도 제한, 할당량 모니터링 세션
+- `/dashboard/logs` — request/proxy/audit/console 로그
 - `/dashboard/settings` — 시스템 설정 탭(일반, 라우팅, 콤보 기본값 등)
-- `/dashboard/context/caveman` — Caveman 압축 규칙, 언어 팩, 미리 보기 및 출력 모드
-- `/dashboard/context/rtk` — RTK 명령 출력 필터, 미리 보기 및 런타임 안전 설정
-- `/dashboard/context/combos` — 라우팅 콤보에 할당된 명명된 압축 파이프라인
-- `/dashboard/translator` — 번역기 검사 및 요청 형식 변환 미리 보기
-- `/dashboard/audit` — 페이지네이션 및 구조화된 메타데이터를 지원하는 규정 준수 감사 로그 브라우저
-- `/dashboard/usage` — `usage_history`에 연결된 요청별 사용량 브라우저
+- `/dashboard/context/caveman` — Caveman 압축 규칙, 언어 팩, 미리보기 및 출력 모드
+- `/dashboard/context/rtk` — RTK 명령 출력 필터, 미리보기 및 런타임 안전 설정
+- 라우팅 콤보에 할당된 `/dashboard/context/combos` — 명명된 압축 파이프라인
+- `/dashboard/translator` — 번역기 검사 및 요청 형식 변환 미리보기
+- 페이지 매김 및 구조화된 메타데이터를 갖춘 `/dashboard/audit` — 규정 준수 감사 로그 브라우저
+- `/dashboard/usage` — `usage_history` 에 연결된 요청별 사용량 브라우저
 - `/dashboard/compression` — 압축 분석, 통계 및 파이프라인 할당
-- `/dashboard/api-manager` — API 키 수명 주기 및 모델 권한
+- `/dashboard/api-manager` — API 키 수명주기 및 모델 권한
 
-UI 계층: 모든 페이지는 하나의 셸 내부에서 렌더링됩니다 — `src/app/(dashboard)/layout.tsx` →
-`src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx`(키트의
-`SidebarProvider`/`SidebarInset`, OmniRoute의 `Sidebar.tsx` 및 `Header.tsx`). 페이지는
-`@/shared/components`(`packages/ui-kit`에 벤더링된 Keak CI UI Kit의 어댑터) 또는 키트 컴포넌트
-하위 경로(`@omniroute/ui-kit/table`, `…/page-header`)에서 구성 요소를 가져오며, 아이콘은
-`<Icon>`(`ICON_MAP` → Lucide)을 통해 가져옵니다. 테마(기본값은 `system`, 라이트/다크)와 토큰은
-`src/app/globals.css`의 브리지를 통해 키트에서 제공됩니다. 자세한 내용: `docs/architecture/DESIGN_SYSTEM.md`.
+UI 레이어: 모든 페이지는 하나의 쉘 — `src/app/(dashboard)/layout.tsx` → `src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` (키트의 `SidebarProvider`/`SidebarInset`, OmniRoute 의 `Sidebar.tsx` 및 `Header.tsx`) 내부에서 렌더링됩니다. 페이지는 `@/shared/components` ( `packages/ui-kit` 의 공급업체 Keak CI UI Kit를 통한 어댑터) 또는 키트 구성 요소 하위 경로(`@omniroute/ui-kit/table`, `…/page-header`) 및 `<Icon>` (`ICON_MAP` → Lucide)를 통해 아이콘에서 빌딩 블록을 가져옵니다. 테마(기본적으로 `system`, light/dark) 및 토큰은 `src/app/globals.css` 의 브리지를 통해 키트에서 제공됩니다. 세부사항: `docs/architecture/DESIGN_SYSTEM.md`.
 
 ## 상위 수준 시스템 컨텍스트
 
@@ -348,7 +342,7 @@ OmniRoute는 **임베디드 서비스**라고 하는 로컬 실행 AI 도구 프
 
 ### A. 자동 콤보 엔진
 
-Auto Combo는 정적 콤보 정의에 의존하는 대신 요청 시 라우팅 대상을 동적으로 점수를 매기고 선택합니다. 이는 `auto/*` 모델 접두사 제품군을 지원합니다.
+자동 콤보는 정적 콤보 정의에 의존하는 대신 요청 시 라우팅 대상을 동적으로 점수를 매기고 선택합니다. 이는 `auto/*` 모델 접두사 제품군을 지원합니다.
 
 - 엔진 항목: `open-sse/services/autoCombo/` (`autoComboEngine.ts`, `scoringEngine.ts`, `virtualFactory.ts`, `modePacks.ts`)
 - 라이브 콤보 항목: `open-sse/services/combo.ts` (`handleComboChat`, `resolveComboTargets`), `src/sse/handlers/chat.ts` 에 의해 호출됨
@@ -363,7 +357,7 @@ Auto Combo는 정적 콤보 정의에 의존하는 대신 요청 시 라우팅 �
 - **자동 접두사** : `auto/coding`, `auto/cheap`, `auto/fast`, `auto/offline`, `auto/smart`, `auto/lkgp` — 각각은 조정된 가중치 프로필로 뒷받침됩니다.
 - **6가지 모드 팩** : `ship-fast`, `cost-saver`, `quality-first`, `offline-friendly`, `reliability-first` 및 `chaos-mode` — 사전 설정된 가중치 구성은 대시보드에서 호출할 수 있습니다. (요청 시간 변형인 위의 `auto/*` 접두사와 혼동하지 마십시오.)
 
-전체 알고리즘 세부 정보(인수 공식, 가중치 조정)는 [`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md) 참조하세요.
+전체 알고리즘 세부 사항(인수 공식, 가중치 조정)은 [`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md) 참조하세요.
 
 ### B. 클라우드 에이전트
 
@@ -384,7 +378,7 @@ Cloud Agents는 균일한 DB 지원 작업 수명 주기 뒤에 타사 호스팅
 
 - 모듈 루트: `src/lib/guardrails/` (`base.ts`, `registry.ts`, `piiMasker.ts`, `promptInjection.ts`, `visionBridge.ts`, `visionBridgeHelpers.ts`)
 - 핫 리로드: 레지스트리가 구성 변경 사항을 감시하고 체인을 제자리에 재구축합니다.
-- 와이어인 포인트: 채팅 핸들러 입력, 이미지 생성 핸들러, 응답 살균기
+- 와이어인 포인트: 채팅 핸들러 항목, 이미지 생성 핸들러, 응답 살균기
 - HTTP 계약: 위반은 `503` 사용하여 `error.code = "GUARDRAIL_VIOLATION"` 로 표면화됩니다.
 
 규칙 세트 작성 및 임계값 조정에 대해서는 [`docs/security/GUARDRAILS.md`](../security/GUARDRAILS.md) 참조하십시오.
@@ -432,6 +426,8 @@ Cloud Agents는 균일한 DB 지원 작업 수명 주기 뒤에 타사 호스팅
 
 감지된 워크플로우 단계(계획, 실행, 검토) 및 백그라운드 작업 선호도를 기반으로 트래픽을 전달하기 위해 콤보 선택 위에 계층화된 유한 상태 머신 기반 라우터입니다.
 
+작업 인식 라우터가 [거부](../routing/AUTO-COMBO.md#when-an-auto-route-is-refused-http-503) 될 `auto` 경로를 선택하면 요청은 요청한 모델(`src/sse/handlers/chat/taskAwareRoute.ts`)을 유지합니다.
+
 - 워크플로우 FSM: `open-sse/services/workflowFSM.ts`
 - 작업 인식 라우터: `open-sse/services/taskAwareRouter.ts`
 - 백그라운드 작업 감지기: `open-sse/services/backgroundTaskDetector.ts`
@@ -459,10 +455,10 @@ FSM 전환은 Auto Combo의 채점에 반영되어 background/automation 작업�
   - 저장소: `webhooks` SQLite 테이블( `src/lib/db/webhooks.ts` 통해)
   - 대시보드: `/dashboard/webhooks` (구독, 비밀, 재시도 내역)
   - 이벤트 분류 및 재시도 의미에 대해서는 [`docs/frameworks/WEBHOOKS.md`](../frameworks/WEBHOOKS.md) 참조하세요.
-- **추론 캐시** 생각하는 토큰(Claude, GLMT 등)을 방출하여 연속적인 회전이 다시 생각하는 것을 건너뛸 수 있도록 하는 공급자를 위한 — 재생 가능한 추론 블록입니다.
+- **추론 캐시** 생각 토큰(Claude, GLMT 등)을 방출하여 연속적인 회전이 다시 생각을 건너뛸 수 있도록 하는 공급자를 위한 — 재생 가능한 추론 블록입니다.
   - DB 레이어: `src/lib/db/reasoningCache.ts`
   - 서비스 계층: `open-sse/services/reasoningCache.ts`
-  - 재생 의미론에 대해서는 [`docs/routing/REASONING_REPLAY.md`](../routing/REASONING_REPLAY.md) 참조하세요.
+  - 재생 의미론은 [`docs/routing/REASONING_REPLAY.md`](../routing/REASONING_REPLAY.md) 참조하세요.
 - **캐시 읽기** — 서명으로 키가 지정된 단기 응답 캐시이며 손상된 업스트림 SDKs 에서 동일한 재시도를 축소하는 데 사용됩니다.
   - DB 레이어: `src/lib/db/readCache.ts`
   - 통계 엔드포인트: `GET /api/cache/stats`, `/dashboard/cache` 의 대시보드

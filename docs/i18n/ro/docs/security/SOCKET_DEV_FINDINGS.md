@@ -24,47 +24,32 @@ noi vom extinde aici atestarea.
 
 ---
 
-## §1 — Instalarea CA-ului rădăcină MITM (`77484.js`)
+## §1 — MITM root-CA install (`77484.js`)
 
-**Fișiere sursă**:
+**Fișiere sursă** :
 
-- `src/mitm/cert/install.ts` — funcțiile publice `installCert()` / `uninstallCert()`,
-  precum și `installCertWindows/Mac/Linux`, specifice fiecărei platforme.
-- `src/mitm/systemCommands.ts` — funcțiile auxiliare comune `execFile` / `spawn` / PowerShell
-  utilizate de căile de instalare.
+- `src/mitm/cert/install.ts` — public `installCert()` / `uninstallCert()`, per-platform `installCertWindows/Mac/Linux`.
+- `src/mitm/systemCommands.ts` — a partajat ajutoarele `execFile` / `spawn` / PowerShell utilizate de căile de instalare.
 
-**Declanșator**: utilizatorul face clic pe „Enable MITM proxy” în panoul de control local de la
-`/dashboard/cli-tools/mitm`. Ruta este accesibilă numai prin interfața loopback — consultați regula strictă #17 din
-`CLAUDE.md` și `src/server/authz/routeGuard.ts::isLocalOnlyPath()`. Un JWT divulgat
-expus printr-un tunel **nu poate** declanșa această cale de cod.
+**Trigger** : utilizatorul pornește serverul MITM în tabloul de bord local, la `/dashboard/tools/agent-bridge` sau pe cardul Antigravity al `/dashboard/cli-code/antigravity`, sau dă clic** Cert de încredere** pe prima pagina. Rutele sunt doar locale — vezi regula tare #17 în `CLAUDE.md` și `src/server/authz/routeGuard.ts::isLocalOnlyPath()`. Un JWT scurs expus printr-un tunel** nu poate** declanșează această cale de cod.
 
-**Operațiuni privilegiate efectuate (pentru fiecare platformă)**:
+**Operațiuni privilegiate efectuate (pe platformă)** :
 
-| SO                     | Comandă/Comenzi                                                                                                   |
+| OS                     | Comanda(e)                                                                                                        |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | Windows                | `certutil -addstore Root <cert>` prin UAC                                                                         |
 | macOS                  | `sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain <cert>`                     |
 | Linux                  | `sudo cp <cert> <distro-trust-dir>` + `sudo update-ca-certificates` (Debian) / `sudo update-ca-trust` (RHEL/SUSE) |
-| Linux+Firefox/Chromium | actualizarea bazei de date NSS pentru fiecare profil prin `certutil -d sql:<profile>`                             |
+| Linux+Firefox/Chromium | actualizare NSS DB per profil prin `certutil -d sql:<profile>`                                                    |
 
-Acestea sunt aceleași comenzi utilizate de `mitmproxy`, Charles Proxy, Fiddler și
-Caddy. Faptul că acestea există în OmniRoute este documentat la
-`docs/security/STEALTH_GUIDE.md`.
+Acestea sunt aceleași comenzi folosite de `mitmproxy`, Charles Proxy, Fiddler și Caddy. Faptul că ele există în OmniRoute este documentat la `docs/security/STEALTH_GUIDE.md`.
 
-**Măsuri de atenuare în v3.8.6**:
+**v3.8.6 atenuare** :
 
-- `runElevatedPowerShell()` nu mai utilizează `-EncodedCommand <base64utf16le>`.
-  Sarcina utilă cu privilegii ridicate este scrisă într-un fișier temporar `.ps1` pentru fiecare apel (modul 0o600,
-  într-un director privat `mkdtempSync`) și este indicată prin `-File`. Fișierul
-  este șters în `finally`. Această modificare elimină amprenta clasică
-  de escaladare prin PowerShell folosind base64, semnalată de clasificatorul AI al
-  Socket.dev.
-- `installCertWindows` conține un bloc inline `SECURITY-AUDITOR-NOTE:`
-  care face trimitere aici.
+- `runElevatedPowerShell()` nu mai folosește `-EncodedCommand <base64utf16le>`. Sarcina utilă crescută este scrisă într-un fișier temp `.ps1` per apel (mod 0o600, în interiorul unui director `mkdtempSync` privat) și referită prin `-File`. Fișierul este deconectat în `finally`. Aceasta elimină amprenta digitală base64-elevation-via-PowerShell manual marcată de clasificatorul AI al Socket.dev.
+- `installCertWindows` poartă un bloc `SECURITY-AUDITOR-NOTE:` inline care indică aici.
 
-**De ce îl păstrăm**: proxy-ul MITM este o funcționalitate documentată, utilizată de
-`docs/security/STEALTH_GUIDE.md` și `docs/frameworks/MITM-PROXY.md`. Eliminarea
-acestuia ar afecta setul de funcționalități agent-bridge.
+**De ce o păstrăm** : proxy-ul MITM este o caracteristică documentată utilizată de `docs/security/STEALTH_GUIDE.md` și `docs/frameworks/AGENTBRIDGE.md`. Eliminarea acestuia ar rupe setul de caracteristici agent-bridge.
 
 ---
 
@@ -139,42 +124,26 @@ comenzilor `sudo`.
 
 ---
 
-## §4 / §6 — Supervizorul serviciului 9router (`api/services/9router/{start,restart}/route.js`)
+## §4 / §6 — 9router service supervisor (`api/services/9router/{start,restart}/route.js`)
 
-**Fișiere sursă**:
+**Fișiere sursă** :
 
-- `src/app/api/services/9router/_lib.ts` — fabrica supervizorului.
+- `src/app/api/services/9router/_lib.ts` — supervizor fabrică.
 - `src/app/api/services/9router/{start,stop,restart,status,install,update,auto-start}/route.ts`.
-- `src/lib/services/ServiceSupervisor.ts` — mecanism generic pentru spawn / interogarea stării de funcționare / memorarea temporară a jurnalelor.
+- `src/lib/services/ServiceSupervisor.ts` — generic spawn / health-poll / log-buffer.
 
-**Declanșare**: utilizatorul face clic pe „Install” / „Start” în pagina
-serviciilor încorporate din tabloul de bord local.
+**Trigger** : utilizatorul face clic pe „Instalare” / „Start” pe pagina de servicii încorporate din tabloul de bord local.
 
-**Protecții deja implementate**:
+**Protecții deja la locul lor** :
 
-- Toate rutele `/api/services/*` sunt LOCAL_ONLY conform
-  `src/server/authz/routeGuard.ts` (regula strictă nr. 17). Restricționarea la
-  interfața loopback are loc înaintea oricărei verificări de autentificare —
-  un JWT compromis nu le poate accesa.
-- Rândul 9router din baza de date este inițializat cu
-  `status='not_installed', auto_start=0` (consultați
-  `src/lib/db/migrations/071_services.sql:19`). Serviciul **nu** pornește la
-  prima lansare.
-- `spawn()` este apelat cu calea binarului returnată de
-  `resolveSpawnArgs(apiKey, PORT)` din `src/lib/services/installers/ninerouter.ts`,
-  care reprezintă o listă fixă de binare acceptate.
-- Stdout/stderr este memorat temporar în memorie (limită de 5 MB, consultați
-  `_lib.ts`) — nu se scrie nimic pe disc decât dacă utilizatorul activează
-  jurnalizarea din tabloul de bord.
+- Toate rutele `/api/services/*` sunt LOCAL_ONLY per `src/server/authz/routeGuard.ts` (regulă grea #17). Aplicarea loopback are loc înainte ca orice verificare de autentificare — un JWT scurs nu le poate ajunge.
+- Rândul 9router DB este însămânțat ca `status='not_installed', auto_start=0` (vezi `src/lib/db/migrations/071_services.sql:19`). Serviciul face** nu** începe la prima lansare.
+- `spawn()` este apelat cu calea binară returnată de `resolveSpawnArgs(apiKey, PORT)` în `src/lib/services/installers/ninerouter.ts`, care este o listă fixă de fișiere binare acceptate.
+- Stdout/stderr este stocat în memorie (limită de 5 MB, vezi `_lib.ts`) — fără scriere pe disc decât dacă utilizatorul activează înregistrarea din tabloul de bord.
 
-**Măsura de remediere din v3.8.6**: nicio modificare funcțională. Profilul
-minimal de compilare (`OMNIROUTE_BUILD_PROFILE=minimal`) înlocuiește
-`src/lib/services/installers/ninerouter.ts` cu un stub pentru utilizatorii care
-doresc eliminarea fizică a căilor privilegiate din pachet.
+**v3.8.6 atenuare** : nicio modificare funcțională. Profilul minim de compilare (`OMNIROUTE_BUILD_PROFILE=minimal`) înlocuiește `src/lib/services/installers/ninerouter.ts` cu un stub pentru utilizatorii care doresc ca căile privilegiate să fie eliminate fizic din pachet.
 
-**De ce îl păstrăm**: 9router este un serviciu companion opțional, care poate
-fi instalat local (similar unui plugin WordPress) — activarea este strict
-opțională.
+**De ce o păstrăm** : 9router este un serviciu însoțitor opțional instalabil local (gândiți-vă: plugin în stil WordPress) — strict opt-in.
 
 ---
 

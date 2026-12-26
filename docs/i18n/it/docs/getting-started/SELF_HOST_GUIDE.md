@@ -10,7 +10,7 @@
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env      # then edit the 2 lines marked "EDIT ME"
@@ -47,11 +47,11 @@ Nessuna toolchain di build, nessun nodo, nessun clone git richiesto: scarichi du
 
 ## Passaggio 1 — Configurazione (1 min)
 
-Scarica i due file self-host in una directory vuota, fissata al tag di rilascio e crea il tuo `.env` dal modello:
+Scarica i due file self-host in una directory vuota e crea il tuo `.env` dal modello. Il ramo `main` contiene l'ultima versione:
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env
@@ -84,7 +84,7 @@ Le altre variabili (`DASHBOARD_PORT`, `API_PORT`, `LIVE_WS_PORT`, `OMNIROUTE_MEM
 docker compose -f docker-compose.selfhost.yml up -d
 ```
 
-Estrae `cheaperinference/omniroute:latest` (multi-arch AMD64 + ARM64, ~ 530 MB compresso) e `redis:8.8.5-alpine`, avvia entrambi e attende che Redis sia integro prima dell'avvio dell'app.
+Estrae `cheaperinference/omniroute:latest` (multi-arch AMD64 + ARM64, ~ 530 MB compresso) e `redis:8.8.6-alpine`, avvia entrambi e attende che Redis sia integro prima dell'avvio dell'app.
 
 ### Passaggio 3 — Verifica (30 s)
 
@@ -204,7 +204,7 @@ Per TLS / un dominio, esegui Caddy o Traefik davanti e lascia `APP_BIND_HOST` su
 <details>
 <summary><code>cp: cannot stat '.env.selfhost.example': No such file or directory</code></summary>
 
-I file self-host non sono nella directory corrente. Scaricateli prima (vedi [Passo 1](#step-1--configure-1-min) ); vengono spediti dalla versione 3.8.51 in poi, quindi gli URLs aggiunti al tag non esistono per la versione 3.8.50 o precedente. Sulla versione 3.8.50 utilizza il [flusso `docker run`](../guides/DOCKER_GUIDE.md#quick-run).
+I file self-host non sono nella directory corrente. Scaricateli prima (vedi [Passaggio 1](#step-1--configure-1-min) ). Sono per la versione 3.8.51 e successive. Sulla versione 3.8.50 utilizza il [flusso `docker run`](../guides/DOCKER_GUIDE.md#quick-run).
 </details>
 
 <details>
@@ -263,7 +263,7 @@ Due modi per risolverlo, senza modificare l'impostazione predefinita documentata
 <summary>I fornitori di cookie Web (Gemini Web, Claude Turnstile) falliscono con
 <code>Executable doesn't exist at .../ms-playwright/chromium</code></summary>
 
-L'immagine `base` viene fornita senza Chromium. La composizione self-host utilizza l'immagine `base` pubblicata. Per i fornitori di cookie web, passa alla composizione completa con il profilo `web` (che raggruppa Playwright/Chromium):
+L'immagine `base` viene fornita senza Chromium. La composizione self-host utilizza l'immagine `base` pubblicata. Per i fornitori di cookie Web, passa alla composizione completa con il profilo `web` (che raggruppa Playwright/Chromium):
 
 ```bash
 docker compose --profile web up -d

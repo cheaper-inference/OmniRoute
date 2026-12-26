@@ -12,143 +12,89 @@ Tá píblíne údaraithe feasach ar bhealaí OmniRoute a thugann geata do gach i
 
 > Foinse: [diagrams/authz-pipeline.mmd](../diagrams/authz-pipeline.mmd)
 
-## Dhá Mhód Fíordheimhnithe
+## Dhá Mhodh Údar
 
-### 1. Eochair API (Bearer)
+### 1. API Eochair (Iompróir)
 
-Úsáidtear é le haghaidh APIanna cliaint atá comhoiriúnach le OpenAI/Anthropic/Gemini agus le cúpla bealach bainistíochta nuair a bhíonn an scóip `manage` ag an eochair.
+Úsáidtear é don OpenAI/Anthropic/Gemini-compatible cliant APIs agus cúpla bealach bainistíochta nuair a bhíonn an raon feidhme `manage` ag an eochair.
 
 ```
 Authorization: Bearer <api-key>
 ```
 
-Déantar bailíochtú trí `isValidApiKey()` / `extractApiKey()` in `src/sse/services/auth.ts`, agus déantar iad a ath-onnmhairiú trí `src/shared/utils/apiAuth.ts`. Glacann an bailíochtóir leis na hathróga timpeallachta `OMNIROUTE_API_KEY` / `ROUTER_API_KEY` mar eochracha buan-sheachbhóthar freisin (saincheist #1350).
+Bailíochtaithe ag `isValidApiKey()` / `extractApiKey()` in `src/sse/services/auth.ts` agus ath-onnmhairithe trí `src/shared/utils/apiAuth.ts`. Glacann an bailíochtóir freisin leis na `OMNIROUTE_API_KEY` / `ROUTER_API_KEY` env vars mar eochracha leanúnacha pastrí (eisiúint #1350).
 
 ### 2. Seisiún Deais (fianán auth_token)
 
-Le haghaidh leathanaigh an deais agus oibríochtaí riaracháin.
+Le haghaidh leathanaigh deais agus oibríochtaí riaracháin.
 
 ```
 Cookie: auth_token=<JWT signed with JWT_SECRET>
 ```
 
-Ní seisiún é fianán ach amháin nuair a fhíoraítear an JWT **agus nuair a iompraíonn sé `authenticated: true`**
-(`src/shared/utils/dashboardSessionToken.ts` → `verifyDashboardSessionToken`). Téann gach
-tomhaltóir den fhianán (cosantóir bealaigh an deais (`isDashboardSessionAuthenticated()`), athnuachan an phíblíne údaraithe, croitheadh láimhe WebSocket, freastalaí beo,
-`/api/settings/require-login`, `/api/auth/status`) tríd an gcúntóir sin.
-Tá JWTanna eile sínithe le `JWT_SECRET` ann — gineann pasáiste CLI Cursor
-comharthaí `iss "omniroute" / aud "cursor-cli"` do she sealbhóirí eochrach — agus ní seisiúin iad riamh
-(#13298).
+Ní seisiún é fianán ach amháin nuair a fhíoraíonn an JWT** agus** iompraíonn `authenticated: true` (`src/shared/utils/dashboardSessionToken.ts` → `verifyDashboardSessionToken`). Téann gach tomhaltóir den fhianán (garda bealaigh painéal (`isDashboardSessionAuthenticated()`), athnuachan píblíne authz, croitheadh láimhe WebSocket, freastalaí beo, `/api/settings/require-login`, `/api/auth/status`) tríd an gcúntóir sin. Tá JWTs eile sínithe le `JWT_SECRET` ann — an Cursor CLI passthrough mints `iss "omniroute" / aud "cursor-cli"` comharthaí do shealbhóirí eochrach — agus ní seisiúin iad riamh (#13298).
 
-Déantar é a fhíorú le `isDashboardSessionAuthenticated()` in `src/shared/utils/apiAuth.ts`. Déanann an píblíne an JWT a athnuachan go huathoibríoch nuair atá níos lú ná 7 lá fágtha dá shaolré 30 lá.
+Deimhnithe ag `isDashboardSessionAuthenticated()` in `src/shared/utils/apiAuth.ts`. Déanann an phíblíne an JWT a athnuachan go huathoibríoch nuair a bhíonn níos lú ná 7 lá fágtha aige ina shaolré 30 lá.
 
-Is féidir deireadh a chur le seisiún freisin sula mbíonn a 30 lá istigh, mar go dtéann gach miontaire trí `mintDashboardSessionToken` (am eisiúna `iat` agus aitheantóir `jti`) agus seiceálann an fíoraitheoir dhá shocrú: `sessionsValidAfter`, a shocraítear le hathrú pasfhocail ionas nach bhfíoraítear aon seisiún a eisíodh roimhe sin (faigheann an brabhsálaí a d’athraigh an pasfhocal fianán úr), agus `revokedDashboardSessions`, a gcuireann `POST /api/auth/logout` `jti` an tseisiúin ar síníodh amach aisti leis. Níl ceachtar den dá mhaíomh ag seisiúin a rinneadh le heisiúint níos sine, agus fanann siad bailí go dtí an chéad athrú pasfhocail. Mura féidir na socruithe a léamh, ní chuirtear muinín sa seisiún.
+Is féidir le seisiún críochnú freisin sula mbeidh a 30 lá suas, mar go dtéann gach minter trí `mintDashboardSessionToken` (am eisiúna `iat` agus id `jti`) agus seiceálann an fíoraitheoir dhá shocrú: `sessionsValidAfter`, socraithe ag athrú pasfhocal agus mar sin gach seisiún a eisítear sula stopann sé ag fíorú (faigheann an brabhsálaí a d'athraigh an focal faire fianán úr), agus `revokedDashboardSessions`, a gcuireann `POST /api/auth/logout` na seisiúin sínithe- `jti` leis. Ní bhíonn éileamh ar sheisiúin a mbíonn eisiúint níos sine acu agus ní fhanann siad bailí go dtí go n-athraítear an chéad phasfhocal. Mura féidir na socruithe a léamh, ní chuirtear muinín sa seisiún.
 
-Glacann roinnt bealaí bainistíochta le **ceachtar** mód: fianán NÓ `Bearer <key>` nuair a bhíonn an scóip `manage` (nó `admin`) ag an eochair API. Seo a chumasaíonn an sreabhadh oibre “inchumraithe trí ghlaonna API” a cuireadh leis i v3.8.
+Glacann roinnt bealaí bainistíochta** ach an oiread** mód: fianán OR `Bearer <key>` nuair a bhíonn an scóip `manage` (nó `admin`) ag an eochair API. Is é seo a chuireann ar chumas an sreabhadh oibre “configurable via API calls” a chuirtear leis in v3.8.
 
-#### Geata roghnach logála isteach OIDC (#6973)
+#### Geata logáil isteach roghnach OIDC (#6973)
 
-Tacaíonn logáil isteach riaracháin an deais le sreabhadh OIDC (OpenID Connect) a roghnaítear a chumasú
-in éineacht leis an logáil isteach réamhshocraithe le pasfhocal — ní bhaintear an logáil isteach le pasfhocal riamh, ní chuirtear leis ach:
+Tacaíonn logáil isteach admin an deais freisin le** rogha an diúltaithe** sreabhadh OIDC (OpenID Connect) taobh le logáil isteach an phasfhocail réamhshocraithe ní bhaintear logáil isteach pasfhocail — riamh, ní chuirtear leis ach:
 
-- Díchumasaithe mura bhfuil `settings.oidcEnabled === true` **agus** mura bhfuil
-  `oidcIssuer` / `oidcClientId` / `oidcClientSecret` cumraithe go léir (Settings → Auth).
-  Tugann `GET /api/auth/oidc/login` `400` ar ais murach sin.
-- Faigheann `GET /api/auth/oidc/login` an `authorization_endpoint` amach ó
-  `/.well-known/openid-configuration` an eisitheora (úsáideann sé
-  `<issuer>/authorize` mar chúltaca), tógann sé URI an atreoraithe ón iarratas isteach
-  (agus bíonn sé feasach ar `x-forwarded-proto`), agus atreoraíonn sé chuig an IdP le
-  `state` randamach atá stóráilte i bhfianán `oidc_state` `httpOnly`.
-- Déanann `GET /api/auth/oidc/callback` `state` a bhailíochtú, malartaíonn sé an cód
-  údaraithe, agus fíoraíonn sé síniú an chomhartha ID trí JWKS an eisitheora
-  (`createRemoteJWKSet` de chuid `jose`, i dtaisce in aghaidh URI JWKS) le seiceálacha
-  `issuer`/`audience`. Chun ligean isteach ar an deais, ní mór liosta
-  `oidcAllowedSubjects` neamhfholamh, beartas `oidcAdmissionClaim`, nó an dá cheann a
-  bheith ann. Meaitseálann liosta na n-ábhar `sub` nó `email` ach amháin nuair is
-  `email_verified === true`. Glacann an beartas roghnach éilimh cosán éilimh
-  ponc-scartha ón gcomhartha ID (mar shampla, `realm_access.roles`) agus eagar de
-  luachanna inghlactha; ní mór gur eagar teaghrán é an t-éileamh réitithe ina bhfuil
-  luach inghlactha amháin ar a laghad. Má tá an dá bheartas cumraithe, ní mór don dá
-  cheann pas a fháil. Teipeann éilimh atá ar iarraidh nó míchumtha go slán, agus gan
-  cheachtar beartas diúltaíonn an glao isteach (`not_configured`) (`not_configured`).
-  Leanann cumraíochtaí atá bunaithe ar ábhar amháin orthu gan athrú.
-- De ghnáth mapálann Keycloak róil an réimse isteach i gcomharthaí rochtana, agus ní
-  gá go mapálann sé isteach i gcomharthaí ID iad. Chun ról an réimse `admin` a éileamh,
-  cumraigh mapálaí prótacail don chliant seo a chuireann `realm_access.roles` san
-  áireamh ina **chomhartha ID**, ansin socraigh `oidcAdmissionClaim` mar
-  `{ "path": "realm_access.roles", "values": ["admin"] }`. Seiceáil éileamh iarbhír
-  an chomhartha ID don chliant seo sula gcumasaíonn tú ligean isteach bunaithe ar róil
-  amháin; ní léann an feidhmchlár róil chomhartha na rochtana. Is féidir le diúltú
-  comharthaí ar thaobh an IdP an seiceáil seo ar thaobh an fheidhmchláir a chomhlánú,
-  ach ní féidir leis í a ionadú.
-- Ar éirigh leis, eisíonn sé an JWT `auth_token` **cruinn chéanna** 30 lá a eisíonn
-  logáil isteach le pasfhocal (`src/app/api/auth/login/route.ts`), agus mar sin ní
-  athraítear an chuid eile de phíblíne seisiúin an deais (athnuachan uathoibríoch,
-  bratacha fianán) — ní athraíonn OIDC ach an chaoi a n-eisítear an fianán, ní na
-  ceadanna a thugann sé. Ní neamhbhailíonn athruithe ar róil/grúpaí an IdP seisiúin
-  OmniRoute atá ann cheana; is iad logáil amach, rothlú pasfhocail, nó dul in éag an
-  tseisiúin a rialaíonn a saolré fós.
-- Tá gach socrú `oidc*` (`oidcEnabled`, `oidcDisablePasswordLogin`,
-  `oidcIssuer`, `oidcClientId`, `oidcClientSecret`, `oidcAllowedSubjects`,
-  `oidcAdmissionClaim`, `oidcRedirectPath`, `oidcScopes`) in
-  `SECURITY_IMPACTING_SETTINGS_KEYS`
-  (`src/shared/constants/securityImpactingSettings.ts`): tugann `PATCH /api/settings`
-  `400 PASSWORD_REQUIRED` ar ais mura bhfuil pasfhocal bainistíochta sa chorp mar
-  `currentPassword` (`401 PASSWORD_MISMATCH` nuair atá sé mícheart).
-  Diúltaíonn `oidcDisablePasswordLogin` do logáil isteach le pasfhocal
-  (`POST /api/auth/login`) ach coinníonn sé an hais pasfhocail stóráilte, agus seiceálann
-  athfhíordheimhniú `currentPassword` ina choinne fós.
-- Tá `corsOrigins` agus `bruteForceProtection` in
-  `SECURITY_IMPACTING_SETTINGS_KEYS` freisin: lagaíonn maolú ceachtar acu cosaintí
-  logála isteach, mar sin úsáideann siad an t-athfhíordheimhniú céanna le
-  `currentPassword` (iarrann an cluaisín Security é) agus scaoileann an t-allmhairiú JSON
-  iad.
-- Is don oibreoir amháin gach eochair bheartais slándála — iontrálacha
-  `SECURITY_IMPACTING_SETTINGS_KEYS`, gach eochair `oidc*` agus staid seisiúin an deais —
-  ar `PATCH /api/settings`: diúltaítear eochair API a bhfuil scóip manage aici nó
-  comhartha rochtana `oma_` le `403` fiú má sheolann sé an `currentPassword` ceart, agus
-  déantar an diúltú a iniúchadh mar `settings.update_failed` le
-  `reason: OPERATOR_REQUIRED`
-  (`requireOperatorCredential()` in `src/lib/api/operatorCredential.ts`).
-  Fanann gnáthshocruithe (téama, sainroghanna taispeána) inscríofa le heochair `manage`
-  nó le comhartha rochtana `admin`. Ní mór scóip an chomhartha rochtana `admin` a bheith
-  ag gach sóchán de `/api/settings` féin (agus de `/api/settings/require-login`) freisin
-  (`ADMIN_MUTATION_EXACT_PATHS` in `src/server/authz/accessScopes.ts`, meaitseáil
-  chruinn an chosáin); fanann `GET` mar `read`, agus coinníonn na fo-bhealaí eile
-  `/api/settings/*` (seachvótálaithe, réamhshocruithe teaglama, ailiasanna samhlacha,
-  comhbhrú, glanta…) an scóip `write` a chinntear de réir an mhodha.
-- Scipeálann `POST /api/settings/import-json` an t-athfhíordheimhniú sin, agus mar sin
-  scaoileann sé gach eochair in `IMPORT_STRIPPED_SETTINGS_KEYS` (an comhad céanna) sula
-  scríobhann sé: an pasfhocal agus `currentPassword`, gach iontráil de
-  `SECURITY_IMPACTING_SETTINGS_KEYS`, agus staid seisiúin an deais
-  (`sessionsValidAfter`, `revokedDashboardSessions`). Dá bhrí sin, ní féidir le
-  cúltaca níos sine seisiún a athbheochan atá curtha deireadh leis cheana féin ag athrú
-  pasfhocail nó ag síniú amach.
+- Díchumasaithe mura `settings.oidcEnabled === true`** agus** Tá `oidcIssuer` / `oidcClientId` / `oidcClientSecret` uile cumraithe (Socruithe → Auth). filleann `GET /api/auth/oidc/login` `400` ar shlí eile.
+- aimsíonn `GET /api/auth/oidc/login` an `authorization_endpoint` ó `/.well-known/openid-configuration` an eisitheora (titeann sé ar ais go `<issuer>/authorize`), tógann sé an URI athsheolaidh ón iarratas isteach (`x-forwarded-proto` -aware), agus atreoraíonn sé chuig an IdP le `state` randamach atá stóráilte i bhfianán `httpOnly` `oidc_state`.
+- bailíochtaíonn `GET /api/auth/oidc/callback` `state`, malartaíonn sé an cód údaraithe, agus fíoraíonn sé síniú an chomhartha ID trí JWKS an eisitheora (`jose`'s `createRemoteJWKSet`, i dtaisce in aghaidh JWKS URI) le seiceálacha `issuer`/`audience`. Teastaíonn liosta `oidcAllowedSubjects` neamhfholamh, polasaí `oidcAdmissionClaim`, nó an dá cheann chun ligean isteach ar an bpainéal. Ní mheaitseálann an liosta ábhar `sub` nó `email` ach amháin nuair a `email_verified === true`. Glacann an beartas um éileamh roghnach cosán éilimh idirscartha poncanna aitheantais (mar shampla, `realm_access.roles`) agus raon de luachanna glactha; caithfidh an t-éileamh réitithe a bheith ina shraith teaghráin ina bhfuil luach inghlactha amháin ar a laghad. Má tá an dá pholasaí cumraithe, caithfidh an dá cheann pas a fháil. Teipeann ar éilimh Missing/malformed dúnta, agus gan ceachtar polasaí diúltóidh an glao ar ais logáil isteach (`not_configured`). Níl aon athrú ar na cumraíochtaí ábhair atá ann cheana féin.
+- Go hiondúil mapálann Keycloak róil fearainn ina chomharthaí rochtana, ní gá gur comharthaí ID iad. Chun an ról fearainn `admin` a éileamh , cumraigh mapálaí prótacail don chliant seo a chuimsíonn `realm_access.roles` ina** comhartha ID** , ansin socraigh `oidcAdmissionClaim` go `{ "path": "realm_access.roles", "values": ["admin"] }`. Seiceáil an t-éileamh dearbhán aitheantais don chliant seo sula gceadaítear ligean isteach ról-amháin; ní léann an feidhmchlár róil chomhartha rochtana. Is féidir le diúltú comharthaí IdP-taobh a fhorlíonadh ach ní thagann sé in ionad an tseiceáil taobh iarratais seo.
+- Nuair a éiríonn leis, déanann sé an 30 lá céanna `auth_token` JWT an focal faire logáil isteach (`src/app/api/auth/login/route.ts`) , chomh maith le héileamh `oidc: true` a léiríonn conas a osclaíodh an seisiún. Níl aon athrú ar an gcuid eile de phíblíne an tseisiúin ar an deais (uath-athnuachan, bratacha fianán) — ní thagann OIDC ach in ionad conas a dhéantar an fianán a bhualadh, agus ní mar a thugann sé. De réir réamhshocraithe, ní neamhbhailíonn athruithe ar IdP roles/groups na seisiúin OmniRoute atá ann cheana; rialaíonn logáil amach, rothlú pasfhocail, nó dul in éag seisiún a saolré fós. Féach [ar athbhailíochtú seisiúin OIDC](#oidc-session-revalidation) chun é sin a athrú.
+- Tá gach socrú `oidc*` (`oidcEnabled`, `oidcDisablePasswordLogin`, `oidcIssuer`, `oidcClientId`, `oidcClientSecret`, `oidcAllowedSubjects`, `oidcAdmissionClaim`, `oidcRedirectPath`, `oidcScopes`, `oidcSessionRevalidationMinutes`) i `SECURITY_IMPACTING_SETTINGS_KEYS` (`src/shared/constants/securityImpactingSettings.ts`): freagraíonn `PATCH /api/settings` `400 PASSWORD_REQUIRED` mura n-iompraíonn an comhlacht an focal faire bainistíochta mar `currentPassword` (`401 PASSWORD_MISMATCH` nuair a bhíonn sé mícheart). diúltaíonn `oidcDisablePasswordLogin` do phasfhocal _login_ (`POST /api/auth/login`) ach coinníonn sé an hash phasfhocal stóráilte, agus seiceálann re-auth `currentPassword` ina choinne fós.
+- Tá `corsOrigins` agus `bruteForceProtection` i `SECURITY_IMPACTING_SETTINGS_KEYS` freisin: má scaoiltear ceachtar lagaíonn sé na cosaintí logáil isteach, mar sin glacann siad an t-athúdar `currentPassword` céanna (iarrann an cluaisín Slándála é) agus titeann an t-allmhairiú JSON orthu.
+- Tá gach eochair bheartais slándála — na hiontrálacha `SECURITY_IMPACTING_SETTINGS_KEYS`, gach eochair `oidc*` agus staid an tseisiúin deais —** oibreoir-amháin** ar `PATCH /api/settings`: diúltaítear eochair API bainistithe nó comhartha rochtana `oma_` le `403` fiú nuair a sheolann sé an `currentPassword` ceart , agus déantar iniúchadh ar an diúltú mar `settings.update_failed` le `reason: OPERATOR_REQUIRED` (`requireOperatorCredential()` in `src/lib/api/operatorCredential.ts`). Fanann gnáthshocruithe (téama, sainroghanna taispeána) inscríofa le haghaidh eochair `manage` nó comhartha rochtana `admin`. Ní mór do gach sóchán de `/api/settings` féin (agus de `/api/settings/require-login`) freisin an `admin` rochtain-chomhartha scóip (`ADMIN_MUTATION_EXACT_PATHS` i `src/server/authz/accessScopes.ts`, cruinn-cosán mheaitseáil); fanann `GET` `read`, agus coimeádann na fobhealaí `/api/settings/*` eile (seachfhreastalaí, mainneachtainí teaglama, ailiasanna múnla, comhbhrú, purgóidí ...) an raon feidhme `write` modh-tátail.
+- scipeann `POST /api/settings/import-json` go ath-auth, mar sin titeann sé gach eochair i `IMPORT_STRIPPED_SETTINGS_KEYS` (comhad céanna) roimh scríobh: an focal faire agus `currentPassword`, gach iontráil `SECURITY_IMPACTING_SETTINGS_KEYS`, agus an staid seisiún painéal (`sessionsValidAfter`, `oidcSessionsValidAfter`, `revokedDashboardSessions`). Ní féidir, mar sin, má dhéantar cúltaca níos sine a iompórtáil, seisiún a tháinig deireadh le hathrú pasfhocal nó síniú amach cheana féin.
 
-#### Logáil isteach roghnach TOTP dhá fhachtóir (#16619)
+#### athbhailíochtú seisiúin OIDC
 
-Cláraítear é ó Settings → Security; múchta go dtí go gcuireann an t-oibreoir ar siúl é
-(`src/server/auth/dashboardMfa.ts`).
+cuireann `oidcSessionRevalidationMinutes` (réamhshocraithe `0` = as, `1440` ar a mhéad) go gcuireann OmniRoute ceist ar an soláthraí aitheantais arís an féidir le seisiún deais OIDC leanúint ar aghaidh. Is tús réasúnta é `15`. Socraigh é le `PATCH /api/settings`. Caithfidh sé `STORAGE_ENCRYPTION_KEY`; gan ceann teipeann an t-iarratas le `OIDC_REVALIDATION_ENCRYPTION_REQUIRED`. Ní chuirtear isteach ar sheisiúin pasfhocail agus pasfhocail agus ar chomharthaí OIDC ar `/v1/*`.
 
-- **A gclúdaíonn sé:** logáil isteach le pasfhocal (`POST /api/auth/login`, a éilíonn ansin
-  `POST /api/auth/mfa/verify`) agus `omniroute connect` (`POST /api/cli/connect`,
-  a dhiúltaíonn do mhalartú nach n-úsáideann ach pasfhocal agus a ghlacann leis an gcód mar
-  `totp`).
-- **Na rudaí nach gclúdaíonn sé:** ní iarrann logáil isteach OIDC / SSO (`/api/auth/oidc/callback`)
-  TOTP OmniRoute. Braitheann sé ar an dara fachtóir atá ag an soláthraí aitheantais féin,
-  mar sin cuir MFA i bhfeidhm san IdP má tá OIDC cumasaithe.
-- **Aisghabháil** (gléas caillte, gan aon chóid aisghabhála fágtha, nó fachtóir nach féidir
-  a fhíorú a thuilleadh, mar shampla tar éis `STORAGE_ENCRYPTION_KEY` a athrú):
+**Conas a oibríonn sé.** Ag síniú isteach stóráiltear an comhartha athnuachana ar an bhfreastalaí, criptithe, i dtaifead an tseisiúin sin. Ní chuirtear i bhfianán, i loga nó i bhfreagra API riamh é. Nuair a bheidh an t-eatramh caite, cuireann an chéad iarratas eile ó dhuine a úsáideann an painéal tús le glao caighdeánach `grant_type=refresh_token` (`src/lib/auth/oidcSessionRevalidation.ts`). Comhroinneann iarratais chomhthreomhara glao amháin, agus sábháiltear comhartha athnuachana rothlaithe sula leanann an seisiún ar aghaidh.
+
+| Freagra soláthraí                                                                                    | Toradh                                                                                                                                                                                       |
+| ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Rath, le comhartha ID don `iss` agus `sub` céanna a sháraíonn na rialacha iontrála                   | Leanann an seisiún ar aghaidh                                                                                                                                                                |
+| Rath gan comhartha ID                                                                                | Leanann an seisiún ar aghaidh má tá an liosta ceadaithe reatha fós ag teacht leis an ábhar nó le ríomhphost fíoraithe a shábháiltear ag síniú isteach;** ní dhéantar róil a sheiceáil arís** |
+| Comhartha ID neamhbhailí, úsáideoir eile, nó úsáideoir nach n-éiríonn leis cead isteach a thuilleadh | Críochnaíonn an seisiún                                                                                                                                                                      |
+| `invalid_grant`                                                                                      | Críochnaíonn an seisiún                                                                                                                                                                      |
+| Teorainn ama, earráid líonra, 5xx, nó earráid eile ar nós `invalid_client` (rún mícheart cliaint)    | Atriail gach nóiméad; críochnaíonn an seisiún tar éis 10 nóiméad eile                                                                                                                        |
+
+Diúltaítear seisiún dar críoch gach áit a nglactar leis an bhfianán, agus déantar é a iniúchadh mar `auth.oidc.session_ended` le `reason` agus `sessionFingerprint`.
+
+**Moill ar chúlghairm.** Is féidir le húsáideoir a bhaintear as an soláthraí leanúint ar aghaidh ag baint úsáide as an deais go dtí an chéad seiceáil eile, mar sin go dtí an t-eatramh. Mura féidir an soláthraí a bhaint amach, nó mura bhfuil sa chluaisín ach vótaíocht, is é an teorainn ná an t-eatramh móide 10 nóiméad. Tá feidhm fós ag gnáthshaolré an tseisiúin: ní féidir leis an modh seo ach deireadh a chur le seisiún níos luaithe.
+
+**Teorainneacha agus fo-iarmhairtí:**
+
+- **Comhartha athnuachana ag teastáil.** Mura bhfilleann an soláthraí aon cheann ar ais, teipeann ar an síniú isteach le `oidc_error=no_refresh_token` seachas seisiún a oscailt nach féidir a sheiceáil. Teastaíonn `offline_access` i `oidcScopes` ó roinnt soláthraithe. D'fhéadfadh go mbeadh comhartha den sórt sin níos faide ná seisiún SSO an tsoláthraí féin, agus mar sin ní fhéadfaidh síniú amach ann deireadh a chur leis an seisiún OmniRoute. Socraigh `oidcSessionRevalidationMinutes` níos giorra ná saolré chomhartha athnuachana an tsoláthraí; ar shlí eile buaileann gach seic le comhartha imithe in éag agus críochnaíonn an seisiún.
+- **Teastaíonn comhartha ID athnuaite ó róil.** Ligeann OpenID Connect do sholáthraí é a fhágáil ar lár. Ansin déantar deireadh an deontais a sheiceáil go fóill agus cuirtear an liosta ceadaithe subject/verified-email reatha i bhfeidhm ar an ábhar agus sábhálfar an ríomhphost fíoraithe ag síniú isteach, ach ní thugtar faoi deara ról bainte. Ní shásaíonn comhartha ID athnuaite nach bhfuil an t-éileamh ann nó an ríomhphost fíoraithe a léann do riail iontrála é, agus cuirtear deireadh leis an seisiún.
+- **Cluaisíní díomhaoin.** Is féidir athnuachan a áireamh mar ghníomhaíocht ag an soláthraí. Ní osclaíonn ach leathanach, nó iarratas laistigh de nóiméad tar éis ionchur an phointeora nó an mhéarchláir, ceann amháin a spreagadh. Comharthaíonn an painéal ionchur leis an bhfianán `omniroute_active` gearrshaolach, nach dtugann aon rud. Coinníonn cluaisín a fhágtar ar oscailt an vótaíocht, ach diúltaítear dó tar éis an eatraimh móide 10 nóiméad. Nuair a fhilleann an duine, déantar an tseiceáil ansin agus leanann an seisiún má éiríonn leis. Tar éis seiceáil theip beidh an spriocdháta sin críochnaitheach.
+- **Ag cur an mód ar siúl** críochnaíonn seisiúin OIDC atá ann cheana féin, toisc nach bhfuil aon chomhartha athnuachana stóráilte acu. Níl aon mharc `oidc` ag seisiúin arna n-oscailt le heisiúint gan an ghné seo agus ní féidir iad a insint seachas seisiúin pasfhocail: maireann siad go dtí go sínítear amach, go n-athraítear pasfhocal nó go rachaidh siad in éag. Cé go gcoimeádtar ceann in úsáid, bogann an athnuachan seisiún sleamhnáin a dhul in éag ar aghaidh, ach amháin má leagann `DASHBOARD_SESSION_MAX_AGE_HOURS` teorainn iomlán níos giorra. Athraigh an pasfhocal bainistíochta chun deireadh a chur leo láithreach. Diúltaítear an mód a chur ar siúl agus síniú isteach pasfhocail díchumasaithe, toisc go mbeadh deireadh leis na seisiúin OIDC atá ann cheana féin agus go mbeadh an chéad síniú isteach eile ag brath ar an soláthraí ag seoladh comhartha athnuachana.
+- **An mód a mhúchadh** scriosann sé gach comhartha athnuachana atá stóráilte. Sínigh amach, athrú pasfhocail agus deireadh seisiúin scrios iad freisin. Baintear taifead atá imithe in éag ag an gcéad seisiún eile scríofa nó glantacháin sceidealta (gach 6 huaire), cibé acu is túisce.
+- **Athrú `oidcIssuer` nó `oidcClientId`** críochnaíonn na seisiúin lena mbaineann ag a gcéad seiceáil eile. Ní sheoltar an comhartha chuig an soláthraí nua riamh.
+- **Athrú ar an focal faire bainistíochta** comharthaí ó seisiún OIDC go brabhsálaí amach chomh maith. Caithfidh sé síniú isteach tríd an soláthraí arís.
+- **Tá síniú amach áitiúil.** Scriosann sé an comhartha stóráilte ach ní chúlghairmeann sé ag an soláthraí.
+- **Cúltacaí.** Cuimsíonn cúltaca bunachar sonraí iomlán na comharthaí criptithe, cosúil le dintiúir stóráilte eile. Ní dhéanann an chuid JSON d'onnmhairiú.
+
+#### Logáil isteach roghnach dhá fhachtóir TOTP (#16619)
+
+Arna chlárú ó Socruithe → Security; as go dtí go gcuireann an t-oibreoir ar siúl é (`src/server/auth/dashboardMfa.ts`).
+
+- **Cad a chlúdaíonn sé:** logáil isteach pasfhocal (`POST /api/auth/login`, a bhfuil gá ansin `POST /api/auth/mfa/verify`) agus `omniroute connect` (`POST /api/cli/connect`, a dhiúltóidh malartú pasfhocal amháin agus a thógann an cód mar `totp`).
+- **Rud nach gclúdaíonn sé:** Ní iarrann síniú isteach OIDC / SSO (`/api/auth/oidc/callback`) an OmniRoute TOTP. Braitheann sé ar dhara fachtóir an tsoláthraí aitheantais féin, mar sin cuir MFA i bhfeidhm sa IdP má tá OIDC cumasaithe.
+- **Aisghabháil** (feiste caillte, gan aon cóid aisghabhála fágtha, nó fachtóir nach féidir a fhíorú a thuilleadh, mar shampla tar éis `STORAGE_ENCRYPTION_KEY` athrú):
   1. Atosaigh an freastalaí le `OMNIROUTE_DISABLE_MFA=true`.
-  2. Ar an óstach féin (piara loopback agus `Host` loopback, amhail
-     `http://localhost:20128`), logáil isteach leis an bhfocal faire. Scipeáiltear an dara fachtóir
-     don bhunús sin amháin; teastaíonn an cód fós ó gach bunús eile.
-  3. In Socruithe → Slándáil → Díchumasaigh, cuir isteach an focal faire agus fág an cód
-     bán. Glacann `POST /api/auth/mfa/disable` le corp gan `code` ach fad is atá an
-     athróg socraithe agus gur ón óstach a thagann an t-iarratas; teastaíonn seisiún an
-     deais agus an focal faire reatha uaidh fós, agus déantar iniúchadh air mar
-     `auth.mfa.disabled` le `secondFactor: "recovery_switch"`.
-  4. Díshocraigh `OMNIROUTE_DISABLE_MFA`, atosaigh, agus cláraigh arís más gá.
+  2. Ar an ósta féin ( piaraí loopback agus loopback `Host`, mar shampla `http://localhost:20128`), sínigh isteach leis an bhfocal faire. Léirítear an dara fachtóir don tionscnamh sin amháin; tá an cód fós ag teastáil ó gach tionscnamh eile.
+  3. I Socruithe → Security → Díchumasaigh, cuir isteach an focal faire agus fág an cód bán. glacann `POST /api/auth/mfa/disable` comhlacht gan `code` ach amháin cé go bhfuil an athróg socraithe agus tagann an iarraidh ón ósta; tá an seisiún deais agus an pasfhocal reatha de dhíth air fós, agus déantar é a iniúchadh mar `auth.mfa.disabled` le `secondFactor: "recovery_switch"`.
+  4. Díshocraigh `OMNIROUTE_DISABLE_MFA`, atosú, agus cláraigh arís más gá.
 
 ## Ranganna Bealaigh
 

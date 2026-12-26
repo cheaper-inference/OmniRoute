@@ -74,7 +74,7 @@ Kõik veakehad on kujundatud `createErrorResponse()` → `{ error: { message, ty
 
 ## Telje B — relee marsruutimise tagaprogramm (saatmispool)
 
-Ainult relee puhverserveri tee `/api/v1/relay/chat/completions` valib väljasaatmise taustaprogrammi; `/api/v1/chat/completions` peamine pind ei konsulteeri kunagi `routingBackend.ts`.
+Relee puhverserveri tee `/api/v1/relay/chat/completions` valib väljasaatmise taustaprogrammi. `/v1/chat/completions` ja `/v1/messages` loevad sama sätte `src/shared/services/bifrost/bifrostRouting.ts` kaudu ja säilitavad mõned päringud algsel konveieril: vt [Bifrosti lõpp-punktid](../frameworks/EMBEDDED-SERVICES.md#44-bifrost-endpoints-8-routes).
 
 - **Valik** (`resolveRelayRoutingBackend`): ühe globaalse env-i lüliti — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. Kui see on määramata, siis `auto` kui Bifrost on konfigureeritud,+ on lubatud, muidu `ts`.
 - **Käitumine:**

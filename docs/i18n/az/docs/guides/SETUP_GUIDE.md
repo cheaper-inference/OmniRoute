@@ -140,47 +140,48 @@ omniroute providers validate
 
 ---
 
-## CLI Alətinin Konfiqurasiyası
+## CLI Alət Konfiqurasiyası
 
-### 1) Provayderləri Qoşun və API Açarı Yaradın
+### 1) Provayderləri birləşdirin və API Açarını yaradın
 
-1. İdarəetmə panelində → `Providers` bölməsini açın və ən azı bir provayderi (OAuth və ya API açarı vasitəsilə) qoşun.
-2. İdarəetmə panelində → `Endpoints` bölməsini açın və API açarı yaradın.
-3. (İstəyə bağlı) İdarəetmə panelində → `Combos` bölməsini açın və ehtiyat keçid zəncirinizi təyin edin.
+1. Dashboard → `Providers` açın və ən azı bir provayderi (OAuth və ya API açarı) birləşdirin.
+2. Dashboard → `Endpoints` açın və API açarı yaradın.
+3. (İstəyə görə) Dashboard → `Combos` açın və ehtiyat zəncirinizi qurun.
 
-### 2) Kodlaşdırma Alətinizi Yönləndirin
-
-```txt
-Baza URL-i: http://localhost:20128/v1
-API açarı:  [Endpoint səhifəsindən köçürün]
-Model:      if/qwen3.8-max-preview (və ya istənilən provayder/model prefiksi)
-```
-
-Redaktorunuz `Authorization: Bearer ...` göndərə bilmirsə, əvəzinə token əlavə edilmiş uyğunluq baza ünvanından istifadə edin:
+### 2) Kodlaşdırma alətinizi göstərin
 
 ```txt
-Baza URL-i: http://localhost:20128/api/v1/vscode/YOUR_KEY/
-Modellər URL-i: http://localhost:20128/api/v1/vscode/YOUR_KEY/models
-Söhbət URL-i: http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
-Ollama Teqləri URL-i: http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
+Base URL: http://localhost:20128/v1
+API Key:  [copy from Endpoint page]
+Model:    if/qwen3.8-max-preview (or any provider/model prefix)
 ```
 
-Claude Code, Codex CLI, Cursor, Cline, OpenClaw, OpenCode və OpenAI ilə uyğun SDK-larla işləyir.
+Əgər redaktorunuz `Authorization: Bearer ...` göndərə bilmirsə, bunun əvəzinə tokenləşdirilmiş uyğunluq bazasından istifadə edin:
 
-#### `setup-*` ilə avtomatik konfiqurasiya
+```txt
+Base URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/
+Models URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/models
+Chat URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
+Ollama Tags URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
+```
 
-Baza URL-ini və açarı əl ilə daxil etmək əvəzinə, OmniRoute-un hər bir alətin
-öz konfiqurasiyasını aktual model kataloqu əsasında yazmasına icazə verin. Hər alət üçün bir əmr:
+Sorğu jurnalı və istifadə tarixçəsi bu yolları açarın yerinə `[redacted]` ilə saxlayır. Əks proksi və ya OmniRoute qarşısındakı giriş jurnalı hələ də tam URL görür, ona görə də redaktor onu göndərə bildikdə `Authorization` başlığına üstünlük verin.
+
+Claude Code, Codex CLI, Cursor, Cline, OpenClaw, OpenCode və OpenAI uyğun SDKs ilə işləyir.
+
+#### `setup-*` ilə avtomatik konfiqurasiya edin
+
+Əsas URL və açarı əl ilə yapışdırmaq əvəzinə, icazə verin OmniRoute canlı model kataloqundan hər bir alətin öz konfiqurasiyasını yazsın. Hər alət üçün bir əmr:
 
 ```bash
-omniroute setup-codex        # ~/.codex/<name>.config.toml profilləri
+omniroute setup-codex        # ~/.codex/<name>.config.toml profiles
 omniroute setup-claude       # ~/.claude/profiles/<name>/settings.json
-omniroute setup-opencode     # ~/.config/opencode/opencode.json (OpenAI ilə uyğun)
-omniroute setup-cline        # Cline CLI + VS Code genişlənməsi parametrləri
+omniroute setup-opencode     # ~/.config/opencode/opencode.json (openai-compatible)
+omniroute setup-cline        # Cline CLI + VS Code extension settings
 omniroute setup-kilo         # Kilo Code
 omniroute setup-continue     # ~/.continue/config.yaml (Continue / cn)
-omniroute setup-cursor       # Cursor-un tətbiqdaxili addımlarını göstərir
-omniroute setup-roo          # Roo Code idxalı + autoImport göstəricisi
+omniroute setup-cursor       # prints Cursor's in-app steps
+omniroute setup-roo          # Roo Code import + autoImport pointer
 omniroute setup-crush        # ~/.config/crush/crush.json
 omniroute setup-zed          # ~/.config/zed/settings.json (openai_compatible)
 omniroute setup-goose        # ~/.config/goose/config.yaml
@@ -188,16 +189,11 @@ omniroute setup-aider        # ~/.aider.conf.yml
 omniroute setup-qwen         # ~/.qwen/settings.json + ~/.qwen/.env
 ```
 
-Hər biri yerli aləti **uzaq** OmniRoute-a uyğun konfiqurasiya etmək üçün `--remote <url> --api-key <key>`, eləcə də önizləmə üçün `--dry-run` qəbul edir. CLI-ni düzgün
-mühit dəyişənləri daxil edilmiş şəkildə və ümumiyyətlə heç bir konfiqurasiya yazmadan işə salmaq üçün ümumi başladıcıdan
-`omniroute run <target>` (claude, codex, aider, goose, opencode, qwen, gemini) istifadə edin;
-köhnə, alətə xas başladıcılar `omniroute launch` (Claude Code) və
-`omniroute launch-codex` (Codex) istifadəyə açıq qalır.
+Hər biri yerli aləti a-ya qarşı konfiqurasiya etmək üçün `--remote <url> --api-key <key>` qəbul edir** uzaqdan** OmniRoute, üstəgəl önizləmə üçün `--dry-run`. Doğru env yeridilmiş və heç bir konfiqurasiya yazılmamış CLI işə salmaq üçün ümumi başlatma `omniroute run <target>` (claude, codex, aider, goose, opencode, qwen, gemini) istifadə edin; `omniroute launch` (Claude Code) və `omniroute launch-codex` (Codex) hər alət üçün köhnə işə salma qurğuları əlçatan olaraq qalır.
 
-Tam cədvəl (hər əmrin nə yazdığı, bütün bayraqlar, yerli və uzaq rejimlər, baza URL-i
-üçün `/v1` qaydaları) üçün **[CLI İnteqrasiyaları](./CLI-INTEGRATIONS.md)** bölməsinə baxın.
+Tam cədvəl üçün (hər əmrin yazdığı, hər bayraq, yerli və uzaqdan, əsas URL `/v1` konvensiyaları) baxın** [CLI inteqrasiyaları](./CLI-INTEGRATIONS.md)** .
 
-Hər bir alət üçün ətraflı konfiqurasiya (Claude Code, Codex CLI, Cursor, Cline, OpenClaw, Kilo Code, Copilot və digərləri) üçün xüsusi **[CLI Alətləri Təlimatına](../reference/CLI-TOOLS.md)** baxın.
+Alət başına ətraflı konfiqurasiya üçün (Claude Code, Codex CLI, Cursor, Cline, OpenClaw, Kilo Code, Copilot və s.) xüsusi bölməyə baxın** [CLI Alətlər Bələdçisi](../reference/CLI-TOOLS.md)** .
 
 ---
 
@@ -337,7 +333,7 @@ PORT=20128 DASHBOARD_PORT=20129 omniroute
 
 ---
 
-## Ləğv et Linux (xbps-src) Şablonu
+## Void Linux (xbps-src) Şablonu
 
 Void Linux istifadəçiləri üçün `xbps-src` istifadə edərək yerli paket yarada bilərsiniz. Bu bloku `srcpkgs/omniroute/template` olaraq yadda saxlayın:
 

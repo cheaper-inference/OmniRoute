@@ -724,7 +724,7 @@ omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` ir vispirms API, un tāpēc tie darbojas pret aktīvo lokālo vai attālo kontekstu. Akreditācijas datu ievadei jāizmanto `--credential-stdin` vai `--credential-env`; `--dry-run --json` ziņo tikai par rediģētu presence/shape. `providers available` nolasa OmniRoute katalogu; `providers list/test/test-all/validate` saglabā savu vietējo SQLite uzvedību un neprasa, lai serveris darbotos.
+`providers add/import/auth/edit/remove` ir vispirms API, un tāpēc tie darbojas pret aktīvo lokālo vai attālo kontekstu. Akreditācijas datu ievadei jāizmanto `--credential-stdin` vai `--credential-env`; `--dry-run --json` ziņo tikai par rediģētu presence/shape. `providers available` nolasa OmniRoute katalogu; `providers list/test/test-all/validate` lasa šīs iekārtas datu bāzi un neprasa, lai serveris darbotos. Informāciju par attālo serveri skatiet [sadaļā Komandas, kas paliek jūsu datorā](../guides/REMOTE-MODE.md#commands-that-stay-on-your-machine).
 
 Lai izveidotu pielāgotu ar OpenAI vai Anthropic saderīgu mezglu, pievienojiet akreditācijas datus mezglam ID, ko atgrieza `omniroute nodes add`, izmantojot `omniroute keys add "$NODE_ID" --stdin`. Tam ir nepieciešams darboties serveris un pārvaldības autentifikācija aktīvajam kontekstam. CLI izmanto `POST /api/providers`, kas apstiprina mezglu un kopē tā galapunkta iestatījumus savienojumā. Trūkstošs mezgls, autorizācijas kļūme vai nepieejams serveris atgriež kļūdu, neizveidojot lokālos rezerves akreditācijas datus.
 
@@ -748,7 +748,7 @@ omniroute auth export --force --format env               # Emit OMNIROUTE_<PROVI
 omniroute auth export --force --out creds.json           # Write to a file (created with 0600 permissions)
 ```
 
-`auth export` ir** tikai lokāli** (tiešā SQLite lasīšana, bez HTTP maršruta) un apzināti prints/writes** vienkāršs teksts** `apiKey`/`accessToken`/`refreshToken`/`idToken` vērtības — kas ir funkcija, nevis kļūda. Nekas netiek nolasīts no datu bāzes un nekas netiek atšifrēts bez `--force`. Stderr brīdinājuma reklāmkarogs vienmēr tiek izdrukāts, pirms tiek izdalīts kāds vienkāršs teksts. Nepieciešams iestatīt `STORAGE_ENCRYPTION_KEY`. Lauks, kuru neizdodas atšifrēt (novecojusi atslēga, bojāts šifrētais teksts), tiek ziņots kā `<field>DecryptFailed: true` nevis tiek pārtraukta visa eksportēšana vai pamatā esošās kļūdas noplūde.
+`auth export` ir** tikai lokāli** (tiešā SQLite lasīšana, bez HTTP maršruta) un apzināti prints/writes** vienkāršs teksts** `apiKey`/`accessToken`/`refreshToken`/`idToken` vērtības — kas ir funkcija, nevis kļūda. No datu bāzes nekas netiek nolasīts un nekas netiek atšifrēts bez `--force`. Stderr brīdinājuma reklāmkarogs vienmēr tiek izdrukāts, pirms tiek izdalīts kāds vienkāršs teksts. Nepieciešams iestatīt `STORAGE_ENCRYPTION_KEY`. Lauks, kuru neizdodas atšifrēt (novecojusi atslēga, bojāts šifrētais teksts), tiek ziņots kā `<field>DecryptFailed: true` nevis tiek pārtraukta visa eksportēšana vai pamatā esošās kļūdas noplūde.
 
 ### Citas apakškomandas
 

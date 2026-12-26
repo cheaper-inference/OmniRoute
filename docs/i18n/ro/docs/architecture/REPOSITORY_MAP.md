@@ -75,7 +75,7 @@ Toate fișierele urmărite la rădăcina depozitului (`git ls-files | grep -v /`
 | Fişier      | Scop                                                                                            |
 | ----------- | ----------------------------------------------------------------------------------------------- |
 | `AGENTS.md` | Sursă unică de adevăr pentru fiecare asistent AI : convenții, porți de calitate, reguli stricte |
-| `CLAUDE.md` | Claude Code-delte specifice; importuri `AGENTS.md`                                              |
+| `CLAUDE.md` | Claude delte specifice codului; importuri `AGENTS.md`                                           |
 | `GEMINI.md` | Delte specifice gemenilor; indică înapoi la `AGENTS.md`                                         |
 
 Ghiduri imbricate există și lângă codul pe care îl descriu: `open-sse/services/AGENTS.md` și `src/lib/db/AGENTS.md`.
@@ -116,7 +116,7 @@ Ghiduri imbricate există și lângă codul pe care îl descriu: `open-sse/servi
 | `eslint.complexity.config.mjs`            | Configurație autonomă cu numai `complexity` + `max-lines-per-function` de bază (utilizat de teste)                    |
 | `prettier.config.mjs` / `.prettierignore` | regulile și excluderile Prettier                                                                                      |
 | `.editorconfig`                           | Valori implicite ale editorului (indentație cu două spații)                                                           |
-| `.markdownlint.json`                      | Reducere de scame (`npm run lint:md`)                                                                                 |
+| `.markdownlint.json`                      | Advisory markdown lint (`npm run lint:md`), fișierele pe care le omite în `.markdownlint-cli2.jsonc`                  |
 | `.vale.ini`                               | Advisory prose lint (`npm run lint:prose`), vocabular în `.vale/`                                                     |
 
 ### Teste, evaluare și acoperire
@@ -241,7 +241,7 @@ Aproximativ 90 de subfoldere plus aproximativ 90 de module de nivel superior. Gr
 | Caracteristicile agentului    | `a2a/`, `acp/`, `cloudAgent/`, `memory/`, `skills/`, `agentSkills/`                                                 | [AGENT_PROTOCOLS_GUIDE.md](../frameworks/AGENT_PROTOCOLS_GUIDE.md), [MEMORY.md](../frameworks/MEMORY.md), [SKILLS.md](../frameworks/SKILLS.md) |
 | Pluginuri și servicii         | `plugins/`, `services/` (instalatori și supervizor de servicii încorporate)                                         | [PLUGINS.md](../frameworks/PLUGINS.md), [EMBEDDED-SERVICES.md](../frameworks/EMBEDDED-SERVICES.md)                                             |
 | Rutare și rezistență          | `combos/`, `routing/`, `resilience/`, `reasoningRouting/`, `promptCache/`                                           | [RESILIENCE_GUIDE.md](RESILIENCE_GUIDE.md)                                                                                                     |
-| Proxy și rețele               | `proxyHealth/`, `proxySubscription/`, `proxyRelay/`, `proxyEvents/`, module de tunel                                | [PROXY_GUIDE.md](../ops/PROXY_GUIDE.md), [TUNNELS_GUIDE.md](../ops/TUNNELS_GUIDE.md)                                                           |
+| Proxy și rețele               | `proxyHealth/`, `proxySubscription/`, `proxyRelay/`, `proxyEvents/`, module tunel                                   | [PROXY_GUIDE.md](../ops/PROXY_GUIDE.md), [TUNNELS_GUIDE.md](../ops/TUNNELS_GUIDE.md)                                                           |
 | Locuri de munca si programare | `jobs/`, `jobRegistry/`, `warmupScheduler/`                                                                         |                                                                                                                                                |
 | Observabilitate și export     | `monitoring/`, `logExport/`, `webhooks/`, `audit/`, `events/`                                                       | [LOG-EXPORT.md](../frameworks/LOG-EXPORT.md), [WEBHOOKS.md](../frameworks/WEBHOOKS.md)                                                         |
 | integrarea CLI și IDE         | `cliTools/`, `cli-helper/`, `vscode/`, `inspector/`, `versionManager/`                                              | [CLI-TOOLS.md](../reference/CLI-TOOLS.md), [VSCODE-COPILOT.md](../guides/VSCODE-COPILOT.md)                                                    |
@@ -269,7 +269,7 @@ Module de nivel superior care merită cunoscute:
 | `db/migrationRunner/` | alergător de migrație                                                                                                             |
 | `db/adapters/`        | adaptoare driver SQLite (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                         |
 | `db/repositories/`    | Implementări ale depozitului SQLite (combo, presetări pentru teren de joacă, configurație de rutare)                              |
-| `db/<domain>.ts`      | Aproximativ 213 de module de domeniu (furnizori, combo, apiKeys, setări, utilizare, …) — le importă întotdeauna direct            |
+| `db/<domain>.ts`      | Aproximativ 213 module de domeniu (furnizori, combo, apiKeys, setări, utilizare, …) — le importă întotdeauna direct               |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 
@@ -286,7 +286,7 @@ Module de nivel superior care merită cunoscute:
 | `shared/constants/`                                            | Catalog de furnizori (`providers.ts`), strategii de rutare, instrumente CLI, hartă cu pictograme, listă de respingere a antetului în amonte, …         |
 | `shared/validation/`                                           | scheme Zod și ajutoare de validare                                                                                                                     |
 | `shared/utils/`                                                | Întrerupător de circuit, autentificare cheie API, expirări de preluare, semnalizatoare de caracteristică,...                                           |
-| `shared/middleware/`, `network/`, `services/`, `hooks/`        | Middleware de admitere chat, ajutoare de rețea, servicii pentru clienți, cârlige React                                                                 |
+| `shared/middleware/`, `network/`, `services/`, `hooks/`        | Middleware de admitere chat, ajutor de rețea, servicii pentru clienți, cârlige React                                                                   |
 
 ---
 

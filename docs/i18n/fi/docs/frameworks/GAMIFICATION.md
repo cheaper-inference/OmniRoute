@@ -790,21 +790,20 @@ Reitti → CORS-esitarkistus → Rungon validointi (Zod) → Todennus (extractAp
 
 ---
 
-## MCP-työkalut (8)
+## MCP työkalut (8)
 
-Rekisteröity hakemistossa `open-sse/mcp-server/` olemassa olevien työkalujen rinnalle. Rajattu
-`gamification`-käyttöoikeusalueeseen.
+Rekisteröity [gamificationTools.ts](../../open-sse/mcp-server/tools/gamificationTools.ts). Rekisteri ilmoittaa `read:gamification` lukutyökaluille ja `write:gamification` siirtoon ja kutsun luomiseen. `?` merkitsee syötteen, joka voidaan jättää pois.
 
-| Työkalu                    | Kuvaus                                                        | Syöteskeema                  |           |
-| -------------------------- | ------------------------------------------------------------- | ---------------------------- | --------- |
-| `gamification_leaderboard` | Hae tulostaulukko käyttöalueelle/ajanjaksolle                 | `{ scope, period?, limit? }` |
-| `gamification_rank`        | Hae kutsujan sijoitus ja viereiset sijoitukset                | `{ scope }`                  |
-| `gamification_profile`     | Hae XP-, taso-, titteli- ja putkiyhteenveto                   | `{}`                         |
-| `gamification_badges`      | Listaa ansaitut merkit tai kaikki määritelmät                 | `{ earned?: boolean }`       |
-| `gamification_transfer`    | Lähetä tokeneita toiselle käyttäjälle                         | `{ to, amount }`             |
-| `gamification_invite`      | Luo tai listaa kutsukoodeja                                   | `{ action: "create"          | "list" }` |
-| `gamification_servers`     | Listaa yhteisöpalvelimia tai muodosta yhteys niihin           | `{ action, token? }`         |
-| `gamification_anomalies`   | Tarkastele poikkeamaraportteja (ylläpitäjän käyttöoikeusalue) | `{ limit?, since? }`         |
+| Työkalu                    | Kuvaus                                                        | Syöttökaavio                                                                                                            |
+| -------------------------- | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `gamification_leaderboard` | Hanki tulostaulukon sijoitukset laajuutta varten              | `scope?` (enum: `global`, `weekly`, `monthly`, `tokens_shared`; oletus `global`), `limit?` (luku, 1–100; oletusarvo 50) |
+| `gamification_rank`        | Hanki API -avaimen sijoitus tulostaulukossa                   | `apiKeyId` (merkkijono), `scope?` (enum: `global`, `weekly`, `monthly`, `tokens_shared`; oletus `global`)               |
+| `gamification_profile`     | Hanki XP, taso, titteli, sarja ja merkit API -avaimella       | `apiKeyId` (merkkijono)                                                                                                 |
+| `gamification_badges`      | Luettele API avaimen merkkien määritelmät tai ansaitut merkit | `apiKeyId?` (merkkijono), `category?` (merkkijono)                                                                      |
+| `gamification_transfer`    | Siirrä rahakkeita API näppäinten välillä                      | `fromApiKeyId` (merkkijono), `toApiKeyId` (merkkijono), `amount` (positiivinen luku), `reason?` (merkkijono)            |
+| `gamification_invite`      | Luo kutsutunnus palvelinyhteyttä varten                       | `apiKeyId` (merkkijono), `serverUrl?` (merkkijono), `maxUses?` (positiivinen luku; oletusarvo 1)                        |
+| `gamification_servers`     | Listaa yhdistetyt yhteisön palvelimet                         | `{}`                                                                                                                    |
+| `gamification_anomalies`   | Hanki merkitty XP -toiminta (vain järjestelmänvalvoja)        | `{}`                                                                                                                    |
 
 ---
 

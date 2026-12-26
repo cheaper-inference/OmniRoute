@@ -24,47 +24,32 @@
 
 ---
 
-## §1 — התקנת CA בסיסי עבור MITM ‏(`77484.js`)
+## §1 — MITM root-CA התקנת (`77484.js`)
 
-**קובצי מקור**:
+**קבצי מקור** :
 
-- `src/mitm/cert/install.ts` — הפונקציות הציבוריות `installCert()` / `uninstallCert()`,
-  וכן `installCertWindows/Mac/Linux` הייעודיות לכל פלטפורמה.
-- `src/mitm/systemCommands.ts` — פונקציות העזר המשותפות של `execFile` / `spawn` / PowerShell
-  המשמשות את נתיבי ההתקנה.
+- `src/mitm/cert/install.ts` — public `installCert()` / `uninstallCert()`, לכל פלטפורמה `installCertWindows/Mac/Linux`.
+- `src/mitm/systemCommands.ts` — שיתפו עוזרי `execFile` / `spawn` / PowerShell המשמשים את נתיבי ההתקנה.
 
-**גורם מפעיל**: המשתמש לוחץ על "הפעלת פרוקסי MITM" בלוח הבקרה המקומי בכתובת
-`/dashboard/cli-tools/mitm`. הנתיב נגיש דרך ממשק הלולאה החוזרת בלבד — ראו כלל קשיח מס' 17
-ב-`CLAUDE.md` וב-`src/server/authz/routeGuard.ts::isLocalOnlyPath()`.‏ JWT שדלף
-ונחשף דרך מנהרה **אינו יכול** להפעיל נתיב קוד זה.
+**לְהַפְעִיל** : המשתמש מפעיל את שרת MITM בלוח המחוונים המקומי, ב- `/dashboard/tools/agent-bridge` או בכרטיס Antigravity של `/dashboard/cli-code/antigravity`, או לוחץ** תעודת אמון** בעמוד הראשון. המסלולים הם מקומיים בלבד — see hard rule #17 ב- `CLAUDE.md` ו- `src/server/authz/routeGuard.ts::isLocalOnlyPath()`. זקי JWT נחשף דרך מנהרה** לא יכול** להפעיל את נתיב הקוד הזה.
 
-**פעולות מיוחסות שבוצעו (לפי פלטפורמה)**:
+**פעולות מיוחסות שבוצעו (לכל פלטפורמה)** :
 
-| מערכת הפעלה            | פקודות                                                                                                            |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Windows                | `certutil -addstore Root <cert>` באמצעות UAC                                                                      |
-| macOS                  | `sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain <cert>`                     |
-| Linux                  | `sudo cp <cert> <distro-trust-dir>` + `sudo update-ca-certificates` (Debian) / `sudo update-ca-trust` (RHEL/SUSE) |
-| Linux+Firefox/Chromium | עדכון מסד הנתונים NSS בכל פרופיל באמצעות `certutil -d sql:<profile>`                                              |
+| OS                     | פקודות                                                                                                           |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Windows                | `certutil -addstore Root <cert>` דרך UAC                                                                         |
+| macOS                  | `sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain <cert>`                    |
+| Linux                  | `sudo cp <cert> <distro-trust-dir>` + `sudo update-ca-certificates` (דביאן) / `sudo update-ca-trust` (RHEL/SUSE) |
+| Linux+Firefox/Chromium | עדכון NSS DB לכל פרופיל באמצעות `certutil -d sql:<profile>`                                                      |
 
-אלה אותן הפקודות שבהן משתמשים `mitmproxy`,‏ Charles Proxy,‏ Fiddler ו-
-Caddy. העובדה שהן קיימות ב-OmniRoute מתועדת ב-
-`docs/security/STEALTH_GUIDE.md`.
+אלו הן אותן פקודות המשמשות את `mitmproxy`, Charles Proxy, Fiddler ו-Caddy. העובדה שהם קיימים ב- OmniRoute מתועדת ב- `docs/security/STEALTH_GUIDE.md`.
 
-**אמצעי הפחתה ב-v3.8.6**:
+**מיתוג v3.8.6** :
 
-- `runElevatedPowerShell()` אינה משתמשת עוד ב-`-EncodedCommand <base64utf16le>`.
-  המטען המורם נכתב לקובץ `.ps1` זמני עבור כל קריאה (במצב 0o600,
-  בתוך ספריית `mkdtempSync` פרטית), ומופעל באמצעות `-File`. הקובץ
-  נמחק ב-`finally`. שינוי זה מסיר את טביעת האצבע הקלאסית של
-  הרמת הרשאות באמצעות PowerShell ו-base64, שסומנה בידי מסווג ה-AI של
-  Socket.dev.
-- `installCertWindows` כוללת בלוק `SECURITY-AUDITOR-NOTE:` מוטבע
-  המפנה לכאן.
+- `runElevatedPowerShell()` כבר לא משתמש `-EncodedCommand <base64utf16le>`. המטען המוגבר נכתב לקובץ `.ps1` זמני לכל קריאה (מצב 0o600, בתוך ספריית `mkdtempSync` פרטית) ומתייחסים אליו באמצעות `-File`. הקובץ לא מקושר ב- `finally`. פעולה זו מסירה את טביעת האצבע base64-elevation-via-PowerShell של ספר הלימוד שסומנה על ידי מסווג AI של Socket.dev.
+- `installCertWindows` נושא בלוק `SECURITY-AUDITOR-NOTE:` מוטבע המצביע לכאן.
 
-**מדוע אנו משאירים זאת**: פרוקסי ה-MITM הוא יכולת מתועדת המשמשת את
-`docs/security/STEALTH_GUIDE.md` ואת `docs/frameworks/MITM-PROXY.md`. הסרתו
-תשבית את מערך היכולות של גשר הסוכנים.
+**למה אנחנו שומרים את זה** : ה-proxy MITM הוא תכונה מתועדת בשימוש על ידי `docs/security/STEALTH_GUIDE.md` ו- `docs/frameworks/AGENTBRIDGE.md`. הסרתו תשבור את ערכת התכונות של גשר סוכן.
 
 ---
 

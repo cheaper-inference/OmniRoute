@@ -724,7 +724,7 @@ omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` opierają się przede wszystkim na interfejsie API i dlatego działają w aktywnym kontekście lokalnym lub zdalnym. Dane wejściowe powinny używać `--credential-stdin` lub `--credential-env`; `--dry-run --json` raportuje tylko zredagowane presence/shape. `providers available` czyta katalog OmniRoute ; `providers list/test/test-all/validate` zachowuje swoje lokalne zachowanie SQLite i nie wymaga działania serwera.
+`providers add/import/auth/edit/remove` opierają się przede wszystkim na interfejsie API i dlatego działają w aktywnym kontekście lokalnym lub zdalnym. Dane wejściowe powinny używać `--credential-stdin` lub `--credential-env`; `--dry-run --json` raportuje tylko zredagowane presence/shape. `providers available` czyta katalog OmniRoute ; `providers list/test/test-all/validate` odczytuje bazę danych tego komputera i nie wymaga działania serwera. W przypadku serwera zdalnego zobacz [Polecenia pozostające na komputerze](../guides/REMOTE-MODE.md#commands-that-stay-on-your-machine).
 
 W przypadku niestandardowego węzła zgodnego z OpenAI lub Anthropic dołącz poświadczenia do węzła ID zwróconego przez `omniroute nodes add`, używając `omniroute keys add "$NODE_ID" --stdin`. Wymaga to działającego serwera i uwierzytelniania zarządzania dla aktywnego kontekstu. CLI używa `POST /api/providers`, który sprawdza węzeł i kopiuje jego ustawienia punktu końcowego do połączenia. Brakujący węzeł, błąd autoryzacji lub niedostępny serwer zwracają błąd bez tworzenia lokalnego poświadczenia zastępczego.
 

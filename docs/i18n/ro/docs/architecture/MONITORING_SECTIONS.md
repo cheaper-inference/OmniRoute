@@ -30,13 +30,12 @@ Monitorizare     ← REORGANIZAT (Grupa B, planul 16)
 
 Prefixul căii: `/dashboard/costs/`
 
-| Articol             | URL                                  | Descriere                                                     |
-| ------------------- | ------------------------------------ | ------------------------------------------------------------- |
-| Prezentare generală | `/dashboard/costs`                   | Tabloul de bord pentru costuri agregate (mutat din Analytics) |
-| Prețuri             | `/dashboard/costs/pricing`           | Tabel de prețuri pe model                                     |
-| Buget               | `/dashboard/costs/budget`            | Praguri bugetare alerte +                                     |
-| Partajarea cotelor  | `/dashboard/costs/quota-share`       | Cotă Share pools + usage                                      |
-| Configurare plan    | `/dashboard/costs/quota-share/plans` | Planul pentru fiecare furnizor se anulează                    |
+| Articol             | URL                            | Descriere                                                     |
+| ------------------- | ------------------------------ | ------------------------------------------------------------- |
+| Prezentare generală | `/dashboard/costs`             | Tabloul de bord pentru costuri agregate (mutat din Analytics) |
+| Prețuri             | `/dashboard/costs/pricing`     | Tabel de prețuri pe model                                     |
+| Buget               | `/dashboard/costs/budget`      | Praguri bugetare alerte +                                     |
+| Partajarea cotelor  | `/dashboard/costs/quota-share` | Cote de partajare, limite de planificare și utilizare         |
 
 **Motivație** : Prețurile, bugetul și Partajarea cotelor erau anterior sub `Monitoring > Costs Parameters`. Mutarea lor într-o secțiune dedicată de nivel superior le face descoperibile fără a naviga prin instrumentele de observabilitate.
 

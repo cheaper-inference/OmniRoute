@@ -14,71 +14,55 @@ Implementacja znajduje się w `src/lib/compliance/index.ts` (T-43 — „Kontrol
 
 ### Zdarzenia audytu administracyjnego (`audit_log`)
 
-Każde wywołanie `logAuditEvent({ action, actor, target, details, ... })` tworzy
-jeden wiersz. Ciągi akcji są zgodne ze wzorcem
-`domain.verb` (lub `domain.verb.outcome`). Potwierdzone typy akcji występujące
-w kodzie obejmują:
+Każde wywołanie `logAuditEvent({ action, actor, target, details, ... })` generuje jeden wiersz. Ciągi akcji są zgodne ze wzorcem `domain.verb` (lub `domain.verb.outcome`). Potwierdzone typy działań w drzewie obejmują:
 
-| Akcja                                | Źródło                                   |
-| ------------------------------------ | ---------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
-| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
+| Działanie                            | Źródło                                                              |
+| ------------------------------------ | ------------------------------------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`                                   |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`                                  |
+| `auth.oidc.session_ended`            | `src/lib/auth/oidcSessionRevalidation.ts`, `src/lib/db/settings.ts` |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`                                    |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`                                    |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`                                  |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`                             |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`                                       |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts`                            |
 
-Każdy wpis zawiera `action`, `actor` (domyślnie `"system"`), `target`,
-`details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`,
-`request_id` i `timestamp`. Klucze wrażliwe (`apiKey`, `accessToken`,
-`refreshToken`, `password`, wszystko pasujące do `*token`/`*secret`/`*apikey`,
-itp.) są rekurencyjnie zastępowane wartością `"[redacted]"` przed zapisaniem
-wiersza.
+Każdy wpis zawiera `action`, `actor` (domyślnie `"system"`), `target`, `details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`, `request_id` i `timestamp`. Wrażliwe klucze (`apiKey`, `accessToken`, `refreshToken`, `password`, wszystko pasujące `*token`/`*secret`/`*apikey` itp.) są rekurencyjnie redagowane do `"[redacted]"` przed zapisaniem wiersza.
 
-Wiersze `api_key.auth.touch` rejestrują pomyślne odczyty metadanych klucza API
-i odczyty wykrywania (GET/HEAD), które nigdy nie trafiają do dziennika żądań:
-który klucz został użyty, kiedy oraz znormalizowaną ścieżkę; wpisy są łączone
-i ograniczone do 1 000 wierszy. Klucze z `noLog` oraz klucz środowiskowy są
-pomijane. Adres IP i user agent wywołującego są dodawane wyłącznie wtedy, gdy
-flaga funkcji `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` jest włączona (domyślnie
-wyłączona).
+wiersze `api_key.auth.touch` rejestrują pomyślne metadane klucza API i odczyty wykrywania (GET/HEAD), które nigdy nie docierają do dziennika żądań: który klucz, kiedy i znormalizowana ścieżka zostały połączone i ograniczone do 1000 wierszy. Klucze z `noLog` i klucz środowiska są pomijane. Adres IP i agent użytkownika wywołującego są dodawane tylko wtedy, gdy flaga funkcji `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` jest włączona (domyślnie wyłączona).
 
-### Wywołania narzędzi MCP (`mcp_tool_audit`)
+### wywołania narzędzia MCP (`mcp_tool_audit`)
 
-Każde wywołanie narzędzia MCP zapisuje wiersz za pośrednictwem
-`open-sse/mcp-server/audit.ts`. Schemat (z
-`src/lib/db/migrations/002_mcp_a2a_tables.sql`):
+Każde wywołanie narzędzia MCP zapisuje wiersz w `open-sse/mcp-server/audit.ts`. Schemat (z `src/lib/db/migrations/002_mcp_a2a_tables.sql`):
 
-| Kolumna          | Uwagi                                              |
-| ---------------- | -------------------------------------------------- |
-| `id`             | autoincrement                                      |
-| `tool_name`      | identyfikator narzędzia MCP                        |
-| `input_hash`     | sha256 danych wejściowych (bez zapisanego ładunku) |
-| `output_summary` | krótkie, skrócone podsumowanie                     |
-| `duration_ms`    | czas zegarowy                                      |
-| `api_key_id`     | wywołujący (może być pusty)                        |
-| `success`        | `1` / `0`                                          |
-| `error_code`     | końcowy kod błędu w przypadku niepowodzenia        |
-| `created_at`     | znacznik czasu ISO                                 |
+| Kolumna          | Notatki                                               |
+| ---------------- | ----------------------------------------------------- |
+| `id`             | autoinkrementacja                                     |
+| `tool_name`      | identyfikator narzędzia MCP                           |
+| `input_hash`     | sha256 danych wejściowych (nie przechowywano ładunku) |
+| `output_summary` | krótkie, okrojone streszczenie                        |
+| `duration_ms`    | czas na ścianę                                        |
+| `api_key_id`     | rozmówca (zerowalny)                                  |
+| `success`        | `1` / `0`                                             |
+| `error_code`     | kod błędu terminala w przypadku awarii                |
+| `created_at`     | znacznik czasu ISO                                    |
 
-### Dzienniki żądań / użycia
+### Dzienniki żądań / użytkowania
 
-Są to dane telemetryczne dotyczące działania (nie są ściśle audytem
-administracyjnym), ale korzystają z tego samego procesu przechowywania:
+Są to dane telemetryczne operacyjne (nie ściśle audyt administracyjny), ale mają ten sam potok przechowywania:
 
-- `usage_history` — zestawienie użycia dla każdego żądania
-- `call_logs` — pełny dziennik każdego żądania (z limitem liczby wierszy, zobacz poniżej)
-- `proxy_logs` — dziennik ruchu proxy (z limitem liczby wierszy)
-- `request_detail_logs` — starszy szczegółowy dziennik żądań (nadal jest czyszczony, jeśli występuje)
+- `usage_history` — Zestawienie użycia na żądanie
+- `call_logs` — pełny dziennik żądań (z zastrzeżeniem ograniczenia wierszy, patrz poniżej)
+- `proxy_logs` — dziennik ruchu proxy (z zastrzeżeniem ograniczenia wierszy)
+- `request_detail_logs` — starszy szczegółowy dziennik żądań (nadal oczyszczony, jeśli jest obecny)
 
 ## Schemat przechowywania
 

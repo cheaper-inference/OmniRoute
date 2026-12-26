@@ -171,7 +171,7 @@ Qoʻllanish sohalari (v3.8): `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `d
 npm run test:all
 
 # Single test file (Node.js native test runner — most tests use this)
-node --import tsx/esm --test tests/unit/your-file.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/your-file.test.ts
 
 # Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
 npm run test:scoped            # changes in the last commit (or the working tree)
@@ -217,9 +217,9 @@ Qoplama eslatmalari:
 
 - `npm run test:coverage` `c8` ishga tushirishdan oldin `coverage/` tozalaydi. U asosiy blok sinov to'plami uchun manba qamrovini o'lchaydi, `tests/**` istisno qiladi va `open-sse/**` o'z ichiga oladi.
 - Uning `--check-coverage` bayroqlari 60% statements/lines/functions/branches. qo'llaydi. Bu tortishish so'rovini hal qiluvchi satr emas, [`AGENTS.md`](../../../AGENTS.md) dagi 9-Qattiq qoidaning mutlaq qavatidir.
-- Bloklash chizig'i qamrovli kalit: [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json) dagi `coverage.*` ko'rsatkichlari, CI tomonidan baholanadi** Qoplash** tekshirish. Joriy qiymatlarni hujjatdan emas, balki ushbu fayldan o'qing: nashr ularni `npm run quality:ratchet -- --update` bilan qattiqlashtiradi. 60% qavatdan o'tadigan yugurish hali ham mandalning ishlamay qolishi mumkin.
+- Bloklash chizig'i qamrovli kalitdir: [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json) dagi `coverage.*` ko'rsatkichlari, CI tomonidan baholanadi** Qoplash** tekshirish. Joriy qiymatlarni hujjatdan emas, balki ushbu fayldan o'qing: nashr ularni `npm run quality:ratchet -- --update` bilan qattiqlashtiradi. 60% qavatdan o'tgan yugurish hali ham ratchetni ishlamay qolishi mumkin.
 - Oddiy ishlab chiqish mashinasida monolit `npm run test:coverage` tugamasligi mumkin. Butun to'plam o'nlab gigabaytlik xom V8 qamrovini yozadi va `c8` ish oxirida hammasini katlaydi. CI bu tarzda ishlamaydi. Har bir birlik parchasi o'zining qamrovini katlaydi va Qoplama ishi parcha natijalarini bitta hisobotga birlashtiradi ( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md), "Birlik qamrovi: har bir parcha uchun birlashtirilgan" va "Qoplama ratcheti `test-coverage` da ishlaydi" bo'limlari).
-- Pull so'rovini hal qiladigan natijani o'qish uchun uni oching** Qoplash** tekshirish. Vazifa xulosasida qamrov hisoboti va ratchet natijasi, `coverage-report` artefaktida `coverage-summary.json` va `coverage-report.md` mavjud. Ish faqat har bir birlik parchasi ishlagan va o'tganda ishlaydi. Qoralamani tortib olish so'rovida, tortib olish so'rovida CI kod o'zgarmasligi yoki qizil parchadan keyin tasniflanadi,** Qoplash** o'tkazib yuborilgan deb ko'rsatadi, xulosa yoki artefaktsiz. Kodni o'zgartiradigan va ushbu omborning filialidan ochilgan qoralama bo'lmagan tortib olish so'rovida**PR Qoplama sharhi** ish hisobotni sharh sifatida joylashtiradi. Qamrov ishga tushirilmaganda, bu izohda qamrov artefakti mavjud emasligi aytiladi.
+- Pull so'rovini hal qiladigan natijani o'qish uchun uni oching** Qoplash** tekshirish. Vazifa xulosasida qamrov hisoboti va ratchet natijasi, `coverage-report` artefaktida `coverage-summary.json` va `coverage-report.md` mavjud. Ish faqat har bir birlik parchasi ishlagan va o'tganda ishlaydi. Qoralamani tortib olish so'rovida, tortib olish so'rovida CI kodni o'zgartirmagan yoki qizil parchadan keyin tasniflanadi,** Qoplash** o'tkazib yuborilgan deb ko'rsatadi, xulosa yoki artefaktsiz. Kodni o'zgartiradigan va ushbu omborning filialidan ochilgan qoralama bo'lmagan tortib olish so'rovida**PR Qoplama sharhi** ish hisobotni sharh sifatida joylashtiradi. Qamrov ishga tushirilmaganda, bu izohda qamrov artefakti mavjud emasligi aytiladi.
 - Agar PR `src/`, `open-sse/`, `electron/` yoki `bin/` da ishlab chiqarish kodini o'zgartirsa , u bir xil PR ga avtomatlashtirilgan testlarni qo'shishi yoki yangilashi kerak
 - `npm run coverage:report` eng so'nggi qamrovdan fayl bo'yicha batafsil hisobotni chop etadi
 - `npm run test:coverage:legacy` tarixiy taqqoslash uchun eski metrikani saqlaydi
@@ -229,7 +229,7 @@ Qoplama eslatmalari:
 
 PR ochishdan oldin, o'zgartirgan narsangizga qaratilgan tsiklni ishga tushirish uchun [Hissa Oltin Yo'ldan](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) foydalaning. To'liq birlik to'plami ( CI bilan ajratilgan, [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) qarang), Vitest, qamrov qavati va ratchet (yuqoridagi "Qoplama eslatmalari" ga qarang) va ishlab chiqarish qurilishi CI zimmasiga yuklangan — ularni mahalliy sifatida ishga tushirish PR tekshiruvlari sizga hech qanday signal qo'shmaydi, kichikroq mashinalarda esa u host (#8084) qila oladi):
 
-- O'zgartirishingizni qamrab oluvchi test fayllarini ishga tushiring: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- O'zgartirishingizni qamrab oluvchi test fayllarini ishga tushiring: `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts`
 - `npm run lint` ishga tushiring
 - Ishlab chiqarish kodi har doim o'zgarganda bir xil PR ga avtomatlashtirilgan testlarni qo'shing yoki yangilang
 - `node:test` fayllarida har bir yuqori darajadagi `await` (masalan, `await import(...)`) birinchi `test()` / `describe()` dan oldin qo'ying: `--test-force-exit` ostida, undan keyin ro'yxatdan o'tgan testlar hech qachon jimgina ishlamaydi (#18045; `npm run check:test-tla-order` tomonidan amalga oshiriladi )
@@ -403,12 +403,12 @@ Model taʼriflarini `open-sse/config/providerRegistry.ts` fayliga qoʻshing.
 
    `config/quality/free-catalog-evidence.json` dagi `evidence` massiviga JSON qo‘shing, shu qator uchun istalgan yozuvni almashtiring. Agar so'ralsa, har bir `TODO` manba parchasi, xulosa, cheklovlar va ismingiz yoki GitHub dastagi bilan to'ldiring. Agar mavjud bo'lsa, qatorning eski kalitini `debt` dan olib tashlang. Oʻchirilgan, nomi oʻzgartirilgan yoki `discontinued` belgilangan IDs modeli uchun eskirgan yozuvlarni olib tashlang.
 
-4. Xuddi shu PR, provayderning probini `scripts/quality/catalog-drift/manifest.json`-da yangilang. Kutilgan iborani yoki JSON tasdiqini, `excerpt.sha256_16` va `backs` ni tegishlicha yangilang. Agar provayderda prob bo'lmasa, prob qo'shing. Sahifaga umumiy GET yoki provayderning shaxsiy domenidagi API foydalaning. Agar bugungi manba katalogga zid bo'lsa va tuzatish kutishga to'g'ri kelsa, uni yashirish uchun `backs` o'zgartirmang. Nashrda va PR tavsifida shunday ayting. Agar muammo tugallanganidek yopilgandan keyin ham zond bir xil o'zgarishlarni aniqlasa, detektor zond hali ham eski bazani ko'rishini izohlaydi.
+4. Xuddi shu PR, provayderning probini `scripts/quality/catalog-drift/manifest.json`-da yangilang. Kutilgan iborani yoki JSON tasdiqini, `excerpt.sha256_16` va `backs` ni tegishlicha yangilang. Agar provayderda prob bo'lmasa, prob qo'shing. Sahifaga umumiy GET yoki provayderning shaxsiy domenidagi API foydalaning. Agar bugungi manba katalogga zid bo'lsa va tuzatish kutishga to'g'ri kelsa, uni yashirish uchun `backs` o'zgartirmang. Nashrda va PR tavsifida shunday ayting. Agar muammo tugallanganidek yopilgandan keyin ham prob bir xil o'zgarishlarni aniqlasa, detektor zond hali ham eski bazani ko'rishini izohlaydi.
 5. Ikkala tekshiruvni ham bajaring.
 
    ```bash
    npm run check:free-catalog-evidence
-   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/catalog-drift-live-manifest.test.ts
    ```
 
 6. PR ni oching va uning tavsifiga `Closes #<issue>` qo'shing.

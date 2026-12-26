@@ -722,7 +722,7 @@ omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` bụ API-mbụ ya mere ọ na-arụ ọrụ megide ọnọdụ mpaghara ma ọ bụ nke dịpụrụ adịpụ. Ntinye nzere kwesịrị iji `--credential-stdin` ma ọ bụ `--credential-env`; `--dry-run --json` na-akọ naanị redacted presence/shape. `providers available` na-agụ katalọgụ OmniRoute ; `providers list/test/test-all/validate` jigide omume SQLite mpaghara ha ma achọghị ka ihe nkesa na-agba ọsọ.
+`providers add/import/auth/edit/remove` bụ API-mbụ ya mere ọ na-arụ ọrụ megide ọnọdụ mpaghara ma ọ bụ nke dịpụrụ adịpụ. Ntinye nzere kwesịrị iji `--credential-stdin` ma ọ bụ `--credential-env`; `--dry-run --json` na-akọ naanị redacted presence/shape. `providers available` na-agụ katalọgụ OmniRoute ; `providers list/test/test-all/validate` gụọ nchekwa data igwe a ma achọghị ka ihe nkesa na-agba ọsọ. Maka ihe nkesa dịpụrụ adịpụ, hụ [Iwu na-anọ na igwe gị](../guides/REMOTE-MODE.md#commands-that-stay-on-your-machine).
 
 Maka ọnụ ahịa OpenAI dakọtara ma ọ bụ Anthropic dakọtara, tinye nzere na node ID nke `omniroute nodes add` weghachiri, na-eji `omniroute keys add "$NODE_ID" --stdin`. Nke a chọrọ ihe nkesa na-agba ọsọ yana nyocha njikwa maka ọnọdụ nọ n'ọrụ. CLI na-eji `POST /api/providers`, nke na-akwado ọnụ ọnụ ma detuo ntọala njedebe ya n'ime njikọ ahụ. Ọnụ na-efu efu, ọdịda ikike, ma ọ bụ ihe nkesa adịghị adị na-eweghachite mperi na-emepụtaghị nzere ọdịda mpaghara.
 

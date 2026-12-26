@@ -577,18 +577,18 @@ Ja tiek atgriezts jebkas cits, nevis `ok`, **nekavējoties pārtrauciet datubāz
 
 ---
 
-## Avārijas atkopšana
+## Katastrofu seku likvidēšana
 
-### 1. scenārijs: WAL fails ir pazaudēts
+### 1. scenārijs: WAL fails pazaudēts
 
-`-wal` faila nav, bet `-shm` fails un galvenā datubāze nav bojāti:
+Trūkst `-wal` faila, bet `-shm` un galvenais DB ir neskarti:
 
 ```bash
-# Automātiski tiek atkopts nākamajā atvēršanas reizē
+# Recovers automatically on next open
 omniroute
 ```
 
-Ja SQLite nevar veikt automātisku atkopšanu:
+Ja SQLite nevar automātiski atkopt:
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite ".recover" > recovered.sql
@@ -596,29 +596,28 @@ sqlite3 recovered.db < recovered.sql
 mv recovered.db ~/.omniroute/storage.sqlite
 ```
 
-### 2. scenārijs: galvenais datubāzes fails ir bojāts
+### 2. scenārijs: galvenais DB fails ir bojāts
 
-Atjaunojiet no dublējuma:
+Atjaunot no dublējuma:
 
 ```bash
-omniroute backup restore <backup-id>
+omniroute restore <backup-id>
 ```
 
-`omniroute sync pull [outPath]` tikai lejupielādē pilnu `.tar.gz` arhīvu no servera, kas darbojas
-(`GET /api/db-backups/exportAll`, nepieciešami operatora akreditācijas dati); šī komanda neko neatjauno.
+`omniroute sync pull [outPath]` tikai lejupielādē pilnu `.tar.gz` arhīvu no strādājoša servera (`GET /api/db-backups/exportAll`, nepieciešami operatora akreditācijas dati); tas neko neatjauno.
 
-### 3. scenārijs: šifrēšanas atslēga ir pazaudēta
+### 3. scenārijs: pazaudēta šifrēšanas atslēga
 
-Bez atslēgas **atkopšana nav iespējama**. Šifrētie lauki nav nolasāmi. Manuāli atkārtoti pievienojiet visus pakalpojumu sniedzējus, izmantojot jaunus akreditācijas datus.
+**Atgūšana nav iespējama** bez atslēgas. Šifrētie lauki nav nolasāmi. Atkārtoti pievienojiet visus pakalpojumu sniedzējus manuāli ar jauniem akreditācijas datiem.
 
-> **Riska mazināšana**: vienmēr atsevišķi dublējiet šifrēšanas atslēgu, vēlams paroļu pārvaldniekā vai KMS.
+> **Mīkstināšana** : Vienmēr dublējiet šifrēšanas atslēgu atsevišķi, ideālā gadījumā paroļu pārvaldniekā vai KMS.
 
-### 4. scenārijs: disks ir pilns
+### 4. scenārijs: Disks pilns
 
-SQLite atgriezīs `SQLITE_FULL` kļūdas. Atbrīvojiet vietu diskā un pēc tam izpildiet:
+SQLite atgriezīs `SQLITE_FULL` kļūdas. Atbrīvojiet vietu diskā, pēc tam:
 
 ```bash
-# Izveidojiet WAL kontrolpunktu, lai atbrīvotu vietu
+# Checkpoint WAL to free up space
 sqlite3 ~/.omniroute/storage.sqlite "PRAGMA wal_checkpoint(TRUNCATE);"
 ```
 

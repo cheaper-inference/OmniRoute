@@ -500,18 +500,18 @@ Ha egy szolgáltató ismételten OPEN állapotba kerül:
 
 ---
 
-## Hangátírással kapcsolatos problémák
+## Hangátírási problémák
 
 ### „Nem támogatott modell” hiba
 
-- Olyan modellazonosítót használjon, amelynek első szegmense egy olyan szolgáltató, amelyhez rendelkezik hitelesítő adatokkal (`openai/whisper-1`, `openrouter/deepgram/nova-3`). A szolgáltatói előtag nélküli `deepgram/nova-3` használatához natív Deepgram-kulcs szükséges.
-- Ellenőrizze, hogy a szolgáltató csatlakoztatva van-e a **Vezérlőpult → Szolgáltatók** menüpontban
+- Használjon olyan modellazonosítót, amelynek első szegmense egy olyan szolgáltató, amelyhez rendelkezik hitelesítési adatokkal (`openai/gpt-transcribe`, `openrouter/deepgram/nova-3`), vagy olyan modellazonosítót, amelyet egy másik csatlakoztatott szolgáltató is felsorol.
+- Ellenőrizze, hogy a szolgáltató csatlakoztatva van-e** Irányítópult → szolgáltatók**
 
-### Az átírás üres eredményt ad vagy sikertelen
+### Az átírás üresen vagy sikertelenül tér vissza
 
 - Ellenőrizze a támogatott hangformátumokat: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
-- Ellenőrizze, hogy a fájlméret nem haladja-e meg a szolgáltató korlátját (jellemzően < 25MB)
-- Ellenőrizze a szolgáltató API-kulcsának érvényességét a szolgáltatói kártyán
+- Ellenőrizze, hogy a fájl mérete a szolgáltatói korlátokon belül van-e (általában < 25 MB)
+- Ellenőrizze a szolgáltató API kulcsának érvényességét a szolgáltatói kártyán
 
 ---
 

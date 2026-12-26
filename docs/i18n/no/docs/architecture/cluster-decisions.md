@@ -35,7 +35,7 @@ De to profilene her er **alternativer for horisontal skalering for distribusjone
 
 | Service  | Bilde                   | Havner      | Notater                                               |
 | -------- | ----------------------- | ----------- | ----------------------------------------------------- |
-| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | HNSW indeks; vedvarende volum `omniroute_qdrant_data` |
+| `qdrant` | `qdrant/qdrant:v1.20.4` | `6333` HTTP | HNSW indeks; vedvarende volum `omniroute-qdrant-data` |
 
 **Aktivering:** snu `qdrantEnabled = true` i Innstillinger UI** eller** sett `QDRANT_HOST=qdrant` env. Se [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) for prioritetsreglene (innstillingstabell → env var → standard).
 

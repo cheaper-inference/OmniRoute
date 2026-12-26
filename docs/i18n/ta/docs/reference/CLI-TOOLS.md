@@ -652,121 +652,104 @@ kiro-cli status
 
 ## 10. உள் OmniRoute CLI
 
-`omniroute` பைனரி, சேவையக வாழ்வுச்சுழற்சி, அமைவு, கண்டறிதல் மற்றும் வழங்குநர் மேலாண்மைக்கான கட்டளைகளை வழங்குகிறது. நுழைவுப் புள்ளி: `bin/omniroute.mjs`.
+`omniroute` பைனரி சேவையக வாழ்க்கைச் சுழற்சி, அமைவு, கண்டறிதல் மற்றும் வழங்குநர் மேலாண்மைக்கான கட்டளைகளை வழங்குகிறது. நுழைவு புள்ளி: `bin/omniroute.mjs`.
 
 ```bash
-omniroute                              # சேவையகத்தைத் தொடங்கவும் (இயல்புநிலை போர்ட் 20128)
-omniroute setup                        # ஊடாடும் அமைவு வழிகாட்டி
-omniroute doctor                       # உள்ளமைவு, DB, போர்ட்கள், இயக்கச்சூழல் ஆகியவற்றைச் சரிபார்க்கவும்
-omniroute providers list               # உள்ளமைக்கப்பட்ட வழங்குநர் இணைப்புகள்
-omniroute providers test-all           # செயலில் உள்ள ஒவ்வொரு இணைப்பையும் சோதிக்கவும்
-omniroute reset-password               # நிர்வாகி கடவுச்சொல்லை மீட்டமைக்கவும்
-omniroute logs                         # கோரிக்கை பதிவுகளைத் தொடரோட்டமாகக் காட்டவும்
-omniroute health                       # விரிவான ஆரோக்கிய நிலை (தடுப்பான்கள், தற்காலிகச் சேமிப்பு, நினைவகம்)
-omniroute --version                    # பதிப்பை அச்சிடவும்
-omniroute --help                       # அனைத்து கட்டளைகளையும் காட்டவும்
+omniroute                              # Start server (default port 20128)
+omniroute setup                        # Interactive setup wizard
+omniroute doctor                       # Check config, DB, ports, runtime
+omniroute providers list               # Configured provider connections
+omniroute providers test-all           # Test every active connection
+omniroute reset-password               # Reset the admin password
+omniroute logs                         # Stream request logs
+omniroute health                       # Detailed health (breakers, cache, memory)
+omniroute --version                    # Print version
+omniroute --help                       # Show all commands
 ```
 
-### அமைவு & தொடக்கமயமாக்கல்
+### அமைவு & துவக்கம்
 
 ```bash
-omniroute setup                        # ஊடாடும் அமைவு வழிகாட்டி
-omniroute setup --non-interactive      # CI/தானியக்க முறை (சூழல் மாறிகள் + கொடிகளைப் படிக்கும்)
-omniroute setup --password '<value>'   # நிர்வாகி கடவுச்சொல்லை நேரடியாக அமைக்கவும்
+omniroute setup                        # Interactive setup wizard
+omniroute setup --non-interactive      # CI/automation mode (reads env vars + flags)
+omniroute setup --password '<value>'   # Set admin password directly
 omniroute setup --add-provider \
   --provider openai \
   --api-key '<value>' \
-  --test-provider                      # ஒரே கட்டத்தில் வழங்குநரைச் சேர்த்துச் சோதிக்கவும்
+  --test-provider                      # Add and test a provider in one shot
 ```
 
-ஊடாடாத அமைவுக்காக அடையாளம் காணப்படும் சூழல் மாறிகள்:
+ஊடாடாத அமைப்பிற்கான அங்கீகரிக்கப்பட்ட சூழல் மாறிகள்:
 
-| மாறி                | நோக்கம்                                                                     |
+| வர்                  | நோக்கம்                                                                     |
 | ------------------- | ------------------------------------------------------------------------- |
-| `OMNIROUTE_API_KEY` | வழங்குநர் API விசை (Commander `.env()` வழியாக `--api-key` உடன் பிணைக்கப்பட்டது) |
-| `DATA_DIR`          | OmniRoute தரவுக் கோப்பகத்தை மேலெழுதவும்                                       |
+| `OMNIROUTE_API_KEY` | வழங்குநர் API விசை (கமாண்டர் `.env()` வழியாக `--api-key` க்கு பிணைக்கப்பட்டுள்ளது) |
+| `DATA_DIR`          | OmniRoute தரவு கோப்பகத்தை மேலெழுதவும்                                        |
 
-மற்ற அனைத்து ஊடாடாத உள்ளீடுகளும் சூழல் மாறிகளாக அல்லாமல் கொடிகளாக வழங்கப்படுகின்றன:
-`--password`, `--provider`, `--provider-name`, `--provider-base-url`, `--default-model`
-(மேலே உள்ள `omniroute setup` விருப்பங்களைப் பார்க்கவும்).
+மற்ற அனைத்து ஊடாடாத உள்ளீடுகளும் கொடிகளாக அனுப்பப்படுகின்றன, சூழல் மாறிகள் அல்ல: `--password`, `--provider`, `--provider-name`, `--provider-base-url`, `--default-model` (மேலே உள்ள `omniroute setup` விருப்பங்களைப் பார்க்கவும்).
 
-### கண்டறிதல்
+### நோய் கண்டறிதல்
 
 ```bash
-omniroute doctor                       # உள்ளமைவு, DB, போர்ட்கள், இயக்கச்சூழல், நினைவகம், உயிர்நிலை ஆகியவற்றைச் சரிபார்க்கவும்
-omniroute doctor --json                # இயந்திரம் படிக்கக்கூடிய JSON
-omniroute doctor --no-liveness         # HTTP ஆரோக்கியச் சோதனையைத் தவிர்க்கவும்
-omniroute doctor --host 0.0.0.0        # உயிர்நிலை ஹோஸ்டை மேலெழுதவும்
-omniroute doctor --liveness-url <url>  # முழுமையான ஆரோக்கிய முனைப்புள்ளி URL-ஐ மேலெழுதவும்
+omniroute doctor                       # Check config, DB, ports, runtime, memory, liveness
+omniroute doctor --json                # Machine-readable JSON
+omniroute doctor --no-liveness         # Skip the HTTP health probe
+omniroute doctor --host 0.0.0.0        # Override liveness host
+omniroute doctor --liveness-url <url>  # Full health endpoint URL override
 ```
 
-doctor பின்வரும் சோதனைகளை இயக்குகிறது: `Config`, `Database`, `Storage/encryption`,
-`Port availability`, `Node runtime`, `Native binary` (better-sqlite3),
-`Memory` மற்றும் `Server liveness`. ஏதேனும் ஒரு சோதனை `fail` ஆனால், இது பூஜ்ஜியமல்லாத நிலையுடன் வெளியேறும்.
+மருத்துவர் இந்த சோதனைகளை நடத்துகிறார்: `Config`, `Database`, `Storage/encryption`, `Port availability`, `Node runtime`, `Native binary` (better-sqlite3), `Memory`, மற்றும் `Server liveness`. ஏதேனும் காசோலை `fail` ஆக இருந்தால் அது பூஜ்ஜியமாக இல்லாமல் வெளியேறும்.
 
 ### வழங்குநர் மேலாண்மை
 
 ```bash
-omniroute providers available                       # OmniRoute வழங்குநர் பட்டியல்
-omniroute providers available --search openai       # id/பெயர்/மாற்றுப்பெயர்/வகையின்படி பட்டியலை வடிகட்டவும்
-omniroute providers available --category api-key    # வகையின்படி வடிகட்டவும் (api-key, oauth, free, ...)
-omniroute providers available --json                # இயந்திரம் படிக்கக்கூடிய JSON
+omniroute providers available                       # OmniRoute provider catalog
+omniroute providers available --search openai       # Filter catalog by id/name/alias/category
+omniroute providers available --category api-key    # Filter by category (api-key, oauth, free, ...)
+omniroute providers available --json                # Machine-readable JSON
 
-omniroute providers list                            # உள்ளமைக்கப்பட்ட வழங்குநர் இணைப்புகள்
+omniroute providers list                            # Configured provider connections
 omniroute providers list --json
 
-omniroute providers test <id|name>                  # உள்ளமைக்கப்பட்ட ஓர் இணைப்பைச் சோதிக்கவும்
-omniroute providers test-all                        # செயலில் உள்ள ஒவ்வொரு இணைப்பையும் சோதிக்கவும்
-omniroute providers validate                        # உள்ளூரில் மட்டும் கட்டமைப்புச் சரிபார்ப்பு
+omniroute providers test <id|name>                  # Test one configured connection
+omniroute providers test-all                        # Test every active connection
+omniroute providers validate                        # Local-only structural validation
 omniroute providers add <provider> --credential-env PROVIDER_KEY
 omniroute providers import ./providers.json --dry-run --json
-omniroute providers auth <provider>                 # ஏற்கனவே உள்ள OAuth செயல்முறை
+omniroute providers auth <provider>                 # Existing OAuth flow
 omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` API-முதன்மையானவை; எனவே அவை செயலில் உள்ள
-உள்ளூர் அல்லது தொலைநிலைச் சூழலுக்கு எதிராகச் செயல்படும். நற்சான்று உள்ளீட்டிற்கு
-`--credential-stdin` அல்லது `--credential-env` பயன்படுத்தப்பட வேண்டும்; `--dry-run --json`
-மறைக்கப்பட்ட இருப்பு/வடிவத்தை மட்டும் தெரிவிக்கிறது. `providers available`, OmniRoute பட்டியலைப்
-படிக்கிறது; `providers list/test/test-all/validate` அவற்றின் உள்ளூர் SQLite நடத்தையைத்
-தக்கவைத்துக் கொள்வதுடன், சேவையகம் இயங்க வேண்டிய அவசியமும் இல்லை.
+`providers add/import/auth/edit/remove` என்பது API-முதலில் உள்ளது, எனவே செயலில் உள்ள உள்ளூர் அல்லது தொலைநிலை சூழலுக்கு எதிராக செயல்படுகிறது. நற்சான்றிதழ் உள்ளீடு `--credential-stdin` அல்லது `--credential-env` பயன்படுத்த வேண்டும்; `--dry-run --json` அறிக்கைகள் திருத்தப்பட்ட presence/shape. `providers available` மட்டுமே OmniRoute பட்டியலைப் படிக்கிறது; `providers list/test/test-all/validate` இந்த இயந்திரத்தின் தரவுத்தளத்தைப் படித்து, சேவையகம் இயங்க வேண்டிய அவசியமில்லை. தொலை சேவையகத்திற்கு, [உங்கள் கணினியில் இருக்கும் கட்டளைகளைப்](../guides/REMOTE-MODE.md#commands-that-stay-on-your-machine) பார்க்கவும்.
 
-தனிப்பயன் OpenAI-இணக்கமான அல்லது Anthropic-இணக்கமான கணுவிற்கு, `omniroute nodes add`
-வழங்கிய கணு ID உடன் நற்சான்றுகளை இணைக்க, `omniroute keys add "$NODE_ID" --stdin` பயன்படுத்தவும்.
-இதற்கு இயங்கும் சேவையகமும், செயலில் உள்ள சூழலுக்கான மேலாண்மை அங்கீகாரமும் தேவை.
-CLI ஆனது `POST /api/providers` ஐப் பயன்படுத்துகிறது; இது கணுவைச் சரிபார்த்து, அதன் முனைப்புள்ளி
-அமைப்புகளை இணைப்பிற்குள் நகலெடுக்கிறது. கணு இல்லாமை, அங்கீகாரத் தோல்வி அல்லது கிடைக்காத
-சேவையகம் ஆகியவை உள்ளூர் மாற்று நற்சான்றை உருவாக்காமல் பிழையை வழங்கும்.
+தனிப்பயன் OpenAI-இணக்கமான அல்லது ஆந்த்ரோபிக்-இணக்கமான முனைக்கு, `omniroute keys add "$NODE_ID" --stdin` பயன்படுத்தி, `omniroute nodes add` ஆல் திருப்பியளிக்கப்பட்ட முனை ID உடன் நற்சான்றிதழ்களை இணைக்கவும். இதற்கு இயங்கும் சேவையகம் மற்றும் செயலில் உள்ள சூழலுக்கான நிர்வாக அங்கீகாரம் தேவை. CLI ஆனது `POST /api/providers` பயன்படுத்துகிறது, இது முனையை சரிபார்த்து அதன் இறுதிப்புள்ளி அமைப்புகளை இணைப்பில் நகலெடுக்கிறது. விடுபட்ட முனை, அங்கீகார தோல்வி அல்லது கிடைக்காத சேவையகம் ஆகியவை உள்ளூர் ஃபால்பேக் நற்சான்றிதழை உருவாக்காமல் பிழையை வழங்கும்.
 
-`nodes add --base-url` கணு முனைப்புள்ளியை அமைக்கிறது; இது `OMNIROUTE_BASE_URL` இல் உள்ள
-சேவையக முகவரியிலிருந்து வேறுபட்டது. OpenAPI கோப்புகளுக்கு,
-`omniroute openapi dump --format json --out ./openapi.json` பயன்படுத்தவும்; உலகளாவிய `--output`
-இலக்குக் கோப்புப் பெயரை அல்லாமல், CLI காட்சி வடிவமைப்பைத் தேர்ந்தெடுக்கிறது.
+`nodes add --base-url` முனை இறுதிப்புள்ளியை அமைக்கிறது; இது `OMNIROUTE_BASE_URL` இல் உள்ள சேவையக முகவரியிலிருந்து வேறுபட்டது. OpenAPI கோப்புகளுக்கு, `omniroute openapi dump --format json --out ./openapi.json` பயன்படுத்தவும்; உலகளாவிய `--output` CLI காட்சி வடிவமைப்பைத் தேர்ந்தெடுக்கிறது, இலக்கு கோப்பு பெயர் அல்ல.
 
-### மீட்பு & மீட்டமைப்பு
+### மீட்பு & மீட்டமை
 
 ```bash
-omniroute reset-password                # நிர்வாகி கடவுச்சொல்லை மீட்டமைக்கவும் (மேலும்: omniroute-reset-password)
-omniroute reset-encrypted-columns       # குறியாக்கப்பட்ட நற்சான்று மீட்டமைப்பிற்கான எச்சரிக்கை + உலர் இயக்கத்தைக் காட்டவும்
-omniroute reset-encrypted-columns --force  # SQLite-இல் குறியாக்கப்பட்ட நற்சான்றுகளை உண்மையில் null ஆக்கவும்
+omniroute reset-password                # Reset the admin password (also: omniroute-reset-password)
+omniroute reset-encrypted-columns       # Show warning + dry-run for encrypted credential reset
+omniroute reset-encrypted-columns --force  # Actually null out encrypted credentials in SQLite
 ```
 
-### நற்சான்று ஏற்றுமதி (⚠ கவனமாகக் கையாளவும்)
+### நற்சான்றிதழ் ஏற்றுமதி (⚠ கைப்பிடி கவனமாக)
 
 ```bash
-omniroute auth export                                 # எச்சரிக்கை + உறுதிப்படுத்தல் நுழைவாயிலைக் காட்டவும் — DB அணுகல் இல்லை
-omniroute auth export --force                          # அனைத்து இணைப்புகளின் மறைகுறியாக்கப்பட்ட நற்சான்றுகளையும் JSON ஆக stdout-க்கு ஏற்றுமதி செய்யவும்
-omniroute auth export --force --id <id>                 # பொருந்தும் இணைப்பை மட்டும் ஏற்றுமதி செய்யவும்
-omniroute auth export --force --format env               # OMNIROUTE_<PROVIDER>_<FIELD>=<value> வரிகளை வெளியிடவும்
-omniroute auth export --force --out creds.json           # ஒரு கோப்பில் எழுதவும் (0600 அனுமதிகளுடன் உருவாக்கப்படும்)
+omniroute auth export                                 # Show warning + confirmation gate — no DB access
+omniroute auth export --force                          # Export ALL connections' DECRYPTED credentials to stdout as JSON
+omniroute auth export --force --id <id>                 # Export only the matching connection
+omniroute auth export --force --format env               # Emit OMNIROUTE_<PROVIDER>_<FIELD>=<value> lines
+omniroute auth export --force --out creds.json           # Write to a file (created with 0600 permissions)
 ```
 
-`auth export` என்பது **உள்ளகத்தில் மட்டும்** செயல்படுவது (நேரடி SQLite வாசிப்பு, HTTP route இல்லை); மேலும் இது வேண்டுமென்றே **எளிய உரை வடிவில்** `apiKey`/`accessToken`/`refreshToken`/`idToken` மதிப்புகளை அச்சிடுகிறது/எழுதுகிறது — இது ஒரு அம்சம், பிழை அல்ல. `--force` இல்லாமல் தரவுத்தளத்திலிருந்து எதுவும் வாசிக்கப்படாது, மேலும் எதுவும் மறைவிலக்கப்படாது. எளிய உரை வெளியிடப்படுவதற்கு முன்பு stderr எச்சரிக்கை பதாகை எப்போதும் அச்சிடப்படும். `STORAGE_ENCRYPTION_KEY` அமைக்கப்பட்டிருப்பது அவசியம். மறைவிலக்க முடியாத ஒரு புலம் (காலாவதியான விசை, சிதைந்த மறையாக்க உரை), முழு ஏற்றுமதியையும் நிறுத்துவதற்கோ அல்லது அடிப்படைப் பிழையை வெளிப்படுத்துவதற்கோ பதிலாக, `<field>DecryptFailed: true` எனத் தெரிவிக்கப்படும்.
+`auth export` ஆகும்** உள்ளூர் மட்டும்** (நேரடி SQLite படிக்க, HTTP வழி இல்லை) மற்றும் வேண்டுமென்றே prints/writes** எளிய உரை** `apiKey`/`accessToken`/`refreshToken`/`idToken` மதிப்புகள் — என்பது அம்சம், பிழை அல்ல. தரவுத்தளத்திலிருந்து எதுவும் படிக்கப்படவில்லை, `--force` இல்லாமல் எதுவும் மறைகுறியாக்கப்படவில்லை. ஒரு stderr எச்சரிக்கை பேனர் எப்பொழுதும் எந்த எளிய உரையும் வெளியிடப்படுவதற்கு முன்பு அச்சிடப்படும். `STORAGE_ENCRYPTION_KEY` அமைக்க வேண்டும். டிக்ரிப்ட் செய்யத் தவறிய புலம் (பழைய விசை, சிதைந்த சைபர்டெக்ஸ்ட்) முழு ஏற்றுமதியையும் நிறுத்துவதற்குப் பதிலாக அல்லது அடிப்படைப் பிழையைக் கசியவிடாமல் `<field>DecryptFailed: true` ஆகப் புகாரளிக்கப்படுகிறது.
 
 ### பிற துணைக் கட்டளைகள்
 
-வேறுவிதமாகக் குறிப்பிடப்படாதவரை, இயங்கிக்கொண்டிருக்கும் OmniRoute சேவையகத்தை இவை எதிர்பார்க்கின்றன:
+வேறுவிதமாகக் குறிப்பிடப்படாவிட்டால், இவை இயங்கும் OmniRoute சேவையகத்தைக் கருதுகின்றன:
 
 ```bash
 omniroute status                       # Comprehensive runtime status
@@ -804,15 +787,15 @@ omniroute completion                   # Generate shell completion
 
 ### பொதுவான கொடிகள்
 
-| கொடி                | விளக்கம்                                                       |
-| ------------------- | ------------------------------------------------------------ |
-| `--no-open`         | தொடங்கும்போது உலாவியைத் தானாகத் திறக்க வேண்டாம்                     |
-| `--port <n>`        | API port-ஐ மேலெழுது (இயல்புநிலை 20128)                        |
-| `--mcp`             | stdio வழியாக MCP சேவையகமாக இயக்கு (IDE-களுக்காக)               |
-| `--non-interactive` | CI முறை (கேள்விகள் இல்லை; env/கொடிகளிலிருந்து வாசிக்கும்)          |
-| `--json`            | இயந்திரம் வாசிக்கக்கூடிய JSON வெளியீடு (doctor, providers போன்றவை) |
-| `--help`, `-h`      | கட்டளைக்கே உரிய உதவியைக் காட்டு                                  |
-| `--version`, `-v`   | நிறுவப்பட்ட பதிப்பை அச்சிடு                                      |
+| கொடி                | விளக்கம்                                                          |
+| ------------------- | --------------------------------------------------------------- |
+| `--no-open`         | தொடக்கத்தில் உலாவியைத் தானாகத் திறக்க வேண்டாம்                          |
+| `--port <n>`        | API போர்ட்டை மேலெழுதவும் (இயல்புநிலை 20128)                         |
+| `--mcp`             | stdio மீது MCP சேவையகமாக இயக்கவும் ( IDEs க்கு)                     |
+| `--non-interactive` | CI பயன்முறை (அறிவிப்புகள் இல்லை; env/flags இலிருந்து படிக்கிறது)      |
+| `--json`            | இயந்திரம் படிக்கக்கூடிய JSON வெளியீடு (மருத்துவர், வழங்குநர்கள், முதலியன) |
+| `--help`, `-h`      | கட்டளை சார்ந்த உதவியைக் காட்டு                                       |
+| `--version`, `-v`   | நிறுவப்பட்ட பதிப்பை அச்சிடவும்                                       |
 
 ---
 

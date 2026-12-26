@@ -725,7 +725,7 @@ omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` zijn API-first en werken daarom tegen de actieve lokale of externe context. Inloggegevens moeten `--credential-stdin` of `--credential-env` gebruiken; `--dry-run --json` rapporteert alleen geredigeerd presence/shape. `providers available` leest de OmniRoute catalogus; `providers list/test/test-all/validate` behouden hun lokale SQLite gedrag en vereisen niet dat de server actief is.
+`providers add/import/auth/edit/remove` zijn API-first en werken daarom tegen de actieve lokale of externe context. Inloggegevens moeten `--credential-stdin` of `--credential-env` gebruiken; `--dry-run --json` rapporteert alleen geredigeerd presence/shape. `providers available` leest de OmniRoute catalogus; `providers list/test/test-all/validate` leest de database van deze machine en vereist niet dat de server draait. Voor een externe server raadpleegt u [Commando's die op uw computer blijven staan](../guides/REMOTE-MODE.md#commands-that-stay-on-your-machine).
 
 Voor een aangepast OpenAI-compatibel of Anthropic-compatibel knooppunt koppelt u referenties aan het knooppunt ID dat wordt geretourneerd door `omniroute nodes add`, met behulp van `omniroute keys add "$NODE_ID" --stdin`. Hiervoor is een actieve server- en beheerauthenticatie voor de actieve context vereist. De CLI gebruikt `POST /api/providers`, dat het knooppunt valideert en de eindpuntinstellingen naar de verbinding kopieert. Een ontbrekend knooppunt, een autorisatiefout of een niet-beschikbare server retourneert een fout zonder dat er een lokale reservereferentie wordt gemaakt.
 

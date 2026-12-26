@@ -61,7 +61,7 @@ _*/                      # private local-only folders (anchored /_* ignore); nev
 | फ़ाइल                     | उद्देश्य                                                                   |
 | ------------------------ | ----------------------------------------------------------------------- |
 | `README.md`              | लैंडिंग पृष्ठ: सुविधा अवलोकन, त्वरित शुरुआत, इंस्टॉल विधियां                        |
-| `CHANGELOG.md`           | प्रति-रिलीज़ चेंजलॉग ( `changelog.d/` के टुकड़े यहां मोड़े गए हैं)                   |
+| `CHANGELOG.md`           | प्रति-रिलीज़ चेंजलॉग ( `changelog.d/` के अंश यहां मोड़े गए हैं)                    |
 | `ROADMAP.md`             | सार्वजनिक रोडमैप                                                          |
 | `LICENSE`                | MIT लाइसेंस                                                               |
 | `THIRD_PARTY_NOTICES.md` | बंडल किए गए तृतीय-पक्ष कोड के लिए नोटिस (उदाहरण के लिए wreq-js बाइंडिंग)       |
@@ -75,7 +75,7 @@ _*/                      # private local-only folders (anchored /_* ignore); nev
 | फ़ाइल        | उद्देश्य                                                               |
 | ----------- | ------------------------------------------------------------------- |
 | `AGENTS.md` | प्रत्येक AI सहायक के लिए सत्य का एकल स्रोत: सम्मेलन, गुणवत्ता द्वार, कठिन नियम |
-| `CLAUDE.md` | क्लाउड कोड-विशिष्ट डेल्टा; `AGENTS.md` आयात करता है                      |
+| `CLAUDE.md` | Claude कोड-विशिष्ट डेल्टा; आयात `AGENTS.md`                            |
 | `GEMINI.md` | मिथुन-विशिष्ट डेल्टा; `AGENTS.md` पर वापस इंगित करता है                   |
 
 नेस्टेड गाइड उनके द्वारा वर्णित कोड के बगल में भी मौजूद हैं: `open-sse/services/AGENTS.md` और `src/lib/db/AGENTS.md`।
@@ -116,7 +116,7 @@ _*/                      # private local-only folders (anchored /_* ignore); nev
 | `eslint.complexity.config.mjs`            | केवल कोर `complexity` + `max-lines-per-function` के साथ स्टैंडअलोन कॉन्फ़िगरेशन (परीक्षणों द्वारा प्रयुक्त) |
 | `prettier.config.mjs` / `.prettierignore` | Prettier नियम और बहिष्करण                                                                      |
 | `.editorconfig`                           | संपादक डिफ़ॉल्ट (2-स्पेस इंडेंटेशन)                                                                    |
-| `.markdownlint.json`                      | सलाहकार मार्कडाउन लिंट (`npm run lint:md`)                                                      |
+| `.markdownlint.json`                      | सलाहकार मार्कडाउन लिंट (`npm run lint:md`), फ़ाइलें इसे `.markdownlint-cli2.jsonc` में छोड़ देती हैं      |
 | `.vale.ini`                               | सलाहकार गद्य लिंट (`npm run lint:prose`), `.vale/` में शब्दावली                                    |
 
 ### परीक्षण, मूल्यांकन और कवरेज
@@ -217,7 +217,7 @@ src/
 | `app/api/` (अन्य फ़ोल्डर्स)                                             | प्रबंधन और व्यवस्थापक मार्ग: प्रदाता, कॉम्बो, सेटिंग्स, कुंजी, उपयोग, लॉग, एमसीपी, ए2ए, एसीपी, मेमोरी, कौशल, ईवल्स, वेबहुक, सुरंगें, प्लगइन्स, रडार, टूल्स, ...  |
 | `app/api/tools/agent-bridge/`                                       | AgentBridge REST API — [AGENTBRIDGE.md](../frameworks/AGENTBRIDGE.md)                                                                    |
 | `app/api/tools/traffic-inspector/`                                  | यातायात निरीक्षक REST API — [TRAFFIC_INSPECTOR.md देखें](../frameworks/TRAFFIC_INSPECTOR.md)                                                 |
-| `app/(dashboard)/dashboard/`                                        | प्रति डैशबोर्ड अनुभाग में एक फ़ोल्डर (प्रदाता, कॉम्बो, लॉग, उपयोग, लागत, कैश, संपीड़न, मेमोरी, खेल का मैदान, खोज-उपकरण, सेटिंग्स, उपकरण,…)                  |
+| `app/(dashboard)/dashboard/`                                        | प्रति डैशबोर्ड अनुभाग एक फ़ोल्डर (प्रदाता, कॉम्बो, लॉग, उपयोग, लागत, कैश, संपीड़न, मेमोरी, खेल का मैदान, खोज-उपकरण, सेटिंग्स, उपकरण,…)                    |
 | `app/(dashboard)/home/`                                             | होम स्क्रीन और उसके विजेट                                                                                                                    |
 | `app/docs/`                                                         | डॉक्स व्यूअर `source.config.ts` में सूचीबद्ध फ्यूमडॉक्स अनुभागों को प्रस्तुत कर रहा है                                                                   |
 | `app/layout.tsx`, `page.tsx`, `manifest.ts`, `globals.css`          | रूट लेआउट, रूट एंट्री (रीडायरेक्ट), PWA मेनिफ़ेस्ट, ग्लोबल CSS                                                                                       |
@@ -278,7 +278,7 @@ API मार्ग `Route → CORS → Zod validation → optional auth → pol
 | `domain/policyEngine.ts`                                       | नीति इंजन                                                                                                                                       |
 | `domain/fallbackPolicy.ts`, `lockoutPolicy.ts`, `costRules.ts` | फ़ॉलबैक निर्णय, तालाबंदी नीति, लागत नियम                                                                                                           |
 | `domain/quotaCache*.ts`, `quotaSnapshot*.ts`                   | कोटा कैश और स्नैपशॉट दृढ़ता                                                                                                                         |
-| `domain/assessment/`                                           | मॉडल मूल्यांकन (मूल्यांकनकर्ता, वर्गीकरणकर्ता, स्व-उपचारक)                                                                                               |
+| `domain/assessment/`                                           | मॉडल मूल्यांकन (मूल्यांकनकर्ता, वर्गीकरणकर्ता, स्व-उपचारकर्ता)                                                                                            |
 | `server/authz/`                                                | प्राधिकरण पाइपलाइन और रूट गार्ड (`routeGuard.ts`) — देखें [AUTHZ_GUIDE.md](AUTHZ_GUIDE.md), [ROUTE_GUARD_TIERS.md](../security/ROUTE_GUARD_TIERS.md) |
 | `server/origin/`, `server/cors/`                               | Public/MCP/WS मूल रिज़ॉल्यूशन और CORS — [CORS.md](../security/CORS.md) देखें                                                                          |
 | `server/ws/`                                                   | लाइव डैशबोर्ड WebSocket सर्वर                                                                                                                     |

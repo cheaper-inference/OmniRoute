@@ -6,79 +6,78 @@
 
 🌐 **Lugha:** 🇺🇸 [Kiingereza](./ARCHITECTURE.md) | 🇪🇹 [አማርኛ](../i18n/am/docs/architecture/ARCHITECTURE.md) | 🇸🇦 [العربية](../i18n/ar/docs/architecture/ARCHITECTURE.md) | 🇦🇿 [Azərbaycan dili](../i18n/az/docs/architecture/ARCHITECTURE.md) | 🇧🇬 [Български](../i18n/bg/docs/architecture/ARCHITECTURE.md) | 🇧🇩 [বাংলা](../i18n/bn/docs/architecture/ARCHITECTURE.md) | 🇧🇦 [Bosanski](../i18n/bs/docs/architecture/ARCHITECTURE.md) | 🇨🇿 [Čeština](../i18n/cs/docs/architecture/ARCHITECTURE.md) | 🇩🇰 [Dansk](../i18n/da/docs/architecture/ARCHITECTURE.md) | 🇩🇪 [Deutsch](../i18n/de/docs/architecture/ARCHITECTURE.md) | 🇬🇷 [Ελληνικά](../i18n/el/docs/architecture/ARCHITECTURE.md) | 🇪🇸 [Español](../i18n/es/docs/architecture/ARCHITECTURE.md) | 🇪🇪 [Eesti](../i18n/et/docs/architecture/ARCHITECTURE.md) | 🇮🇷 [فارسی](../i18n/fa/docs/architecture/ARCHITECTURE.md) | 🇫🇮 [Suomi](../i18n/fi/docs/architecture/ARCHITECTURE.md) | 🇫🇷 [Français](../i18n/fr/docs/architecture/ARCHITECTURE.md) | 🇮🇪 [Gaeilge](../i18n/ga/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ગુજરાતી](../i18n/gu/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Hausa](../i18n/ha/docs/architecture/ARCHITECTURE.md) | 🇮🇱 [עברית](../i18n/he/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [हिन्दी](../i18n/hi/docs/architecture/ARCHITECTURE.md) | 🇭🇷 [Hrvatski](../i18n/hr/docs/architecture/ARCHITECTURE.md) | 🇭🇺 [Magyar](../i18n/hu/docs/architecture/ARCHITECTURE.md) | 🇦🇲 [Հայերեն](../i18n/hy/docs/architecture/ARCHITECTURE.md) | 🇮🇩 [Bahasa Indonesia](../i18n/id/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Igbo](../i18n/ig/docs/architecture/ARCHITECTURE.md) | 🇮🇹 [Italiano](../i18n/it/docs/architecture/ARCHITECTURE.md) | 🇯🇵 [日本語](../i18n/ja/docs/architecture/ARCHITECTURE.md) | 🇬🇪 [ქართული](../i18n/ka/docs/architecture/ARCHITECTURE.md) | 🇰🇭 [ខ្មែរ](../i18n/km/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ಕನ್ನಡ](../i18n/kn/docs/architecture/ARCHITECTURE.md) | 🇰🇷 [한국어](../i18n/ko/docs/architecture/ARCHITECTURE.md) | 🇱🇹 [Lietuvių](../i18n/lt/docs/architecture/ARCHITECTURE.md) | 🇱🇻 [Latviešu](../i18n/lv/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [മലയാളം](../i18n/ml/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [मराठी](../i18n/mr/docs/architecture/ARCHITECTURE.md) | 🇲🇾 [Bahasa Melayu](../i18n/ms/docs/architecture/ARCHITECTURE.md) | 🇲🇹 [Malti](../i18n/mt/docs/architecture/ARCHITECTURE.md) | 🇲🇲 [မြန်မာ](../i18n/my/docs/architecture/ARCHITECTURE.md) | 🇳🇵 [नेपाली](../i18n/ne/docs/architecture/ARCHITECTURE.md) | 🇳🇱 [Nederlands](../i18n/nl/docs/architecture/ARCHITECTURE.md) | 🇳🇴 [Norsk](../i18n/no/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ଓଡ଼ିଆ](../i18n/or/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ਪੰਜਾਬੀ](../i18n/pa/docs/architecture/ARCHITECTURE.md) | 🇵🇭 [Filipino](../i18n/phi/docs/architecture/ARCHITECTURE.md) | 🇵🇱 [Polski](../i18n/pl/docs/architecture/ARCHITECTURE.md) | 🇵🇹 [Português (Portugal)](../i18n/pt/docs/architecture/ARCHITECTURE.md) | 🇧🇷 [Português (Brasil)](../i18n/pt-BR/docs/architecture/ARCHITECTURE.md) | 🇷🇴 [Română](../i18n/ro/docs/architecture/ARCHITECTURE.md) | 🇷🇺 [Русский](../i18n/ru/docs/architecture/ARCHITECTURE.md) | 🇱🇰 [සිංහල](../i18n/si/docs/architecture/ARCHITECTURE.md) | 🇸🇰 [Slovenčina](../i18n/sk/docs/architecture/ARCHITECTURE.md) | 🇸🇮 [Slovenščina](../i18n/sl/docs/architecture/ARCHITECTURE.md) | 🇷🇸 [Српски](../i18n/sr/docs/architecture/ARCHITECTURE.md) | 🇸🇪 [Svenska](../i18n/sv/docs/architecture/ARCHITECTURE.md) | 🇰🇪 [Kiswahili](../i18n/sw/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [தமிழ்](../i18n/ta/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [తెలుగు](../i18n/te/docs/architecture/ARCHITECTURE.md) | 🇹🇭 [ไทย](../i18n/th/docs/architecture/ARCHITECTURE.md) | 🇹🇷 [Türkçe](../i18n/tr/docs/architecture/ARCHITECTURE.md) | 🇺🇦 [Українська](../i18n/uk-UA/docs/architecture/ARCHITECTURE.md) | 🇵🇰 [اردو](../i18n/ur/docs/architecture/ARCHITECTURE.md) | 🇺🇿 [Oʻzbekcha](../i18n/uz/docs/architecture/ARCHITECTURE.md) | 🇻🇳 [Tiếng Việt](../i18n/vi/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Yorùbá](../i18n/yo/docs/architecture/ARCHITECTURE.md) | 🇨🇳 [中文 (简体)](../i18n/zh-CN/docs/architecture/ARCHITECTURE.md) | 🇹🇼 [中文 (繁體)](../i18n/zh-TW/docs/architecture/ARCHITECTURE.md)
 
-## Muhtasari wa Kiutendaji
+## Muhtasari wa Mtendaji
 
-OmniRoute ni lango la ndani la uelekezaji wa AI na dashibodi lililojengwa kwa Next.js.  
-Hutoa endpoint moja inayoendana na OpenAI (`/v1/*`) na huelekeza trafiki kwenye watoa huduma wengi wa juu kwa tafsiri, fallback, uonyeshaji upya wa tokeni, na ufuatiliaji wa matumizi.
+OmniRoute ni lango la ndani AI la uelekezaji na dashibodi iliyojengwa juu ya Next.js. Inatoa sehemu moja ya mwisho inayooana na OpenAI (`/v1/*`) na trafiki ya njia katika watoa huduma wengi wa juu kwa tafsiri, njia mbadala, kuonyesha upya ishara na ufuatiliaji wa matumizi.
 
-Uwezo mkuu:
+Uwezo wa msingi:
 
-- Kiolesura cha API kinachoendana na OpenAI kwa CLI/zana (watoa huduma 541, moduli 159 za vitekelezaji)
-- Tafsiri ya maombi/majibu kati ya miundo ya watoa huduma
-- Fallback ya mchanganyiko wa modeli (mfuatano wa modeli nyingi)
-- Hatua za mchanganyiko zilizopangwa (`provider + model + connection`) zenye mpangilio wa wakati wa utekelezaji kupitia `compositeTiers`
-- Fallback ya kiwango cha akaunti (akaunti nyingi kwa kila mtoa huduma)
-- Ukaguzi wa quota kabla ya ombi na uteuzi wa akaunti wa P2C unaozingatia quota katika njia kuu ya mazungumzo
-- Usimamizi wa miunganisho ya watoa huduma ya OAuth + API key (moduli 27 za watoa huduma wa OAuth)
-- Uzalishaji wa embedding kupitia `/v1/embeddings` (watoa huduma 18)
-- Uzalishaji wa picha kupitia `/v1/images/generations` (watoa huduma 10+, modeli 20+)
+- Uso wa API unaoendana na OpenAI kwa CLI/tools (watoa huduma 541, moduli 159 za watekelezaji)
+- Request/response tafsiri katika miundo ya mtoaji
+- Mfano mbadala wa mseto (mfuatano wa miundo mingi)
+- Hatua za mchanganyiko zilizoundwa (`provider + model + connection`) na kuagiza wakati wa kukimbia na `compositeTiers`
+- Urejeshaji wa kiwango cha akaunti (akaunti nyingi kwa kila mtoaji)
+- Kiasi cha malipo ya awali na uteuzi wa akaunti ya P2C inayofahamu kiasi katika njia kuu ya gumzo
+- OAuth + usimamizi wa muunganisho wa mtoa huduma muhimu wa API (moduli 27 za watoa huduma OAuth )
+- Uzalishaji wa kupachika kupitia `/v1/embeddings` (watoa huduma 18)
+- Uzalishaji wa picha kupitia `/v1/images/generations` (watoa huduma + 10, miundo 20 + )
 - Unukuzi wa sauti kupitia `/v1/audio/transcriptions` (watoa huduma 18)
-- Kubadilisha maandishi kuwa sauti kupitia `/v1/audio/speech` (watoa huduma 24 waliojengewa ndani)
+- Maandishi-kwa-hotuba kupitia `/v1/audio/speech` (watoa huduma 24 waliojengewa ndani)
 - Uzalishaji wa video kupitia `/v1/videos/generations` (ComfyUI + SD WebUI)
-- Uzalishaji wa muziki kupitia `/v1/music/generations` (ComfyUI)
+- Kizazi cha muziki kupitia `/v1/music/generations` (ComfyUI)
 - Utafutaji wa wavuti kupitia `/v1/search` (watoa huduma 20)
-- Udhibiti wa maudhui kupitia `/v1/moderations`
-- Upangaji upya kupitia `/v1/rerank`
-- Uchanganuzi wa tagi za fikra (`<think>...</think>`) kwa modeli za reasoning
-- Usafishaji wa majibu kwa uoanifu mkali na OpenAI SDK
-- Usawazishaji wa majukumu (developer→system, system→user) kwa uoanifu kati ya watoa huduma
+- Udhibiti kupitia `/v1/moderations`
+- Kuweka upya nafasi kupitia `/v1/rerank`
+- Fikiria uchanganuzi wa lebo (`<think>...</think>`) kwa mifano ya hoja
+- Usafishaji wa majibu kwa utangamano madhubuti wa OpenAI SDK
+- Urekebishaji wa jukumu (mfumo wa → wa msanidi, mtumiaji wa → wa mfumo) kwa utangamano wa mtoaji mtambuka
 - Ubadilishaji wa matokeo yaliyopangwa (json_schema → Gemini responseSchema)
-- Uhifadhi wa ndani wa watoa huduma, funguo, lakabu, michanganyiko, mipangilio, bei (moduli 122 za DB)
-- Ufuatiliaji wa matumizi/gharama na uwekaji wa kumbukumbu za maombi
-- Usawazishaji wa hiari wa wingu kwa usawazishaji wa vifaa/ hali
-- Orodha ya kuruhusu/kuzuia IP kwa udhibiti wa ufikiaji wa API
-- Usimamizi wa bajeti ya kufikiri (passthrough/auto/custom/adaptive)
-- Uingizaji wa prompt ya mfumo ya kimataifa
-- Ufuatiliaji na utambuzi wa vidia
-- Uzuiaji wa kasi ulioimarishwa kwa kila akaunti wenye wasifu maalum wa mtoa huduma
-- Muundo wa circuit breaker kwa ustahimilivu wa mtoa huduma
-- Ulinzi dhidi ya msongamano wa maombi kwa kufuli ya mutex
-- Akiba ya kuondoa marudio ya maombi kwa msingi wa saini
-- Tabaka la kikoa: sheria za gharama, sera ya fallback, sera ya kufungia
-- Context Relay: muhtasari wa makabidhiano ya vipindi kwa mwendelezo wa mzunguko wa akaunti
-- Uhifadhi wa hali ya kikoa (akiba ya SQLite ya write-through kwa fallback, bajeti, hali za kufungia, na circuit breaker)
-- Injini ya sera kwa tathmini ya maombi iliyoratibiwa katikati (kufungia → bajeti → fallback)
-- Telemetria ya maombi yenye ujumlishaji wa muda wa kusubiri wa p50/p95/p99
-- Telemetria ya walengwa wa mchanganyiko na afya ya kihistoria ya walengwa wa mchanganyiko kupitia `combo_execution_key` / `combo_step_id`
-- Kitambulisho cha uwiano (X-Request-Id) kwa ufuatiliaji wa mwisho hadi mwisho
-- Uwekaji wa kumbukumbu za ukaguzi wa uzingatiaji wenye chaguo la kujiondoa kwa kila API key
-- Mfumo wa tathmini kwa uhakikisho wa ubora wa LLM
-- Dashibodi ya afya yenye hali ya wakati halisi ya circuit breaker ya watoa huduma
-- Seva ya MCP (zana 110) yenye usafirishaji 3 (stdio/SSE/Streamable HTTP)
-- Seva ya A2A (JSON-RPC 2.0 + SSE) yenye ujuzi na mzunguko wa maisha wa kazi
-- Mfumo wa kumbukumbu (uchimbaji, uingizaji, urejeshaji, ufupishaji)
-- Mfumo wa ujuzi (usajili, vitekelezaji, sandbox, ujuzi uliojengewa ndani)
-- Proksi ya MITM yenye usimamizi wa vyeti na ushughulikiaji wa DNS
-- Middleware ya kulinda dhidi ya sindano ya prompt
-- Bomba la kubana prompt lenye Caveman, RTK, mabomba yaliyopangwa kwa safu, michanganyiko ya kubana, vifurushi vya lugha, na uchanganuzi
-- Usajili wa ACP (Itifaki ya Mawasiliano ya Wakala)
-- Watoa huduma wa OAuth wa moduli (moduli 22 binafsi chini ya `src/lib/oauth/providers/`)
-- Script za kuondoa/usakinishaji kamili wa kuondoa
-- Kitendo cha kurekebisha mazingira ya OAuth
-- Daraja la WebSocket kwa wateja wa WS wanaoendana na OpenAI (`/v1/ws`)
-- Usimamizi wa tokeni za usawazishaji (kutoa/kubatilisha, upakuaji wa kifurushi cha usanidi chenye matoleo ya ETag)
-- Preseti ya mtoa huduma wa GLM Thinking (`glmt`) iliyopewa kipaumbele cha kwanza
-- Uhesabuji mseto wa tokeni (`/messages/count_tokens` wa upande wa mtoa huduma wenye fallback ya makadirio)
-- Ujazaji wa kiotomatiki wa lakabu za modeli (usanifishaji wa lahaja 30+ kati ya proksi wakati wa kuanzisha)
-- Fetch salama ya nje yenye ulinzi wa SSRF, uzuiaji wa URL za faragha, na retry inayoweza kusanidiwa
-- Majaribio ya mazungumzo yanayozingatia cooldown yenye `requestRetry` na `maxRetryIntervalSec` zinazoweza kusanidiwa
-- Uthibitishaji wa mazingira ya wakati wa utekelezaji kwa Zod wakati wa kuanzisha
-- Toleo la 2 la ukaguzi wa uzingatiaji lenye pagination, matukio ya CRUD ya mtoa huduma, na uwekaji wa kumbukumbu za uthibitishaji uliozuiwa na SSRF
+- Uvumilivu wa ndani kwa watoa huduma, funguo, lakabu, mchanganyiko, mipangilio, bei (moduli 122 DB )
+- Usage/cost kufuatilia na kuomba ukataji miti
+- Usawazishaji wa hiari wa wingu kwa ulandanishi multi-device/state
+- IP allowlist/blocklist kwa udhibiti wa ufikiaji API
+- Kufikiria usimamizi wa bajeti (passthrough/auto/custom/adaptive)
+- Sindano ya haraka ya mfumo wa kimataifa
+- Ufuatiliaji wa kipindi na alama za vidole
+- Uzuiaji wa viwango ulioimarishwa kwa kila akaunti kwa kutumia wasifu mahususi wa mtoaji
+- Mchoro wa kivunja mzunguko wa ustahimilivu wa mtoa huduma
+- Ulinzi wa kundi dhidi ya ngurumo na kufuli bubu
+- Akiba ya upunguzaji wa ombi kulingana na saini
+- Safu ya kikoa: sheria za gharama, sera mbadala, sera ya kufunga nje
+- Upeanaji wa Muktadha: muhtasari wa kukabidhiwa kwa kipindi kwa mwendelezo wa mzunguko wa akaunti
+- Udumifu wa hali ya kikoa (SQLite kuandika kupitia akiba ya makosa, bajeti, kufunga nje, vivunja saketi)
+- Injini ya sera ya tathmini ya ombi la kati (kuzuia → bajeti → kurudi nyuma)
+- Omba telemetry kwa p50/p95/p99 latency aggregation
+- Telemetry lengwa la mchanganyiko na afya inayolengwa ya kihistoria kupitia `combo_execution_key` / `combo_step_id`
+- Uwiano ID (X-Ombi-Id) kwa ufuatiliaji wa mwisho hadi mwisho
+- Uwekaji kumbukumbu wa ukaguzi wa kufuata kwa kuchagua kutoka kwa kila kitufe cha API
+- Mfumo wa Eval wa uhakikisho wa ubora LLM
+- Dashibodi ya afya iliyo na hali ya kivunja saketi ya mtoa huduma wa wakati halisi
+- Seva MCP (zana 110) yenye usafiri 3 (stdio/SSE/Streamable HTTP)
+- Seva ya A2A (JSON-RPC 2.0 + SSE) yenye ujuzi na mzunguko wa maisha ya kazi
+- Mfumo wa kumbukumbu (uchimbaji, sindano, kurejesha, muhtasari)
+- Mfumo wa ujuzi (msajili, mtekelezaji, sanduku la mchanga, ujuzi uliojengwa ndani)
+- wakala wa MITM na usimamizi wa cheti na utunzaji DNS
+- Chombo cha kati cha kuzuia sindano
+- Bomba la ukandamizaji wa haraka na Caveman, RTK, mabomba yaliyopangwa, mchanganyiko wa mbano, pakiti za lugha na uchanganuzi
+- ACP (Itifaki ya Mawasiliano ya Wakala) sajili
+- Watoa huduma OAuth za msimu (moduli 22 za mtu binafsi chini ya `src/lib/oauth/providers/`)
+- hati Uninstall/full-uninstall
+- OAuth hatua ya ukarabati wa mazingira
+- daraja la WebSocket kwa wateja wa WS wanaolingana na OpenAI (`/v1/ws`)
+- Udhibiti wa tokeni wa kusawazisha (issue/revoke, upakuaji wa kifungu cha usanidi kilichotolewa na ETag)
+- GLM Kufikiri (`glmt`) mpangilio wa awali wa mtoaji wa daraja la kwanza
+- Kuhesabu tokeni mseto ( `/messages/count_tokens` ya upande wa mtoaji na ukadiriaji wa kurudi nyuma)
+- Muundo lak pak upandaji kiotomatiki (30 + urekebishaji wa lahaja ya wakala mtambuka mwanzoni)
+- Uletaji salama wa kwenda nje na walinzi SSRF, uzuiaji wa URL binafsi, na ujaribu tena unaoweza kusanidiwa.
+- Gumzo la kufahamu hali tulivu hujaribu tena kwa `requestRetry` na `maxRetryIntervalSec` zinazoweza kusanidiwa
+- Uthibitishaji wa mazingira wa wakati wa utekelezaji na Zod wakati wa kuanza
+- Ukaguzi wa utiifu v2 na utaftaji, matukio ya mtoaji CRUD, na ukataji wa uthibitishaji uliozuiwa na SSRF.
 
-Muundo mkuu wa wakati wa utekelezaji:
+Muundo msingi wa wakati wa utekelezaji:
 
-- Njia za programu za Next.js chini ya `src/app/api/*` hutekeleza API za dashibodi na API za uoanifu
-- Kiini cha pamoja cha SSE/uelekezaji katika `src/sse/*` + `open-sse/*` hushughulikia utekelezaji wa mtoa huduma, tafsiri, utiririshaji, fallback, na matumizi
+- njia za programu Next.js chini ya `src/app/api/*` hutekeleza dashibodi APIs na utangamano APIs
+- Msingi wa SSE/routing ulioshirikiwa katika `src/sse/*` + `open-sse/*` hushughulikia utekelezaji wa mtoaji, tafsiri, utiririshaji, urejeshaji nyuma na matumizi.
 
 ## Michoro ya Marejeleo
 
@@ -112,50 +111,46 @@ mingine imeunganishwa kutoka kwenye miongozo yake mahususi ya kikoa.
 - SLA/kiwango cha udhibiti cha mtoa huduma nje ya mchakato wa ndani
 - Faili tekelezi za nje za CLI zenyewe (Claude CLI, Codex CLI, n.k.)
 
-## Sehemu ya Dashibodi (Ya Sasa)
+## Uso wa Dashibodi (Sasa)
 
-Kurasa kuu zilizo chini ya `src/app/(dashboard)/dashboard/`:
+Kurasa kuu chini ya `src/app/(dashboard)/dashboard/`:
 
-- `/dashboard` — mwongozo wa kuanza haraka + muhtasari wa watoa huduma
-- `/dashboard/endpoint` — proksi ya endpoint + vichupo vya MCP + A2A + endpoint ya API
-- `/dashboard/providers` — miunganisho na vitambulisho vya watoa huduma
-- `/dashboard/combos` — mikakati ya combo, violezo, kijenzi cha hatua, kanuni za uelekezaji wa modeli, upangaji wa kudumu wa mikono
-- `/dashboard/auto-combo` — Injini ya Auto Combo: uzani wa alama, vifurushi vya hali, mipangilio awali ya kiwanda pepe, telemetria
+- `/dashboard` — muhtasari wa haraka wa mtoa huduma +
+- `/dashboard/endpoint` — vichupo vya mwisho + MCP + A2A + API
+- miunganisho ya mtoaji wa `/dashboard/providers` — na vitambulisho
+- Mikakati ya `/dashboard/combos` — combo, violezo, kijenzi cha hatua, sheria za uelekezaji wa kielelezo, uagizaji unaoendelea wa mwongozo
+- `/dashboard/auto-combo` — Injini ya Mchanganyiko Otomatiki: uzani wa bao, vifurushi vya modi, uwekaji awali wa kiwanda pepe, telemetry
 - `/dashboard/costs` — ujumlishaji wa gharama na mwonekano wa bei
-- `/dashboard/analytics` — uchanganuzi wa matumizi, tathmini, hali ya lengo la combo
-- `/dashboard/limits` — vidhibiti vya mgao/kasi
-- `/dashboard/cli-tools` — uanzishaji wa CLI, utambuzi wa mazingira ya utekelezaji, utengenezaji wa usanidi
-- `/dashboard/agents` — mawakala wa ACP waliotambuliwa + usajili wa wakala maalum
-- `/dashboard/cloud-agents` — kazi za mawakala wanaopangishwa kwenye wingu (Codex Cloud, Devin, Jules) na mzunguko wa maisha wa kazi
-- `/dashboard/skills` — sajili ya ujuzi wa A2A, utekelezaji katika sandbox, katalogi ya ujuzi uliojengewa ndani
-- `/dashboard/memory` — ukaguzi na urejeshaji wa kumbukumbu endelevu ya mazungumzo
-- `/dashboard/webhooks` — usajili wa webhook zinazoenda nje, ubadilishaji wa siri, takwimu za majaribio upya
-- `/dashboard/batch` — uwasilishaji wa kazi za kundi na maendeleo
-- `/dashboard/cache` — takwimu za akiba ya usomaji-kupitia na ya uhawilishaji, vidhibiti vya uondoaji
-- `/dashboard/playground` — uwanja shirikishi wa gumzo unaotumia combo/modeli yoyote iliyosanidiwa
-- `/dashboard/changelog` — kitazamaji cha kumbukumbu ya mabadiliko ndani ya programu (huonyesha `CHANGELOG.md`)
-- `/dashboard/system` — uchunguzi wa mazingira ya utekelezaji, maelezo ya toleo, sehemu ya uthibitishaji wa mazingira
-- `/dashboard/onboarding` — mchawi wa usanidi wa matumizi ya kwanza kwa usakinishaji mpya
-- `/dashboard/media` — uwanja wa picha/video/muziki
-- `/dashboard/search-tools` — majaribio na historia ya watoa huduma za utafutaji
-- `/dashboard/health` — muda wa upatikanaji, vikata saketi, vikomo vya kasi, vipindi vinavyofuatiliwa kwa mgao
-- `/dashboard/logs` — kumbukumbu za maombi/proksi/ukaguzi/konsoli
-- `/dashboard/settings` — vichupo vya mipangilio ya mfumo (ya jumla, uelekezaji, chaguo-msingi za combo, n.k.)
-- `/dashboard/context/caveman` — kanuni za mgandamizo za Caveman, vifurushi vya lugha, onyesho la awali, na hali ya matokeo
-- `/dashboard/context/rtk` — vichujio vya matokeo ya amri za RTK, onyesho la awali, na mipangilio ya usalama wa mazingira ya utekelezaji
-- `/dashboard/context/combos` — mabomba ya mgandamizo yaliyopewa majina na kuhusishwa na combo za uelekezaji
-- `/dashboard/translator` — ukaguzi wa kitafsiri na onyesho la awali la ubadilishaji wa muundo wa ombi
-- `/dashboard/audit` — kivinjari cha kumbukumbu za ukaguzi wa utiifu chenye upangaji wa kurasa na metadata iliyopangwa
-- `/dashboard/usage` — kivinjari cha matumizi kwa kila ombi kilichounganishwa na `usage_history`
-- `/dashboard/compression` — uchanganuzi wa mgandamizo, takwimu, na ugawaji wa mabomba
-- `/dashboard/api-manager` — mzunguko wa maisha wa funguo za API na ruhusa za modeli
+- `/dashboard/analytics` — uchanganuzi wa matumizi, tathmini, afya lengwa la mchanganyiko
+- `/dashboard/limits` — quota/rate vidhibiti
+- `/dashboard/cli-tools` — CLI onboarding, ugunduzi wa wakati wa kukimbia, uundaji wa usanidi
+- `/dashboard/agents` — imegundua mawakala + ACP usajili wa wakala maalum
+- `/dashboard/cloud-agents` — kazi za wakala anayepangishwa na wingu (Codex Cloud, Devin, Jules) na mzunguko wa maisha ya kazi
+- `/dashboard/skills` — A2A usajili wa ujuzi, utekelezaji wa kisanduku cha mchanga, katalogi ya ujuzi iliyojengewa ndani
+- `/dashboard/memory` — ukaguzi unaoendelea wa kumbukumbu ya mazungumzo na urejeshaji
+- `/dashboard/webhooks` — usajili wa nje wa wavuti, mzunguko wa siri, jaribu tena takwimu
+- `/dashboard/batch` — bechi uwasilishaji na maendeleo
+- `/dashboard/cache` — kusoma-kupitia na takwimu za akiba ya hoja, vidhibiti vya kufukuzwa
+- `/dashboard/playground` — uwanja wa michezo unaoingiliana wa mazungumzo dhidi ya combo/model yoyote iliyosanidiwa
+- `/dashboard/changelog` — kitazamaji cha mabadiliko ya ndani ya programu (hutoa `CHANGELOG.md`)
+- `/dashboard/runtime` — vivunja mzunguko wa moja kwa moja, vipunguza sauti, vifunga nje vya miundo, vipindi na arifa za kiasi
+- `/dashboard/system/proxy` — mipangilio ya seva mbadala ya mkondo wa juu kwa miunganisho ya watoa huduma wanaotoka nje
+- `/dashboard/onboarding` — kichawi cha usanidi cha kwanza kwa usakinishaji mpya
+- watoa huduma wa `/dashboard/media-providers` — waliopangwa kulingana na aina ya vyombo vya habari, kama vile picha, video, muziki na hotuba
+- `/dashboard/search-tools` — majaribio ya mtoa huduma ya utafutaji na historia
+- `/dashboard/health` — uptime, vivunja mzunguko, viwango vya viwango, vipindi vya kufuatiliwa kwa kiasi
+- `/dashboard/logs` — request/proxy/audit/console magogo
+- `/dashboard/settings` — vichupo vya mipangilio ya mfumo (jumla, uelekezaji, chaguomsingi za mchanganyiko, n.k.)
+- `/dashboard/context/caveman` — sheria za ukandamizaji za Caveman, pakiti za lugha, onyesho la kukagua, na hali ya pato
+- `/dashboard/context/rtk` — RTK vichujio vya pato la amri, onyesho la kukagua, na mipangilio ya usalama wakati wa utekelezaji
+- `/dashboard/context/combos` — iliyopewa jina la mabomba ya ukandamizaji yaliyopewa michanganyiko ya kuelekeza
+- ukaguzi wa mtafsiri wa `/dashboard/translator` — na ombi la kuchungulia la ubadilishaji wa umbizo
+- `/dashboard/audit` — kivinjari cha kumbukumbu cha utiifu chenye utaftaji na metadata iliyoundwa
+- `/dashboard/usage` — kwa ombi la matumizi ya kivinjari kilichounganishwa na `usage_history`
+- `/dashboard/compression` — uchanganuzi wa mbano, takwimu, na kazi ya bomba
+- `/dashboard/api-manager` — API ufunguo wa mzunguko wa maisha na vibali vya mfano
 
-Safu ya UI: kila ukurasa huonyeshwa ndani ya ganda moja — `src/app/(dashboard)/layout.tsx` →
-`src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` (`SidebarProvider`/`SidebarInset` za kifurushi, `Sidebar.tsx` na `Header.tsx` za OmniRoute). Kurasa huleta
-vipengele vyake vya msingi kutoka `@/shared/components` (adapta juu ya Keak CI UI Kit iliyojumuishwa katika
-`packages/ui-kit`) au kutoka njia ndogo za vipengele vya kifurushi (`@omniroute/ui-kit/table`, `…/page-header`), na
-ikoni kupitia `<Icon>` (`ICON_MAP` → Lucide). Mandhari (`system` kwa chaguo-msingi, angavu/giza) na tokeni hutoka
-kwenye kifurushi kupitia daraja lililo katika `src/app/globals.css`. Maelezo: `docs/architecture/DESIGN_SYSTEM.md`.
+safu UI : kila ukurasa unatoa ndani ya ganda moja — `src/app/(dashboard)/layout.tsx` → `src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` (kit's `SidebarProvider`/`SidebarInset`, OmniRoute's `Sidebar.tsx` na `Header.tsx`). Kurasa huleta miundo yao kutoka `@/shared/components` (adapta juu ya Keak CI UI Kit inayouzwa katika `packages/ui-kit`) au kutoka kwa njia ndogo za sehemu za kit (`@omniroute/ui-kit/table`, `…/page-header`), na ikoni kupitia `<Icon>` (`ICON_MAP` → Lucide ). Mandhari (`system` kwa chaguo-msingi, light/dark) na ishara hutoka kwa vifaa kupitia daraja ndani `src/app/globals.css`. Maelezo: `docs/architecture/DESIGN_SYSTEM.md`.
 
 ## Muktadha wa Mfumo wa Kiwango cha Juu
 
@@ -406,7 +401,7 @@ Njia ya mazungumzo ya moja kwa moja huita `enforceApiKeyPolicy()` kutoka `src/sh
 
 `src/domain/policyEngine.ts`, `src/domain/comboResolver.ts` na `src/lib/container.ts` zinasalia kuwa mikataba iliyojaribiwa, sio waya wa njia hiyo ya ombi. Chombo husajili injini ya sera, lakini njia ya ombi la uzalishaji iliyokaguliwa haisuluhishi. Kubadilisha kandarasi hizo pekee hakubadilishi sera ya gumzo la moja kwa moja au uelekezaji wa mchanganyiko; kuziunganisha au kuziondoa kunahitaji uamuzi tofauti wa kubuni.
 
-- Injini ya sera iliyohifadhiwa: `src/domain/policyEngine.ts` — kufungia nje → bajeti → tathmini mbadala
+- Injini ya sera iliyohifadhiwa: `src/domain/policyEngine.ts` — lockout → bajeti → tathmini mbadala
 - Sheria za gharama: `src/domain/costRules.ts`
 - Sera mbadala: `src/domain/fallbackPolicy.ts`
 - Sera ya kufungia nje: `src/domain/lockoutPolicy.ts`
@@ -441,6 +436,8 @@ Kwa sheria kamili za uainishaji wa njia, angalia [`docs/architecture/AUTHZ_GUIDE
 
 Kipanga njia kinachoendeshwa na mashine ya hali ya juu kilichowekwa juu ya uteuzi wa mseto ili kuelekeza trafiki kulingana na hatua ya utendakazi iliyotambuliwa (kupanga, kutekeleza, kukagua) na mshikamano wa kazi ya usuli.
 
+Wakati kipanga njia cha kufahamu kazi kinapochagua njia `auto` ambayo [ingekataliwa](../routing/AUTO-COMBO.md#when-an-auto-route-is-refused-http-503), ombi huweka kielelezo kilichoomba (`src/sse/handlers/chat/taskAwareRoute.ts`).
+
 - Mtiririko wa kazi FSM: `open-sse/services/workflowFSM.ts`
 - Kipanga njia kinachofahamu kazi: `open-sse/services/taskAwareRouter.ts`
 - Kigunduzi cha kazi ya usuli: `open-sse/services/backgroundTaskDetector.ts`
@@ -471,7 +468,7 @@ Kwa kitabu kamili cha kucheza na mwongozo wa uendeshaji, angalia `docs/security/
 - **Akiba ya Kuzingatia** — vizuizi vya hoja vinavyoweza kuchezwa tena kwa watoa huduma wanaotoa tokeni za kufikiri (Claude, GLMT, nk.) ili zamu zinazofuatana ziweze kuruka kufikiria upya.
   - safu ya DB : `src/lib/db/reasoningCache.ts`
   - Safu ya huduma: `open-sse/services/reasoningCache.ts`
-  - Kwa semantiki ya kucheza tena, angalia [`docs/routing/REASONING_REPLAY.md`](../routing/REASONING_REPLAY.md).
+  - Kwa semantiki ya kucheza tena, tazama [`docs/routing/REASONING_REPLAY.md`](../routing/REASONING_REPLAY.md).
 - **Soma Cache** — akiba ya majibu ya muda mfupi iliyowekewa saini na kutumika kukunja majaribio sawa kutoka kwa SDKs iliyovunjika ya juu ya mkondo.
   - safu ya DB : `src/lib/db/readCache.ts`
   - Mwisho wa takwimu: `GET /api/cache/stats`, dashibodi katika `/dashboard/cache`

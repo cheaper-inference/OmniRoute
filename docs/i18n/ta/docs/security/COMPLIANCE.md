@@ -10,75 +10,59 @@ OmniRoute நிர்வாக நடவடிக்கைகள், அங்�
 
 செயல்படுத்தல் `src/lib/compliance/index.ts` (T-43 — "இணக்கக் கட்டுப்பாடுகள்") மற்றும் `src/lib/compliance/providerAudit.ts` இல் உள்ளது. தணிக்கை எழுதுவது ஒருபோதும் வீசாது: எந்த தோல்வியிலும் அழைப்பு அமைதியாக விழுங்கப்படும், எனவே தணிக்கை பதிவு முக்கிய கோரிக்கை ஓட்டத்தை உடைக்க முடியாது.
 
-## என்ன பதிவு செய்யப்படுகிறது
+## என்ன உள்நுழைகிறது
 
-### நிர்வாகத் தணிக்கை நிகழ்வுகள் (`audit_log`)
+### நிர்வாக தணிக்கை நிகழ்வுகள் (`audit_log`)
 
-`logAuditEvent({ action, actor, target, details, ... })`-க்கான ஒவ்வொரு அழைப்பும்
-ஒரு வரியை உருவாக்குகிறது. செயல் சரங்கள் `domain.verb` (அல்லது
-`domain.verb.outcome`) வடிவமைப்பைப் பின்பற்றுகின்றன. மரத்தில் உறுதிப்படுத்தப்பட்ட
-செயல் வகைகள்:
+`logAuditEvent({ action, actor, target, details, ... })` க்கான ஒவ்வொரு அழைப்பும் ஒரு வரிசையை உருவாக்குகிறது. செயல் சரங்கள் `domain.verb` (அல்லது `domain.verb.outcome`) வடிவத்தைப் பின்பற்றுகின்றன. உறுதிப்படுத்தப்பட்ட மரத்தில் உள்ள நடவடிக்கை வகைகள்:
 
-| Action                               | Source                                   |
-| ------------------------------------ | ---------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
-| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
+| செயல்                                 | ஆதாரம்                                                               |
+| ------------------------------------ | ------------------------------------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`                                   |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`                                  |
+| `auth.oidc.session_ended`            | `src/lib/auth/oidcSessionRevalidation.ts`, `src/lib/db/settings.ts` |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`                                    |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`                                    |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`                                  |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`                             |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`                                       |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts`                            |
 
-ஒவ்வொரு பதிவும் `action`, `actor` (இயல்புநிலை `"system"`), `target`,
-`details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`,
-`request_id`, மற்றும் `timestamp` ஆகியவற்றைப் பதிவு செய்கிறது. முக்கியமான
-விசைகள் (`apiKey`, `accessToken`, `refreshToken`, `password`, `*token`/`*secret`/`*apikey`
-வடிவத்துடன் பொருந்தும் எதுவும் உள்ளிட்டவை) வரி எழுதப்படுவதற்கு முன் மீண்டும்
-மீண்டும் மறைக்கப்பட்டு `"[redacted]"` ஆக மாற்றப்படுகின்றன.
+ஒவ்வொரு உள்ளீடும் `action`, `actor` ( `"system"` க்கு இயல்புநிலை), `target`, `details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`, `request_id` மற்றும் `timestamp` ஆகியவற்றைப் பிடிக்கும். உணர்திறன் விசைகள் (`apiKey`, `accessToken`, `refreshToken`, `password`, `*token`/`*secret`/`*apikey`, முதலியன பொருந்தக்கூடிய எதுவும் ) வரிசை எழுதப்படுவதற்கு முன்பு `"[redacted]"` க்கு மீண்டும் மீண்டும் மாற்றப்படும்.
 
-`api_key.auth.touch` வரிசைகள் கோரிக்கை பதிவை எட்டாத வெற்றிகரமான API key
-மெட்டாடேட்டா மற்றும் கண்டறிதல் வாசிப்புகளை (GET/HEAD) பதிவு செய்கின்றன: எந்த விசை,
-எப்போது, மற்றும் இயல்பாக்கப்பட்ட பாதை ஆகியவை இதில் அடங்கும். இவை ஒன்றிணைக்கப்பட்டு
-1,000 வரிகளாக வரையறுக்கப்படுகின்றன. `noLog` கொண்ட விசைகளும் சூழல் விசையும்
-தவிர்க்கப்படுகின்றன. அழைப்பாளரின் IP முகவரியும் user-agent-மும்
-`API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` அம்சக் கொடி இயக்கப்பட்டிருக்கும்போது மட்டுமே
-சேர்க்கப்படும் (இயல்புநிலையில் முடக்கப்பட்டுள்ளது).
+`api_key.auth.touch` வரிசைகள் வெற்றிகரமான ஏபிஐ-விசை மெட்டாடேட்டாவை பதிவு செய்கின்றன மற்றும் கண்டுபிடிப்பு ரீட்கள் (GET/HEAD) கோரிக்கைப் பதிவை எட்டாது: எந்த விசை, எப்போது, மற்றும் இயல்பாக்கப்பட்ட பாதை, 1,000 வரிசைகளில் ஒருங்கிணைக்கப்பட்டு மூடப்பட்டிருக்கும். `noLog` மற்றும் சுற்றுச்சூழல் விசையுடன் கூடிய விசைகள் தவிர்க்கப்பட்டன. `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` அம்சக் கொடி இயக்கத்தில் இருக்கும் போது மட்டுமே அழைப்பவரின் IP முகவரி மற்றும் பயனர் முகவர் சேர்க்கப்படும் (இயல்புநிலையாக ஆஃப்).
 
 ### MCP கருவி அழைப்புகள் (`mcp_tool_audit`)
 
-ஒவ்வொரு MCP கருவி அழைப்பும் `open-sse/mcp-server/audit.ts` வழியாக ஒரு வரியை
-எழுதுகிறது. திட்டவட்டம்
-`src/lib/db/migrations/002_mcp_a2a_tables.sql`-லிருந்து பெறப்பட்டது:
+ஒவ்வொரு MCP கருவி அழைப்பும் `open-sse/mcp-server/audit.ts` மூலம் ஒரு வரிசையை எழுதுகிறது. ஸ்கீமா ( `src/lib/db/migrations/002_mcp_a2a_tables.sql` இலிருந்து):
 
-| Column           | Notes                                       |
-| ---------------- | ------------------------------------------- |
-| `id`             | தானாக அதிகரிக்கும்                          |
-| `tool_name`      | MCP கருவி அடையாளங்காட்டி                    |
-| `input_hash`     | உள்ளீட்டின் sha256 (payload சேமிக்கப்படாது) |
-| `output_summary` | சுருக்கமான, குறுக்கப்பட்ட சுருக்கம்         |
-| `duration_ms`    | முழு நேரம்                                  |
-| `api_key_id`     | அழைப்பாளர் (nullable)                       |
-| `success`        | `1` / `0`                                   |
-| `error_code`     | தோல்வியின்போது இறுதி பிழைக் குறியீடு        |
-| `created_at`     | ISO நேரமுத்திரை                             |
+| நெடுவரிசை        | குறிப்புகள்                           |
+| ---------------- | ----------------------------------- |
+| `id`             | தன்னியக்க அதிகரிப்பு                   |
+| `tool_name`      | MCP கருவி அடையாளங்காட்டி              |
+| `input_hash`     | sha256 உள்ளீடு (பேலோட் சேமிக்கப்படவில்லை) |
+| `output_summary` | குறுகிய, துண்டிக்கப்பட்ட சுருக்கம்        |
+| `duration_ms`    | சுவர் நேரம்                           |
+| `api_key_id`     | அழைப்பவர் (செல்லக்கூடியது)              |
+| `success`        | `1` / `0`                           |
+| `error_code`     | தோல்வியில் முனைய பிழை குறியீடு         |
+| `created_at`     | ISO நேர முத்திரை                     |
 
-### கோரிக்கை / பயன்பாட்டுப் பதிவுகள்
+### கோரிக்கை / பயன்பாட்டு பதிவுகள்
 
-இவை செயல்பாட்டு தொலைஅளவியல் தரவுகள் (கண்டிப்பாக நிர்வாகத் தணிக்கை அல்ல);
-ஆனால் இவையும் அதே தக்கவைப்பு செயல்முறையைப் பகிர்கின்றன:
+இவை செயல்பாட்டு டெலிமெட்ரி (கண்டிப்பாக நிர்வாக தணிக்கை அல்ல) ஆனால் அதே தக்கவைப்பு பைப்லைனைப் பகிர்ந்து கொள்கின்றன:
 
-- `usage_history` — ஒவ்வொரு கோரிக்கைக்குமான பயன்பாட்டுத் தொகுப்பு
-- `call_logs` — ஒவ்வொரு கோரிக்கைக்குமான முழுப் பதிவு (கீழே உள்ள வரி வரம்புக்கு உட்பட்டது)
-- `proxy_logs` — proxy போக்குவரத்துப் பதிவு (கீழே உள்ள வரி வரம்புக்கு உட்பட்டது)
-- `request_detail_logs` — மரபுவழி விரிவான கோரிக்கைப் பதிவு (இருந்தால் இன்னும் சுத்தப்படுத்தப்படும்)
+- `usage_history` — ஒரு கோரிக்கை பயன்பாட்டு ரோல்-அப்
+- `call_logs` — முழு கோரிக்கை பதிவு (வரிசை-தொப்பிக்கு உட்பட்டது, கீழே பார்க்கவும்)
+- `proxy_logs` — ப்ராக்ஸி போக்குவரத்து பதிவு (வரிசை தொப்பிக்கு உட்பட்டது)
+- `request_detail_logs` — மரபு விவரமான கோரிக்கைப் பதிவு (இருந்தால் இன்னும் சீரமைக்கப்படும்)
 
 ## சேமிப்பகத் திட்டவடிவம்
 
@@ -106,12 +90,12 @@ CREATE TABLE IF NOT EXISTS audit_log (
 
 இரண்டு தனித்தனி தக்கவைப்பு சாளரங்கள் மதிக்கப்படுகின்றன:
 
-| Env var                     | இயல்புநிலை | க்கு பொருந்தும்                                                   |
-| --------------------------- | ---------- | ----------------------------------------------------------------- |
-| `APP_LOG_RETENTION_DAYS`    | `7`        | `audit_log`, `mcp_tool_audit`                                     |
-| `CALL_LOG_RETENTION_DAYS`   | `7`        | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000`   | `call_logs` க்கான வரிசை-தொப்பி டிரிம்                             |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000`   | `proxy_logs` க்கான வரிசை-தொப்பி டிரிம்                            |
+| Env var                     | இயல்புநிலை | க்கு பொருந்தும்                                                      |
+| --------------------------- | --------- | ----------------------------------------------------------------- |
+| `APP_LOG_RETENTION_DAYS`    | `7`       | `audit_log`, `mcp_tool_audit`                                     |
+| `CALL_LOG_RETENTION_DAYS`   | `7`       | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000`  | `call_logs` க்கான வரிசை-தொப்பி டிரிம்                                |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000`  | `proxy_logs` க்கான வரிசை-தொப்பி டிரிம்                               |
 
 `cleanupExpiredLogs()` தக்கவைப்பு பாஸை இயக்குகிறது. காத்திருக்காமல் `src/instrumentation-node.ts` இலிருந்து சர்வர் ஸ்டார்ட்அப் செய்யப்பட்ட பிறகு இது திட்டமிடப்பட்டது, எனவே ஒரு பெரிய காலாவதியான `usage_history` பேக்லாக் உருட்டப்பட்டு நீக்கப்படும் வரை ஸ்டார்ட்அப் காத்திருக்காது. பாஸ் ஒரு அறிக்கைக்கு ஒரு UTC நாள் பின்னணியில் இயங்குகிறது மற்றும் நாட்களுக்கு இடையே விளைகிறது (ஒவ்வொரு நாளின் ரோல்அப் மற்றும் டெலிட் இன்னும் SQLite இல் ஒத்திசைவாக இயங்குகிறது), மேலும் திட்டமிடப்பட்ட தக்கவைப்பு பாஸ் அதன் பின்னால் ஒன்றுடன் ஒன்று சேருவதற்குப் பதிலாக வரிசைப்படுத்துகிறது. ஒவ்வொரு ஓட்டமும் ஒரு `compliance.cleanup` தணிக்கை நிகழ்வை ஒவ்வொரு டேபிளுக்கும் நீக்குதல் எண்ணிக்கையுடன் பதிவு செய்கிறது, மேலும் பயன்பாட்டு-வரலாறு நீக்கப்பட்ட நாளுக்கு ஒரு முன்னேற்றக் கோட்டைப் பதிவு செய்கிறது. நீண்ட எழுத்துப் பூட்டுகளைத் தவிர்க்க பதிலாள் பதிவு டிரிம்மிங் (`BATCH_SIZE = 5000`) தொகுக்கப்பட்டுள்ளது. காலாவதியான `call_logs` வரிசைகள் மற்றும் `call_logs` தொப்பியின் மேல் உள்ள வரிசைகள் ஒரே நேரத்தில் 500 நீக்கப்படும். இந்த ஒவ்வொரு பேட்சுக்குப் பிறகும் நிகழ்வு லூப்பிற்கு பாஸ் கிடைக்கும், எனவே கோரிக்கைகள் இடையில் வழங்கப்படுகின்றன.
 
@@ -149,11 +133,11 @@ curl -X POST http://localhost:20128/api/keys \
 
 ## REST API
 
-| முனைப்புள்ளி                | முறை  | விளக்கம்                                                   | அங்கீகாரம் |
-| --------------------------- | ----- | ---------------------------------------------------------- | ---------- |
+| முனைப்புள்ளி                  | முறை  | விளக்கம்                                          | அங்கீகாரம்    |
+| --------------------------- | ----- | ----------------------------------------------- | ---------- |
 | `/api/compliance/audit-log` | `GET` | வடிப்பான்களுடன் பக்கமிடப்பட்ட நிர்வாகத் தணிக்கைப் பதிவுகள் | management |
-| `/api/mcp/audit`            | `GET` | பக்கமிடப்பட்ட MCP கருவித் தணிக்கைப் பதிவுகள்               | (open-sse) |
-| `/api/mcp/audit/stats`      | `GET` | ஒருங்கிணைக்கப்பட்ட MCP தணிக்கைப் புள்ளிவிவரங்கள்           | (open-sse) |
+| `/api/mcp/audit`            | `GET` | பக்கமிடப்பட்ட MCP கருவித் தணிக்கைப் பதிவுகள்           | (open-sse) |
+| `/api/mcp/audit/stats`      | `GET` | ஒருங்கிணைக்கப்பட்ட MCP தணிக்கைப் புள்ளிவிவரங்கள்         | (open-sse) |
 
 தற்போது CSV ஏற்றுமதி முனைப்புள்ளி வழங்கப்படவில்லை — முகப்புப்பலகையிலிருந்து ஏற்றுமதி செய்யவும் அல்லது
 SQLite தரவுத்தளத்தை நேரடியாக வினவவும்.

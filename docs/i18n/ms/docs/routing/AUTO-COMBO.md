@@ -8,114 +8,121 @@
 
 > Rantaian model yang mengurus sendiri dengan pemarkahan adaptif + penghalaan automatik tanpa konfigurasi
 
-## Penghalaan Auto Tanpa Konfigurasi (awalan `auto/`)
+## Penghalaan Auto Konfig Sifar ( awalan `auto/` )
 
-Tiada penciptaan gabungan diperlukan. Gunakan `auto` atau varian `auto/` secara terus dalam klien anda.
+Tiada penciptaan kombo diperlukan. Gunakan `auto` atau varian `auto/` secara langsung dalam pelanggan anda.
 
 ### Contoh Pantas
 
-| ID Model            | Tingkah Laku                                                                                                                                                 |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `auto`              | Model pembekal yang layak, strategi LKGP dan pemberat seimbang                                                                                               |
-| `auto/coding`       | Pemberat yang mengutamakan kualiti untuk tugas pengekodan                                                                                                    |
-| `auto/fast`         | Mengutamakan kependaman lebih rendah dan pembekal yang sihat                                                                                                 |
-| `auto/cheap`        | Pemberat menjimatkan kos: mengutamakan harga katalog yang lebih rendah; mengekalkan kelekatan LKGP, bukan pengisihan ketat daripada termurah dahulu          |
-| `auto/subscription` | Kuota yang termasuk dalam pelan sahaja, disahkan secara langsung; kumpulan kosong mengembalikan HTTP 503, tanpa sandaran berbayar                            |
-| `auto/thrifty`      | langganan → tanpa kunci → percuma → murah → premium, satu tahap pada satu masa; boleh mengenakan bayaran                                                     |
-| `auto/offline`      | Mengutamakan ketersediaan kuota dan kesihatan pembekal (pek `offline-friendly`); bukan inferens luar talian — permintaan masih dihantar kepada pembekal jauh |
-| `auto/smart`        | Pemberat yang mengutamakan kualiti dengan kadar penerokaan 10%                                                                                               |
-| `auto/lkgp`         | LKGP eksplisit, dengan pemberat yang sama seperti `auto` lalai                                                                                               |
-| `auto/chaos`        | Panel selari dengan satu model bagi setiap pembekal, sehingga lima secara lalai, dan mengembalikan satu jawapan                                              |
+| Model ID            | Tingkah laku                                                                                                                                            |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auto`              | Model penyedia yang layak, strategi LKGP dan pemberat seimbang                                                                                          |
+| `auto/coding`       | Wajaran utama kualiti untuk tugasan pengekodan                                                                                                          |
+| `auto/fast`         | Mengutamakan kependaman yang lebih rendah dan penyedia yang sihat                                                                                       |
+| `auto/cheap`        | Wajaran penjimat kos: mengutamakan harga katalog yang lebih rendah; mengekalkan kelekatan LKGP, bukan jenis yang paling murah-pertama                   |
+| `auto/subscription` | Kuota termasuk pelan sahaja, disahkan secara langsung; kolam kosong mengembalikan HTTP 503, tidak pernah membuat bayaran balik                          |
+| `auto/thrifty`      | langganan → tanpa kunci → percuma → premium → murah, satu anak tangga pada satu masa; boleh bil                                                         |
+| `auto/offline`      | Mengutamakan ketersediaan kuota dan kesihatan pembekal ( pek `offline-friendly` ); bukan inferens luar talian permintaan — masih pergi ke pembekal jauh |
+| `auto/smart`        | Berat yang diutamakan kualiti dengan kadar penerokaan 10%.                                                                                              |
+| `auto/lkgp`         | LKGP eksplisit , dengan pemberat yang sama seperti `auto` lalai                                                                                         |
+| `auto/chaos`        | Panel selari dengan satu model bagi setiap pembekal, sehingga lima secara lalai, mengembalikan satu jawapan                                             |
 
-Varian pemberat mengekalkan kelekatan LKGP, jadi `fast` dan `cheap` menyatakan keutamaan dan bukannya menjamin kependaman atau harga terendah pada setiap permintaan. `auto/chaos` membuat beberapa panggilan huluan. `auto/thrifty` mungkin menggunakan kapasiti berbayar; kembali kepada kuota pelan bergantung pada kelayakan yang diperbaharui dan tempoh bertenang sambungan, bukan masa tetapan semula semata-mata. Lihat
-[Penghalaan yang mengutamakan langganan](./SUBSCRIPTION_LADDER.md).
+Varian berat mengekalkan kelekatan LKGP, jadi `fast` dan `cheap` menyatakan keutamaan dan bukannya menjamin kependaman atau harga terendah pada setiap permintaan. `auto/chaos` membuat berbilang panggilan huluan. `auto/thrifty` boleh menggunakan kapasiti berbayar; kembali kepada kuota pelan bergantung pada kelayakan yang diperbaharui dan tempoh akhir sambungan, bukan hanya masa tetapan semula. Lihat [Laluan Langganan-dahulu](./SUBSCRIPTION_LADDER.md).
 
-### Komposisi Kategori × Tahap (`auto/<category>:<tier>`)
+### Kategori Komposisi Peringkat × (`auto/<category>:<tier>`)
 
-Sufiks gaya OpenRouter memisahkan **jenis laluan** (kategori) daripada **cara mengoptimumkannya** (tahap), supaya anda boleh menggabungkannya secara bebas (#4235 Fasa B, `open-sse/services/autoCombo/suffixComposition.ts`):
+Akhiran gaya OpenRouter berasingan** laluan macam mana** (kategori) daripada** bagaimana untuk mengoptimumkannya** (peringkat), supaya anda boleh mengarangnya secara bebas (#4235 Fasa B, `open-sse/services/autoCombo/suffixComposition.ts`):
 
-- **Kategori**: `coding` · `reasoning` · `vision` · `chat` · `multimodal`. `vision`/`multimodal` mengekalkan model yang berkebolehan penglihatan; `reasoning` mengekalkan model penaakulan/pemikiran. `coding` dan `chat` tidak menambah penapis keupayaan. Kategori bukan sembang memilih pemberat yang mengutamakan kualiti sebelum sebarang penggantian tahap.
-- **Tahap** (pilih pemberat pemarkahan / penapis kumpulan): `fast` (penghantaran pantas) · `cheap` (alias `floor`, penjimat kos) · `reliable` (kesihatan pemutus litar + kestabilan kependaman) · `free` / `pro` (menapis kumpulan mengikut tahap model melalui `classifyTier` — tahap percuma berbanding premium). `subscription` dan `thrifty` menggunakan [tangga langganan](./SUBSCRIPTION_LADDER.md) berasaskan sambungan.
+- **Kategori** : `coding` · `reasoning` · `vision` · `chat` · `multimodal`. `vision`/`multimodal` mengekalkan model berkebolehan penglihatan; `reasoning` menyimpan model reasoning/thinking. `coding` dan `chat` tidak menambah penapis keupayaan. Kategori bukan sembang memilih pemberat kualiti didahulukan sebelum sebarang penggantian peringkat.
+- **peringkat** (pilih pemberat pemarkahan / penapis kolam): `fast` (cepat dihantar) · `cheap` (alias `floor`, penjimat kos) · `reliable` (kestabilan kependaman + kesihatan pemutus litar) · `free` / `pro` (tapis kumpulan mengikut peringkat model melalui `classifyTier` — tahap bebas vs premium). `subscription` dan `thrifty` menggunakan [tangga langganan](./SUBSCRIPTION_LADDER.md) berasaskan sambungan .
 
-| Contoh                 | Diselesaikan kepada                                                      |
-| ---------------------- | ------------------------------------------------------------------------ |
-| `auto/coding:fast`     | kumpulan yang layak, pemberat kependaman rendah                          |
-| `auto/coding:cheap`    | kumpulan yang layak, pemberat penjimat kos (alias `auto/coding:floor`)   |
-| `auto/reasoning:pro`   | model penaakulan/pemikiran sahaja, tahap premium                         |
-| `auto/vision`          | model berkebolehan penglihatan dengan pemberat yang mengutamakan kualiti |
-| `auto/multimodal:free` | model berkebolehan multimodal, tahap percuma sahaja                      |
+| Contoh                 | Menyelesaikan kepada                                                   |
+| ---------------------- | ---------------------------------------------------------------------- |
+| `auto/coding:fast`     | kolam yang layak, pemberat kependaman rendah                           |
+| `auto/coding:cheap`    | kumpulan yang layak, pemberat penjimat kos (alias `auto/coding:floor`) |
+| `auto/reasoning:pro`   | model reasoning/thinking sahaja, premium tier                          |
+| `auto/vision`          | model berkebolehan penglihatan dengan berat yang diutamakan kualiti    |
+| `auto/multimodal:free` | model berkeupayaan pelbagai mod, peringkat percuma sahaja              |
 
-Mana-mana `auto/<category>[:<tier>]` yang sah diselesaikan atas permintaan; subset terpilih diiklankan dalam
-`/v1/models` dan papan pemuka (`AUTO_SUFFIX_VARIANTS` dalam
-`open-sse/services/autoCombo/builtinCatalog.ts`). Penapisan kategori/tahap adalah **gagal-tertutup secara lalai**: jika tiada model yang layak sepadan, gabungan maya mempunyai kumpulan kosong dan penyelesai sembang mengembalikan HTTP 503 (`src/sse/handlers/chatHelpers.ts`). Penapis tersebut ialah
-`narrowPoolByCategoryTier` dalam `open-sse/services/autoCombo/virtualFactory.ts`.
+Mana-mana `auto/<category>[:<tier>]` yang sah diselesaikan atas permintaan; subset dipilih susun diiklankan dalam `/v1/models` dan papan pemuka (`AUTO_SUFFIX_VARIANTS` dalam `open-sse/services/autoCombo/builtinCatalog.ts`). penapisan Category/tier adalah** gagal-ditutup secara lalai** : jika tiada model yang layak sepadan, laluan [ditolak dengan HTTP 503](#when-an-auto-route-is-refused-http-503). Penapis ialah `narrowPoolByCategoryTier` dalam `open-sse/services/autoCombo/virtualFactory.ts`.
 
-`OMNIROUTE_AUTO_FREE_FALLBACK_TO_FULL_POOL=true` memulihkan sandaran kategori/tahap legasi
-kepada kumpulan penuh apabila tiada padanan penapis; ini boleh menggugurkan kekangan tahap atau keupayaan yang diminta. Penapis keluarga model tidak pernah menggunakan sandaran tersebut, dan penghalaan langganan sahaja masih memerlukan kapasiti yang termasuk dalam pelan dan telah disahkan.
+`OMNIROUTE_AUTO_FREE_FALLBACK_TO_FULL_POOL=true` memulihkan sandaran category/tier warisan kepada kumpulan penuh apabila penapis tidak sepadan; ini boleh membuang peringkat atau kekangan keupayaan yang diminta. Penapis keluarga model tidak pernah menggunakan sandaran itu, penghalaan langganan sahaja masih memerlukan kapasiti disertakan pelan yang disahkan dan laluan yang ditutup oleh tetapan pengendali atau dengan pengecualian akaun kunci API kekal ditutup.
 
-> **Perisikan model langsung:** kesesuaian penghalaan auto dimaklumkan oleh kedudukan **Arena ELO** langsung + data tahap **models.dev** apabila bendera `ARENA_ELO_SYNC_ENABLED` dihidupkan (jika tidak, peta kesesuaian statik digunakan).
+> **Perisikan model langsung:** kecergasan penghalaan automatik dimaklumkan secara langsung** Arena ELO** kedudukan +** models.dev** data peringkat apabila bendera `ARENA_ELO_SYNC_ENABLED` dihidupkan (berbalik ke peta kecergasan statik sebaliknya).
 
-**Cara menggunakan:**
+**cara menggunakan:**
 
 ```bash
-# Sebarang alat IDE atau CLI yang menyokong format OpenAI
+# Any IDE or CLI tool that supports OpenAI format
 Base URL: http://localhost:20128/v1
 API Key:  <your-endpoint-key>
 
-# Dalam kod/konfigurasi anda, tetapkan model kepada:
-model: "auto"                 # lalai seimbang
-model: "auto/coding"          # utamakan kesesuaian tugas pengekodan
-model: "auto/fast"            # utamakan kependaman lebih rendah
-model: "auto/cheap"           # utamakan kos katalog lebih rendah
+# In your code/config, set model to:
+model: "auto"                 # balanced default
+model: "auto/coding"          # favor coding task fit
+model: "auto/fast"            # favor lower latency
+model: "auto/cheap"           # favor lower catalog cost
 ```
 
 **Apa yang berlaku:**
 
 1. OmniRoute mengesan awalan `auto/` dalam `src/sse/handlers/chat.ts`
-2. Menyoal semua **sambungan pembekal aktif** daripada pangkalan data
-3. Menggunakan penapis kelayakan, keterlihatan model dan kelayakan
-4. Membina calon pembekal/model logik daripada model yang tersedia, sambil mengekalkan senarai benarkan akaun yang layak untuk penghantaran
-5. Membina **gabungan maya** dalam memori (tidak disimpan dalam DB)
-6. Menghala menggunakan profil pemberat varian yang dipilih + strategi LKGP
+2. Pertanyaan semua** sambungan pembekal aktif** daripada pangkalan data
+3. Menggunakan kelayakan, keterlihatan model dan penapis kelayakan
+4. Membina calon provider/model logik daripada model yang tersedia, mengekalkan senarai kebenaran akaun yang layak untuk dihantar
+5. Membina a** kombo maya** dalam ingatan (tidak disimpan dalam DB)
+6. Laluan menggunakan strategi + LKGP profil berat varian yang dipilih
 
 **Sifat utama:**
 
-- ✅ **Sentiasa aktif:** Tiada togol, tiada penciptaan combo, tiada konfigurasi diperlukan
-- ✅ **Dinamik:** Mencerminkan pembekal yang sedang disambungkan secara automatik
-- ✅ **Kelekatan sesi:** LKGP memastikan pembekal terakhir yang berjaya diberi keutamaan
-- ✅ **Menyedari berbilang akaun:** Calon pembekal/model logik mengekalkan senarai benarkan akaun yang layak
-- ✅ **Tiada combo tersimpan diperlukan:** Konfigurasi maya kekal dalam memori; metrik penghalaan biasa dan keadaan masa jalan masih boleh dikekalkan
+- ✅** Sentiasa hidup:** Tiada togol, tiada penciptaan kombo, tiada konfigurasi diperlukan
+- ✅** Dinamik:** Mencerminkan pembekal semasa yang disambungkan secara automatik
+- ✅** Kemelekatan sesi:** LKGP memastikan penyedia terakhir yang berjaya diutamakan
+- ✅** Sedar berbilang akaun:** Calon provider/model yang logik mengekalkan senarai dibenarkan akaun yang layak
+- ✅** Tiada kombo disimpan diperlukan:** Konfigurasi maya kekal dalam ingatan; metrik penghalaan biasa dan keadaan masa jalan masih boleh berterusan
 
-### Kawalan calon bagi setiap kunci (#7819, Tahap 1+2)
+### Apabila laluan `auto` ditolak (HTTP 503)
 
-`GET /v1/auto-combo/{channel}/candidates` (`{channel}` = akhiran selepas `auto/`, atau
-literal `auto` untuk saluran asas) ialah titik akhir **baca sahaja** yang menyenaraikan
-kumpulan calon semasa saluran `auto/*` yang dihiasi dengan kebolehcapaian masa nyata,
-dengan menggunakan semula bacaan daya tahan sedia ada (tidak pernah menggunakan `state`
-pemutus litar mentah):
+Beberapa laluan `auto` adalah** tertutup** : apabila tiada siapa yang boleh melayan mereka, OmniRoute menjawab HTTP 503 dan bukannya mengisi laluan dari katalog aktif yang lain. Permintaan itu tidak sampai kepada pembekal, dan model sandaran global juga tidak menjawabnya. Laluan kosong ditutup apabila:
 
-- pemutus litar pembekal — `getCircuitBreaker(provider).getStatus()` / `.canExecute()`
-- tempoh bertenang sambungan — `rateLimitedUntil` / `testStatus` pada baris
-  `provider_connections` yang telah diselesaikan
-- kunci keluar model — `isModelLocked(provider, connectionId, model)`
+- ia menapis mengikut keluarga model (`auto/glm`), mengikut keupayaan (`auto/vision`) atau mengikut peringkat `free`/`pro` (`auto/coding:free`), atau ia adalah `auto/subscription`;
+- tetapan pengendali menentukan siapa yang boleh berkhidmat: `freeAccessPolicy: "strict"` sentiasa melakukannya, dan `hidePaidModels`, senarai keterlihatan model dan `excludeTosAvoid` lakukan apabila mereka melangkau model akaun yang disambungkan, walaupun yang dijeda atau yang `auto` keluar;
+- kunci API mengecualikan akaun pada saluran itu (lihat bahagian seterusnya).
 
-Setiap calon turut membawa bendera `excluded` bagi kunci API ini. Pengecualian disimpan
-mengikut kunci API (`auto_candidate_overrides` table, migration `128`) — OmniRoute ialah
-sistem penyewa tunggal tanpa jadual `users`, jadi `apiKeyId` ialah identiti per pemanggil
-sebenar yang paling hampir — dan dikuatkuasakan pada titik kawalan kumpulan calon dalam
-`open-sse/services/autoCombo/virtualFactory.ts` melalui
-`filterExcludedCandidates()` yang tulen dan diuji unit
-(`open-sse/services/autoCombo/candidateOverrides.ts`).
-Penapis ini bersifat **fail-open**: `apiKeyId`/saluran yang tidak ditetapkan atau kegagalan
-carian DB kedua-duanya menyebabkan kumpulan calon tidak ditapis, jadi operator tanpa
-penggantian yang dikonfigurasikan akan melihat penghalaan yang sama tepat pada tahap bait
-seperti sebelum ciri ini.
+Mana-mana laluan kosong lain masih berkembang kepada sambungan aktif.
 
-**Ditangguhkan kepada isu susulan:** wajaran bagi setiap calon + susunan eksplisit (Tahap 3
-— disalurkan ke laluan strategi berwajaran/keutamaan sedia ada) dan penetapan strategi
-`combo.ts` tertentu bagi setiap saluran `auto/*` (Tahap 4). Lihat pelan #7819 untuk
-persoalan terbuka tentang sama ada penggantian harus kekal mengikut kunci API atau menjadi
-global berdasarkan model penyewa tunggal.
+Apabila hanya bacaan kuota yang hilang meninggalkan laluan tertutup kosong, permintaan terlebih dahulu meminta kuota, memperbaharui log masuk tamat tempoh akaun jika perlu. Ia menunggu sehingga 2.5 saat, kemudian menyemak semula laluan sebelum ia ditolak.
+
+Laluan yang ditutup hanya dengan tetapan atau dengan kekunci, tanpa penapisnya sendiri, juga menunggu model yang dikunci untuk kembali, sehingga 90 saat secara lalai, tetapi hanya untuk kunci [yang menunggu kombo](../architecture/RESILIENCE_GUIDE.md#combo-cooldown-aware-retry). Kunci yang ditinggalkan oleh 429 daripada pembekal tanpa had setiap model dalam OmniRoute (OpenAI atau Mistral, sebagai contoh) bukanlah salah satu daripadanya. Untuk kunci sedemikian, dan untuk akaun yang dijeda, penolakan adalah serta-merta dan mengambil masa yang tinggal.
+
+Mesej memberikan alasan tanpa menamakan akaun. Sebabnya hanya melihat pada akaun yang boleh digunakan oleh kunci:
+
+| Sebab                                                                     | Apa yang membantu                                                                                                    |
+| ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Baki kuota belum diketahui lagi                                           | Cuba lagi sebentar lagi; jika ia berterusan, log masuk ke akaun itu semula                                           |
+| Akaun yang sepadan dijeda                                                 | Cuba lagi apabila jeda tamat                                                                                         |
+| Akaun yang sepadan tidak mempunyai kuota lagi                             | Cuba lagi selepas set semula                                                                                         |
+| Akaun yang disambungkan adalah milik pembekal yang ditandai ToS "elakkan" | Hidupkan "Sertakan pembekal bertanda ToS: elakkan secara automatik" pada halaman Kombo atau minta model secara terus |
+| Tetapan penghalaan semasa, atau kunci, tidak meninggalkan sesiapa         | Tukar mereka atau sambungkan akaun lain                                                                              |
+| Tiada pembekal yang bersambung sepadan                                    | Sambungkan satu, atau gunakan laluan lain                                                                            |
+
+Apabila penantian diketahui, jawapannya membawa `Retry-After`. `x-should-retry: false` memberitahu pelanggan untuk tidak mengulangi permintaan, kerana menunggu tidak diketahui atau lebih lama daripada 60 saat. Permintaan penstriman yang menunggu mungkin sudah dibuka sambungannya: ia menerima sebab yang sama seperti peristiwa ralat, tanpa pengepala ini.
+
+Alias model laluan `auto` mendapat penolakan yang sama, menunggu kuota yang sama dan akaun yang dikecualikan yang sama. Ia mungkin ditolak sekaligus di mana laluan itu sendiri akan menunggu model terkunci.
+
+Satu langkah kombo yang disimpan tidak ditolak: apabila laluannya kosong langkah seterusnya menjawab, dan jika tiada langkah boleh, model sandaran global masih boleh. Langkah `auto` biasa menunggu kuota dahulu; langkah `auto/…` tidak. Akaun terkecuali kunci tidak dibaca untuk langkah kombo yang disimpan, untuk model sandaran global yang ditetapkan kepada `auto`, atau untuk alias yang digunakan semasa penghalaan automatik dimatikan.
+
+### Kawalan calon setiap kunci (#7819, Tahap 1 + 2)
+
+`GET /v1/auto-combo/{channel}/candidates` (`{channel}` = akhiran selepas `auto/`, atau `auto` literal untuk saluran asas) ialah** baca sahaja** titik akhir yang menyenaraikan kumpulan calon semasa saluran `auto/*` yang dihiasi dengan kebolehcapaian langsung, menggunakan semula bacaan ketahanan sedia ada (tidak pernah mentah-mentah `state`):
+
+- pembekal pemutus litar — `getCircuitBreaker(provider).getStatus()` / `.canExecute()`
+- sambungan cooldown — `rateLimitedUntil` / `testStatus` pada baris `provider_connections` yang diselesaikan (status `unavailable` boleh bertahan lebih lama daripada jeda selama kira-kira seminit, manakala laluan sudah menggunakan akaun)
+- model lockout — `isModelLocked(provider, connectionId, model)`
+
+Setiap calon juga membawa bendera `excluded` kunci API ini. Pengecualian disimpan bagi setiap kunci API ( jadual `auto_candidate_overrides`, `128` migrasi ) — OmniRoute ialah penyewa tunggal tanpa jadual `users`, jadi `apiKeyId` ialah — identiti setiap pemanggil sebenar yang paling hampir dan dikuatkuasakan pada titik pencekik kumpulan calon dalam `open-sse/services/autoCombo/virtualFactory.ts` melalui `filterExcludedCandidates()` yang diuji unit tulen (`open-sse/services/autoCombo/candidateOverrides.ts`). Penapis adalah** gagal-terbuka** : apiKeyId/channel yang tidak ditetapkan atau kegagalan carian DB kedua-duanya meninggalkan kumpulan tidak ditapis, jadi pengendali tanpa penggantian yang dikonfigurasikan melihat penghalaan bait-sama dengan sebelum ciri ini. Sebaik sahaja kunci mengecualikan akaun pada saluran, kolam kosong kekal kosong di sana: permintaan itu [ditolak](#when-an-auto-route-is-refused-http-503) dan bukannya mencapai akaun yang dikecualikan.
+
+**Ditunda kepada isu susulan:** pemberat setiap calon + pesanan eksplisit (Tahap 3 — suapan ke dalam laluan strategi weighted/priority sedia ada) dan menyemat strategi `combo.ts` khusus setiap saluran `auto/*` (Tahap 4). Lihat rancangan #7819 untuk soalan terbuka sama ada penggantian harus kekal bagi setiap kunci API atau menjadi global berdasarkan model penyewa tunggal.
 
 **Di sebalik tabir:**
 
@@ -133,13 +140,13 @@ Auto-scoring selects best provider/model per request
 
 **Fail pelaksanaan:**
 
-| Fail                                                      | Tujuan                                           |
-| --------------------------------------------------------- | ------------------------------------------------ |
-| `open-sse/services/autoCombo/autoPrefix.ts`               | Penghurai awalan (`parseAutoPrefix`)             |
-| `open-sse/services/autoCombo/virtualFactory.ts`           | Mencipta objek `AutoComboConfig` maya            |
-| `open-sse/services/autoCombo/providerRegistryAccessor.ts` | Cangkuk ujian untuk memalsukan registry pembekal |
-| `src/sse/handlers/chat.ts`                                | Integrasi: pintasan awalan auto                  |
-| `src/shared/constants/providers.ts`                       | Entri sistem `SYSTEM_PROVIDERS.auto`             |
+| Fail                                                      | Tujuan                                          |
+| --------------------------------------------------------- | ----------------------------------------------- |
+| `open-sse/services/autoCombo/autoPrefix.ts`               | Penghurai awalan (`parseAutoPrefix`)            |
+| `open-sse/services/autoCombo/virtualFactory.ts`           | Mencipta objek `AutoComboConfig` maya           |
+| `open-sse/services/autoCombo/providerRegistryAccessor.ts` | Uji cangkuk untuk mengejek pendaftaran pembekal |
+| `src/sse/handlers/chat.ts`                                | Penyepaduan: litar pintas awalan auto           |
+| `src/shared/constants/providers.ts`                       | kemasukan sistem `SYSTEM_PROVIDERS.auto`        |
 
 ## Pilihan akaun untuk kombo Auto yang disimpan
 
@@ -358,7 +365,7 @@ enjin kombo OmniRoute menyokong** 22 strategi penghalaan** (diisytiharkan dalam 
 
 ⭐ = Baharu dalam v3.8.0 · 🧬 = Baharu dalam v3.8.36
 
-Strategi `jev` membuat panggilan TypeSafe berbayar hanya apabila `COMBO_JEV_STRATEGY_ENABLED` didayakan. Kunci TypeSafe yang disimpan sahaja tidak mendayakannya. Dengan bendera dimatikan, kombo mengekalkan pesanan pengendali tanpa membuat panggilan itu (`open-sse/services/combo/jevAsk.ts`).
+Strategi `jev` membuat panggilan TypeSafe berbayar hanya apabila `COMBO_JEV_STRATEGY_ENABLED` didayakan. Kunci TypeSafe yang disimpan sahaja tidak mendayakannya. Dengan bendera dimatikan, kombo mengekalkan pesanan pengendali tanpa membuat panggilan itu (`open-sse/services/combo/jevAsk.ts`). Apabila OmniRoute mendapati tiada teks pengguna untuk dihantar, kombo juga menyimpan pesanan itu tanpa panggilan. Ia hanya membaca `messages`, `input` dan `prompt`, jadi ini merangkumi carian, pengambilan halaman, kedudukan semula, permintaan pembenaman yang `input` ialah senarai dan imej dalam perbualan tanpa teks.
 
 ### Pesanan keutamaan dan keserasian permintaan
 
@@ -373,14 +380,15 @@ Pilihan hanya mengubah susunan. Ia tidak pernah menaikkan `max_tokens` pelanggan
 - Permintaan format OpenAI pergi ke sasaran format Claude dengan belanjawan pemikiran berangka. Penterjemah menambah belanjawan itu kepada `max_tokens`, sehingga siling sasaran (`open-sse/translator/request/openai-to-claude/thinkingBudget.ts`).
 - `OMNIROUTE_REASONING_MIN_BUDGET` ditetapkan di atas nilai yang diminta. OmniRoute kemudian menaikkan `max_tokens` ke tingkat itu, sehingga ke siling sasaran.
 
-Empat perkara mengehadkan perubahan:
+Lima perkara mengehadkan perubahan:
 
 - Sasaran yang ditetapkan untuk maju hanya pada kehabisan kuota mengekalkan tempatnya, dan tiada sasaran kemudiannya bergerak di hadapannya.
 - Dalam kombo `weighted`, sasaran yang langkahnya mempunyai berat `0` tidak pernah bergerak ke hadapan. Ia kekal sebagai sandaran.
 - Sasaran dengan tetingkap konteks yang tidak diketahui tidak pernah melepasi tetingkap yang diketahui sesuai.
+- Tiada sasaran berpindah dari satu kumpulan konteks ke kumpulan konteks yang lain. Apabila permintaan dianggarkan melebihi had konteks sasaran yang diketahui, sasaran yang sesuai dengan konteks tersimpan menimpa membentuk kumpulan yang kekal mendahului yang katalog sahaja, walaupun tanpa ruang keluaran yang tinggal. `priority` dan `auto` membahagikan kumpulan hanya apabila anggaran melebihi konteks manual mengatasi tetapi tidak lebih daripada lima kali ganda (`open-sse/services/combo/comboStructure.ts`).
 - `outputLimitAdvisory: true` menyimpan pesanan yang disimpan.
 
-Pilihan tidak mempunyai kesan dalam kombo `round-robin`, `jev`, `fusion` dan `pipeline`. Ia juga tidak menyusun semula entri kombo yang menjalankan kombo bersarang dengan `nestedComboMode: "execute"`; kombo bersarang mengikut tetapannya sendiri. Dalam strategi seperti `cost-optimized`, `least-used` dan `random`, perkaitan cache segera dijalankan kemudian dan boleh menyusun semula sasaran sekali lagi.
+Pilihan tidak mempunyai kesan dalam kombo `round-robin`, `jev`, `fusion` dan `pipeline`. Ia juga tidak menyusun semula entri kombo yang menjalankan kombo bersarang dengan `nestedComboMode: "execute"`; kombo bersarang mengikut tetapannya sendiri. Dalam strategi seperti `cost-optimized`, `least-used` dan `random`, perkaitan cache segera dijalankan kemudian dan boleh menyusun semula sasaran sekali lagi. Dalam `context-relay` itu berlaku hanya apabila pelanggan menghantar `prompt_cache_key`, di peringkat atas atau dalam `metadata` (`open-sse/services/combo/targetResolution.ts`).
 
 Secara berasingan, jika `evalRouting` didayakan, keputusan penilaian terkini yang layak boleh menyusun semula sasaran sebelum penapis keserasian dijalankan.
 
@@ -465,7 +473,7 @@ Secara lalai kombo melakukan sasaran penstriman apabila peristiwa pertamanya mem
 
 ### Menyambung semula aliran potong (ikut serta)
 
-Penahanan di atas mengendalikan pemotongan semasa penaakulan. Pemotongan demi sebahagian daripada jawapan yang sampai kepada pelanggan adalah kes yang berbeza: kombo boleh menyambung semula pada sasaran seterusnya.
+Penahanan di atas mengendalikan pemotongan semasa membuat penaakulan. Potongan demi bahagian jawapan yang sampai kepada pelanggan adalah kes yang berbeza: kombo boleh menyambung semula pada sasaran seterusnya.
 
 - Ia memerlukan ciri bendera `COMBO_STREAM_CHECKPOINT_ENABLED` (default** dimatikan** ), `resumeStreamFromCheckpoint: true` dalam kombo** sendiri** config dan `reasoningCheckpointProviders` bukan kosong; hanya sasaran kemudian penyedia tersenarai boleh mengambil alih. Ia tidak memerlukan `retainReasoningBeforeAnswer`.
 - Skop adalah sama dengan penangguhan (penstriman, Selesai Sembang pilihan tunggal, sejarah teks biasa, tiada sesi terikat atau model disematkan, penghantaran berurutan).

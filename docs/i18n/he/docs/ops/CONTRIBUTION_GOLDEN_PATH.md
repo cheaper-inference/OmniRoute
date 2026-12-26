@@ -47,8 +47,8 @@
 ```bash
 npm run check:provider-consistency
 npm run check:provider-assets
-node --import tsx/esm --test tests/unit/provider-translate-path-golden.test.ts
-node --import tsx/esm --test tests/unit/<provider-or-executor>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/provider-translate-path-golden.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<provider-or-executor>.test.ts
 npm run gen:provider-reference   # preview the generated reference; do not commit it
 npm run lint
 ```
@@ -67,7 +67,7 @@ npm run lint
 **לולאה ממוקדת**
 
 ```bash
-node --import tsx/esm --test tests/unit/combo-<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/combo-<behavior>.test.ts
 npm run test:combo:matrix        # strategy or dispatch changes
 npm run check:known-symbols      # strategy registration changes
 npm run lint
@@ -80,19 +80,19 @@ npm run lint
 **חוזים**
 
 - Next.js route/page וגבולות רכיבים משותפים תחת `src/app/` ו- `src/shared/components/`.
-- צורות תגובה של API, מצבי loading/empty/error, התנהגות מקלדת וקורא מסך, פריסה רספונסיבית, עיצוב נושא והרחבת אזורים.
+- צורות תגובה של API, מצבי loading/empty/error, התנהגות מקלדת וקורא מסך, פריסה רספונסיבית, עיצוב נושא והרחבת אזור.
 - מחרוזות מקור באנגלית UI ב- `src/i18n/messages/en.json`; אל תקוד קשיח עותק חדש הפונה למשתמש.
 
 **לולאה ממוקדת**
 
 ```bash
-node --import tsx --test tests/unit/dashboard/<feature>.test.ts
+node --import tsx --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/dashboard/<feature>.test.ts
 npx vitest run --config vitest.config.ts tests/unit/ui/<component>.test.tsx
 npm run check:dashboard-typecheck
 npm run lint
 ```
 
-הפעל את האפליקציה לצורך אינטראקציה או שינויים חזותיים ובדוק יציאות תצוגה צרות ורחבות כאחד. CI מפעיל את מבנה הייצור והסוויטות הרחבות יותר; התנהגות חזותית עדיין זקוקה לרכיב ממוקד, Playwright, או בדיקה ידנית מתועדת המתאימה לשינוי.
+הפעל את האפליקציה לצורך אינטראקציה או שינויים חזותיים ובדוק את יציאות התצוגה הצרות והרחבות כאחד. CI מפעיל את מבנה הייצור והסוויטות הרחבות יותר; התנהגות חזותית עדיין זקוקה לרכיב ממוקד, Playwright, או בדיקה ידנית מתועדת המתאימה לשינוי.
 
 ### i18n
 
@@ -102,7 +102,7 @@ npm run lint
 - קטלוגי CLI חיים בנפרד תחת `bin/cli/locales/`.
 - שמור על מצייני מיקום ותגים ICU בדיוק. אין לתרגם שמות product/provider/model, שמות פרוטוקולים וכותרות, פקודות, מזהי code/JSON, URLs, משתני סביבה או מונחים מוגנים כגון `OmniRoute`, `OAuth`, `MCP` ו- `A2A`. רשימת המקורות הנוכחית היא `scripts/i18n/glossary/protected-terms.json`.
 
-תכונה PR עורכת רק `src/i18n/messages/en.json` (CLI: `bin/cli/locales/en.json`); המקומות האחרים מושלמים פעם אחת בכל מהדורה על ידי רענון השחרור או גל תרגום (`docs/guides/I18N.md` → "תכונה PRs touch `en.json` בלבד"). `npm run check:pr-derived-paths` נכשל בתכונה PR שעורכת קטלוג מקומי אחר.
+תכונה PR עורכת רק `src/i18n/messages/en.json` (CLI: `bin/cli/locales/en.json`); המקומות האחרים יושלמו פעם אחת בכל מהדורה על ידי רענון השחרור או גל תרגום (`docs/guides/I18N.md` → "תכונה PRs touch `en.json` בלבד"). `npm run check:pr-derived-paths` נכשל בתכונה PR שעורכת קטלוג מקומי אחר.
 
 **לולאה ממוקדת**
 
@@ -116,7 +116,7 @@ npm run i18n:check-glossary
 npm run lint
 ```
 
-ללא `--mode=pr` שערים אלו פועלים במצב שחרור מקומי ומדווחים על כל מפתח שהמחזור הוסיף או שכתב ב- `en.json`; זו העבודה של רענון השחרור, לא של PR שלך.
+ללא `--mode=pr` השערים הללו פועלים במצב שחרור מקומי ומדווחים על כל מפתח שהמחזור הוסיף או שכתב ב- `en.json`; זו העבודה של רענון השחרור, לא של PR שלך.
 
 זוהי הדרכה למערכת הקיימת, לא הזמנה להרחיב את הכלים או מודל המפתח שלה. שמור על מדבקות i18n כירורגיות בזמן שהמערכת החלופית מתכננת. אין להריץ פקודות תרגום המתקשרות לשירותים חיצוניים אלא אם המשימה דורשת במפורש תרגומים שנוצרו וסקרת את ההבדל שנוצר.
 
@@ -131,7 +131,7 @@ npm run lint
 **לולאה ממוקדת**
 
 ```bash
-node --import tsx/esm --test tests/unit/cli/<command>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/cli/<command>.test.ts
 node scripts/check/check-cli-i18n.mjs --mode=pr
 npm run build:cli             # generated/bundled CLI changes
 npm run check:pack-policy     # package-surface changes
@@ -153,8 +153,8 @@ npm run lint
 ```bash
 npm run check:migration-numbering
 npm run check:db-rules
-node --import tsx/esm --test tests/unit/db/<domain>.test.ts
-node --import tsx/esm --test tests/unit/db/migration-<number>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/<domain>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/migration-<number>.test.ts
 npm run lint
 ```
 
@@ -171,7 +171,7 @@ npm run lint
 **לולאה ממוקדת**
 
 ```bash
-node --import tsx/esm --test tests/unit/build/<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/build/<behavior>.test.ts
 npm run check:build-scope
 npm run check:lockfile         # dependency or lockfile changes
 npm run check:pack-policy      # published package surface changes

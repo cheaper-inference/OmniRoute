@@ -717,7 +717,7 @@ omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` առաջինն է API-ում և, հետևաբար, աշխատում է ակտիվ տեղական կամ հեռավոր համատեքստի դեմ: Հավատարմագրերի մուտքագրումը պետք է օգտագործի `--credential-stdin` կամ `--credential-env`; `--dry-run --json` հաղորդում է միայն խմբագրված presence/shape. `providers available` կարդում է OmniRoute կատալոգը; `providers list/test/test-all/validate` պահպանում է իր տեղական SQLite վարքը և չի պահանջում, որ սերվերը աշխատի:
+`providers add/import/auth/edit/remove` API-ն առաջինն է և, հետևաբար, աշխատում է ակտիվ տեղական կամ հեռավոր համատեքստի դեմ: Հավատարմագրերի մուտքագրումը պետք է օգտագործի `--credential-stdin` կամ `--credential-env`; `--dry-run --json` հաղորդում է միայն խմբագրված presence/shape. `providers available` կարդում է OmniRoute կատալոգը; `providers list/test/test-all/validate` կարդալ այս մեքենայի տվյալների բազան և չի պահանջում, որ սերվերը աշխատի: Հեռավոր սերվերի համար տե՛ս [Հրամաններ, որոնք մնում են ձեր մեքենայի վրա](../guides/REMOTE-MODE.md#commands-that-stay-on-your-machine) :
 
 Հատուկ OpenAI-ի կամ Anthropic-ի հետ համատեղելի հանգույցի համար կցեք հավատարմագրերը `omniroute nodes add` կողմից վերադարձված ID հանգույցին, օգտագործելով `omniroute keys add "$NODE_ID" --stdin`: Սա պահանջում է գործող սերվեր և կառավարման նույնականացում ակտիվ համատեքստի համար: CLI ն օգտագործում է `POST /api/providers`, որը վավերացնում է հանգույցը և պատճենում է դրա վերջնակետի կարգավորումները կապի մեջ: Բացակայող հանգույցը, թույլտվության ձախողումը կամ անհասանելի սերվերը վերադարձնում է սխալ՝ առանց տեղական հետադարձ հավատարմագիր ստեղծելու:
 
@@ -741,7 +741,7 @@ omniroute auth export --force --format env               # Emit OMNIROUTE_<PROVI
 omniroute auth export --force --out creds.json           # Write to a file (created with 0600 permissions)
 ```
 
-`auth export` է** միայն տեղական** (ուղղակի SQLite կարդալ, ոչ HTTP երթուղի) և միտումնավոր prints/writes** պարզ տեքստ** `apiKey`/`accessToken`/`refreshToken`/`idToken` արժեքները —, որը հատկանիշն է, ոչ թե վրիպակ: Ոչինչ չի կարդացվում տվյալների բազայից և ոչինչ չի վերծանվում առանց `--force`: Stderr նախազգուշացնող դրոշակը միշտ տպվում է նախքան որևէ պարզ տեքստի արտանետումը: Պահանջում է `STORAGE_ENCRYPTION_KEY` սահմանել: Դաշտը, որը չի կարողանում վերծանել (հնացած բանալի, կոռումպացված գաղտնագրված տեքստ) հաղորդում է որպես `<field>DecryptFailed: true` ՝ ամբողջ արտահանումը ընդհատելու կամ հիմքում ընկած սխալը բաց թողնելու փոխարեն:
+`auth export` է** միայն տեղական** (ուղղակի SQLite կարդալ, ոչ HTTP երթուղի) և միտումնավոր prints/writes** պարզ տեքստ** `apiKey`/`accessToken`/`refreshToken`/`idToken` արժեքները —, որը հատկանիշ է, ոչ թե վրիպակ: Ոչինչ չի կարդացվում տվյալների բազայից և ոչինչ չի վերծանվում առանց `--force`: Stderr նախազգուշացնող դրոշակը միշտ տպվում է նախքան որևէ պարզ տեքստի արտանետումը: Պահանջում է `STORAGE_ENCRYPTION_KEY` սահմանել: Դաշտը, որը չի կարողանում վերծանել (հնացած բանալի, կոռումպացված գաղտնագրված տեքստ) հաղորդում է որպես `<field>DecryptFailed: true` ՝ ամբողջ արտահանումը ընդհատելու կամ հիմքում ընկած սխալը բաց թողնելու փոխարեն:
 
 ### Այլ ենթահրամաններ
 

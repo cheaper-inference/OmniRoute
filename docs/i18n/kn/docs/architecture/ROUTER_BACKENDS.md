@@ -34,13 +34,13 @@
 
 `domain/routing/routerBackends.ts` ಒಪ್ಪಂದವು ( [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) ನೊಂದಿಗೆ ಲ್ಯಾಂಡ್ಸ್ ಕೋಡ್) ಪ್ರತಿ ಎಂಜಿನ್ ಅನ್ನು ಅದರ ಜೀವನಚಕ್ರ, ಸಾಮರ್ಥ್ಯಗಳು, ಸೇವಾ ಗುರುತು, ಡೀಫಾಲ್ಟ್ ಪೋರ್ಟ್, ಆರೋಗ್ಯ ಸಂರಚನೆ ಮತ್ತು ಟೆಲಿಮೆಟ್ರಿ ಬೆಂಬಲದೊಂದಿಗೆ ಒಮ್ಮೆ ಘೋಷಿಸುತ್ತದೆ. ಗ್ರಾಹಕರು ಪ್ರತಿ ಸೈಡ್ಕಾರ್ ಅನ್ನು ವಿಶೇಷ ಕೇಸಿಂಗ್ ಮಾಡುವ ಬದಲು `getRouterBackend(id)`, `listRouterBackends()` ಮತ್ತು `listRouterBackendsByCapability(cap)` ಮೂಲಕ ಎಂಜಿನ್ಗಳನ್ನು ನೋಡುತ್ತಾರೆ.
 
-| ಬ್ಯಾಕೆಂಡ್   | ಜೀವನಚಕ್ರ     | ಸೇವೆ (ಅಕ್ಷ A) | ರಿಲೇ ಬ್ಯಾಕೆಂಡ್ (ಅಕ್ಷ ಬಿ) | ಆರೋಗ್ಯ        | ಡೀಫಾಲ್ಟ್ ಪೋರ್ಟ್ |
-| ----------- | ------------ | ------------- | ------------------------ | ------------- | --------------- |
-| `ts`        | `in-process` | —             | `ts` (ಸ್ಥಳೀಯ)            | —             | —               |
-| `bifrost`   | `external`¹  | —¹            | `bifrost` / `auto`       | `/health`     | —               |
-| `cliproxy`  | `supervised` | `cliproxy`    | — (ಒದಗಿಸುವವರು)           | `/v1/models`  | 8317            |
-| `9router`   | `supervised` | `9router`     | — (ಒದಗಿಸುವವರು)           | `/api/health` | 20130           |
-| `vibeproxy` | `external`   | —             | — (ಒದಗಿಸುವವರ ಅಡಾಪ್ಟರ್)   | `/v1/models`  | —               |
+| ಬ್ಯಾಕೆಂಡ್      | ಜೀವನಚಕ್ರ      | ಸೇವೆ (ಅಕ್ಷ A) | ರಿಲೇ ಬ್ಯಾಕೆಂಡ್ (ಅಕ್ಷ ಬಿ)  | ಆರೋಗ್ಯ         | ಡೀಫಾಲ್ಟ್ ಪೋರ್ಟ್ |
+| ----------- | ------------ | ----------- | ------------------- | ------------- | ----------- |
+| `ts`        | `in-process` | —           | `ts` (ಸ್ಥಳೀಯ)        | —             | —           |
+| `bifrost`   | `external`¹  | —¹          | `bifrost` / `auto`  | `/health`     | —           |
+| `cliproxy`  | `supervised` | `cliproxy`  | — (ಒದಗಿಸುವವರು)       | `/v1/models`  | 8317        |
+| `9router`   | `supervised` | `9router`   | — (ಒದಗಿಸುವವರು)       | `/api/health` | 20130       |
+| `vibeproxy` | `external`   | —           | — (ಒದಗಿಸುವವರ ಅಡಾಪ್ಟರ್) | `/v1/models`  | —           |
 
 ¹ `supervised` ಎಂಬೆಡೆಡ್ ಸೇವೆಗೆ ( `/api/services/bifrost/` ನಿಂದ installable/startable ) Bifrost ನ ಪ್ರಚಾರವನ್ನು [#5817](https://github.com/cheaper-inference/OmniRoute/pull/5817) ನಲ್ಲಿ ಟ್ರ್ಯಾಕ್ ಮಾಡಲಾಗುತ್ತದೆ; ಇದು ವಿಲೀನಗೊಳ್ಳುವವರೆಗೆ, Bifrost `external` -only (ಕೇವಲ `BIFROST_BASE_URL` ಮೂಲಕ ತಲುಪಬಹುದು).
 
@@ -66,15 +66,15 @@
 ಸ್ಥಿತಿ ಕೋಡ್ಗಳು ವಿನ್ಯಾಸದ ಪ್ರಕಾರವೇ **ಸ್ಥಿತಿ/ಕ್ರಿಯಾಪದ/ಪಥಕ್ಕೆ ನಿರ್ದಿಷ್ಟವಾಗಿವೆ** — ಇದು ಒಪ್ಪಂದವೇ ಹೊರತು
 ಅಸಂಗತತೆಯಲ್ಲ:
 
-| ಕರೆ                          | ಸ್ಥಿತಿ                                 | ಸ್ಥಿತಿ ಕೋಡ್                          |
-| ---------------------------- | -------------------------------------- | ------------------------------------ |
-| `POST .../start`             | ಸೇವೆ `not_installed`                   | **409** (ಪೂರ್ವಷರತ್ತು)                |
-| `POST .../stop`              | ಈಗಾಗಲೇ ನಿಲ್ಲಿಸಲಾಗಿದೆ                   | **200** (ಐಡೆಂಪೊಟೆಂಟ್ ನೋ-ಆಪ್)         |
-| `GET .../status`             | ಸರಿ                                    | **200** (`live ?? row ?? "unknown"`) |
-| `POST .../start`             | ಸ್ಪಾನ್ ವೈಫಲ್ಯ                          | **503** (ತಾತ್ಕಾಲಿಕ)                  |
-| `GET .../status`, `.../stop` | ಹಿಡಿಯದ ದೋಷ                             | **500**                              |
-| `GET /api/services/<x>/logs` | ಅಜ್ಞಾತ ಟೂಲ್ `<x>`                      | **404** `Service '<x>' not found`    |
-| `GET .../status?reveal=key`  | `X-Reveal-Confirm: yes` ಕಾಣೆಯಾಗಿದೆ     | **403** (`9router`ಗೆ ಮಾತ್ರ)          |
+| ಕರೆ                           | ಸ್ಥಿತಿ                              | ಸ್ಥಿತಿ ಕೋಡ್                              |
+| ---------------------------- | -------------------------------- | ------------------------------------ |
+| `POST .../start`             | ಸೇವೆ `not_installed`              | **409** (ಪೂರ್ವಷರತ್ತು)                  |
+| `POST .../stop`              | ಈಗಾಗಲೇ ನಿಲ್ಲಿಸಲಾಗಿದೆ                  | **200** (ಐಡೆಂಪೊಟೆಂಟ್ ನೋ-ಆಪ್)             |
+| `GET .../status`             | ಸರಿ                               | **200** (`live ?? row ?? "unknown"`) |
+| `POST .../start`             | ಸ್ಪಾನ್ ವೈಫಲ್ಯ                       | **503** (ತಾತ್ಕಾಲಿಕ)                    |
+| `GET .../status`, `.../stop` | ಹಿಡಿಯದ ದೋಷ                         | **500**                              |
+| `GET /api/services/<x>/logs` | ಅಜ್ಞಾತ ಟೂಲ್ `<x>`                  | **404** `Service '<x>' not found`    |
+| `GET .../status?reveal=key`  | `X-Reveal-Confirm: yes` ಕಾಣೆಯಾಗಿದೆ  | **403** (`9router`ಗೆ ಮಾತ್ರ)            |
 | **ಯಾವುದೇ** `/api/services/*` | ಕರೆ ಮಾಡುವವರು ಲೂಪ್ಬ್ಯಾಕ್/ಖಾಸಗಿ-LAN ಅಲ್ಲ | **403 LOCAL_ONLY**                   |
 
 ಎಲ್ಲಾ ದೋಷ ಬಾಡಿಗಳನ್ನು `createErrorResponse()` ಈ ಆಕಾರದಲ್ಲಿ ರೂಪಿಸುತ್ತದೆ →
@@ -91,7 +91,7 @@
 
 ## Axis B — ರಿಲೇ ರೂಟಿಂಗ್ ಬ್ಯಾಕೆಂಡ್ (ರವಾನೆ ಬದಿ)
 
-ರಿಲೇ ಪ್ರಾಕ್ಸಿ ಪಾಥ್ `/api/v1/relay/chat/completions` ಮಾತ್ರ ರವಾನೆ ಬ್ಯಾಕೆಂಡ್ ಅನ್ನು ಆಯ್ಕೆ ಮಾಡುತ್ತದೆ; ಮುಖ್ಯ `/api/v1/chat/completions` ಮೇಲ್ಮೈ ಎಂದಿಗೂ `routingBackend.ts` ಸಂಪರ್ಕಿಸುವುದಿಲ್ಲ.
+ರಿಲೇ ಪ್ರಾಕ್ಸಿ ಪಾಥ್ `/api/v1/relay/chat/completions` ರವಾನೆ ಬ್ಯಾಕೆಂಡ್ ಅನ್ನು ಆಯ್ಕೆ ಮಾಡುತ್ತದೆ. `/v1/chat/completions` ಮತ್ತು `/v1/messages` ಅದೇ ಸೆಟ್ಟಿಂಗ್ ಅನ್ನು `src/shared/services/bifrost/bifrostRouting.ts` ಮೂಲಕ ಓದುತ್ತವೆ ಮತ್ತು ಸ್ಥಳೀಯ ಪೈಪ್ಲೈನ್ನಲ್ಲಿ ಕೆಲವು ವಿನಂತಿಗಳನ್ನು ಇರಿಸಿಕೊಳ್ಳಿ: [Bifrost ಅಂತಿಮ ಬಿಂದುಗಳನ್ನು](../frameworks/EMBEDDED-SERVICES.md#44-bifrost-endpoints-8-routes) ನೋಡಿ.
 
 - **ಆಯ್ಕೆ** (`resolveRelayRoutingBackend`): ಒಂದೇ ಜಾಗತಿಕ env ಟಾಗಲ್ — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. ಹೊಂದಿಸದಿದ್ದರೆ, Bifrost ಕಾನ್ಫಿಗರ್ ಮಾಡಿದಾಗ `auto` + ಸಕ್ರಿಯಗೊಳಿಸಿದರೆ, ಬೇರೆ `ts`.
 - **ನಡವಳಿಕೆ:**

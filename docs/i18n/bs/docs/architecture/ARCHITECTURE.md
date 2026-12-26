@@ -8,77 +8,76 @@
 
 ## Izvršni sažetak
 
-OmniRoute je lokalni AI gateway za rutiranje i kontrolnu tablu izgrađenu na Next.js-u.
-Pruža jednu krajnju tačku kompatibilnu s OpenAI-jem (`/v1/*`) i usmjerava saobraćaj kroz više uzvodnih pružalaca usluga uz prevođenje, rezervni mehanizam, osvježavanje tokena i praćenje upotrebe.
+OmniRoute je lokalni AI gateway i nadzorna ploča izgrađena na Next.js. Pruža jednu OpenAI kompatibilnu krajnju tačku (`/v1/*`) i usmjerava promet preko više uzvodnih provajdera s prijevodom, zamjenskim, osvježavanjem tokena i praćenjem korištenja.
 
-Ključne mogućnosti:
+Osnovne mogućnosti:
 
-- API površina kompatibilna s OpenAI-jem za CLI/alate (541 pružalaca usluga, 159 modula izvršitelja)
-- Prevođenje zahtjeva/odgovora između formata pružalaca usluga
-- Rezervni mehanizam kombinacije modela (sekvenca s više modela)
-- Strukturirani koraci kombinacije (`provider + model + connection`) s izvršnim redoslijedom prema `compositeTiers`
-- Rezervni mehanizam na nivou naloga (više naloga po pružaocu usluge)
-- Prethodna provjera kvote i P2C odabir naloga zasnovan na kvoti u glavnom toku razgovora
-- Upravljanje OAuth vezama i vezama putem API ključa za pružaoce usluga (27 OAuth modula pružalaca usluga)
-- Generisanje ugradnji putem `/v1/embeddings` (18 pružalaca usluga)
-- Generisanje slika putem `/v1/images/generations` (10+ pružalaca usluga, 20+ modela)
-- Transkripcija zvuka putem `/v1/audio/transcriptions` (18 pružalaca usluga)
-- Pretvaranje teksta u govor putem `/v1/audio/speech` (24 ugrađena pružaoca usluga)
-- Generisanje videozapisa putem `/v1/videos/generations` (ComfyUI + SD WebUI)
-- Generisanje muzike putem `/v1/music/generations` (ComfyUI)
-- Web pretraga putem `/v1/search` (20 pružalaca usluga)
-- Moderacije putem `/v1/moderations`
-- Ponovno rangiranje putem `/v1/rerank`
-- Parsiranje oznaka razmišljanja (`<think>...</think>`) za modele za rezonovanje
-- Sanitizacija odgovora radi stroge kompatibilnosti s OpenAI SDK-om
-- Normalizacija uloga (developer→system, system→user) radi kompatibilnosti između pružalaca usluga
-- Konverzija strukturiranog izlaza (json_schema → Gemini responseSchema)
-- Lokalna perzistencija pružalaca usluga, ključeva, pseudonima, kombinacija, postavki i cijena (122 DB modula)
-- Praćenje upotrebe/troškova i evidentiranje zahtjeva
-- Opcionalna sinhronizacija s oblakom za sinhronizaciju između više uređaja/stanja
-- Dozvoljena/blokirana lista IP adresa za kontrolu pristupa API-ju
-- Upravljanje budžetom razmišljanja (prosljeđivanje/automatski/prilagođeni/adaptivni)
-- Ubrizgavanje globalnog sistemskog upita
-- Praćenje sesija i izrada otiska
-- Poboljšano ograničavanje brzine po nalogu s profilima specifičnim za pružaoce usluga
-- Obrazac prekidača kola za otpornost pružalaca usluga
-- Zaštita od naleta zahtjeva uz zaključavanje mutexom
+- OpenAI kompatibilna API površina za CLI/tools (541 provajdera, 159 izvršnih modula)
+- Request/response prijevod preko formata provajdera
+- Kombinirani model (slijed više modela)
+- Strukturirani kombinovani koraci (`provider + model + connection`) sa poredanjem vremena izvođenja po `compositeTiers`
+- Zamjena na nivou računa (više računa po provajderu)
+- Odabir P2C računa prije početka rada i kvote u glavnoj putanji za ćaskanje
+- OAuth + API-ključ za upravljanje vezom provajdera (27 modula OAuth provajdera)
+- Ugradnja generiranja putem `/v1/embeddings` (18 provajdera)
+- Generisanje slike putem `/v1/images/generations` (10 + provajdera, 20 + modela)
+- Audio transkripcija putem `/v1/audio/transcriptions` (18 provajdera)
+- Pretvaranje teksta u govor putem `/v1/audio/speech` (24 ugrađena provajdera)
+- Generacija videa putem `/v1/videos/generations` (ComfyUI + SD WebUI)
+- Generacija muzike preko `/v1/music/generations` (ComfyUI)
+- Web pretraga putem `/v1/search` (20 provajdera)
+- Moderacije preko `/v1/moderations`
+- Ponovno rangiranje preko `/v1/rerank`
+- Razmislite o raščlanjivanju oznaka (`<think>...</think>`) za modele zaključivanja
+- Sanacija odgovora za strogu OpenAI SDK kompatibilnost
+- Normalizacija uloga (programer → sistem, sistem → korisnik) za međuprovajdersku kompatibilnost
+- Strukturirana konverzija izlaza (json_schema → Gemini responseSchema)
+- Lokalna postojanost za provajdere, ključevi, aliasi, kombinacije, postavke, cijene (122 DB modula)
+- Usage/cost praćenje i evidentiranje zahtjeva
+- Opcionalna sinhronizacija u oblaku za multi-device/state sinhronizaciju
+- IP allowlist/blocklist za API kontrolu pristupa
+- Razmišljanje o upravljanju budžetom (passthrough/auto/custom/adaptive)
+- Promptna injekcija globalnog sistema
+- Praćenje sesije i uzimanje otisaka prstiju
+- Poboljšano ograničenje stope po računu sa profilima specifičnim za provajdera
+- Uzorak prekidača za otpornost provajdera
+- Zaštita stada od grmljavine sa mutex zaključavanjem
 - Keš za deduplikaciju zahtjeva zasnovan na potpisu
-- Domenski sloj: pravila troškova, politika rezervnog mehanizma, politika zaključavanja
-- Context Relay: sažeci za predaju sesije radi kontinuiteta pri rotaciji naloga
-- Perzistencija stanja domena (SQLite keš s direktnim upisom za rezervne mehanizme, budžete, zaključavanja i prekidače kola)
-- Mehanizam pravila za centralizovanu procjenu zahtjeva (zaključavanje → budžet → rezervni mehanizam)
-- Telemetrija zahtjeva s agregacijom kašnjenja p50/p95/p99
-- Telemetrija cilja kombinacije i historijsko stanje cilja kombinacije putem `combo_execution_key` / `combo_step_id`
-- ID korelacije (X-Request-Id) za praćenje od početka do kraja
-- Evidentiranje revizije usklađenosti s mogućnošću isključivanja po API ključu
-- Okvir za evaluaciju kvaliteta LLM-a
-- Kontrolna tabla zdravlja sa statusom prekidača kola pružalaca usluga u stvarnom vremenu
-- MCP Server (110 alata) sa 3 transporta (stdio/SSE/Streamable HTTP)
-- A2A Server (JSON-RPC 2.0 + SSE) s vještinama i životnim ciklusom zadataka
-- Sistem memorije (ekstrakcija, ubrizgavanje, pronalaženje, sažimanje)
-- Sistem vještina (registar, izvršitelj, sandbox, ugrađene vještine)
-- MITM proxy s upravljanjem certifikatima i rukovanjem DNS-om
-- Middleware za zaštitu od ubrizgavanja upita
-- Cjevovod za kompresiju upita s Caveman, RTK, naslaganim cjevovodima, kombinacijama kompresije, jezičkim paketima i analitikom
-- Registar ACP-a (Agent Communication Protocol)
-- Modularni OAuth pružaoci usluga (22 pojedinačna modula pod `src/lib/oauth/providers/`)
-- Skripte za deinstalaciju/potpunu deinstalaciju
-- Radnja za popravku OAuth okruženja
-- WebSocket most za OpenAI-kompatibilne WS klijente (`/v1/ws`)
-- Upravljanje tokenima za sinhronizaciju (izdavanje/opoziv, preuzimanje konfiguracijskog paketa s verzioniranjem putem ETag-a)
-- GLM Thinking (`glmt`) kao prvoklasna unaprijed postavljena konfiguracija pružaoca usluge
-- Hibridno brojanje tokena (na strani pružaoca usluge `/messages/count_tokens` s rezervnim procjenjivanjem)
-- Automatsko početno popunjavanje pseudonima modela (30+ normalizacija dijalekata između proxyja pri pokretanju)
-- Sigurno dohvaćanje izlaznih resursa sa SSRF zaštitom, blokiranjem privatnih URL-ova i podesivim ponovnim pokušajem
-- Ponovni pokušaji razgovora uzimajući u obzir period hlađenja s podesivim `requestRetry` i `maxRetryIntervalSec`
-- Provjera izvršnog okruženja pomoću Zod-a pri pokretanju
-- Revizija usklađenosti v2 s paginacijom, CRUD događajima pružalaca usluga i evidentiranjem validacije blokirane zbog SSRF-a
+- Sloj domene: pravila troškova, rezervna politika, politika zaključavanja
+- Relej konteksta: sažeci primopredaje sesije za kontinuitet rotacije naloga
+- Postojanost stanja domene (SQLite keš memorija za upisivanje za rezerve, budžete, blokade, prekidače)
+- Mehanizam politike za centraliziranu evaluaciju zahtjeva (lockout → budget → rezervni)
+- Zatražite telemetriju sa p50/p95/p99 agregacijom kašnjenja
+- Kombinovana telemetrija cilja i historijska kombinirana ciljana zdravlje putem `combo_execution_key` / `combo_step_id`
+- Korelacija ID (X-Request-Id) za praćenje od kraja do kraja
+- Evidentiranje revizije usklađenosti s opt-out po API ključu
+- Eval okvir za LLM osiguranje kvaliteta
+- Zdravstvena kontrolna tabla sa statusom prekidača dobavljača u realnom vremenu
+- MCP server (110 alata) sa 3 transporta (stdio/SSE/Streamable HTTP)
+- A2A server (JSON-RPC 2.0 + SSE) sa vještinama i životnim ciklusom zadataka
+- Sistem memorije (vađenje, ubrizgavanje, pronalaženje, sumiranje)
+- Sistem vještina (registrator, izvršilac, sandbox, ugrađene vještine)
+- MITM proxy sa upravljanjem certifikatima i DNS rukovanjem
+- Prompt injection guard Middleware
+- Promptni kompresijski cjevovod s Cavemanom, RTK, naslaganim cjevovodima, kombinacijama kompresije, jezičkim paketima i analitikom
+- ACP (Agent Communication Protocol) registar
+- Modularni OAuth provajderi (22 pojedinačna modula pod `src/lib/oauth/providers/`)
+- Uninstall/full-uninstall skripte
+- OAuth akcija popravke okoline
+- WebSocket most za WS klijente kompatibilne sa OpenAI (`/v1/ws`)
+- Upravljanje tokenom sinhronizacije (issue/revoke, preuzimanje paketa konfiguracija u verziji ETag)
+- GLM Thinking (`glmt`) prvoklasni unaprijed postavljeni provajder
+- Hibridno brojanje tokena ( `/messages/count_tokens` na strani provajdera sa zamjenom procjene)
+- Automatsko postavljanje pseudonima modela (30 + cross-proxy normalizacija dijalekta pri pokretanju)
+- Sigurno odlazno dohvaćanje sa SSRF guardom, privatnim URL blokiranjem i podesivim ponovnim pokušajem
+- Ponovni pokušaji ćaskanja s hlađenjem s podesivim `requestRetry` i `maxRetryIntervalSec`
+- Provjera runtime okruženja sa Zod pri pokretanju
+- Revizija usklađenosti v2 sa paginacijom, CRUD događajima dobavljača i SSRF-blokiranim evidentiranjem valjanosti
 
-Primarni model izvršavanja:
+Primarni model vremena izvođenja:
 
-- Rute aplikacije Next.js pod `src/app/api/*` implementiraju i API-je kontrolne table i API-je kompatibilnosti
-- Zajedničko SSE jezgro za rutiranje u `src/sse/*` + `open-sse/*` upravlja izvršavanjem pružalaca usluga, prevođenjem, strujanjem, rezervnim mehanizmom i upotrebom
+- rute aplikacije Next.js pod `src/app/api/*` implementiraju i nadzornu ploču APIs i kompatibilnost APIs
+- Zajedničko SSE/routing jezgro u `src/sse/*` + `open-sse/*` upravlja izvršavanjem provajdera, prijevodom, streamingom, zamjenskim i korištenjem
 
 ## Referentni dijagrami
 
@@ -114,49 +113,44 @@ ostali su povezani iz vodiča specifičnih za njihove domene.
 
 ## Površina kontrolne ploče (trenutno)
 
-Glavne stranice u `src/app/(dashboard)/dashboard/`:
+Glavne stranice pod `src/app/(dashboard)/dashboard/`:
 
-- `/dashboard` — brzi početak + pregled pružalaca usluga
-- `/dashboard/endpoint` — proxy krajnje tačke + kartice za MCP + A2A + API krajnje tačke
-- `/dashboard/providers` — veze i pristupni podaci pružalaca usluga
-- `/dashboard/combos` — combo strategije, predlošci, alat za izradu zasnovan na koracima, pravila usmjeravanja modela, ručno trajno sačuvan redoslijed
-- `/dashboard/auto-combo` — Auto Combo Engine: težine bodovanja, paketi režima, unaprijed postavljene konfiguracije virtualne fabrike, telemetrija
-- `/dashboard/costs` — agregacija troškova i pregled cijena
-- `/dashboard/analytics` — analitika korištenja, evaluacije, stanje combo ciljeva
-- `/dashboard/limits` — kontrole kvota/ograničenja brzine
-- `/dashboard/cli-tools` — uvođenje u CLI, otkrivanje okruženja izvođenja, generisanje konfiguracije
-- `/dashboard/agents` — otkriveni ACP agenti + registracija prilagođenih agenata
-- `/dashboard/cloud-agents` — zadaci agenata smještenih u oblaku (Codex Cloud, Devin, Jules) i životni ciklus zadataka
-- `/dashboard/skills` — registar A2A vještina, izvršavanje u izoliranom okruženju, katalog ugrađenih vještina
-- `/dashboard/memory` — pregled i pretraživanje trajne konverzacijske memorije
-- `/dashboard/webhooks` — pretplate na odlazne webhookove, rotacija tajni, statistika ponovnih pokušaja
-- `/dashboard/batch` — podnošenje paketnih poslova i praćenje napretka
-- `/dashboard/cache` — statistika read-through predmemorije i predmemorije zaključivanja, kontrole izbacivanja
-- `/dashboard/playground` — interaktivno okruženje za razgovor s bilo kojim konfiguriranim combo/modelom
-- `/dashboard/changelog` — preglednik dnevnika izmjena unutar aplikacije (prikazuje `CHANGELOG.md`)
-- `/dashboard/system` — dijagnostika okruženja izvođenja, informacije o verziji, površina za provjeru okruženja
-- `/dashboard/onboarding` — čarobnjak za početno podešavanje novih instalacija
-- `/dashboard/media` — okruženje za rad sa slikama/videozapisima/muzikom
-- `/dashboard/search-tools` — testiranje pružalaca pretrage i historija
-- `/dashboard/health` — vrijeme neprekidnog rada, automatski prekidači, ograničenja brzine, sesije s praćenjem kvota
-- `/dashboard/logs` — zapisnici zahtjeva/proxyja/revizije/konzole
-- `/dashboard/settings` — kartice sistemskih postavki (opće, usmjeravanje, zadane combo vrijednosti itd.)
-- `/dashboard/context/caveman` — Caveman pravila kompresije, jezički paketi, pregled i izlazni režim
-- `/dashboard/context/rtk` — RTK filteri izlaza naredbi, pregled i sigurnosne postavke okruženja izvođenja
-- `/dashboard/context/combos` — imenovani cjevovodi kompresije dodijeljeni combo konfiguracijama usmjeravanja
-- `/dashboard/translator` — pregled prevodioca i pregled konverzije formata zahtjeva
-- `/dashboard/audit` — preglednik zapisnika revizije usklađenosti sa straničenjem i strukturiranim metapodacima
-- `/dashboard/usage` — preglednik korištenja po zahtjevu povezan s `usage_history`
+- `/dashboard` — brzi početak + pregled provajdera
+- `/dashboard/endpoint` — endpoint proxy + MCP + A2A + API kartice krajnje točke
+- veze i vjerodajnice `/dashboard/providers` — provajdera
+- `/dashboard/combos` — kombinirane strategije, predlošci, graditelj baziran na koracima, pravila usmjeravanja modela, ručno uporno naručivanje
+- `/dashboard/auto-combo` — Auto Combo Engine: bodovanje težine, paketi modova, virtualne tvorničke postavke, telemetrija
+- `/dashboard/costs` — agregacija troškova i vidljivost cijena
+- `/dashboard/analytics` — analitika upotrebe, evaluacije, kombinirano zdravlje cilja
+- `/dashboard/limits` — quota/rate kontrole
+- `/dashboard/cli-tools` — CLI uključenje, detekcija vremena izvođenja, generiranje konfiguracije
+- `/dashboard/agents` — je otkrio ACP agente + prilagođenu registraciju agenta
+- `/dashboard/cloud-agents` — zadaci agenta u oblaku (Codex Cloud, Devin, Jules) i životni ciklus zadatka
+- `/dashboard/skills` — A2A registar vještina, sandbox izvršavanje, ugrađeni katalog vještina
+- `/dashboard/memory` — uporna inspekcija konverzacijske memorije i pronalaženje
+- `/dashboard/webhooks` — odlazne webhook pretplate, tajna rotacija, statistika ponovnog pokušaja
+- `/dashboard/batch` — podnošenje skupnog posla i napredak
+- `/dashboard/cache` — statistika keša čitanja i obrazloženja, kontrole izbacivanja
+- `/dashboard/playground` — interaktivno igralište za ćaskanje protiv bilo kojeg konfiguriranog combo/model
+- `/dashboard/changelog` — preglednik dnevnika promjena u aplikaciji (renderira `CHANGELOG.md`)
+- `/dashboard/runtime` — prekidači pod naponom, hlađenje, blokada modela, sesije i upozorenja o kvotama
+- `/dashboard/system/proxy` — upstream proxy postavke za izlazne veze provajdera
+- `/dashboard/onboarding` — čarobnjak za prvo pokretanje za nove instalacije
+- `/dashboard/media-providers` — provajderi grupirani prema vrsti medija, kao što su slika, video, muzika i govor
+- `/dashboard/search-tools` testiranje i istorija provajdera pretrage —
+- `/dashboard/health` — vrijeme rada, prekidači, ograničenja brzine, sesije pod nadzorom kvota
+- `/dashboard/logs` — request/proxy/audit/console dnevniki
+- `/dashboard/settings` — kartice sistemskih postavki (općenito, rutiranje, kombinirane postavke itd.)
+- `/dashboard/context/caveman` — Caveman pravila kompresije, jezički paketi, pregled i izlazni način
+- `/dashboard/context/rtk` — RTK komandno-izlazni filteri, pregled i sigurnosna podešavanja za vrijeme izvođenja
+- `/dashboard/context/combos` — imenovani kompresijski cjevovodi dodijeljeni kombinacijama usmjeravanja
+- `/dashboard/translator` — pregled prevoditelja i pregled konverzije zahtjeva formata
+- `/dashboard/audit` — preglednik evidencije revizije usklađenosti sa paginacijom i strukturiranim metapodacima
+- `/dashboard/usage` — korištenje pretraživača po zahtjevu vezan za `usage_history`
 - `/dashboard/compression` — analitika kompresije, statistika i dodjela cjevovoda
-- `/dashboard/api-manager` — životni ciklus API ključeva i dozvole modela
+- `/dashboard/api-manager` — API dozvole životnog ciklusa ključa i modela
 
-UI sloj: svaka stranica prikazuje se unutar jedne ljuske — `src/app/(dashboard)/layout.tsx` →
-`src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` (`SidebarProvider`/`SidebarInset`
-iz kompleta, kao i OmniRouteove `Sidebar.tsx` i `Header.tsx`). Stranice uvoze svoje sastavne
-blokove iz `@/shared/components` (adapteri preko uključenog Keak CI UI Kit kompleta u
-`packages/ui-kit`) ili iz podputanja komponenti kompleta (`@omniroute/ui-kit/table`, `…/page-header`), a
-ikone putem `<Icon>` (`ICON_MAP` → Lucide). Tema (`system` je zadana, svijetla/tamna) i tokeni dolaze
-iz kompleta putem mosta u `src/app/globals.css`. Detalji: `docs/architecture/DESIGN_SYSTEM.md`.
+UI sloj: svaka stranica se prikazuje unutar jedne ljuske — `src/app/(dashboard)/layout.tsx` → `src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` (komplet `SidebarProvider`/`SidebarInset`, OmniRoute `Sidebar.tsx` i `Header.tsx`). Stranice uvoze svoje građevne blokove iz `@/shared/components` (adapteri preko isporučenog Keak CI UI Kit u `packages/ui-kit`) ili iz podputeva komponenti kompleta (`@omniroute/ui-kit/table`, `…/page-header`), i ikone preko `<Icon>` (`ICON_MAP` → Lucide). Tema (`system` po defaultu, light/dark) i tokeni dolaze iz kompleta preko mosta u `src/app/globals.css`. Detalji: `docs/architecture/DESIGN_SYSTEM.md`.
 
 ## Kontekst sistema na visokom nivou
 
@@ -361,7 +355,7 @@ Detaljni pregled: `docs/frameworks/EMBEDDED-SERVICES.md`
 Automatska kombinacija dinamički boduje i bira ciljeve usmjeravanja u trenutku zahtjeva, umjesto da se oslanja na statičku definiciju kombinacije. Pokreće familiju prefiksa modela `auto/*`.
 
 - Ulaz u motor: `open-sse/services/autoCombo/` (`autoComboEngine.ts`, `scoringEngine.ts`, `virtualFactory.ts`, `modePacks.ts`)
-- Kombinovani unos uživo: `open-sse/services/combo.ts` (`handleComboChat`, `resolveComboTargets`), pozvan od `src/sse/handlers/chat.ts`
+- Kombinovani unos uživo: `open-sse/services/combo.ts` (`handleComboChat`, `resolveComboTargets`), pozvan od strane `src/sse/handlers/chat.ts`
 - Instrument tabla: `/dashboard/auto-combo`
 - Telemetrija: `auto_combo_decisions` SQLite tabela
 
@@ -397,7 +391,7 @@ Modul guardrails je sloj srednjeg softvera koji se može ponovo učitati i koji 
 - Tačke povezivanja: unos rukovaoca ćaskanjem, rukovalac generisanjem slika, sredstvo za dezinfekciju odgovora
 - HTTP ugovor: kršenja se pojavljuju kao `503` sa `error.code = "GUARDRAIL_VIOLATION"`
 
-Za izradu skupa pravila i podešavanje praga, pogledajte [`docs/security/GUARDRAILS.md`](../security/GUARDRAILS.md).
+Za kreiranje skupa pravila i podešavanje praga, pogledajte [`docs/security/GUARDRAILS.md`](../security/GUARDRAILS.md).
 
 ### D. Sloj domene
 
@@ -412,7 +406,7 @@ Putanja za ćaskanje uživo poziva `enforceApiKeyPolicy()` iz `src/shared/utils/
 - Rezervna politika: `src/domain/fallbackPolicy.ts`
 - Politika zaključavanja: `src/domain/lockoutPolicy.ts`
 - Rutiranje zasnovano na oznakama: `src/domain/tagRouter.ts`
-- Rezervirani kombinirani rezolver: `src/domain/comboResolver.ts` — samostalni ugovor o odabiru; live combo rutiranje je implementirano u `open-sse/services/combo.ts`
+- Rezervirani kombinirani razrješavač: `src/domain/comboResolver.ts` — samostalni ugovor o odabiru; live combo rutiranje je implementirano u `open-sse/services/combo.ts`
 - Connection/model pravilo stolar: `src/domain/connectionModelRules.ts`
 - Snimci dostupnosti modela: `src/domain/modelAvailability.ts`
 - Praćenje isteka provajdera: `src/domain/providerExpiration.ts`
@@ -442,9 +436,11 @@ Za potpuna pravila klasifikacije ruta, pogledajte [`docs/architecture/AUTHZ_GUID
 
 Ruter vođen mašinom konačnog stanja slojevit iznad kombinovanog izbora za usmeravanje saobraćaja na osnovu otkrivene faze toka posla (planiranje, izvršenje, pregled) i afiniteta zadatka u pozadini.
 
+Kada ruter svjestan zadataka odabere `auto` rutu koja bi bila [odbijena](../routing/AUTO-COMBO.md#when-an-auto-route-is-refused-http-503), zahtjev zadržava model koji je tražio (`src/sse/handlers/chat/taskAwareRoute.ts`).
+
 - Tok posla FSM: `open-sse/services/workflowFSM.ts`
 - Ruter koji poznaje zadatke: `open-sse/services/taskAwareRouter.ts`
-- Detektor pozadinskih zadataka: `open-sse/services/backgroundTaskDetector.ts`
+- Pozadinski detektor zadataka: `open-sse/services/backgroundTaskDetector.ts`
 - Klasifikator namjere: `open-sse/services/intentClassifier.ts`
 
 FSM prijelazi se unose u Auto Combo bodovanje, pristrasnost prema jeftinijim modelima za background/automation zadatke i prema jačim modelima za interaktivne planning/review okrete.

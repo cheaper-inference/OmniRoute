@@ -1588,63 +1588,39 @@ Authorization: Bearer your-api-key
 Content-Type: multipart/form-data
 ```
 
-Transkripsikan file audio menggunakan penyedia STT yang dikonfigurasi. Segmen path
-pertama memilih penyedia native (`openai/…`, `deepgram/…`). Gateway yang
-mengekspor ulang model dari vendor lain menggunakan id berkualifikasi
-(`openrouter/deepgram/nova-3`).
+Transkripsikan file audio menggunakan penyedia STT yang dikonfigurasi. Segmen jalur pertama memilih penyedia asli (`openai/…`, `deepgram/…`). Gateway yang mengekspor ulang model vendor lain menggunakan id yang memenuhi syarat (`openrouter/deepgram/nova-3`).
 
-Pilih **Codex Transcribe (OAuth)** di tab **Speech to Text**, atau kirim
-`model=cx/transcribe` (`codex/transcribe` juga berfungsi). OmniRoute menggunakan
-kembali koneksi OAuth Codex yang sudah ada dan mengirim rekaman ke endpoint
-transkripsi internal ChatGPT.
+Memilih**Codex Transkripsikan (OAuth)** di** Pidato ke Teks** tab, atau kirim `model=cx/transcribe` (`codex/transcribe` juga berfungsi). OmniRoute menggunakan kembali koneksi Codex OAuth yang ada dan mengirimkan rekaman ke titik akhir transkripsi internal ChatGPT.
 
-> **Endpoint tidak resmi.** Ini bukan API OpenAI yang terdokumentasi. Audio dikirim ke
-> OpenAI menggunakan akun OAuth Codex (melalui proksi yang dikonfigurasi untuk koneksi tersebut), dan
-> endpoint ini dapat berubah atau berhenti berfungsi tanpa pemberitahuan. Fitur ini bersifat opsional berdasarkan model saja:
-> `cx/transcribe` tidak pernah dipilih secara otomatis. Gunakan hanya untuk audio yang Anda berwenang
-> kirim ke OpenAI.
+> **Titik akhir tidak resmi.** Ini bukan OpenAI API yang terdokumentasi. Audio dikirim ke OpenAI di bawah akun Codex OAuth (melalui proksi koneksi yang dikonfigurasi), dan titik akhir dapat berubah atau berhenti berfungsi tanpa pemberitahuan. Ini hanya diikutsertakan berdasarkan model: `cx/transcribe` tidak pernah dipilih secara otomatis. Gunakan hanya untuk audio yang Anda izinkan untuk mengirim ke OpenAI.
 
-Model ini menerima `file` multipart berukuran hingga 25 MiB dan durasi 120 detik. `response_format` opsional
-adalah `json` (default, dengan field `text`) atau `text`. Bahasa,
-prompt, timestamp, dan format subtitle tidak didukung. FFmpeg mengonversi
-audio secara lokal menjadi WAV PCM16 mono 16 kHz. FFmpeg harus tersedia di `PATH`: image Docker
-default tidak menyertakannya, jadi lakukan build dengan `--build-arg OMNIROUTE_INSTALL_FFMPEG=1`.
-Tanpa FFmpeg, permintaan akan gagal dengan status 503.
+Model ini menerima `file` multibagian hingga 25 MiB dan 120 detik. `response_format` opsional adalah `json` (default, dengan bidang `text` ) atau `text`. Bahasa, perintah, stempel waktu, dan format subtitle tidak didukung. FFmpeg mengonversi audio secara lokal ke mono 16 kHz PCM16 WAV. FFmpeg harus ada di `PATH`: gambar Docker default tidak menyertakannya, jadi buatlah dengan `--build-arg OMNIROUTE_INSTALL_FFMPEG=1`. Tanpa FFmpeg permintaan gagal dengan 503.
 
-**Permintaan:**
+**Meminta:**
 
 ```bash
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@recording.mp3" \
-  -F "model=openai/whisper-1"
+  -F "model=openai/gpt-transcribe"
 ```
 
-**Respons:**
+**Tanggapan:**
 
 ```json
 {
   "text": "Hello, this is the transcribed audio content.",
-  "task": "transcribe",
-  "language": "en",
-  "duration": 12.5
+  "languages": [{ "code": "en" }]
 }
 ```
 
-**Contoh id model:** `openai/whisper-1` (memerlukan kunci OpenAI),
-`openrouter/deepgram/nova-3` (memerlukan kunci OpenRouter),
-`deepgram/nova-3` (memerlukan kunci Deepgram native). Permintaan
-`deepgram/nova-3` tanpa prefix tidak menggunakan OpenRouter.
+**Contoh id model:** `openai/gpt-transcribe`, `deepgram/nova-3`, `openrouter/deepgram/nova-3`. Awalan memilih penyedia. Ketika penyedia tersebut tidak memiliki kunci, permintaan akan dikirim ke penyedia pertama yang terhubung yang mencantumkan model yang sama dan kunci API Anda tidak diblokir, jadi `deepgram/nova-3` melewati OpenRouter jika hanya OpenRouter yang memiliki kunci. Audio untuk penyedia khusus tetap berada pada penyedia tersebut.
 
 **Format yang didukung:** `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`.
 
-**Gemini Live (`gemini/gemini-3.5-transcribe-live`):** transkripsi mode file melalui WebSocket
-Gemini Live (memerlukan kunci API Gemini). Upload dikonversi menjadi PCM mono 16 kHz dengan `ffmpeg`
-(harus tersedia di `PATH`, kecuali file sudah berupa WAV PCM mono 16 kHz), dialirkan ke sesi, dan
-teks final dikembalikan sebagai `{ "text": "..." }`. Field formulir `language` dan `prompt` opsional
-diteruskan. Batasan: upload di atas 25 MiB atau audio hasil dekode yang lebih panjang dari 10 menit akan
-menghasilkan `413`; konversi yang berjalan lebih dari 60 detik akan dihentikan dan menghasilkan `504`. Kunci API
-dikirim hanya di header `x-goog-api-key`, tidak pernah di URL WebSocket.
+**OpenAI (`openai/gpt-transcribe`, `openai/whisper-1`):** gunakan format `json` dengan `gpt-transcribe`. Dibutuhkan bidang formulir `languages[]` dan `keywords[]` yang berulang; satu `language` diteruskan sebagai `languages[]`. Untuk stempel waktu, `verbose_json`, `srt` atau `vtt`, gunakan `whisper-1`, yang OpenAI dimatikan pada 26-02-2027 bersama dengan `/v1/audio/translations`.
+
+**Gemini Langsung (`gemini/gemini-3.5-transcribe-live`):** transkripsi mode file melalui Gemini Live WebSocket (memerlukan kunci Gemini API ). Unggahan diubah menjadi 16 kHz mono PCM dengan `ffmpeg` (harus aktif `PATH`, kecuali file sudah menjadi 16 kHz mono PCM WAV), dialirkan ke sesi dan teks yang diselesaikan dikembalikan sebagai `{ "text": "..." }`. Bidang formulir `language` dan `prompt` opsional diteruskan. Batasan: unggahan di atas 25 MiB atau audio yang didekodekan lebih dari 10 menit jawab `413`; konversi yang berjalan lebih lama dari 60 detik dimatikan dan menjawab `504`. Kunci API dikirim hanya di header `x-goog-api-key`, tidak pernah di WebSocket URL.
 
 ---
 

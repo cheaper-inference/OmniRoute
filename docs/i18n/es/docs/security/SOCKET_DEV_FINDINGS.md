@@ -24,47 +24,32 @@ ampliaremos aquí la declaración.
 
 ---
 
-## §1 — Instalación de la CA raíz para MITM (`77484.js`)
+## §1 Instalación de CA raíz de — MITM (`77484.js`)
 
-**Archivos fuente**:
+**Archivos fuente** :
 
-- `src/mitm/cert/install.ts` — funciones públicas `installCert()` / `uninstallCert()`,
-  e implementaciones por plataforma `installCertWindows/Mac/Linux`.
-- `src/mitm/systemCommands.ts` — utilidades compartidas de `execFile` / `spawn` / PowerShell
-  utilizadas por las rutas de instalación.
+- `src/mitm/cert/install.ts` — público `installCert()` / `uninstallCert()`, `installCertWindows/Mac/Linux` por plataforma.
+- `src/mitm/systemCommands.ts` — compartió los ayudantes `execFile` / `spawn` / PowerShell utilizados por las rutas de instalación.
 
-**Activador**: el usuario hace clic en «Habilitar proxy MITM» en el panel local en
-`/dashboard/cli-tools/mitm`. La ruta solo es accesible mediante loopback; consulte la regla estricta n.º 17 en
-`CLAUDE.md` y `src/server/authz/routeGuard.ts::isLocalOnlyPath()`. Un JWT filtrado
-y expuesto mediante un túnel **no puede** activar esta ruta de código.
+**Desencadenar** : el usuario inicia el servidor MITM en el panel local, en `/dashboard/tools/agent-bridge` o en la tarjeta Antigravity de `/dashboard/cli-code/antigravity`, o hace clic** Certificado de confianza** en la primera página. Las rutas son solo locales — Consulte la regla estricta #17 en `CLAUDE.md` y `src/server/authz/routeGuard.ts::isLocalOnlyPath()`. Un JWT filtrado expuesto a través de un túnel** no puedo** activar esta ruta de código.
 
-**Operaciones con privilegios realizadas (por plataforma)**:
+**Operaciones privilegiadas realizadas (por plataforma)** :
 
-| SO                     | Comando(s)                                                                                                        |
+| OS                     | Comando(s)                                                                                                        |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Windows                | `certutil -addstore Root <cert>` mediante UAC                                                                     |
+| Windows                | `certutil -addstore Root <cert>` vía UAC                                                                          |
 | macOS                  | `sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain <cert>`                     |
 | Linux                  | `sudo cp <cert> <distro-trust-dir>` + `sudo update-ca-certificates` (Debian) / `sudo update-ca-trust` (RHEL/SUSE) |
-| Linux+Firefox/Chromium | actualización de la base de datos NSS de cada perfil mediante `certutil -d sql:<profile>`                         |
+| Linux+Firefox/Chromium | actualización por perfil NSS DB a través de `certutil -d sql:<profile>`                                           |
 
-Estos son los mismos comandos utilizados por `mitmproxy`, Charles Proxy, Fiddler y
-Caddy. El hecho de que existan en OmniRoute está documentado en
-`docs/security/STEALTH_GUIDE.md`.
+Estos son los mismos comandos utilizados por `mitmproxy`, Charles Proxy, Fiddler y Caddy. El hecho de que existan en OmniRoute está documentado en `docs/security/STEALTH_GUIDE.md`.
 
-**Mitigación de v3.8.6**:
+**mitigación v3.8.6** :
 
-- `runElevatedPowerShell()` ya no utiliza `-EncodedCommand <base64utf16le>`.
-  La carga útil con privilegios elevados se escribe en un archivo temporal `.ps1` por llamada (modo 0o600,
-  dentro de un directorio privado de `mkdtempSync`) y se referencia mediante `-File`. El
-  archivo se desvincula en `finally`. Esto elimina la conocida
-  huella de elevación mediante PowerShell y base64 marcada por el clasificador de IA de
-  Socket.dev.
-- `installCertWindows` contiene un bloque `SECURITY-AUDITOR-NOTE:` en línea
-  que remite a este documento.
+- `runElevatedPowerShell()` ya no usa `-EncodedCommand <base64utf16le>`. La carga útil elevada se escribe en un archivo `.ps1` temporal por llamada (modo 0o600, dentro de un directorio `mkdtempSync` privado) y se hace referencia a él a través de `-File`. El archivo está desvinculado en `finally`. Esto elimina la huella digital base64-elevation-via-PowerShell del libro de texto marcada por el clasificador AI de Socket.dev.
+- `installCertWindows` lleva un bloque `SECURITY-AUDITOR-NOTE:` en línea que apunta aquí.
 
-**Por qué lo conservamos**: el proxy MITM es una funcionalidad documentada utilizada por
-`docs/security/STEALTH_GUIDE.md` y `docs/frameworks/MITM-PROXY.md`. Eliminarlo
-rompería el conjunto de funcionalidades del puente de agentes.
+**¿Por qué lo mantenemos?** : el proxy MITM es una característica documentada utilizada por `docs/security/STEALTH_GUIDE.md` y `docs/frameworks/AGENTBRIDGE.md`. Quitarlo rompería el conjunto de funciones del puente del agente.
 
 ---
 
@@ -115,32 +100,26 @@ Una variable de entorno `OMNIROUTE_ZED_IMPORT_LEGACY_ONE_STEP=true` conserva el 
 
 ---
 
-## §4 / §6 — Supervisor del servicio 9router (`api/services/9router/{start,restart}/route.js`)
+## §4 / §6 supervisor de servicio del — 9 (`api/services/9router/{start,restart}/route.js`)
 
-**Archivos fuente**:
+**Archivos fuente** :
 
-- `src/app/api/services/9router/_lib.ts` — fábrica del supervisor.
+- `src/app/api/services/9router/_lib.ts` — supervisor de fábrica.
 - `src/app/api/services/9router/{start,stop,restart,status,install,update,auto-start}/route.ts`.
-- `src/lib/services/ServiceSupervisor.ts` — generación genérica de procesos / sondeo de estado / búfer de registros.
+- `src/lib/services/ServiceSupervisor.ts` — generación genérica/encuesta de salud/búfer de registro.
 
-**Desencadenante**: el usuario hace clic en "Instalar" / "Iniciar" en la página de servicios integrados del panel local.
+**Desencadenar** : el usuario hace clic en "Instalar"/"Iniciar" en la página de servicios integrados en el panel local.
 
-**Protecciones ya implementadas**:
+**Protecciones ya implementadas** :
 
-- Todas las rutas `/api/services/*` son LOCAL_ONLY según
-  `src/server/authz/routeGuard.ts` (regla estricta n.º 17). La restricción al bucle invertido se aplica antes de cualquier comprobación de autenticación; un JWT filtrado no puede acceder a ellas.
-- La fila de 9router en la base de datos se inicializa como `status='not_installed', auto_start=0` (consulte
-  `src/lib/db/migrations/071_services.sql:19`). El servicio **no** se inicia en el primer arranque.
-- Se llama a `spawn()` con la ruta del binario devuelta por
-  `resolveSpawnArgs(apiKey, PORT)` en `src/lib/services/installers/ninerouter.ts`,
-  que utiliza una lista fija de binarios compatibles permitidos.
-- La salida estándar y de error se almacenan en un búfer en memoria (con un límite de 5 MB; consulte `_lib.ts`); no se escribe nada en disco a menos que el usuario habilite el registro desde el panel.
+- Todas las rutas `/api/services/*` son LOCAL_ONLY por `src/server/authz/routeGuard.ts` (regla estricta #17). La aplicación de loopback ocurre antes de que cualquier verificación de autenticación — un JWT filtrado no puede alcanzarlos.
+- La fila DB de 9router se inicializa como `status='not_installed', auto_start=0` (ver `src/lib/db/migrations/071_services.sql:19`). el servicio lo hace** no** comenzar en el primer lanzamiento.
+- Se llama `spawn()` con la ruta binaria devuelta por `resolveSpawnArgs(apiKey, PORT)` en `src/lib/services/installers/ninerouter.ts`, que es una lista fija de binarios admitidos.
+- Stdout/stderr está almacenado en la memoria intermedia (límite de 5 MB, consulte `_lib.ts`). — no tiene escritura en el disco a menos que el usuario habilite el inicio de sesión desde el panel.
 
-**Mitigación de v3.8.6**: sin cambios funcionales. El perfil de compilación mínimo
-(`OMNIROUTE_BUILD_PROFILE=minimal`) sustituye
-`src/lib/services/installers/ninerouter.ts` por un stub para los usuarios que deseen eliminar físicamente las rutas con privilegios del paquete.
+**mitigación v3.8.6** : ningún cambio funcional. El perfil de compilación mínimo (`OMNIROUTE_BUILD_PROFILE=minimal`) reemplaza `src/lib/services/installers/ninerouter.ts` con un código auxiliar para los usuarios que desean que las rutas privilegiadas se eliminen físicamente del paquete.
 
-**Por qué lo mantenemos**: 9router es un servicio complementario opcional que se puede instalar localmente (similar a un plugin de WordPress); requiere una aceptación explícita y estricta.
+**¿Por qué lo mantenemos?** : 9router es un servicio complementario opcional que se puede instalar localmente (piense en un complemento estilo WordPress) — aceptación estricta.
 
 ---
 

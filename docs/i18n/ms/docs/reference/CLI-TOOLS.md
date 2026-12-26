@@ -724,7 +724,7 @@ omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` adalah API-diutamakan dan oleh itu berfungsi menentang konteks tempatan atau jauh yang aktif. Input kelayakan hendaklah menggunakan `--credential-stdin` atau `--credential-env`; laporan `--dry-run --json` hanya menyunting presence/shape. `providers available` membaca katalog OmniRoute ; `providers list/test/test-all/validate` mengekalkan tingkah laku SQLite setempat mereka dan tidak memerlukan pelayan untuk dijalankan.
+`providers add/import/auth/edit/remove` adalah API-diutamakan dan oleh itu berfungsi menentang konteks tempatan atau jauh yang aktif. Input kelayakan hendaklah menggunakan `--credential-stdin` atau `--credential-env`; laporan `--dry-run --json` hanya menyunting presence/shape. `providers available` membaca katalog OmniRoute ; `providers list/test/test-all/validate` membaca pangkalan data mesin ini dan tidak memerlukan pelayan untuk berjalan. Untuk pelayan jauh, lihat [Perintah yang kekal pada mesin anda](../guides/REMOTE-MODE.md#commands-that-stay-on-your-machine).
 
 Untuk nod serasi OpenAI atau serasi Anthropic tersuai, lampirkan bukti kelayakan pada nod ID yang dikembalikan oleh `omniroute nodes add`, menggunakan `omniroute keys add "$NODE_ID" --stdin`. Ini memerlukan pengesahan pelayan dan pengurusan yang sedang berjalan untuk konteks aktif. CLI menggunakan `POST /api/providers`, yang mengesahkan nod dan menyalin tetapan titik akhirnya ke dalam sambungan. Nod yang hilang, kegagalan kebenaran atau pelayan tidak tersedia mengembalikan ralat tanpa membuat bukti kelayakan sandaran setempat.
 
@@ -748,7 +748,7 @@ omniroute auth export --force --format env               # Emit OMNIROUTE_<PROVI
 omniroute auth export --force --out creds.json           # Write to a file (created with 0600 permissions)
 ```
 
-`auth export` adalah** tempatan sahaja** (dibaca SQLite langsung, tiada laluan HTTP ) dan dengan sengaja prints/writes** plaintext** `apiKey`/`accessToken`/`refreshToken`/`idToken` nilai — iaitu ciri, bukan pepijat. Tiada apa-apa yang dibaca daripada pangkalan data, dan tiada yang dinyahsulit, tanpa `--force`. Sepanduk amaran stderr sentiasa dicetak sebelum sebarang teks biasa dipancarkan. Memerlukan `STORAGE_ENCRYPTION_KEY` untuk ditetapkan. Medan yang gagal untuk menyahsulit (kunci basi, teks sifir rosak) dilaporkan sebagai `<field>DecryptFailed: true` dan bukannya membatalkan keseluruhan eksport atau membocorkan ralat asas.
+`auth export` adalah** tempatan sahaja** (dibaca SQLite langsung, tiada laluan HTTP ) dan dengan sengaja prints/writes** plaintext** `apiKey`/`accessToken`/`refreshToken`/`idToken` nilai — iaitu ciri, bukan pepijat. Tiada apa-apa yang dibaca daripada pangkalan data, dan tiada yang dinyahsulit, tanpa `--force`. Sepanduk amaran stderr sentiasa dicetak sebelum sebarang teks biasa dipancarkan. Memerlukan `STORAGE_ENCRYPTION_KEY` untuk ditetapkan. Medan yang gagal menyahsulit (kunci basi, teks sifir yang rosak) dilaporkan sebagai `<field>DecryptFailed: true` dan bukannya membatalkan keseluruhan eksport atau membocorkan ralat asas.
 
 ### Subperintah lain
 

@@ -1611,55 +1611,39 @@ Authorization: Bearer your-api-key
 Content-Type: multipart/form-data
 ```
 
-Phiên âm các tệp âm thanh bằng bất kỳ nhà cung cấp STT nào đã được cấu hình. Phân đoạn đường dẫn đầu tiên chọn nhà cung cấp gốc (`openai/…`, `deepgram/…`). Các gateway tái xuất mô hình của nhà cung cấp khác sử dụng id đủ điều kiện
-(`openrouter/deepgram/nova-3`).
+Phiên âm các tệp âm thanh bằng bất kỳ nhà cung cấp STT được định cấu hình. Đoạn đường dẫn đầu tiên chọn nhà cung cấp gốc (`openai/…`, `deepgram/…`). Các cổng tái xuất mô hình của nhà cung cấp khác sử dụng id đủ điều kiện (`openrouter/deepgram/nova-3`).
 
-Chọn **Codex Transcribe (OAuth)** trong tab **Chuyển giọng nói thành văn bản**, hoặc gửi
-`model=cx/transcribe` (`codex/transcribe` cũng hoạt động). OmniRoute tái sử dụng một kết nối Codex OAuth hiện có và gửi bản ghi đến endpoint phiên âm nội bộ của ChatGPT.
+Lựa chọn**Codex Phiên âm (OAuth)** trong** Lời nói thành văn bản** tab hoặc gửi `model=cx/transcribe` (`codex/transcribe` cũng hoạt động). OmniRoute sử dụng lại kết nối Codex OAuth hiện có và gửi bản ghi đến điểm cuối phiên mã nội bộ của ChatGPT.
 
-> **Endpoint không chính thức.** Đây không phải là API OpenAI được lập tài liệu. Âm thanh được gửi đến
-> OpenAI bằng tài khoản Codex OAuth (thông qua proxy được cấu hình cho kết nối), và
-> endpoint này có thể thay đổi hoặc ngừng hoạt động mà không thông báo. Đây là tùy chọn chỉ được bật theo mô hình:
-> `cx/transcribe` không bao giờ được tự động chọn. Chỉ sử dụng endpoint này cho âm thanh mà bạn được phép
-> gửi đến OpenAI.
+> **Điểm cuối không chính thức.** Đây không phải là tài liệu OpenAI API. Âm thanh được gửi đến OpenAI trong tài khoản Codex OAuth (thông qua proxy được định cấu hình của kết nối) và điểm cuối có thể thay đổi hoặc ngừng hoạt động mà không cần thông báo. Nó chỉ được chọn tham gia theo kiểu máy: `cx/transcribe` không bao giờ được chọn tự động. Chỉ sử dụng nó cho âm thanh bạn được phép gửi tới OpenAI.
 
-Mô hình này chấp nhận một `file` multipart có dung lượng tối đa 25 MiB và thời lượng 120 giây. `response_format` tùy chọn có thể là `json` (mặc định, với trường `text`) hoặc `text`. Ngôn ngữ, prompt, dấu thời gian và các định dạng phụ đề không được hỗ trợ. FFmpeg chuyển đổi âm thanh cục bộ sang tệp WAV PCM16 đơn kênh 16 kHz. FFmpeg phải có trên `PATH`: image Docker mặc định không bao gồm công cụ này, vì vậy hãy build bằng `--build-arg OMNIROUTE_INSTALL_FFMPEG=1`.
-Nếu không có FFmpeg, yêu cầu sẽ thất bại với mã 503.
+Mô hình này chấp nhận `file` nhiều phần lên tới 25 MiB và 120 giây. `response_format` tùy chọn là `json` (mặc định, có trường `text` ) hoặc `text`. Định dạng ngôn ngữ, lời nhắc, dấu thời gian và phụ đề không được hỗ trợ. FFmpeg chuyển đổi âm thanh cục bộ thành mono 16 kHz PCM16 WAV. FFmpeg phải có trên `PATH`: hình ảnh Docker mặc định không bao gồm nó, vì vậy hãy xây dựng bằng `--build-arg OMNIROUTE_INSTALL_FFMPEG=1`. Không có FFmpeg yêu cầu không thành công với 503.
 
-**Yêu cầu:**
+**Lời yêu cầu:**
 
 ```bash
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@recording.mp3" \
-  -F "model=openai/whisper-1"
+  -F "model=openai/gpt-transcribe"
 ```
 
-**Phản hồi:**
+**Phản ứng:**
 
 ```json
 {
   "text": "Hello, this is the transcribed audio content.",
-  "task": "transcribe",
-  "language": "en",
-  "duration": 12.5
+  "languages": [{ "code": "en" }]
 }
 ```
 
-**Ví dụ về id mô hình:** `openai/whisper-1` (yêu cầu khóa OpenAI),
-`openrouter/deepgram/nova-3` (yêu cầu khóa OpenRouter),
-`deepgram/nova-3` (yêu cầu khóa Deepgram gốc). Một yêu cầu
-`deepgram/nova-3` không sử dụng OpenRouter.
+**Id mô hình ví dụ:** `openai/gpt-transcribe`, `deepgram/nova-3`, `openrouter/deepgram/nova-3`. Tiền tố chọn nhà cung cấp. Khi nhà cung cấp đó không có khóa, yêu cầu sẽ chuyển đến nhà cung cấp được kết nối đầu tiên liệt kê cùng một mô hình và khóa API của bạn không chặn, vì vậy `deepgram/nova-3` sẽ chuyển qua OpenRouter nếu chỉ OpenRouter có khóa. Âm thanh dành cho nhà cung cấp tùy chỉnh vẫn thuộc về nhà cung cấp đó.
 
 **Các định dạng được hỗ trợ:** `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`.
 
-**Gemini Live (`gemini/gemini-3.5-transcribe-live`):** phiên âm ở chế độ tệp thông qua WebSocket Gemini Live
-(yêu cầu khóa API Gemini). Tệp tải lên được chuyển đổi thành PCM đơn kênh 16 kHz bằng `ffmpeg`
-(phải có trên `PATH`, trừ khi tệp đã là WAV PCM đơn kênh 16 kHz), được truyền trực tiếp đến phiên và
-văn bản đã hoàn tất được trả về dưới dạng `{ "text": "..." }`. Các trường form `language` và `prompt` tùy chọn
-được chuyển tiếp. Giới hạn: các tệp tải lên lớn hơn 25 MiB hoặc âm thanh được giải mã dài hơn 10 phút sẽ trả về
-`413`; quá trình chuyển đổi chạy lâu hơn 60 giây sẽ bị dừng và trả về `504`. Khóa API chỉ được gửi trong
-header `x-goog-api-key`, không bao giờ được đưa vào URL WebSocket.
+**OpenAI (`openai/gpt-transcribe`, `openai/whisper-1`):** sử dụng định dạng `json` với `gpt-transcribe`. Phải mất các trường biểu mẫu `languages[]` và `keywords[]` lặp đi lặp lại; một `language` duy nhất được chuyển tiếp dưới dạng `languages[]`. Đối với dấu thời gian, `verbose_json`, `srt` hoặc `vtt`, hãy sử dụng `whisper-1`, OpenAI sẽ tắt vào ngày 26-02-2027 cùng với `/v1/audio/translations`.
+
+**Gemini Trực tiếp (`gemini/gemini-3.5-transcribe-live`):** sao chép chế độ tệp qua Gemini Live WebSocket (yêu cầu khóa Gemini API ). Quá trình tải lên được chuyển đổi thành 16 kHz mono PCM với `ffmpeg` (phải ở trên `PATH`, trừ khi tệp đã là 16 kHz mono PCM WAV), được truyền trực tuyến đến phiên và văn bản cuối cùng được trả về dưới dạng `{ "text": "..." }`. Các trường biểu mẫu `language` và `prompt` tùy chọn được chuyển tiếp. Giới hạn: tải lên trên 25 MiB hoặc âm thanh được giải mã dài hơn 10 phút trả lời `413`; một chuyển đổi chạy dài hơn 60 giây sẽ bị hủy và trả lời `504`. Khóa API chỉ được gửi trong tiêu đề `x-goog-api-key`, không bao giờ trong WebSocket URL.
 
 ---
 

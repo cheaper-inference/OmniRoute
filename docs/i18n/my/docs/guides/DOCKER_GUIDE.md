@@ -9,13 +9,14 @@
 ## မာတိကာ
 
 - [အမြန်ပြေးပါ။](#quick-run)
-- [ပတ်ဝန်းကျင် ဖိုင်ဖြင့်](#with-environment-file)
+- [Environment File ဖြင့်](#with-environment-file)
 - [Docker ရေးဖွဲ့ပါ။](#docker-compose)
 - [ရရှိနိုင်သော ပရိုဖိုင်များ](#available-profiles)
 - [ကွန်တိန်နာတင်းမာခြင်း။](#container-hardening)
-- [OmniRoute တွင် Docker အလုပ်လုပ်သောအခါတွင် host CLI ကိရိယာများကို ပြင်ဆင်သတ်မှတ်ခြင်း။](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
+- [OmniRoute တွင် Docker အလုပ်လုပ်သောအခါတွင် လက်ခံသူ CLI ကိရိယာများကို ပြင်ဆင်သတ်မှတ်ခြင်း။](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
 - [Redis ဆိုက်ကား](#redis-sidecar)
-- [ထုတ်လုပ်ရေးဖွဲ့](#production-compose)
+- [Qdrant ဆိုက်ကား](#qdrant-sidecar)
+- [ထုတ်လုပ်ရေးဖွဲ့ပါ။](#production-compose)
 - [Dockerfile အဆင့်များ](#dockerfile-stages)
 - [အရေးပါသောပတ်ဝန်းကျင် ပြောင်းလဲမှုများ](#critical-environment-variables)
 - [Docker Caddy (HTTPS) ဖြင့်ရေးပါ](#docker-compose-with-caddy-https-auto-tls)
@@ -23,7 +24,7 @@
 - [ပုံတဂ်များ](#image-tags)
 - [Docker ရှိ ဒက်ရှ်ဘုတ်အပ်ဒိတ်များ](#dashboard-updates-in-docker)
 - [ရရှိနိုင်မှု- မူရင်း SQLite သည် တစ်ခုတည်းသော ပုံစံတူဖြစ်သည်။](#availability-default-sqlite-is-single-replica)
-- [Docker အတွင်းရှိGemini အမှားများ](#gemini-regional-errors-inside-docker)
+- [Docker အတွင်းရှိGemini အမှားအယွင်းများ](#gemini-regional-errors-inside-docker)
 - [အရေးကြီးသောမှတ်စုများ](#important-notes)
 
 ---
@@ -229,6 +230,49 @@ OmniRoute သည် ဖြန့်ဝေထားသော rate limiter နှ�
 docker compose up -d --scale redis=0
 ```
 
+## Qdrant ဆိုက်ကား
+
+`memory` ပရိုဖိုင်သည် Qdrant ရွေးချယ်နိုင်သော vector စတိုးတစ်ခုအဖြစ် လုပ်ဆောင်သည်။ မည်သည့်အချိန်တွင် အသုံးပြုရမည်ကို [Memory စနစ်ကို](../frameworks/MEMORY.md) ကြည့်ပါ။
+
+တပ်ဆင်မှုအသစ်တစ်ခုတွင် အပိုအဆင့်မလိုအပ်ပါ- `docker compose --profile memory up -d` ဗလာဗလာအသံအတိုးအကျယ်ကို ဖန်တီးသည်။
+
+### ရှိပြီးသား Qdrant volume ကို အဆင့်မြှင့်ခြင်း။
+
+Qdrant node တစ်ခုထဲရှိ အသေးအမွှားဗားရှင်းများကို ကျော်သွားခြင်းကို မပံ့ပိုးပါ- တစ်ခုချင်းစီသည် ယခင်အသေးစားမှ သိုလှောင်ခန်းကို ပြောင်းရွှေ့သည်။ အသံအတိုးအကျယ်အဟောင်းတစ်ခုတွင် လက်ရှိပုံကို စတင်ခြင်းသည် `Failed to read segment state` ဖြင့် စတင်ချိန်တွင် ရပ်သွားနိုင်သည်။ ရေးဖွဲ့ဖိုင်အသစ်ကို မစတင်မီ အသေးအဖွဲတစ်ခုစီ၏ နောက်ဆုံးထွက်ရှိမှုမှတစ်ဆင့် `omniroute-qdrant-data` volume ကို အဆင့်မြှင့်တင်ပါ။
+
+1. ဘေးတွဲကားကိုရပ်ပြီး လက်ရှိလမ်းညွှန်တွင် အသံအတိုးအကျယ်မိတ္တူကို သိမ်းဆည်းပါ-
+
+   ```bash
+   docker compose --profile memory rm --stop --force qdrant
+   docker run --rm --entrypoint tar \
+     -v omniroute-qdrant-data:/qdrant/storage:ro -v "$PWD:/backup" \
+     docker.io/qdrant/qdrant:v1.17.1 czf /backup/qdrant-storage.tgz -C /qdrant/storage .
+   ```
+
+2. ဗားရှင်းတစ်ခုစီကို တစ်ကြိမ်၊ အစီအစဉ်အတိုင်း စတင်ပါ။ မစတင်မီ သို့မဟုတ် အဆင်သင့်မဖြစ်သေးသော ပထမဗားရှင်းတွင် ကွင်းဆက်သည် ရပ်သွားသည်-
+
+   ```bash
+   for version in v1.17.1 v1.18.3 v1.19.2 v1.20.4; do
+     if ! docker run -d --name qdrant-upgrade -p 127.0.0.1:6333:6333 \
+       -v omniroute-qdrant-data:/qdrant/storage "docker.io/qdrant/qdrant:$version"; then
+       echo "Qdrant $version did not start. Free port 6333 and remove any leftover qdrant-upgrade container."
+       break
+     fi
+     if ! timeout 300 bash -c 'until curl -fs -o /dev/null http://127.0.0.1:6333/readyz; do sleep 2; done'; then
+       docker logs --tail 50 qdrant-upgrade
+       echo "Qdrant $version did not become ready"
+       break
+     fi
+     docker stop qdrant-upgrade && docker rm qdrant-upgrade
+   done
+   ```
+
+3. ဘေးတွဲကားကို ပြန်စပါ- `docker compose --profile memory up -d`.
+
+သင့်အသံအတိုးအကျယ်ကို ဖွင့်ထားပြီးသား ဗားရှင်းများကို ကျော်လိုက်ပါ။ OmniRoute v3.8.55 နှင့် အစောပိုင်း တင်ပို့ခဲ့သည့် Qdrant v1.12.4 နှင့် v3.8.56 တင်ပို့ခဲ့သည့် v1.17.1; ကွင်းဆက်သည် v1.17.1 တွင် စတင်သည် အဘယ်ကြောင့်ဆိုသော် ၎င်းသည် v1.12.4 မှရေးသားထားသော သိုလှောင်ခန်းကို ဖွင့်ထားသောကြောင့်ဖြစ်သည်။
+
+အဆင့်တစ်ခုမအောင်မြင်ပါက၊ `qdrant-upgrade` ကွန်တိန်နာကို ဖယ်ရှားပြီး ထပ်မံမကြိုးစားမီ `qdrant-storage.tgz` အသံအတိုးအကျယ်သို့ ပြန်လည်ရယူပါ။ OmniRoute တစ်ချိန်တည်းတွင် ဆက်လက်အလုပ်လုပ်နေပါသည်- Qdrant ဆက်သွယ်၍မရသည့်အခါ ပြန်လည်ရယူမှုသည် ဒေသတွင်းစတိုးသို့ ပြန်ကျသွားပါသည်။
+
 ## ထုတ်လုပ်ရေးဖွဲ့ပါ။
 
 dev နှင့်အတူ လုပ်ဆောင်နေသည့် သီးခြားထုတ်လုပ်မှုလျှပ်တစ်ပြက်ရိုက်ချက်အတွက် `docker-compose.prod.yml` သုံးပါ။
@@ -239,7 +283,7 @@ dev နှင့်အတူ လုပ်ဆောင်နေသည့် သ�
 | မူရင်း ဒက်ရှ်ဘုတ် အပေါက်    | `PROD_DASHBOARD_PORT=20130` (အတွင်းပိုင်း `${DASHBOARD_PORT:-20128}` သို့ ပုံဖော်ထားသည်) |
 | မူရင်း API ဆိပ်ကမ်း      | `PROD_API_PORT=20131`                                                        |
 | ပုံ                   | `omniroute:prod` ( `runner-cli` ပစ်မှတ်မှတည်ဆောက်ထားသည်)                            |
-| Redis ကွန်တိန်နာ        | `omniroute-redis-prod` (`redis:8.8.5`၊ သီးသန့် `redis-prod-data` ပမာဏ)          |
+| Redis ကွန်တိန်နာ        | `omniroute-redis-prod` (`redis:8.8.6`၊ သီးသန့် `redis-prod-data` ပမာဏ)          |
 | ဒေတာပမာဏ            | `omniroute-prod-data` (အမည်ပေးထားသော၊ ပြန်လည်တည်ဆောက်မှုများတွင် ဆက်လက်တည်ရှိနေသည်)         |
 | ကျန်းမာရေးစစ်ဆေးမှုများ | `node healthcheck.mjs` + `redis-cli ping`၊ `depends_on` ဖြင့် Redis ကျန်းမာရေး  |
 

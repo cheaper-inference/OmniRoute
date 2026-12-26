@@ -24,50 +24,32 @@ tukaj bomo razširili potrdilo.
 
 ---
 
-## §1 — Namestitev korenskega overitelja potrdil za MITM (`77484.js`)
+## §1 namestitev — MITM root-CA (`77484.js`)
 
-**Izvorne datoteke**:
+**Izvorne datoteke** :
 
-- `src/mitm/cert/install.ts` — javni `installCert()` / `uninstallCert()`,
-  `installCertWindows/Mac/Linux` za posamezne platforme.
-- `src/mitm/systemCommands.ts` — skupni pomožni mehanizmi `execFile` / `spawn` /
-  PowerShell, ki jih uporabljajo namestitvene poti.
+- `src/mitm/cert/install.ts` — javni `installCert()` / `uninstallCert()`, na platformo `installCertWindows/Mac/Linux`.
+- `src/mitm/systemCommands.ts` — skupni pomočniki `execFile` / `spawn` / PowerShell, ki jih uporabljajo namestitvene poti.
 
-**Sprožilec**: uporabnik na lokalni nadzorni plošči na
-`/dashboard/cli-tools/mitm` klikne »Omogoči posredniški strežnik MITM«. Pot je
-omejena samo na povratno zanko — glejte strogo pravilo št. 17 v `CLAUDE.md` in
-`src/server/authz/routeGuard.ts::isLocalOnlyPath()`. Razkriti JWT, izpostavljen
-prek tunela, **ne more** sprožiti te poti kode.
+**Sprožilec** : uporabnik zažene strežnik MITM na lokalni nadzorni plošči, na `/dashboard/tools/agent-bridge` ali na kartici Antigravity `/dashboard/cli-code/antigravity` ali klikne** Trust Cert** na prvi strani. Poti so samo lokalne — glejte trdo pravilo #17 v `CLAUDE.md` in `src/server/authz/routeGuard.ts::isLocalOnlyPath()`. Iztekel JWT izpostavljen skozi tunel** ne more** sproži to pot kode.
 
-**Izvedena privilegirana opravila (glede na platformo)**:
+**Izvedene privilegirane operacije (na platformo)** :
 
-| OS                     | Ukaz(i)                                                                                                           |
+| OS                     | ukaz(i)                                                                                                           |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | Windows                | `certutil -addstore Root <cert>` prek UAC                                                                         |
 | macOS                  | `sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain <cert>`                     |
 | Linux                  | `sudo cp <cert> <distro-trust-dir>` + `sudo update-ca-certificates` (Debian) / `sudo update-ca-trust` (RHEL/SUSE) |
-| Linux+Firefox/Chromium | posodobitev zbirke podatkov NSS za posamezen profil prek `certutil -d sql:<profile>`                              |
+| Linux+Firefox/Chromium | Posodobitev na profil NSS DB prek `certutil -d sql:<profile>`                                                     |
 
-To so isti ukazi, ki jih uporabljajo `mitmproxy`, Charles Proxy, Fiddler in
-Caddy. Dejstvo, da so prisotni v OmniRoute, je dokumentirano v
-`docs/security/STEALTH_GUIDE.md`.
+To so isti ukazi, ki jih uporabljajo `mitmproxy`, Charles Proxy, Fiddler in Caddy. Dejstvo, da obstajajo v OmniRoute je dokumentirano na `docs/security/STEALTH_GUIDE.md`.
 
-**Omilitveni ukrepi v v3.8.6**:
+**v3.8.6 ublažitev** :
 
-- `runElevatedPowerShell()` ne uporablja več
-  `-EncodedCommand <base64utf16le>`. Vsebina za izvedbo s povišanimi
-  privilegiji se zapiše v začasno datoteko `.ps1` za posamezen klic (način
-  0o600, znotraj zasebnega imenika `mkdtempSync`) in se navede prek `-File`.
-  Datoteka se v bloku `finally` izbriše. S tem se odstrani značilen vzorec
-  poviševanja privilegijev prek PowerShell z uporabo base64, ki ga je označil
-  klasifikator umetne inteligence storitve Socket.dev.
-- `installCertWindows` vsebuje vdelan blok `SECURITY-AUDITOR-NOTE:`, ki kaže
-  sem.
+- `runElevatedPowerShell()` ne uporablja več `-EncodedCommand <base64utf16le>`. Povišana koristna obremenitev je zapisana v začasno datoteko `.ps1` za vsak klic (način 0o600, znotraj zasebnega imenika `mkdtempSync` ) in navedena prek `-File`. Datoteka ni povezana v `finally`. To odstrani učbeniški prstni odtis base64-elevation-via-PowerShell, ki ga je označil klasifikator AI Socket.dev.
+- `installCertWindows` nosi vgrajen blok `SECURITY-AUDITOR-NOTE:` ki kaže sem.
 
-**Zakaj to ohranjamo**: posredniški strežnik MITM je dokumentirana funkcija,
-ki jo uporabljata `docs/security/STEALTH_GUIDE.md` in
-`docs/frameworks/MITM-PROXY.md`. Njegova odstranitev bi okrnila nabor funkcij
-mostu za agente.
+**Zakaj ga hranimo** : proxy MITM je dokumentirana funkcija, ki jo uporabljata `docs/security/STEALTH_GUIDE.md` in `docs/frameworks/AGENTBRIDGE.md`. Če bi ga odstranili, bi prekinil nabor funkcij agent-bridge.
 
 ---
 
@@ -138,38 +120,26 @@ pravic«. Znotraj OmniRoute se uporabljajo samo na poti za namestitev potrdila M
 
 ---
 
-## §4 / §6 — Nadzornik storitve 9router (`api/services/9router/{start,restart}/route.js`)
+## §4 / §6 nadzornik storitve — 9router (`api/services/9router/{start,restart}/route.js`)
 
-**Izvorne datoteke**:
+**Izvorne datoteke** :
 
-- `src/app/api/services/9router/_lib.ts` — tovarna nadzornika.
+- tovarna nadzornikov `src/app/api/services/9router/_lib.ts` —.
 - `src/app/api/services/9router/{start,stop,restart,status,install,update,auto-start}/route.ts`.
-- `src/lib/services/ServiceSupervisor.ts` — splošni zagon / preverjanje zdravja / medpomnilnik dnevnika.
+- `src/lib/services/ServiceSupervisor.ts` — generično drstenje / zdravstvena anketa / medpomnilnik dnevnika.
 
-**Sprožilec**: uporabnik klikne »Namesti« / »Zaženi« na strani vdelanih storitev na
-lokalni nadzorni plošči.
+**Sprožilec** : uporabnik klikne »Namesti«/»Začni« na strani vdelanih storitev na lokalni nadzorni plošči.
 
-**Že uvedeni zaščitni ukrepi**:
+**Zaščite, ki so že na mestu** :
 
-- Vse poti `/api/services/*` so LOCAL_ONLY skladno z
-  `src/server/authz/routeGuard.ts` (strogo pravilo št. 17). Uveljavljanje povratne zanke
-  se izvede pred vsakim preverjanjem pristnosti — razkriti JWT jih ne more doseči.
-- Vrstica 9router v zbirki podatkov je inicializirana kot `status='not_installed', auto_start=0` (glejte
-  `src/lib/db/migrations/071_services.sql:19`). Storitev se ob prvem zagonu
-  **ne** zažene.
-- `spawn()` se pokliče s potjo binarne datoteke, ki jo vrne
-  `resolveSpawnArgs(apiKey, PORT)` v `src/lib/services/installers/ninerouter.ts`,
-  kar je fiksni seznam dovoljenih podprtih binarnih datotek.
-- Stdout/stderr se shranjujeta v medpomnilnik v pomnilniku (omejitev 5 MB, glejte `_lib.ts`) — brez zapisovanja
-  na disk, razen če uporabnik omogoči beleženje dnevnika na nadzorni plošči.
+- Vse poti `/api/services/*` so LOCAL_ONLY na `src/server/authz/routeGuard.ts` (trdo pravilo #17). Uveljavljanje povratne zanke se zgodi, preden kakršno koli preverjanje avtorizacije — razkriti JWT ne more doseči njih.
+- Vrstica DB 9router je posejana kot `status='not_installed', auto_start=0` (glejte `src/lib/db/migrations/071_services.sql:19`). Storitev dela** ne** začeti ob prvem zagonu.
+- `spawn()` se kliče z binarno potjo, ki jo vrne `resolveSpawnArgs(apiKey, PORT)` v `src/lib/services/installers/ninerouter.ts`, ki je fiksen seznam dovoljenih podprtih binarnih datotek.
+- Stdout/stderr je shranjen v pomnilniku (5 MB cap, glejte `_lib.ts`) — ni zapisovanja na disk, razen če uporabnik omogoči beleženje z nadzorne plošče.
 
-**Omilitev v3.8.6**: brez funkcionalnih sprememb. Minimalni profil gradnje
-(`OMNIROUTE_BUILD_PROFILE=minimal`) nadomesti
-`src/lib/services/installers/ninerouter.ts` z nadomestkom za uporabnike, ki želijo,
-da so poti s povišanimi pravicami fizično odstranjene iz paketa.
+**v3.8.6 ublažitev** : brez funkcionalnih sprememb. Profil minimalne gradnje (`OMNIROUTE_BUILD_PROFILE=minimal`) nadomesti `src/lib/services/installers/ninerouter.ts` s škrbino za uporabnike, ki želijo privilegirane poti fizično odstraniti iz svežnja.
 
-**Zakaj to ohranjamo**: 9router je izbirna spremljevalna storitev, ki jo je mogoče namestiti lokalno
-(podobno kot vtičnik za WordPress) — izključno na podlagi izrecne privolitve.
+**Zakaj ga hranimo** : 9router je izbirna lokalno nameščena spremljevalna storitev (pomislite: vtičnik v slogu WordPress) s strogo izbiro —.
 
 ---
 

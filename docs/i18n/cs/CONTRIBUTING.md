@@ -166,7 +166,7 @@ Rozsahy (v3.8): `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci`,
 npm run test:all
 
 # Single test file (Node.js native test runner — most tests use this)
-node --import tsx/esm --test tests/unit/your-file.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/your-file.test.ts
 
 # Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
 npm run test:scoped            # changes in the last commit (or the working tree)
@@ -224,9 +224,9 @@ Poznámky k pokrytí:
 
 Před otevřením PR použijte [Zlatou cestu příspěvku](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) ke spuštění zaměřené smyčky pro to, co jste změnili. Kompletní sada jednotek (sharded v CI, viz [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, spodní hranice pokrytí a ráčna (viz „Poznámky k pokrytí“ výše) a produkční sestavení jsou odpovědností CI— jejich místní spuštění nepřidává žádný signál, který vám již kontroly PR neposkytnou, a na menších počítačích může nasytit hostitele (#8084):
 
-- Spusťte testovací soubory, které pokrývají vaši změnu: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- Spusťte testovací soubory, které pokrývají vaši změnu: `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts`
 - Spustit `npm run lint`
-- Zahrňte nebo aktualizujte automatizované testy ve stejném PR, kdykoli se změní produkční kód
+- Zahrňte nebo aktualizujte automatizované testy do stejného PR, kdykoli se změní produkční kód
 - V souborech `node:test` umístěte každý `await` nejvyšší úrovně (jako je `await import(...)`) před první `test()` / `describe()`: pod `--test-force-exit` se testy registrované po něm nemohou tiše nikdy spustit (#18045; vynuceno `npm run check:test-tla-order`)
 - Při změně produkčního kódu zahrňte změněné nebo přidané testovací soubory do popisu PR
 - Zkontrolujte výsledek SonarQube na PR, když jsou tajné klíče projektu nakonfigurovány v CI
@@ -403,7 +403,7 @@ Napište unit testy v `tests/unit/`, které budou pokrývat minimálně:
 
    ```bash
    npm run check:free-catalog-evidence
-   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/catalog-drift-live-manifest.test.ts
    ```
 
 6. Otevřete PR a přidejte `Closes #<issue>` do jeho popisu.

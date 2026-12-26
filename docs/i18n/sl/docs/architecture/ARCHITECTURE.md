@@ -76,7 +76,7 @@ Osnovne zmogljivosti:
 
 Primarni model izvajalnega okolja:
 
-- Poti aplikacij Next.js pod `src/app/api/*` izvajajo APIs nadzorne plošče in združljivost APIs
+- Poti aplikacije Next.js pod `src/app/api/*` izvajajo APIs nadzorne plošče in združljivost APIs
 - Jedro SSE/routing v skupni rabi v `src/sse/*` + `open-sse/*` obravnava ponudnikovo izvajanje, prevajanje, pretakanje, nadomestno delovanje in uporabo
 
 ## Referenčni diagrami
@@ -111,51 +111,46 @@ ostali so povezani iz vodnikov za posamezna področja.
 - SLA/nadzorna ravnina ponudnika zunaj lokalnega procesa
 - Same zunanje izvršljive datoteke CLI (Claude CLI, Codex CLI itd.)
 
-## Površina nadzorne plošče (trenutno)
+## Površina armaturne plošče (trenutna)
 
-Glavne strani v `src/app/(dashboard)/dashboard/`:
+Glavne strani pod `src/app/(dashboard)/dashboard/`:
 
-- `/dashboard` — hitri začetek in pregled ponudnikov
-- `/dashboard/endpoint` — zavihki za posredovanje končnih točk, MCP, A2A in končne točke API-ja
-- `/dashboard/providers` — povezave s ponudniki in poverilnice
-- `/dashboard/combos` — strategije kombinacij, predloge, graditelj na osnovi korakov, pravila usmerjanja modelov in ročno trajno shranjeno razvrščanje
-- `/dashboard/auto-combo` — mehanizem Auto Combo: uteži ocenjevanja, paketi načinov, prednastavitve navidezne tovarne in telemetrija
+- `/dashboard` — hiter začetek pregled ponudnika +
+- `/dashboard/endpoint` — proxy končne točke + MCP + A2A + API končne točke
+- povezave in poverilnice ponudnika `/dashboard/providers` —
+- kombinirane strategije `/dashboard/combos` —, predloge, graditelj po korakih, pravila usmerjanja modela, ročno vztrajno razvrščanje
+- `/dashboard/auto-combo` — Auto Combo Engine: uteži točkovanja, paketi načinov, virtualne tovarniške prednastavitve, telemetrija
 - `/dashboard/costs` — združevanje stroškov in preglednost cen
-- `/dashboard/analytics` — analitika uporabe, vrednotenja in stanje ciljev kombinacij
-- `/dashboard/limits` — nadzor kvot in omejitev hitrosti
-- `/dashboard/cli-tools` — uvajanje v CLI, zaznavanje izvajalnega okolja in ustvarjanje konfiguracije
-- `/dashboard/agents` — zaznani agenti ACP in registracija agentov po meri
-- `/dashboard/cloud-agents` — opravila agentov, gostovanih v oblaku (Codex Cloud, Devin, Jules), in življenjski cikel opravil
-- `/dashboard/skills` — register veščin A2A, izvajanje v peskovniku in katalog vgrajenih veščin
-- `/dashboard/memory` — pregledovanje in pridobivanje trajnega pomnilnika pogovorov
-- `/dashboard/webhooks` — naročnine na odhodne spletne kavlje, menjava skrivnosti in statistika ponovnih poskusov
-- `/dashboard/batch` — oddaja paketnih opravil in spremljanje napredka
-- `/dashboard/cache` — statistika predpomnjenja ob branju in predpomnjenja sklepanja ter nadzor izločanja
-- `/dashboard/playground` — interaktivno okolje za klepet s katero koli konfigurirano kombinacijo ali modelom
-- `/dashboard/changelog` — pregledovalnik dnevnika sprememb v aplikaciji (upodablja `CHANGELOG.md`)
-- `/dashboard/system` — diagnostika izvajalnega okolja, informacije o različici in vmesnik za preverjanje okolja
-- `/dashboard/onboarding` — čarovnik za začetno nastavitev novih namestitev
-- `/dashboard/media` — okolje za preizkušanje slik, videoposnetkov in glasbe
-- `/dashboard/search-tools` — preizkušanje ponudnikov iskanja in zgodovina
-- `/dashboard/health` — čas delovanja, odklopniki, omejitve hitrosti in seje z nadzorovanimi kvotami
-- `/dashboard/logs` — dnevniki zahtev, posredovanja, revizij in konzole
-- `/dashboard/settings` — zavihki sistemskih nastavitev (splošno, usmerjanje, privzete nastavitve kombinacij itd.)
-- `/dashboard/context/caveman` — pravila stiskanja Caveman, jezikovni paketi, predogled in izhodni način
-- `/dashboard/context/rtk` — filtri izhodov ukazov RTK, predogled in varnostne nastavitve izvajalnega okolja
-- `/dashboard/context/combos` — poimenovani cevovodi stiskanja, dodeljeni kombinacijam usmerjanja
-- `/dashboard/translator` — pregled prevajalnika in predogled pretvorbe oblike zahtev
-- `/dashboard/audit` — brskalnik dnevnika revizij skladnosti s straničenjem in strukturiranimi metapodatki
-- `/dashboard/usage` — brskalnik uporabe po posameznih zahtevah, povezan z `usage_history`
-- `/dashboard/compression` — analitika in statistika stiskanja ter dodeljevanje cevovodov
-- `/dashboard/api-manager` — življenjski cikel ključev API in dovoljenja modelov
+- `/dashboard/analytics` analitika uporabe —, ocene, zdravje kombiniranega cilja
+- `/dashboard/limits` — quota/rate kontrole
+- `/dashboard/cli-tools` — CLI vkrcanje, zaznavanje časa izvajanja, generiranje konfiguracije
+- `/dashboard/agents` — odkriti agenti ACP + registracija agenta po meri
+- `/dashboard/cloud-agents` — agentske naloge, ki gostujejo v oblaku (Codex Cloud, Devin, Jules) in življenjski cikel opravil
+- `/dashboard/skills` — A2A register spretnosti, izvedba peskovnika, vgrajen katalog spretnosti
+- `/dashboard/memory` — trajni pogovorni pregled spomina in iskanje
+- `/dashboard/webhooks` — izhodne naročnine na webhook, tajna rotacija, statistika ponovnih poskusov
+- `/dashboard/batch` — oddaja paketnega opravila in napredek
+- `/dashboard/cache` — statistika predpomnilnika za branje in razmišljanje, nadzor izgonov
+- `/dashboard/playground` — interaktivno klepetalno igrišče proti kateremu koli konfiguriranemu combo/model
+- `/dashboard/changelog` pregledovalnik dnevnikov sprememb v aplikaciji — (upodobi `CHANGELOG.md`)
+- `/dashboard/runtime` — odklopniki v živo, ohladitve, zaklepanje modela, seje in opozorila o kvotah
+- `/dashboard/system/proxy` — nastavitve strežnika proxy navzgor za odhodne povezave ponudnika
+- `/dashboard/onboarding` — prvi zagon čarovnika za namestitev za nove namestitve
+- ponudniki `/dashboard/media-providers` — razvrščeni po vrstah medijev, kot so slike, video, glasba in govor
+- testiranje in zgodovina ponudnika iskanja `/dashboard/search-tools` —
+- čas delovanja `/dashboard/health` —, odklopniki, omejitve hitrosti, seje s spremljanjem kvot
+- `/dashboard/logs` — request/proxy/audit/console dnevniki
+- zavihki sistemskih nastavitev `/dashboard/settings` — (splošno, usmerjanje, privzete kombinacije itd.)
+- `/dashboard/context/caveman` — Pravila stiskanja Caveman, jezikovni paketi, predogled in način izpisa
+- `/dashboard/context/rtk` — RTK ukazno-izhodni filtri, predogled in varnostne nastavitve med izvajanjem
+- `/dashboard/context/combos` — imenovani cevovodi za stiskanje, dodeljeni usmerjevalnim kombinacijam
+- pregled prevajalnika `/dashboard/translator` — in zahteva predogled pretvorbe formata
+- `/dashboard/audit` — pregledovalnik dnevnika revizije skladnosti z označevanjem strani in strukturiranimi metapodatki
+- `/dashboard/usage` — brskalnik za uporabo na zahtevo, povezan z `usage_history`
+- `/dashboard/compression` — analiza stiskanja, statistika in dodelitev cevovoda
+- `/dashboard/api-manager` — API življenjski cikel ključa in dovoljenja modela
 
-Plast uporabniškega vmesnika: vsaka stran se upodablja znotraj enega ogrodja — `src/app/(dashboard)/layout.tsx` →
-`src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` (`SidebarProvider`/`SidebarInset` iz kompleta,
-OmniRouteova `Sidebar.tsx` in `Header.tsx`). Strani uvažajo svoje gradnike iz
-`@/shared/components` (prilagoditvene plasti nad vključeno kopijo kompleta Keak CI UI Kit v
-`packages/ui-kit`) ali iz podpot komponent kompleta (`@omniroute/ui-kit/table`, `…/page-header`), ikone pa
-prek `<Icon>` (`ICON_MAP` → Lucide). Tema (privzeto `system`, svetla/temna) in oblikovni žetoni prihajajo
-iz kompleta prek povezovalne plasti v `src/app/globals.css`. Podrobnosti: `docs/architecture/DESIGN_SYSTEM.md`.
+sloj UI : vsaka stran se upodobi znotraj ene lupine — `src/app/(dashboard)/layout.tsx` → `src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` ( `SidebarProvider`/`SidebarInset` kompleta, OmniRoute in `Sidebar.tsx` `Header.tsx`). Strani uvažajo svoje gradnike iz `@/shared/components` (adapterji prek prodajnega kompleta Keak CI UI v `packages/ui-kit`) ali iz podpoti komponent kompleta (`@omniroute/ui-kit/table`, `…/page-header`) in ikone prek `<Icon>` (`ICON_MAP` → Lucide). Tema (privzeto `system`, light/dark) in žetoni prihajajo iz kompleta prek mostu v `src/app/globals.css`. Podrobnosti: `docs/architecture/DESIGN_SYSTEM.md`.
 
 ## Visokonivojski kontekst sistema
 
@@ -383,7 +378,7 @@ Modul guardrails je plast vmesne programske opreme, ki jo je mogoče vroče pono
 
 - Koren modula: `src/lib/guardrails/` (`base.ts`, `registry.ts`, `piiMasker.ts`, `promptInjection.ts`, `visionBridge.ts`, `visionBridgeHelpers.ts`)
 - Vroče ponovno nalaganje: register spremlja spremembe konfiguracije in znova zgradi verigo na mestu
-- Točke za ožičenje: vnos upravljalnika klepeta, upravljalnik generiranja slik, razkužilo odziva
+- Točke za ožičenje: vnos upravljalnika klepeta, upravljalnik za ustvarjanje slik, razkužilo odziva
 - pogodba HTTP : kršitve se pojavljajo kot `503` z `error.code = "GUARDRAIL_VIOLATION"`
 
 Za avtorstvo nabora pravil in nastavitev praga glejte [`docs/security/GUARDRAILS.md`](../security/GUARDRAILS.md).
@@ -392,7 +387,7 @@ Za avtorstvo nabora pravil in nastavitev praga glejte [`docs/security/GUARDRAILS
 
 Imenski prostor `src/domain/` vsebuje domenske storitve in rezervirane pogodbe ocenjevanja. To ni ena obvezna vstopna točka pravilnika za vsako zahtevo.
 
-Pot klepeta v živo kliče `enforceApiKeyPolicy()` iz `src/shared/utils/apiKeyPolicy.ts`; avtorizacija razrešenih modelov in kombiniranih članov je implementirana v `src/sse/handlers/chat/resolvedModelPolicy.ts`. Samostojni vnos v `src/app/api/v1/chat/completions/route.ts` prav tako uveljavlja politiko ključa API pred pošiljanjem. Kombinirana ločljivost teče skozi `open-sse/services/combo.ts`.
+Pot klepeta v živo pokliče `enforceApiKeyPolicy()` iz `src/shared/utils/apiKeyPolicy.ts`; avtorizacija razrešenih modelov in kombiniranih članov je implementirana v `src/sse/handlers/chat/resolvedModelPolicy.ts`. Samostojni vnos v `src/app/api/v1/chat/completions/route.ts` prav tako uveljavlja politiko ključa API pred pošiljanjem. Kombinirana ločljivost teče skozi `open-sse/services/combo.ts`.
 
 `src/domain/policyEngine.ts`, `src/domain/comboResolver.ts` in `src/lib/container.ts` ostanejo preizkušene pogodbe, ne pa ožičenje te poti zahteve. Vsebnik registrira mehanizem pravilnika, vendar ga pot pregledane proizvodne zahteve ne reši. Samo spreminjanje teh pogodb ne spremeni politike klepeta v živo ali kombiniranega usmerjanja; njihova povezava ali odstranitev zahteva ločeno oblikovalsko odločitev.
 
@@ -431,6 +426,8 @@ Za celotna pravila za razvrščanje poti glejte [`docs/architecture/AUTHZ_GUIDE.
 
 Usmerjevalnik, ki ga poganja končni avtomat, je nadgrajen nad kombinirano izbiro za usmerjanje prometa na podlagi zaznane stopnje delovnega toka (načrtovanje, izvedba, pregled) in afinitete opravila v ozadju.
 
+Ko usmerjevalnik, ki se zaveda nalog, izbere pot `auto`, ki bi bila [zavrnjena](../routing/AUTO-COMBO.md#when-an-auto-route-is-refused-http-503), zahteva ohrani model, ki ga je zahtevala (`src/sse/handlers/chat/taskAwareRoute.ts`).
+
 - Potek dela FSM: `open-sse/services/workflowFSM.ts`
 - Usmerjevalnik, ki upošteva naloge: `open-sse/services/taskAwareRouter.ts`
 - Detektor opravil v ozadju: `open-sse/services/backgroundTaskDetector.ts`
@@ -444,7 +441,7 @@ Več ponudnikov pošilja namenske module odpornosti in prikrite module, ki se na
 
 - motor Antigravity 429: `open-sse/services/antigravity429Engine.ts` (zasuka identiteto, počisti glave odgovorov, poganja sledenje credits/version prek `antigravityCredits.ts`, `antigravityHeaderScrub.ts`, `antigravityHeaders.ts`, `antigravityIdentity.ts`, `antigravityVersion.ts`)
 - Antigravity 429 guard: `open-sse/services/antigravity429Guard.ts` (proračun na zahtevo 429 navzgor v vseh gostiteljih, `ANTIGRAVITY_MAX_429_ATTEMPTS`; na identično ponovno pošiljanje zavrnjenega telesa se odgovori lokalno; `src/sse/handlers/chat.ts` ne zažene znova takšne zahteve prek ponovnega poskusa, ki se zaveda ohlajanja)
-- Politika kvot ModelScope : `open-sse/services/modelscopePolicy.ts`
+- politika kvot ModelScope : `open-sse/services/modelscopePolicy.ts`
 - koda Claude CCH (rokovanje združljivostnega kanala): `open-sse/services/claudeCodeCCH.ts`, plus `claudeCodeCompatible.ts`, `claudeCodeConstraints.ts`, `claudeCodeExtraRemap.ts`, `claudeCodeToolRemapper.ts`
 - Oblikovanje prstnega odtisa kode Claude : `open-sse/services/claudeCodeFingerprint.ts`
 - Claude Zakrivanje kode: `open-sse/services/claudeCodeObfuscation.ts`
@@ -459,11 +456,11 @@ Za celoten prikriti priročnik in operativna navodila glejte `docs/security/STEA
   - Nadzorna plošča: `/dashboard/webhooks` (naročnine, skrivnosti, zgodovina ponovnih poskusov)
   - Za taksonomijo dogodkov in semantiko ponovnih poskusov glejte [`docs/frameworks/WEBHOOKS.md`](../frameworks/WEBHOOKS.md).
 - **Reasoning Cache** bloki sklepanja —, ki jih je mogoče ponovno predvajati, za ponudnike, ki oddajajo žetone razmišljanja (Claude, GLMT itd.), tako da lahko zaporedni obrati preskočijo ponovno razmišljanje.
-  - plast DB : `src/lib/db/reasoningCache.ts`
+  - sloj DB : `src/lib/db/reasoningCache.ts`
   - Storitvena plast: `open-sse/services/reasoningCache.ts`
   - Za semantiko ponovnega predvajanja glejte [`docs/routing/REASONING_REPLAY.md`](../routing/REASONING_REPLAY.md).
-- **Preberite predpomnilnik** predpomnilnik kratkotrajnih odzivov — ki je ključan s podpisom in se uporablja za strnitev enakih ponovnih poskusov iz pokvarjenega navzgornjega SDKs.
-  - plast DB : `src/lib/db/readCache.ts`
+- **Preberite predpomnilnik** — predpomnilnik kratkotrajnih odzivov, ki je ključan s podpisom in se uporablja za strnitev identičnih ponovnih poskusov iz pokvarjenega navzgornjega SDKs.
+  - sloj DB : `src/lib/db/readCache.ts`
   - Končna točka statistike: `GET /api/cache/stats`, nadzorna plošča na `/dashboard/cache`
 
 ## 3) Plast trajnega shranjevanja

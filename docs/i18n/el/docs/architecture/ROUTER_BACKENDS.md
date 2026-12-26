@@ -84,7 +84,7 @@
 
 ## Backend δρομολόγησης ρελέ — άξονα B (πλευρά αποστολής)
 
-Μόνο η διαδρομή μεσολάβησης ρελέ `/api/v1/relay/chat/completions` επιλέγει ένα backend αποστολής. η κύρια επιφάνεια `/api/v1/chat/completions` δεν συμβουλεύεται ποτέ `routingBackend.ts`.
+Η διαδρομή του διακομιστή μεσολάβησης ρελέ `/api/v1/relay/chat/completions` επιλέγει ένα backend αποστολής. `/v1/chat/completions` και `/v1/messages` διαβάζουν την ίδια ρύθμιση μέσω `src/shared/services/bifrost/bifrostRouting.ts` και διατηρούν ορισμένα αιτήματα στην εγγενή διοχέτευση: ανατρέξτε [στα τελικά σημεία Bifrost](../frameworks/EMBEDDED-SERVICES.md#44-bifrost-endpoints-8-routes).
 
 - **Επιλογή** (`resolveRelayRoutingBackend`): μια ενιαία καθολική εναλλαγή env — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. Αν δεν έχει οριστεί, `auto` όταν έχει ρυθμιστεί το Bifrost ενεργοποιημένο +, αλλιώς `ts`.
 - **Συμπεριφορά:**

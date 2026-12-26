@@ -75,7 +75,7 @@ Todos los archivos rastreados en la raíz del repositorio (`git ls-files | grep 
 | Archivo     | Objetivo                                                                                           |
 | ----------- | -------------------------------------------------------------------------------------------------- |
 | `AGENTS.md` | Fuente única de verdad para cada asistente AI : convenciones, puertas de calidad, reglas estrictas |
-| `CLAUDE.md` | Código Claude: deltas específicos; importaciones `AGENTS.md`                                       |
+| `CLAUDE.md` | Código Claude : deltas específicos; importaciones `AGENTS.md`                                      |
 | `GEMINI.md` | Deltas específicos de Géminis; apunta de nuevo a `AGENTS.md`                                       |
 
 También existen guías anidadas junto al código que describen: `open-sse/services/AGENTS.md` y `src/lib/db/AGENTS.md`.
@@ -116,7 +116,7 @@ También existen guías anidadas junto al código que describen: `open-sse/servi
 | `eslint.complexity.config.mjs`            | Configuración independiente con solo el núcleo `complexity` + `max-lines-per-function` (utilizado por las pruebas)   |
 | `prettier.config.mjs` / `.prettierignore` | reglas y exclusiones Prettier                                                                                        |
 | `.editorconfig`                           | Valores predeterminados del editor (sangría de 2 espacios)                                                           |
-| `.markdownlint.json`                      | Pelusa de rebajas de asesoramiento (`npm run lint:md`)                                                               |
+| `.markdownlint.json`                      | Pelusa de rebajas de aviso (`npm run lint:md`), archivos que omite en `.markdownlint-cli2.jsonc`                     |
 | `.vale.ini`                               | Pelusa en prosa consultiva (`npm run lint:prose`), vocabulario en `.vale/`                                           |
 
 ### Pruebas, evaluación y cobertura.
@@ -219,7 +219,7 @@ src/
 | `app/api/tools/traffic-inspector/`                                  | Inspector de tráfico REST API — ver [TRAFFIC_INSPECTOR.md](../frameworks/TRAFFIC_INSPECTOR.md)                                                                                                             |
 | `app/(dashboard)/dashboard/`                                        | Una carpeta por sección del panel (proveedores, combinaciones, registros, uso, costos, caché, compresión, memoria, área de juegos, herramientas de búsqueda, configuraciones, herramientas,…)              |
 | `app/(dashboard)/home/`                                             | Pantalla de inicio y sus widgets                                                                                                                                                                           |
-| `app/docs/`                                                         | Visor de documentos que muestra las secciones de Fumadocs enumeradas en `source.config.ts`                                                                                                                 |
+| `app/docs/`                                                         | Visor de documentos que representa las secciones de Fumadocs enumeradas en `source.config.ts`                                                                                                              |
 | `app/layout.tsx`, `page.tsx`, `manifest.ts`, `globals.css`          | Diseño raíz, entrada raíz (redirecciones), manifiesto PWA, CSS global                                                                                                                                      |
 | `app/error.tsx`, `global-error.tsx`, `not-found.tsx`, `loading.tsx` | Límites de error y alternativas                                                                                                                                                                            |
 

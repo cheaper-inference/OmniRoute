@@ -717,7 +717,7 @@ omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` est d'abord API et fonctionne donc dans le contexte local ou distant actif. La saisie des informations d'identification doit utiliser `--credential-stdin` ou `--credential-env`; `--dry-run --json` rapporte uniquement presence/shape. expurgé `providers available` lit le catalogue OmniRoute ; `providers list/test/test-all/validate` conserve son comportement SQLite local et ne nécessite pas que le serveur soit en cours d'exécution.
+`providers add/import/auth/edit/remove` est d'abord API et fonctionne donc dans le contexte local ou distant actif. La saisie des informations d'identification doit utiliser `--credential-stdin` ou `--credential-env`; `--dry-run --json` rapporte uniquement presence/shape. expurgé `providers available` lit le catalogue OmniRoute ; `providers list/test/test-all/validate` lit la base de données de cette machine et ne nécessite pas que le serveur soit en cours d'exécution. Pour un serveur distant, consultez [Commandes qui restent sur votre ordinateur](../guides/REMOTE-MODE.md#commands-that-stay-on-your-machine).
 
 Pour un nœud personnalisé compatible OpenAI ou Anthropic, attachez les informations d'identification au nœud ID renvoyé par `omniroute nodes add`, à l'aide de `omniroute keys add "$NODE_ID" --stdin`. Cela nécessite un serveur en cours d’exécution et une authentification de gestion pour le contexte actif. Le CLI utilise `POST /api/providers`, qui valide le nœud et copie ses paramètres de point de terminaison dans la connexion. Un nœud manquant, un échec d'autorisation ou un serveur indisponible renvoie une erreur sans créer d'informations d'identification de secours locales.
 
@@ -741,7 +741,7 @@ omniroute auth export --force --format env               # Emit OMNIROUTE_<PROVI
 omniroute auth export --force --out creds.json           # Write to a file (created with 0600 permissions)
 ```
 
-`auth export` est** local uniquement** (lecture directe SQLite, pas de route HTTP ) et intentionnellement prints/writes** texte en clair** `apiKey`/`accessToken`/`refreshToken`/`idToken` valorise — qui est la fonctionnalité, pas un bug. Rien n'est lu dans la base de données, et rien n'est déchiffré, sans `--force`. Une bannière d'avertissement stderr s'imprime toujours avant l'émission d'un texte en clair. Nécessite que `STORAGE_ENCRYPTION_KEY` soit défini. Un champ qui ne parvient pas à déchiffrer (clé périmée, texte chiffré corrompu) est signalé comme `<field>DecryptFailed: true` au lieu d'abandonner l'intégralité de l'exportation ou de divulguer l'erreur sous-jacente.
+`auth export` est** local uniquement** (lecture directe SQLite, pas de route HTTP ) et intentionnellement prints/writes** texte en clair** `apiKey`/`accessToken`/`refreshToken`/`idToken` valorise — qui est la fonctionnalité, pas un bug. Rien n'est lu dans la base de données et rien n'est déchiffré sans `--force`. Une bannière d'avertissement stderr s'imprime toujours avant l'émission d'un texte en clair. Nécessite que `STORAGE_ENCRYPTION_KEY` soit défini. Un champ qui ne parvient pas à déchiffrer (clé périmée, texte chiffré corrompu) est signalé comme `<field>DecryptFailed: true` au lieu d'abandonner l'intégralité de l'exportation ou de divulguer l'erreur sous-jacente.
 
 ### Autres sous-commandes
 

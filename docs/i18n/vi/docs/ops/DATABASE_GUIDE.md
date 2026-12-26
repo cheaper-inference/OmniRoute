@@ -577,18 +577,18 @@ Nếu lệnh trả về bất kỳ nội dung nào khác `ok`, hãy **ngừng s�
 
 ---
 
-## Khôi phục sau thảm họa
+## Khắc phục thảm họa
 
 ### Tình huống 1: Mất tệp WAL
 
-Tệp `-wal` bị thiếu nhưng `-shm` và DB chính vẫn còn nguyên vẹn:
+Tệp `-wal` bị thiếu nhưng `-shm` và DB chính vẫn còn nguyên:
 
 ```bash
-# Tự động khôi phục trong lần mở tiếp theo
+# Recovers automatically on next open
 omniroute
 ```
 
-Nếu SQLite không thể tự động khôi phục:
+Nếu SQLite không thể tự động phục hồi:
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite ".recover" > recovered.sql
@@ -601,24 +601,23 @@ mv recovered.db ~/.omniroute/storage.sqlite
 Khôi phục từ bản sao lưu:
 
 ```bash
-omniroute backup restore <backup-id>
+omniroute restore <backup-id>
 ```
 
-`omniroute sync pull [outPath]` chỉ tải xuống một kho lưu trữ `.tar.gz` đầy đủ từ máy chủ đang chạy
-(`GET /api/db-backups/exportAll`, yêu cầu thông tin xác thực của người vận hành); lệnh này không khôi phục bất kỳ dữ liệu nào.
+`omniroute sync pull [outPath]` chỉ tải xuống kho lưu trữ `.tar.gz` đầy đủ từ một máy chủ đang chạy (`GET /api/db-backups/exportAll`, yêu cầu thông tin xác thực của nhà điều hành); nó không khôi phục lại bất cứ điều gì.
 
 ### Tình huống 3: Mất khóa mã hóa
 
-**Không thể khôi phục** nếu không có khóa. Các trường đã mã hóa sẽ không thể đọc được. Hãy thêm lại tất cả nhà cung cấp theo cách thủ công bằng thông tin xác thực mới.
+**Không thể phục hồi được** không có chìa khóa. Các trường được mã hóa không thể đọc được. Thêm lại tất cả các nhà cung cấp theo cách thủ công với thông tin xác thực mới.
 
-> **Biện pháp giảm thiểu**: Luôn sao lưu riêng khóa mã hóa, lý tưởng nhất là trong trình quản lý mật khẩu hoặc KMS.
+> **Giảm nhẹ** : Luôn sao lưu khóa mã hóa riêng biệt, tốt nhất là trong trình quản lý mật khẩu hoặc KMS.
 
-### Tình huống 4: Đĩa đầy
+### Kịch bản 4: Đĩa đầy
 
-SQLite sẽ trả về lỗi `SQLITE_FULL`. Hãy giải phóng dung lượng đĩa, sau đó:
+SQLite sẽ trả về lỗi `SQLITE_FULL`. Dung lượng đĩa trống sau đó:
 
 ```bash
-# Tạo checkpoint cho WAL để giải phóng dung lượng
+# Checkpoint WAL to free up space
 sqlite3 ~/.omniroute/storage.sqlite "PRAGMA wal_checkpoint(TRUNCATE);"
 ```
 

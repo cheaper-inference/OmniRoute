@@ -4,15 +4,15 @@
 
 ---
 
-OmniRoute వేరే చోట నడుస్తున్నప్పుడు (ఒక VPS, హోమ్ సర్వర్, మీ Tailnetలోని మరో మెషీన్), మీ ల్యాప్టాప్లో `omniroute` CLIని అమలు చేయండి. మీరు `omniroute connect`తో ఒకసారి లాగిన్ అయిన తర్వాత, అప్పటి నుంచి **ప్రతి** CLI కమాండ్ ఆ రిమోట్ సర్వర్నే లక్ష్యంగా చేసుకుంటుంది — అవే కమాండ్లు, అదే అవుట్పుట్, కేవలం రిమోట్లో అమలవుతాయి.
+మీ ల్యాప్టాప్లో `omniroute` CLI అమలు చేయండి, అయితే OmniRoute వేరే చోట నడుస్తుంది (ఒక VPS, హోమ్ సర్వర్, మీ టెయిల్నెట్లో మరొక మెషీన్). మీరు `omniroute connect` తో ఒకసారి లాగిన్ అవ్వండి మరియు అప్పటి నుండి CLI ఆదేశాలు రిమోట్ సర్వర్ — అదే ఆదేశాలు, అదే అవుట్పుట్, రిమోట్కు వ్యతిరేకంగా అమలు చేయబడి ఉంటాయి. కొంతమంది వారు అమలు చేసే మెషీన్పై మాత్రమే పని చేయగలరు: [మీ మెషీన్లో ఉండే ఆదేశాలను](#commands-that-stay-on-your-machine) చూడండి.
 
-ఇన్స్టాల్ చేయడానికి రెండో సాధనం ఏదీ లేదు: రిమోట్ మోడ్ అంటే సాధారణ `omniroute` CLIతో పాటు స్కోప్ చేసిన **యాక్సెస్ టోకెన్లు**.
+ఇన్స్టాల్ చేయడానికి రెండవ సాధనం లేదు: రిమోట్ మోడ్ సాధారణ `omniroute` CLI ప్లస్ స్కోప్డ్** యాక్సెస్ టోకెన్లు** .
 
 ```bash
-npm install -g omniroute                 # సాధారణ CLI
-omniroute connect 192.168.0.15           # లాగిన్ చేయండి (పాస్వర్డ్ → స్కోప్ చేసిన టోకెన్)
-omniroute models list                    # ← ఇప్పుడు రిమోట్ సర్వర్ మోడల్లను జాబితా చేస్తుంది
-omniroute configure codex                # ← రిమోట్ కేటలాగ్ నుండి స్థానిక Codex ప్రొఫైల్ను రాస్తుంది
+npm install -g omniroute                 # the normal CLI
+omniroute connect 192.168.0.15           # log in (password → scoped token)
+omniroute models list                    # ← now lists the REMOTE server's models
+omniroute configure codex                # ← writes a local Codex profile from the remote catalog
 ```
 
 ---
@@ -74,23 +74,45 @@ CLI దానిని `GET /api/cli/whoami` ద్వారా ధృవీక�
 
 ---
 
-## స్కోప్లు
+## పరిధులు
 
-శ్రేణీకృతమైన మూడు స్థాయిలు (`admin ⊃ write ⊃ read`):
+మూడు స్థాయిలు, క్రమానుగత (`admin ⊃ write ⊃ read`):
 
-| స్కోప్  | చేయగలిగేవి                                                                           |
-| ------- | ------------------------------------------------------------------------------------ |
-| `read`  | జాబితా/పరిశీలన — `models list`, `providers status`, `logs`, `usage`, `cost`          |
-| `write` | read **+** కాన్ఫిగర్/వర్తింపజేయడం — `setup-codex`, `keys add`, `config set`, కాంబోలు |
-| `admin` | write **+** నిర్వహణ — `tokens` CRUD, ప్రొవైడర్లను జోడించడం, సేవలు, పాలసీ, oauth      |
+| పరిధి     | చేయవచ్చు                                                                    |
+| ------- | ------------------------------------------------------------------------- |
+| `read`  | list/inspect — `models list`, `providers status`, `logs`, `usage`, `cost` |
+| `write` | చదివాడు**+** configure/apply — `setup-codex`, `config set`, కాంబోలు           |
+| `admin` | వ్రాయండి**+** — `tokens` CRUD నిర్వహించండి, ప్రొవైడర్లు, సేవలు, విధానం, ప్రమాణాన్ని జోడించండి   |
 
-ప్రతి రూట్కు అవసరమైన స్కోప్ను సర్వర్ HTTP పద్ధతి
-(`GET`→read, మార్పులు→write) ఆధారంగా, అలాగే సున్నితమైన ఉపరితలాల కోసం admin అనుమతి జాబితాను
-(`/api/cli/tokens`, `/api/providers` మార్పులు, `/api/oauth`, `/api/services`, …) ఉపయోగించి నిర్ధారిస్తుంది.
-తగినంత స్కోప్ లేని టోకెన్కు స్పష్టమైన సందేశంతో `403` వస్తుంది.
+HTTP పద్ధతి (`GET` → చదవడం, ఉత్పరివర్తనలు→ వ్రాయడం) మరియు సున్నితమైన ఉపరితలాల కోసం నిర్వాహక అనుమతి జాబితా (`/api/cli/tokens`, `/api/providers` ఉత్పరివర్తనలు, `/api/oauth`, `/api/services`, …) నుండి ప్రతి మార్గానికి అవసరమైన పరిధిని సర్వర్ అంచనా వేస్తుంది. తగినంత స్కోప్ లేని టోకెన్ స్పష్టమైన సందేశంతో `403` పొందుతుంది.
 
-> ప్రాసెస్లను ప్రారంభించే రూట్లు (`/api/services/*`, `/api/mcp/*`, …)
-> **loopback-only**గానే ఉంటాయి — స్కోప్ ఏదైనా సరే, రిమోట్ టోకెన్ వాటిని ఎప్పటికీ యాక్సెస్ చేయలేదు.
+> ప్రక్రియలను పుట్టించే మార్గాలు (`/api/services/*`, `/api/mcp/*`, …) బస** లూప్బ్యాక్-మాత్రమే** — రిమోట్ టోకెన్ పరిధితో సంబంధం లేకుండా వాటిని ఎప్పటికీ చేరుకోదు.
+
+---
+
+## మీ మెషీన్లో ఉండే ఆదేశాలు
+
+ఈ కమాండ్లు డేటాబేస్, ఫైల్లు లేదా అవి రన్ అయ్యే మెషీన్ ప్రక్రియలపై పని చేస్తాయి:
+
+| ఆదేశం                                                                                                                                                     | రిమోట్ సర్వర్ కోసం, ఉపయోగించండి                                                 |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `keys add`, `setup`                                                                                                                                      | `providers add <provider>` (`keys add` అనుకూలమైన నోడ్ కోసం దాన్ని చేరుకుంటుంది) |
+| `keys list`, `providers list`                                                                                                                            | `providers status`                                                     |
+| `keys remove`                                                                                                                                            | `providers remove <connection>`                                        |
+| `providers rotate`                                                                                                                                       | `providers edit <connection> --credential-stdin`                       |
+| `providers test`, `providers test-all`                                                                                                                   | `test <connection>`, `test --all-providers`                            |
+| `serve`, `stop`, `restart`, `update`, `uninstall`, `backup`, `restore`, `providers validate`, `auth export`, `reset-password`, `reset-encrypted-columns` | అదే ఆదేశం, ఆ మెషీన్లో                                                        |
+
+మీరు రిమోట్ సర్వర్కు `--context` లేదా `--base-url` అని పేరు పెట్టినప్పుడు, అవి ఆగిపోతాయి, ఏమీ మార్చవు మరియు బదులుగా ఉపయోగించడానికి ఆదేశాన్ని ముద్రించండి. ఇది క్రియాశీల సందర్భం నుండి లేదా పర్యావరణం నుండి వచ్చినప్పుడు, `keys add`, `keys list`, `keys remove` మరియు `providers rotate` కూడా ఆపివేయబడతాయి; ఇతరులు మీ మెషీన్లో పని చేస్తారు మరియు అలా చెబుతారు.
+
+`keys add`, `keys list`, `keys remove`, `providers rotate` మరియు `combo` ఆదేశాలు మీ మెషీన్ యొక్క స్వంత సర్వర్ లక్ష్యం అయినప్పుడు మరియు ఆ సర్వర్ ఆఫ్లో ఉన్నప్పుడు మాత్రమే మీ మెషీన్ డేటాబేస్కు మారతాయి. మూడు `keys` కమాండ్లు కూడా ఆ సర్వర్కు అవసరమైన రూట్ను కలిగి లేనప్పుడు కూడా చేస్తాయి. మీ మెషీన్ స్వంత సర్వర్ అంటే `PORT` (డిఫాల్ట్ `20128`), `DASHBOARD_PORT` లేదా `API_PORT` పై లూప్బ్యాక్ చిరునామా అని అర్థం. ఏదైనా ఇతర లూప్బ్యాక్ పోర్ట్ రిమోట్ సర్వర్కు సొరంగం కావచ్చు, కనుక ఇది ఒకటిగా పరిగణించబడుతుంది. మీ మెషీన్ స్వంత పోర్ట్లలో ఒకదానిలోని సొరంగం వేరుగా చెప్పబడదు: మీరు ఈ ఆదేశాలను అమలు చేయడానికి ముందు దాన్ని మూసివేయండి.
+
+మీరు సందర్భాన్ని సేవ్ చేసిన తర్వాత `PORT` మార్చినట్లయితే, `default` సందర్భం పాత పోర్ట్ను ఉంచుతుంది మరియు రిమోట్ సర్వర్గా కూడా పరిగణించబడుతుంది. కొత్త పోర్ట్తో సందర్భాన్ని సేవ్ చేసి, దానికి మారండి:
+
+```bash
+omniroute contexts add local --url http://localhost:3000
+omniroute contexts use local
+```
 
 ---
 
@@ -189,11 +211,11 @@ Antigravity కాల్బ్యాక్ డ్యాష్బోర్డ్ 
 
 Codex, xAI (`xai-oauth`) మరియు Grok CLI (`grok-cli`) నమోదు a** పరిష్కరించబడింది** వారి అప్స్ట్రీమ్ OAuth యాప్తో లూప్బ్యాక్ `redirect_uri`. OmniRoute దీన్ని మార్చలేదు — ప్రొవైడర్ ఎల్లప్పుడూ బ్రౌజర్ను అదే హార్డ్కోడ్ చిరునామాకు తిరిగి పంపుతుంది:
 
-| ప్రొవైడర్   | ప్రొవైడర్ దారి మళ్లించే స్థిర కాల్బ్యాక్ |
-| ----------- | ---------------------------------------- |
-| `codex`     | `http://localhost:1455/auth/callback`    |
-| `xai-oauth` | `http://127.0.0.1:56121/callback`        |
-| `grok-cli`  | `http://127.0.0.1:56122/callback`        |
+| ప్రొవైడర్       | ప్రొవైడర్ దారి మళ్లించే స్థిర కాల్బ్యాక్              |
+| ----------- | ------------------------------------- |
+| `codex`     | `http://localhost:1455/auth/callback` |
+| `xai-oauth` | `http://127.0.0.1:56121/callback`     |
+| `grok-cli`  | `http://127.0.0.1:56122/callback`     |
 
 `localhost` అంటే** బ్రౌజర్ను నడుపుతున్న యంత్రం** , OmniRoute యొక్క PKCE కాల్బ్యాక్ సర్వర్ వింటుండగా** సర్వర్ యొక్క** లూప్బ్యాక్. `http://192.168.0.15:20128` వంటి LAN చిరునామాలో డ్యాష్బోర్డ్ను తెరవండి మరియు రెండూ ఎప్పుడూ కలవవు: అధికార కోడ్ మీ స్వంత ల్యాప్టాప్ యొక్క `localhost:1455` కి పంపిణీ చేయబడుతుంది, ఇక్కడ ఏమీ వినబడదు మరియు ప్రొవైడర్ లోపం కనిపించకుండా సైన్-ఇన్ చేయడంలో విఫలమవుతుంది.
 
@@ -277,21 +299,21 @@ Targets: `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini` (ఒ�
 
 ప్రతి మద్దతు ఉన్న CLI కు రిమోట్-అవగాహన సెటప్ కమాండ్ ఉంది (అన్నీ సక్రియ context ను గౌరవిస్తాయి, లేదా `--remote <url> --api-key <key>`):
 
-| CLI         | కమాండ్                     | ఏమి వ్రాస్తుంది                                                                                                                                                                              |
-| ----------- | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Codex       | `omniroute setup-codex`    | `~/.codex/<name>.config.toml` profiles (model వారీగా)                                                                                                                                        |
-| Claude Code | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (model వారీగా)                                                                                                                                     |
-| OpenCode    | `omniroute setup-opencode` | `~/.config/opencode/opencode.json` — catalog లోని ప్రతి model తో `omniroute` openai-compatible provider (`opencode -m omniroute/<model>` తో అమలు చేయండి)                                     |
-| Cline       | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (CLI mode) + VS Code extension settings ను అతికించడానికి ప్రింట్ చేస్తుంది (OpenAI-compatible, Base URL **without** `/v1`)                        |
-| Kilo Code   | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + VS Code `kilocode.*` settings — OpenAI-compatible, Base URL **with** `/v1`                                                                           |
-| Continue    | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + `cn` CLI) — `provider: openai`, `apiBase` **with** `/v1`, key `${{ secrets.OMNIROUTE_API_KEY }}` ద్వారా                                       |
-| Cursor      | `omniroute setup-cursor`   | in-app దశలను ప్రింట్ చేస్తుంది (Settings → Models → Override OpenAI Base URL **with** `/v1` + key + model). Cursor config అపారదర్శక SQLite — chat panel మాత్రమే                              |
+| CLI         | కమాండ్                       | ఏమి వ్రాస్తుంది                                                                                                                                                                    |
+| ----------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Codex       | `omniroute setup-codex`    | `~/.codex/<name>.config.toml` profiles (model వారీగా)                                                                                                                            |
+| Claude Code | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (model వారీగా)                                                                                                                         |
+| OpenCode    | `omniroute setup-opencode` | `~/.config/opencode/opencode.json` — catalog లోని ప్రతి model తో `omniroute` openai-compatible provider (`opencode -m omniroute/<model>` తో అమలు చేయండి)                              |
+| Cline       | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (CLI mode) + VS Code extension settings ను అతికించడానికి ప్రింట్ చేస్తుంది (OpenAI-compatible, Base URL **without** `/v1`)                    |
+| Kilo Code   | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + VS Code `kilocode.*` settings — OpenAI-compatible, Base URL **with** `/v1`                                                            |
+| Continue    | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + `cn` CLI) — `provider: openai`, `apiBase` **with** `/v1`, key `${{ secrets.OMNIROUTE_API_KEY }}` ద్వారా                           |
+| Cursor      | `omniroute setup-cursor`   | in-app దశలను ప్రింట్ చేస్తుంది (Settings → Models → Override OpenAI Base URL **with** `/v1` + key + model). Cursor config అపారదర్శక SQLite — chat panel మాత్రమే                          |
 | Roo Code    | `omniroute setup-roo`      | Roo import JSON (`~/.omniroute/roo-settings.json`) వ్రాస్తుంది + `roo-cline.autoImportSettingsPath` సెట్ చేస్తుంది + UI దశలను ప్రింట్ చేస్తుంది (OpenAI-compatible, Base URL **with** `/v1`) |
-| Crush       | `omniroute setup-crush`    | `~/.config/crush/crush.json` — `openai-compat` provider, `base_url` **with** `/v1`, key `$OMNIROUTE_API_KEY` ద్వారా                                                                          |
-| Zed         | `omniroute setup-zed`      | `~/.config/zed/settings.json` — `language_models.openai_compatible.omniroute`, `api_url` **with** `/v1`, key ను Zed `$OMNIROUTE_API_KEY` నుండి చదువుతుంది (ఎప్పుడూ వ్రాయబడదు)                |
-| Goose       | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `OPENAI_HOST` **without** `/v1` + `GOOSE_MODEL`) + env recipe                                                                       |
-| Aider       | `omniroute setup-aider`    | `~/.aider.conf.yml` (`openai-api-base` **without** `/v1` + `model: openai/<id>`) + env recipe (`aider --message --yes`)                                                                      |
-| Qwen Code   | `omniroute setup-qwen`     | `~/.qwen/settings.json` V4 `modelProviders.openai` entry + `~/.qwen/.env` లో `OMNIROUTE_API_KEY`                                                                                             |
+| Crush       | `omniroute setup-crush`    | `~/.config/crush/crush.json` — `openai-compat` provider, `base_url` **with** `/v1`, key `$OMNIROUTE_API_KEY` ద్వారా                                                              |
+| Zed         | `omniroute setup-zed`      | `~/.config/zed/settings.json` — `language_models.openai_compatible.omniroute`, `api_url` **with** `/v1`, key ను Zed `$OMNIROUTE_API_KEY` నుండి చదువుతుంది (ఎప్పుడూ వ్రాయబడదు)      |
+| Goose       | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `OPENAI_HOST` **without** `/v1` + `GOOSE_MODEL`) + env recipe                                                        |
+| Aider       | `omniroute setup-aider`    | `~/.aider.conf.yml` (`openai-api-base` **without** `/v1` + `model: openai/<id>`) + env recipe (`aider --message --yes`)                                                       |
+| Qwen Code   | `omniroute setup-qwen`     | `~/.qwen/settings.json` V4 `modelProviders.openai` entry + `~/.qwen/.env` లో `OMNIROUTE_API_KEY`                                                                               |
 
 ```bash
 # OpenCode (openai-compatible provider, catalog లోని అన్ని models, రిమోట్ VPS)
@@ -309,68 +331,56 @@ opencode -m omniroute/glm/glm-5.2 "..."          # ముందుగా OMNIROU
 
 ## సందర్భాలను నిర్వహించడం (సర్వర్ల మధ్య మారడం)
 
-ఒక **సందర్భం** అనేది సేవ్ చేయబడిన సర్వర్ (baseUrl + credential + scope). `omniroute connect`
-ఒకటి సృష్టిస్తుంది మరియు దానిని సక్రియం చేస్తుంది; అప్పటి నుండి ప్రతి ఆదేశం దానిని లక్ష్యంగా చేసుకుంటుంది.
-`omniroute contexts`తో వాటిని నిర్వహించండి మరియు వాటి మధ్య మారండి:
+ఎ** సందర్భం** సేవ్ చేయబడిన సర్వర్ (baseUrl + క్రెడెన్షియల్ + స్కోప్). `omniroute connect` ఒకదాన్ని సృష్టిస్తుంది మరియు దానిని సక్రియం చేస్తుంది; అప్పటి నుండి కమాండ్లు దానిని టార్గెట్ చేస్తాయి. `omniroute contexts` తో నిర్వహించండి మరియు వాటి మధ్య మారండి:
 
 ```bash
-omniroute contexts list            # అన్ని సందర్భాలు; సక్రియమైనది ● తో గుర్తించబడింది
-omniroute contexts current         # సక్రియ సర్వర్, ధృవీకరణ స్థితి, స్కోప్
+omniroute contexts list            # all contexts; the active one is marked ●
+omniroute contexts current         # the active server, auth status, scope
 ```
 
 ```text
-  | పేరు    | బేస్ URL                  | ధృవీకరణ  | స్కోప్ | వివరణ
-● | vps     | http://100.67.86.91:20128 | టోకెన్ | అడ్మిన్ | రిమోట్ ఓమ్నిరూట్ (…)
+  | Name    | Base URL                  | Auth  | Scope | Description
+● | vps     | http://100.67.86.91:20128 | token | admin | Remote OmniRoute (…)
   | default | http://localhost:20128    | ✗     |       |
 ```
 
-**సర్వర్లను మార్చండి** — ప్రతి తదుపరి ఆదేశం సక్రియ సందర్భాన్ని అనుసరిస్తుంది:
+**సర్వర్లను మార్చండి** — ఆదేశాలు [మీ మెషీన్లో ఉండేవి](#commands-that-stay-on-your-machine) తప్ప, క్రియాశీల సందర్భాన్ని అనుసరిస్తాయి:
 
 ```bash
-omniroute contexts use vps         # → అన్ని ఆదేశాలు ఇప్పుడు రిమోట్ VPSని తాకుతాయి
-omniroute tokens list              #   (VPSకి వ్యతిరేకంగా నడుస్తుంది)
+omniroute contexts use vps         # → commands now go to the remote VPS
+omniroute tokens list              #   (runs against the VPS)
 
-omniroute contexts use default     # → లోకల్ హోస్ట్కి తిరిగి
-omniroute tokens list              #   (స్థానిక సర్వర్కి వ్యతిరేకంగా నడుస్తుంది)
+omniroute contexts use default     # → back to localhost
+omniroute tokens list              #   (runs against the local server)
 ```
 
-**మాన్యువల్గా ఒక సందర్భాన్ని జోడించండి** (`connect`కి బదులుగా), తనిఖీ చేయండి లేదా పేరు మార్చండి:
+**సందర్భాన్ని మాన్యువల్గా జోడించండి** ( `connect` బదులుగా ), తనిఖీ చేయండి లేదా పేరు మార్చండి:
 
 ```bash
 omniroute contexts add staging --url https://staging.example.com:20128 \
   --access-token oma_live_xxxx --scope write --description "staging box"
-omniroute contexts show staging    # ఒక సందర్భం కోసం పూర్తి వివరాలు
+omniroute contexts show staging    # full details for one context
 omniroute contexts rename staging stg
 ```
 
-**ఒక సందర్భాన్ని తొలగించండి** — నిర్ధారణ కోసం అడుగుతుంది; దానిని దాటవేయడానికి `--yes`ని పాస్ చేయండి
-(స్క్రిప్ట్లు / నాన్-ఇంటరాక్టివ్ షెల్ల కోసం అవసరం, లేకపోతే సురక్షితంగా తిరస్కరిస్తాయి):
+**సందర్భాన్ని తీసివేయండి** నిర్ధారణ కోసం — అడుగుతుంది; దానిని దాటవేయడానికి `--yes` పాస్ చేయండి (స్క్రిప్ట్లు / నాన్-ఇంటరాక్టివ్ షెల్లకు అవసరం, లేకపోతే సురక్షితంగా తిరస్కరించబడుతుంది):
 
 ```bash
 omniroute contexts remove stg --yes
 ```
 
-> `default` (localhost)ని తొలగించలేము. సక్రియ సందర్భాన్ని తొలగించడం `default`కి తిరిగి వస్తుంది.
-> చిట్కా: ఒక సందర్భాన్ని తొలగించడం అనేది **స్థానిక** సేవ్ చేయబడిన క్రెడెన్షియల్ను మాత్రమే తొలగిస్తుంది —
-> వాస్తవానికి యాక్సెస్ను నిలిపివేయడానికి `omniroute tokens revoke <id>`తో సర్వర్లో టోకెన్ను రద్దు చేయండి.
+> `default` (లోకల్ హోస్ట్) తీసివేయబడదు. క్రియాశీల సందర్భాన్ని తీసివేయడం `default` కి తిరిగి వస్తుంది. చిట్కా: సందర్భాన్ని తీసివేయడం మాత్రమే తగ్గుతుంది** స్థానిక** సేవ్ చేయబడిన క్రెడెన్షియల్ — వాస్తవానికి యాక్సెస్ను చంపడానికి `omniroute tokens revoke <id>` తో సర్వర్లోని టోకెన్ను ఉపసంహరించుకుంటుంది.
 
-**సందర్భాలను ఎగుమతి / దిగుమతి చేయండి** (ఉదా. వాటిని యంత్రాల మధ్య తరలించడానికి). ఎగుమతులు
-డిఫాల్ట్గా క్రెడెన్షియల్లను వదిలివేస్తాయి, ఫైల్ ఫాల్బ్యాక్ ద్వారా నిల్వ చేయబడిన క్రెడెన్షియల్లతో సహా.
-పోర్టబుల్ క్రెడెన్షియల్-బేరింగ్ బ్యాకప్ అవసరమైనప్పుడు `--include-secrets`ని స్పష్టంగా ఉపయోగించండి:
+**ఎగుమతి / దిగుమతి** సందర్భాలు (ఉదా. వాటిని యంత్రాల మధ్య తరలించడానికి). ఫైల్ ఫాల్బ్యాక్ ద్వారా నిల్వ చేయబడిన ఆధారాలతో సహా ఎగుమతులు డిఫాల్ట్గా ఆధారాలను విస్మరిస్తాయి. పోర్టబుల్ క్రెడెన్షియల్-బేరింగ్ బ్యాకప్ అవసరమైనప్పుడు స్పష్టంగా `--include-secrets` ఉపయోగించండి:
 
 ```bash
-omniroute contexts export --out contexts.json     # సవరించబడింది; డిఫాల్ట్ గమ్యం: stdout
+omniroute contexts export --out contexts.json     # redacted; default destination: stdout
 omniroute contexts export --include-secrets --out private-contexts.json
-omniroute contexts import contexts.json            # ఓవర్రైట్; ఇప్పటికే ఉన్న వాటిని ఉంచడానికి --merge
-omniroute contexts migrate --yes                  # లెగసీ ప్లెయిన్టెక్స్ట్ టోకెన్లను కీచైన్కు తరలించండి
+omniroute contexts import contexts.json            # overwrite; --merge to keep existing
+omniroute contexts migrate --yes                  # move legacy plaintext tokens to keychain
 ```
 
-`--include-secrets` ఎగుమతి చేయడానికి ముందు కీచైన్ రిఫరెన్స్లను పరిష్కరిస్తుంది మరియు ఏదైనా
-రిఫరెన్స్ చేయబడిన క్రెడెన్షియల్ను చదవలేకపోతే విఫలమవుతుంది. `--no-secrets` ఎల్లప్పుడూ ప్రాధాన్యతనిస్తుంది.
-ఎగుమతి ఫైల్లు మోడ్ `0600`తో అణువుగా వ్రాయబడతాయి. స్పష్టమైన
-రహస్య-బేరింగ్ ఎగుమతిని రహస్య పదార్థంగా పరిగణించండి. ఉపయోగించదగిన OS
-కీచైన్ లేని హెడ్లెస్ సిస్టమ్లలో, CLI మోడ్ `0600`తో `config.json`కి తిరిగి వస్తుంది మరియు
-ఒక-సారి హెచ్చరికను ముద్రిస్తుంది; ఈ మోడ్లో డిఫాల్ట్ ఎగుమతి సవరించబడినదిగా ఉంటుంది.
+`--include-secrets` ఎగుమతి చేయడానికి ముందు కీచైన్ రిఫరెన్స్లను పరిష్కరిస్తుంది మరియు ఏదైనా రిఫరెన్స్ చేసిన ఆధారాలను చదవలేకపోతే విఫలమవుతుంది. `--no-secrets` ఎల్లప్పుడూ ప్రాధాన్యతనిస్తుంది. ఎగుమతి ఫైల్లు మోడ్ `0600` తో పరమాణుపరంగా వ్రాయబడతాయి. స్పష్టమైన రహస్య-బేరింగ్ ఎగుమతిని రహస్య పదార్థంగా పరిగణించండి. ఉపయోగించగల OS కీచైన్ లేని హెడ్లెస్ సిస్టమ్లలో, CLI మోడ్ `0600` తో `config.json` కి తిరిగి వస్తుంది మరియు ఒక-పర్యాయ హెచ్చరికను ముద్రిస్తుంది; డిఫాల్ట్ ఎగుమతి ఈ మోడ్లో సవరించబడుతుంది.
 
 ---
 
@@ -418,12 +428,12 @@ omniroute contexts remove 192-168-0-15 --yes   # లోకల్ కాంటె
 
 ## API ఎండ్పాయింట్లు (రిఫరెన్స్)
 
-| విధానం | రూట్                  | ప్రామాణీకరణ               | స్కోప్                         |
-| ------ | --------------------- | ------------------------- | ------------------------------ |
+| విధానం   | రూట్                   | ప్రామాణీకరణ            | స్కోప్                   |
+| ------ | --------------------- | ------------------ | --------------------- |
 | POST   | `/api/cli/connect`    | పాస్వర్డ్; ఆన్లో ఉంటే 2FA | — (పబ్లిక్, పాస్వర్డ్-రక్షితం) |
-| GET    | `/api/cli/whoami`     | యాక్సెస్ టోకెన్           | చదవడం                          |
-| GET    | `/api/cli/tokens`     | యాక్సెస్ టోకెన్           | అడ్మిన్                        |
-| POST   | `/api/cli/tokens`     | యాక్సెస్ టోకెన్           | అడ్మిన్                        |
-| DELETE | `/api/cli/tokens/:id` | యాక్సెస్ టోకెన్           | అడ్మిన్                        |
+| GET    | `/api/cli/whoami`     | యాక్సెస్ టోకెన్           | చదవడం                 |
+| GET    | `/api/cli/tokens`     | యాక్సెస్ టోకెన్           | అడ్మిన్                  |
+| POST   | `/api/cli/tokens`     | యాక్సెస్ టోకెన్           | అడ్మిన్                  |
+| DELETE | `/api/cli/tokens/:id` | యాక్సెస్ టోకెన్           | అడ్మిన్                  |
 
 పూర్తి స్కీమాల కోసం [openapi.yaml](../openapi.yaml) చూడండి.

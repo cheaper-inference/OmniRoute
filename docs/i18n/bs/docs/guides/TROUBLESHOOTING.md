@@ -500,18 +500,18 @@ Ako pružalac više puta prelazi u stanje OPEN:
 
 ---
 
-## Problemi s transkripcijom zvuka
+## Problemi sa audio transkripcijom
 
-### Greška „Nepodržan model“
+### Greška "Nepodržani model".
 
-- Koristite ID modela čiji je prvi segment pružalac za kojeg imate pristupne podatke (`openai/whisper-1`, `openrouter/deepgram/nova-3`). Samostalni `deepgram/nova-3` zahtijeva izvorni Deepgram ključ.
-- Provjerite da li je pružalac povezan na stranici **Kontrolna ploča → Pružaoci**
+- Koristite ID modela čiji je prvi segment dobavljač za koji imate vjerodajnice (`openai/gpt-transcribe`, `openrouter/deepgram/nova-3`), ili onaj koji drugi povezani dobavljač također navodi.
+- Provjerite je li provajder povezan** Dashboard → Providers**
 
-### Transkripcija je prazna ili ne uspijeva
+### Transkripcija se vraća prazno ili ne uspijeva
 
-- Provjerite podržane audioformate: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
-- Provjerite da li je veličina datoteke unutar ograničenja pružaoca (obično < 25MB)
-- Provjerite valjanost API ključa pružaoca na kartici pružaoca
+- Provjerite podržane audio formate: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
+- Provjerite je li veličina datoteke unutar ograničenja provajdera (obično < 25MB)
+- Provjerite valjanost ključa provajdera API na kartici provajdera
 
 ---
 

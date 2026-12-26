@@ -218,9 +218,9 @@ De fleste "gratis tokens per måned"-tall i dette området er summer av etikette
 
 ## ToS oppmerksomhetstabell
 
-> **ToS flagget er rådgivende, ikke en rutegate.** Leverandører merket `tos` er fortsatt inkludert i ruting og combo/fallback som standard; flagget dukker bare opp på `/dashboard/free-tiers` og `/api/free-tier/summary`. `excludeTosAvoid` -spørringsparameteren påvirker bare sammendragsvisningen, ikke global ruting. Dommen lever i `open-sse/config/freeTierCatalog.ts` (informasjon, ikke lest av rutemotorer).
+> **`avoid` holder også en leverandør unna `auto` -ruter.** Som standard (`excludeTosAvoid`), hopper automatisk ruting over leverandører merket `avoid`, selv med en konto tilkoblet; å be om modellen direkte fungerer fortsatt. For å inkludere dem, slå på "Inkluder leverandører merket ToS: unngå i auto" på kombinasjonssiden. De andre dommene er rådgivende og dukker kun opp på `/dashboard/free-tiers` og `/api/free-tier/summary`. `excludeTosAvoid` -spørringsparameteren til det endepunktet filtrerer bare sammendraget, ikke ruting. Dommen lever i `open-sse/config/freeTierCatalog.ts`.
 
-> En rask lesning av hver leverandørs vilkår for en selvvertsbasert, enkeltbruker personlig proxy. `caution` = en klausul for personlig bruk eller proxy som er verdt å sjekke; `ambiguous` = uklart; `ok` = er eksplisitt tillatt. Informasjonsmessig, ikke juridisk rådgivning — du bestemmer.
+> En rask lesning av hver leverandørs vilkår for en selvvertsbasert, enkeltbruker personlig proxy. `caution` = en klausul for personlig bruk eller proxy som er verdt å sjekke; `ambiguous` = uklart; `ok` = er eksplisitt tillatt. Informasjonsmessig, ikke juridisk råd — du bestemmer.
 
 ### ⚠️ Forsiktig — klausuler for personlig bruk / proxy verdt å sjekke (16)
 
@@ -250,7 +250,7 @@ De fleste "gratis tokens per måned"-tall i dette området er summer av etikette
 | ---------------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `aimlapi`        | tvetydig     | ToS gir en ikke-eksklusiv brukslisens, men tillater eller forbyr ikke eksplisitt egenvertsbasert proxy eller videresalg; ingen "pers...                                     |
 | `baichuan`       | tvetydig     | Ikke noe eksplisitt forbud mot personlige fullmektiger som er vert for seg selv i offentlig tilgjengelige dokumenter; men M3 Plus gratis pl…                                |
-| `bluesminds`     | tvetydig     | Ingen eksplisitte ToS klausuler funnet angående egenvertsfullmektig eller videresalg; prissiden fokuserer på feature/rate grenser...                                        |
+| `bluesminds`     | tvetydig     | Ingen eksplisitte ToS klausuler funnet angående egenvertsfullmektig eller videresalg; prissiden fokuserer på feature/rate grenser ...                                       |
 | `bytez`          | tvetydig     | Ingen eksplisitt ToS -side var tilgjengelig (404); ingen klausuler som kun er for offentlig evaluering eller ingen fullmakt funnet i dokumenter, men plattformen ...        |
 | `doubao`         | tvetydig     | Ingen eksplisitt proxy/resale forbud funnet i offentlig indeksert dokumentasjon; Volcengine er en utviklerorientert sky ...                                                 |
 | `gitlawb-gmi`    | tvetydig     | Det ble ikke funnet noen eksplisitt ToS klausul som forbyr personlig proxybruk som er vert for egen vert; den gratis Nemotron-modellen har en NVIDIA -plate ...             |
@@ -278,12 +278,12 @@ De fleste "gratis tokens per måned"-tall i dette området er summer av etikette
 | `huggingface`    | forsiktighet | ToS gir en begrenset lisens til access/use -tjenesten; dokumentet tillater eller forbyr ikke eksplisitt en enkeltbruker...                                                  |
 | `hyperbolic`     | forsiktighet | ToS gir API -tilgang "kun for dine egne personlige eller interne forretningsformål" og forbyr eksplisitt lisensiering, ...                                                  |
 | `inference-net`  | forsiktighet | ToS forbyr eksplisitt "underlisensiere, videreselge, distribuere" og overføring av API -nøkler uten skriftlig samtykke; en singel...                                        |
-| `jina-ai`        | forsiktighet | Gratis 10M tokens er eksplisitt ikke-kommersielle (CC-BY-NC 4.0-modelllisens); en enkeltbruker personlig proxy for personlig L...                                           |
+| `jina-ai`        | forsiktighet | Gratis 10M tokens er eksplisitt ikke-kommersielle (CC-BY-NC 4.0 modelllisens); en enkeltbruker personlig proxy for personlig L...                                           |
 | `jina-reader`    | forsiktighet | ToS forbyr bruk av utdata for å bygge konkurrerende tjenester og forbyr "automatiserte metoder for å trekke ut informasjon via skraping ...                                 |
 | `llm7`           | forsiktighet | ToS posisjonerer tjenesten som for "eksperimentering, utvikling og forskning"; ikke noe eksplisitt forbud mot personlig vertskap for personlig ...                          |
 | `longcat`        | forsiktighet | API Platform Service Agreement (longcat.chat/platform/private/) tillater kommersiell integrasjon og apper som er vert for seg selv...                                       |
 | `mistral`        | forsiktighet | Forbruker ToS sier eksplisitt at APIs bare kan brukes til "personlige behov" og forbyr å gjøre API nøkler tilgjengelig for ...                                              |
-| `morph`          | forsiktighet | ToS tillater kommersiell bruk generelt; selvhostede proxy-implementeringer krever eksplisitt avtale med salg. Seksjon 18...                                                 |
+| `morph`          | forsiktighet | ToS tillater kommersiell bruk generelt; selvvertsbaserte proxy-implementeringer krever eksplisitt avtale med salg. Seksjon 18...                                            |
 | `nebius`         | forsiktighet | ToS (seksjon 5f) forbyr eksplisitt videresalg, redistribusjon eller å tilby tjenesten "på frittstående basis" — a self-…                                                    |
 | `nomic`          | forsiktighet | ToS gir en ikke-eksklusiv, ikke-overførbar API lisens; Seksjon 6.b forbyr å bygge en konkurransedyktig tjeneste. Bruker t...                                                |
 | `novita`         | forsiktighet | ToS forbyr videresalg og konkurrerende tjenester, men adresserer ikke eksplisitt personlige selvvertsbaserte proxyer; personlig bruk...                                     |

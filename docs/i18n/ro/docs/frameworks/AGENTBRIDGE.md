@@ -237,7 +237,7 @@ Pasul OS-trust + NSS de mai sus rămâne necesar (stiva de rețea Chromium utili
 
 ### 3.3 rutare DNS
 
-Pentru fiecare agent pe care doriți să-l interceptați, gazda(ele) API trebuie să se rezolve în `127.0.0.1`. AgentBridge gestionează automat intrările `/etc/hosts` atunci când comutați DNS pentru un agent în Expertul de configurare.
+Pentru fiecare agent pe care doriți să-l interceptați, gazda(urile) API trebuie să se rezolve în `127.0.0.1`. AgentBridge gestionează automat intrările `/etc/hosts` atunci când comutați DNS pentru un agent în Expertul de configurare.
 
 Exemple de intrări `/etc/hosts` pentru GitHub Copilot:
 
@@ -279,13 +279,13 @@ Fiecare card de agent are și propria sa** Restabiliți valoarea implicită** bu
 
 **Verificări de diagnosticare** (`summarizeDiagnostics()` în `src/mitm/inspector/diagnostics.ts`). Ruta rulează sonda eficientă pentru fiecare și alimentează valorile booleene în rezumatorul pur; este returnat un singur verdict `healthy` plus un indiciu per eșec:
 
-| Verificați numele  | Ceea ce verifică                                           | Indiciu despre eșec                                                                                                                                                 |
-| ------------------ | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `server-running`   | Procesul serverului MITM este activ                        | "Serverul MITM nu rulează. Porniți-l din fila AgentBridge."                                                                                                         |
-| `server-reachable` | Serverul MITM acceptă conexiuni pe portul său (sonda TCP ) | "Serverul MITM nu acceptă conexiuni pe portul său. Verificați dacă portul este liber și că aveți privilegii de a-l lega."                                           |
-| `cert-exists`      | Certificatul MITM a fost generat pe disc                   | „Nu a fost generat încă niciun certificat MITM. Generați unul din fila AgentBridge.”                                                                                |
-| `cert-trusted`     | Rădăcina MITM CA se află în magazinul de încredere OS      | „Rădăcina CA MITM nu este de încredere de către magazinul OS, așa că interceptarea TLS va eșua. Aveți încredere în certificatul din fila AgentBridge.”              |
-| `dns-configured`   | Numele de gazdă țintă sunt falsificate în `/etc/hosts`     | „Numele de gazdă țintă nu sunt falsificate în /etc/hosts, așa că traficul nu ajunge niciodată la proxy. Activați DNS pentru agenții pe care doriți să-l capturați.” |
+| Verificați numele  | Ceea ce verifică                                           | Indiciu despre eșec                                                                                                                                                  |
+| ------------------ | ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `server-running`   | Procesul serverului MITM este activ                        | "Serverul MITM nu rulează. Porniți-l din fila AgentBridge."                                                                                                          |
+| `server-reachable` | Serverul MITM acceptă conexiuni pe portul său (sonda TCP ) | "Serverul MITM nu acceptă conexiuni pe portul său. Verificați dacă portul este liber și că aveți privilegii de a-l lega."                                            |
+| `cert-exists`      | Certificatul MITM a fost generat pe disc                   | „Nu a fost generat încă niciun certificat MITM. Generați unul din fila AgentBridge.”                                                                                 |
+| `cert-trusted`     | Rădăcina MITM CA se află în magazinul de încredere OS      | „Rădăcina CA MITM nu este de încredere de către magazinul OS, așa că interceptarea TLS va eșua. Aveți încredere în certificatul din fila AgentBridge.”               |
+| `dns-configured`   | Numele de gazdă țintă sunt falsificate în `/etc/hosts`     | „Numele de gazdă țintă nu sunt falsificate în /etc/hosts, așa că traficul nu ajunge niciodată la proxy. Activați DNS pentru agenții pe care doriți să îl capturați.” |
 
 **Banner de stat orfan:** când pagina detectează starea lăsată în urmă de o blocare (DNS spoof / CA / proxy de sistem), cardul afișează un banner chihlimbar — _"O sesiune anterioară a lăsat starea sistemului în urmă (DNS spoof, CA, sau proxy de sistem). Rulați Reparație pentru a o curăța."_ — și evidențiază** Repara** buton. `Repair` este analogul stratului de aplicație al steagului `--cleanup` al lui ProxyBridge(delegă la `repairMitm()` în `src/mitm/manager.ts`).
 
@@ -313,7 +313,7 @@ Exportul include exact trei piese (valorile implicite încorporate sunt în mod 
 }
 ```
 
-**Comportamentul de import** (`POST /api/tools/agent-bridge/config`): tipare de ocolire și mapări per agent** înlocuiți cu ridicata** ; sunt adăugate gazde personalizate** idempotent** (`INSERT OR IGNORE`). Răspunsul raportează câte din fiecare au fost aplicate:
+**Comportamentul de import** (`POST /api/tools/agent-bridge/config`): tipare de ocolire și mapări per agent** înlocuiți cu ridicata** ; sunt adăugate gazde personalizate** idempotent** (`INSERT OR IGNORE`). Un fișier care mapează același model de mai multe ori pentru un agent este refuzat cu `400` și nu este stocat nimic. Răspunsul raportează câte din fiecare au fost aplicate:
 
 ```jsonc
 { "ok": true, "bypassPatterns": 1, "customHosts": 1, "agents": 1 }
@@ -472,42 +472,42 @@ Dacă AgentBridge interceptează, dar toate solicitările eșuează:
 
 ---
 
-## §7 Referință API
+## §7 referinta API
 
-Toate rutele sunt `LOCAL_ONLY` (numai pentru loopback, aplicat înainte de autentificare) și `SPAWN_CAPABLE`. Consultați `src/server/authz/routeGuard.ts`.
+Toate rutele sunt `LOCAL_ONLY` (doar loopback, aplicate înainte de auth) și `SPAWN_CAPABLE`. Vezi `src/server/authz/routeGuard.ts`.
 
 Calea de bază: `/api/tools/agent-bridge/`
 
-| Metodă              | Cale                                           | Descriere                                                                                                                                                 |
-| ------------------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET                 | `/api/tools/agent-bridge/state`                | Starea globală a serverului + detectarea/starea fiecărui agent                                                                                            |
-| GET                 | `/api/tools/agent-bridge/agents`               | Listează agenții înregistrați (id, nume, gazde, viabilitate, stare)                                                                                       |
-| GET                 | `/api/tools/agent-bridge/agents/{id}`          | Starea unui agent (configurația țintei + detectare + starea stocată)                                                                                      |
-| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | Actualizează `setup_completed` pentru agent                                                                                                               |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | Rulează verificarea de detectare pentru agent (`installed`, `version?`, `path?`)                                                                          |
-| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | Activează/dezactivează DNS pentru agent (`{enabled: boolean}`)                                                                                            |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Mapările modelelor pentru agent                                                                                                                           |
-| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Înlocuiește mapările modelelor                                                                                                                            |
-| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | Restabilește valorile implicite: anulează falsificarea DNS pentru acest agent, șterge mapările și îi resetează starea (consultați §3.6)                   |
-| POST                | `/api/tools/agent-bridge/server`               | Pornește/oprește/repornește serverul (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)                                              |
-| GET                 | `/api/tools/agent-bridge/cert`                 | Starea certificatului (`exists`, `trusted`, `path`)                                                                                                       |
-| POST                | `/api/tools/agent-bridge/cert`                 | Acordă încredere (instalează) CA-ul rădăcină MITM                                                                                                         |
-| DELETE              | `/api/tools/agent-bridge/cert`                 | Revocă încrederea (elimină) CA-ul rădăcină MITM — operație idempotentă (consultați §3.6)                                                                  |
-| POST                | `/api/tools/agent-bridge/cert/regenerate`      | Regenerează certificatul activ fără a modifica modelul certificatului (certificat-frunză vechi sau rotația CA-ului rădăcină — consultați §3.1)            |
-| GET                 | `/api/tools/agent-bridge/cert/download`        | Transmite în flux certificatul PEM activ pentru descărcare (`ca.crt` în modelul cu CA rădăcină, `server.crt` într-o instalare veche cu certificat-frunză) |
-| GET                 | `/api/tools/agent-bridge/bypass`               | Listează modelele de ocolire (`default` + `user`)                                                                                                         |
-| POST                | `/api/tools/agent-bridge/bypass`               | Înlocuiește integral modelele de ocolire definite de utilizator                                                                                           |
-| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | Elimină un singur model de ocolire definit de utilizator                                                                                                  |
-| GET                 | `/api/tools/agent-bridge/diagnose`             | Autotestarea fluxului de captură (consultați §3.6)                                                                                                        |
-| POST                | `/api/tools/agent-bridge/repair`               | Anulează starea MITM orfană din sistem (consultați §3.6)                                                                                                  |
-| GET                 | `/api/tools/agent-bridge/config`               | Exportă configurația JSON portabilă (consultați §3.7)                                                                                                     |
-| POST                | `/api/tools/agent-bridge/config`               | Importă configurația JSON portabilă (consultați §3.7)                                                                                                     |
-| GET                 | `/api/tools/agent-bridge/upstream-ca`          | Obține calea configurată către CA-ul din amonte                                                                                                           |
-| POST                | `/api/tools/agent-bridge/upstream-ca`          | Validează + salvează calea către CA-ul din amonte                                                                                                         |
-| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | Validează fără aplicare (rulare de test) o cale către CA-ul din amonte — nu o salvează                                                                    |
-| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | Modul TPROXY de captură cu decriptare transparentă — consultați `docs/security/MITM-TPROXY-DECRYPT.md` (git; necompilat în `/docs`)                       |
+| Metodă              | Cale                                           | Descriere                                                                                                                  |
+| ------------------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| GET                 | `/api/tools/agent-bridge/state`                | Stare globală a serverului + per agent detection/status                                                                    |
+| GET                 | `/api/tools/agent-bridge/agents`               | Listați agenți înregistrați (id, nume, gazde, viabilitate, stat)                                                           |
+| GET                 | `/api/tools/agent-bridge/agents/{id}`          | Starea unui agent (configurație țintă detecție + stare stocată + )                                                         |
+| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | Actualizați `setup_completed` pentru agent                                                                                 |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | Rulați sonda de detectare pentru agent (`installed`, `version?`, `path?`)                                                  |
+| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | Enable/disable DNS pentru agent (`{enabled: boolean}`)                                                                     |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Mapări de model pentru agent                                                                                               |
+| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Înlocuiți mapările modelului                                                                                               |
+| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | Restabiliți valoarea implicită: anulați DNS al acestui agent, ștergeți mapările acestuia, resetați-i starea (vezi §3.6)    |
+| POST                | `/api/tools/agent-bridge/server`               | server Start/stop/restart (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)                          |
+| GET                 | `/api/tools/agent-bridge/cert`                 | Stare certificat (`exists`, `trusted`, `path`)                                                                             |
+| POST                | `/api/tools/agent-bridge/cert`                 | Aveți încredere (instalați) în rădăcina MITM CA                                                                            |
+| DELETE              | `/api/tools/agent-bridge/cert`                 | Nu aveți încredere (eliminați) rădăcina MITM CA — idempotent (vezi §3.6)                                                   |
+| POST                | `/api/tools/agent-bridge/cert/regenerate`      | Regenerați certificatul activ fără a schimba modelul de certificat (leaf moștenit sau rotația rădăcină-CA — vezi §3.1)     |
+| GET                 | `/api/tools/agent-bridge/cert/download`        | Transmiteți certificatul PEM activ pentru descărcare (`ca.crt` sub modelul root-CA, `server.crt` pe o instalare moștenită) |
+| GET                 | `/api/tools/agent-bridge/bypass`               | Listează modele de ocolire (`default` + `user`)                                                                            |
+| PUT / POST          | `/api/tools/agent-bridge/bypass`               | Înlocuiți modelele de bypass definite de utilizator en gros; serverul le citește când pornește                             |
+| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | Eliminați un singur model de ocolire definit de utilizator                                                                 |
+| GET                 | `/api/tools/agent-bridge/diagnose`             | Autotestarea conductei de captare (vezi §3.6)                                                                              |
+| POST                | `/api/tools/agent-bridge/repair`               | Anulați starea sistemului MITM orfan (vezi §3.6)                                                                           |
+| GET                 | `/api/tools/agent-bridge/config`               | Exportați configurația portabilă JSON (vezi §3.7)                                                                          |
+| POST                | `/api/tools/agent-bridge/config`               | Importați configurația portabilă JSON (vezi §3.7)                                                                          |
+| GET                 | `/api/tools/agent-bridge/upstream-ca`          | Configurați calea CA în amonte                                                                                             |
+| POST                | `/api/tools/agent-bridge/upstream-ca`          | Validați + persistă în amonte calea CA                                                                                     |
+| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | Numai pentru validare (funcționare uscată) o cale CA din amonte — nu persistă                                              |
+| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | TPROXY transparent-decrypt capture mode — vezi `docs/security/MITM-TPROXY-DECRYPT.md` (git; necompilat in `/docs`)         |
 
-Scheme OpenAPI complete: `docs/openapi.yaml` → eticheta `AgentBridge`.
+Scheme OpenAPI complete: `docs/openapi.yaml` → tag `AgentBridge`.
 
 ---
 

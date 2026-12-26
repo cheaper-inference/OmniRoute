@@ -72,103 +72,57 @@ kaagad pagkatapos ng `filterPaidOnlyCandidates`):
      na safety margin.
 4. **`freeType: "discontinued"`** → palaging hindi isinasama.
 
-## Kaligtasan ng koneksyon (beripikasyon sa bawat koneksyon, hindi kailanman sa bawat kandidato)
+## Kaligtasan ng koneksyon (per-connection verification, never per-candidate)
 
-Ang isang kandidato sa auto-combo pool ay hindi palaging nakatali sa iisang koneksyon. Ang isang "lohikal" na kandidato
-(`connectionId: null`) ay may dalang allowlist na `allowedConnectionIds` — isa o higit pang aktuwal na
-koneksyon/account ng provider na maaaring tumugon sa request — at ang account na aktuwal na
-gagamitin ay pagpapasyahan sa ibang pagkakataon, sa oras ng dispatch, ng `open-sse/services/combo/autoStrategy.ts`
-(sa pamamagitan ng pag-intersect ng `allowedConnectionIds` sa sarili nitong lohika sa pagpili ng koneksyon, ~linya 315-331).
+Ang isang kandidato sa auto-combo pool ay hindi palaging nakatali sa isang koneksyon. Ang isang "lohikal" na kandidato (`connectionId: null`) ay nagdadala ng `allowedConnectionIds` allowlist — isa o higit pang aktwal na provider connections/accounts na alinman sa mga ito ay maaaring maghatid ng kahilingang — at ang account na aktwal na ginamit ay napagpasyahan sa ibang pagkakataon, sa oras ng pagpapadala, ng `open-sse/services/combo/autoStrategy.ts` (nagsa-intersecting `allowedConnectionIds` laban sa sarili nitong lohika ng pagpili ng koneksyon, ~ line 315-331).
 
-Bineberipika ng STRICT_ZERO_COST ang katayuan ng libreng access ng **bawat koneksyon sa allowlist na iyon
-nang paisa-isa** (`evaluateCandidateConnections()` sa `strictZeroCostFilter.ts`) at muling isinusulat
-ang `allowedConnectionIds` upang maglaman lamang ng eksaktong subset na nagbalik ng `SAFE` — hindi kailanman ang buong
-orihinal na listahan, at hindi kailanman ang isang arbitraryong piniling miyembro lamang. Partikular:
+bini-verify STRICT_ZERO_COST ang estado ng libreng pag-access ng** bawat koneksyon sa allowlist na iyon nang paisa-isa** (`evaluateCandidateConnections()` sa `strictZeroCostFilter.ts`) at muling isinulat `allowedConnectionIds` hanggang sa eksaktong subset na bumalik `SAFE` — hindi kailanman ang buong orihinal na listahan, at hindi kahit isang solong arbitraryong napiling miyembro. Konkreto:
 
-- Account A `SAFE`, account B `UNKNOWN`/ubos na/billable → A lamang ang mananatiling maaaring piliin.
-- Lahat ng account ay `UNKNOWN` → ganap na aalisin ang kandidato (walang laman na safe set).
-- Ang kandidatong may iisang koneksyon (`connectionId` na direktang nakatakda, walang allowlist) na bumagsak ay
-  ganap na aalisin, at hindi kailanman ibabalik na may walang lamang `allowedConnectionIds`.
+- Account A `SAFE`, account B `UNKNOWN`/exhausted/billable → only A nananatiling mapipili.
+- Lahat ng mga account `UNKNOWN` → ang kandidato ay ganap na tinanggal (walang laman na safe set).
+- Ang isang solong-koneksyon na kandidato (`connectionId` itinakda nang direkta, walang allowlist) na nabigo ay ibinabagsak, hindi na ibinalik nang may walang laman `allowedConnectionIds`.
 
-Dahil ipinapatupad na ng `autoStrategy.ts` ang `allowedConnectionIds` bilang mahigpit na allowlist bago
-pumili ng koneksyong padadalhan ng dispatch, sapat na ang muling pagsulat nito upang maging subset na beripikadong `SAFE` para
-matiyak na ang koneksyong aktuwal na gagamitin sa dispatch ay palaging isang koneksyong mismong na-verify ng filter na ito —
-at hindi kailanman ibang hindi na-verify na account sa parehong kandidato. Tingnan ang
-`tests/unit/autoCombo/strict-zero-cost-connection-safety.test.ts` para sa patunay laban sa regression
-(mga keyless-bypass na kaso A/B/C, mga multi-account na kaso 1-5).
+Dahil ipinapatupad na `autoStrategy.ts` `allowedConnectionIds` bilang isang hard allowlist bago pumili ng koneksyon na ipapadala, ang muling pagsulat nito sa na-verify na-SAFE na subset ay sapat na upang magarantiya na ang koneksyon na aktwal na ginagamit sa dispatch ay palaging isa sa filter na ito na mismong na-verify — ay hindi naiiba, hindi na-verify na account sa parehong kandidato. Tingnan ang `tests/unit/autoCombo/strict-zero-cost-connection-safety.test.ts` para sa regression proof (keyless-bypass cases A/B/C, multi-account cases 1-5).
 
-`awtomatikong natuklasan`: ang isang provider/model na ilalabas bukas na may wastong metadata (nasa
-catalog, may usage adapter, `hardStopGuaranteed: true`) ay magagamit sa sandaling malaman ito ng OmniRoute
-— walang pagbabago sa code, walang entry sa whitelist, at walang kailangang i-edit sa module na ito. Ang isang inalis mula
-sa catalog ay mawawala rin sa parehong paraan. Tingnan ang
-`tests/unit/autoCombo/strict-zero-cost-autodiscovery.test.ts` para sa patunay laban sa regression (sa pamamagitan ng
-mga injectable fixture, hindi sa pagbabago ng aktuwal na catalog).
+`discovered automatically`: isang provider/model na ipinadala bukas na may tamang metadata (sa catalog, na may adaptor sa paggamit, `hardStopGuaranteed: true`) ay magagamit sa sandaling alam ito ng OmniRoute — walang pagbabago ng code, walang whitelist entry, walang ie-edit sa module na ito. Ang isang inalis sa catalog ay mawawala sa parehong paraan. Tingnan ang `tests/unit/autoCombo/strict-zero-cost-autodiscovery.test.ts` para sa regression proof (sa pamamagitan ng injectable fixtures, hindi sa pamamagitan ng pag-mutate sa totoong catalog).
 
 ## Pag-cache ng quota (`open-sse/services/autoCombo/freeAccessQuota.ts`)
 
-Muling ginagamit ang `getUsageForProvider()` — walang ikalawang sistema ng quota. May maikli, in-memory,
-at panghabambuhay-ng-process na cache sa harap nito (TTL na katumbas ng default na
-`autoRefreshProviderQuotaInterval`) upang hindi magdulot ang request rate na kasinlaki ng sa Telegram ng isang live na
-billing-API call para sa bawat kandidato sa bawat request. Synchronous ang mga read: nagbabalik ang cache miss ng
-`undefined` (→ ibinubukod, fail-closed) at nagsisimula ng background refresh para sa _susunod_ na read —
-walang bahagi ng proseso ng pagbuo ng candidate pool ang naghihintay kailanman sa isang network call.
+Muling ginagamit ang `getUsageForProvider()` — na walang pangalawang quota system. Nasa harap nito ang isang maikli, nasa memorya, process-lifetime na cache (TTL katumbas ng default `autoRefreshProviderQuotaInterval`) kaya ang rate ng kahilingan sa Telegram-scale ay hindi kailanman nagti-trigger ng live na tawag sa API sa pagsingil bawat kandidato sa bawat kahilingan. Ang mga pagbabasa ay kasabay: ang cache miss ay nagbabalik `undefined` (→ excluded, fail-closed) at magsisimula ng background refresh para sa _next_ read — wala sa candidate-pool build path na naghihintay ng isang tawag sa network. Ang kahilingan mismo ay naghihintay nang isang beses: kapag ang isang nawawalang pagbabasa ay nag-iiwan na lamang ng isang saradong ruta na walang laman, babasahin ito `buildAutoRoute()` (`src/sse/handlers/autoRouting.ts`) nang hanggang 2.5 segundo, at bubuo muli ng pool bago [tinanggihan](./AUTO-COMBO.md#when-an-auto-route-is-refused-http-503) ang ruta . Ang pagbabasa na iyon ay nagre-renew muna ng isang nag-expire OAuth token; hindi ginagawa ng mga background.
 
-Tinatawag ang `invalidateFreeAccessState(provider, connectionId)` mula sa
-`src/sse/services/auth.ts::markAccountUnavailable()` sa mismong sandaling mabigo ang isang koneksyon sa anumang
-dahilan, kaya ang kasunod na pagbuo ng pool ay makakabasa agad ng malinis na cache miss sa halip na lipas na `SAFE` entry —
-hindi na kailangang hintaying matapos ang TTL pagkatapos ng 402/403/quota-exhausted na tugon.
+Tinatawag ang `invalidateFreeAccessState(provider, connectionId)` mula sa `src/sse/services/auth.ts::markAccountUnavailable()` sa sandaling mabigo ang isang koneksyon sa anumang kadahilanan, kaya ang susunod na pool build ay nagbabasa ng malinis na cache miss sa halip na isang lipas na `SAFE` entry — walang hinihintay na TTL pagkatapos ng tugon 402/403/quota-exhausted.
 
-## Proteksyon sa ToS (hiwalay sa kaligtasang pang-ekonomiya)
+## ToS guard (independyente sa pang-ekonomiyang kaligtasan)
 
-Inaalis ng `excludeTosAvoid` (default na `false`) ang anumang kandidato na ang piniling hatol na `tos`
-(`FreeModelBudget.tos`) ay `"avoid"` — muli nitong ginagamit ang parehong field na pinupunan na ng kaugnay na dokumentasyon ng `hidePaidModels`
-(`docs/reference/FREE_TIERS.md`). Sadyang hiwalay ito sa
-`freeAccessPolicy`: maaaring ligtas sa aspektong pang-ekonomiya (`SAFE`) ang isang kandidato ngunit maalis pa rin dito dahil sa
-mga kontraktuwal na dahilan, o manatiling kasama kapag naka-off ang proteksyong ito kahit naka-on ang `freeAccessPolicy: "strict"`.
+Ibinabagsak ng `excludeTosAvoid` (default `true`) ang sinumang kandidato na ang na `hidePaidModels` curate `tos` na hatol `docs/reference/FREE_TIERS.md` `FreeModelBudget.tos`) ay `"avoid"` —. Sadyang hiwalay sa `freeAccessPolicy`: ang isang kandidato ay maaaring maging matipid `SAFE` at hindi pa rin kasama dito para sa mga kontraktwal na kadahilanan, o iwan kapag ang bantay na ito ay naka-off kahit na may `freeAccessPolicy: "strict"`.
 
-## Pagtingin sa mga inaalis ng proteksyon
+## Nakikita kung ano ang hindi kasama ng guard
 
-Inililista ng `GET /v1/auto-combo/{channel}/candidates` ang bawat kandidato, kabilang ang mga hindi pahihintulutang
-maisama sa dispatch ng proteksyong ito, at bawat isa ay may `freeAccessExclusion` — `null` kapag natutugunan ang
-proteksyon, at kung hindi, ang dahilan. Nag-uulat lamang ang listahan; hindi ito kailanman nagpapatupad. Kapag in-off ang patakaran,
-mananatiling `null` ang field sa lahat ng dako at walang dagdag na gastos.
+Inililista ng `GET /v1/auto-combo/{channel}/candidates` ang bawat kandidato, kabilang ang mga hindi ipapadala ng guwardiya na ito, at ang bawat isa ay nagdadala ng `freeAccessExclusion` — `null` kapag nasiyahan ang guwardiya, kung hindi man ang dahilan. Ang listahan ng mga ulat; hindi ito kailanman nagpapatupad. Ang pag-off sa patakaran ay nag-iiwan sa field `null` kahit saan at walang gastos.
 
-| `freeAccessExclusion`  | Ang ibig sabihin nito                                                                                                                     | Ang dapat gawin tungkol dito                                                                                                                           |
-| :--------------------- | :---------------------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `not-in-catalog`       | Wala sa `FREE_MODEL_BUDGETS` ang pares ng provider/model.                                                                                 | Magdagdag ng piniling entry, o tanggapin na nagsisimulang hindi kasama ang mga bagong pares — iyon ang disenyo.                                        |
-| `regime-not-free`      | Nasa catalog, ngunit ang `freeType` nito ay hindi isang uri na nagbibigay ng libreng access (halimbawa, itinigil na tier).                | Walang dapat ayusin. May bayad ang model.                                                                                                              |
-| `no-hard-stop`         | Libreng rehimen, ngunit hindi `true` ang `hardStopGuaranteed`, kaya maaaring tahimik na magsimulang maningil kapag lumampas sa allowance. | Suriin ang mga tuntunin ng provider at itakda ang flag na may source sa isang comment — huwag kailanman itong gawin para lamang palawakin ang catalog. |
-| `contradictory-noauth` | Isang kandidatong walang authentication na ang catalog entry ay hindi `keyless`. Fail-closed kapag hindi tugma ang metadata.              | Ayusin ang catalog entry; magkasalungat ang dalawang impormasyong ito.                                                                                 |
-| `exhausted`            | Ipinapakita ng bagong reading na ubos na ang allowance.                                                                                   | Hintayin ang reset. Kusang malulutas ang isang ito.                                                                                                    |
-| `state-unknown`        | Walang quota reading, o masyado na itong luma upang pagkatiwalaan.                                                                        | Suriin ito: maaaring walang nakarehistrong usage adapter ang provider, o pumapalya ang pagkuha ng quota.                                               |
-| `no-connection`        | Walang anumang account ang kandidato na maaaring suriin.                                                                                  | Hindi ito problema sa quota: binuo ang kandidato nang walang connection, kaya walang anumang hinanap. Suriin kung paano binuo ang pool.                |
+| `freeAccessExclusion`  | Ano ang ibig sabihin nito                                                                                                                   | Ano ang gagawin tungkol dito                                                                                                                  |
+| :--------------------- | :------------------------------------------------------------------------------------------------------------------------------------------ | :-------------------------------------------------------------------------------------------------------------------------------------------- |
+| `not-in-catalog`       | Ang pares provider/model ay wala sa `FREE_MODEL_BUDGETS`.                                                                                   | Magdagdag ng na-curate na entry, o tanggapin na magsisimula ang mga bagong pares na ibinukod ang — na ang disenyo.                            |
+| `regime-not-free`      | Naka-catalog, ngunit `freeType` nito ay hindi nagbibigay ng libreng pag-access (halimbawa, isang itinigil na tier).                         | Walang dapat ayusin. Ang modelo ay nagkakahalaga ng pera.                                                                                     |
+| `no-hard-stop`         | Libreng rehimen, ngunit `hardStopGuaranteed` ay hindi `true`, kaya ang paglampas sa allowance ay maaaring tahimik na magsimulang magsingil. | I-verify ang mga tuntunin ng provider at itakda ang flag kasama ang pinagmulan sa isang komento — hindi kailanman upang palaguin ang catalog. |
+| `contradictory-noauth` | Isang kandidatong walang auth na ang entry sa catalog ay hindi `keyless`. Nabigong sarado sa hindi pare-parehong metadata.                  | Ayusin ang entry ng catalog; hindi magkasundo ang dalawang katotohanan.                                                                       |
+| `exhausted`            | Ang isang bagong pagbabasa ay nagsasabing ang allowance ay naubos na.                                                                       | Maghintay para sa pag-reset. Ang isang ito ay nagresolba sa sarili.                                                                           |
+| `state-unknown`        | Walang quota reading, o masyadong matanda para magtiwala.                                                                                   | Tingnan mo: maaaring walang nakarehistrong adaptor sa paggamit ang provider, o nabigo ang pagkuha ng quota.                                   |
+| `no-connection`        | Ang kandidato ay walang dalang account na susuriin.                                                                                         | Hindi problema sa quota: ang kandidato ay itinayo nang walang koneksyon, kaya walang tinitingnan. Suriin kung paano binuo ang pool.           |
 
-Mahalagang pag-ibahin ang huling dalawa. Kusang nagre-reset ang naubos na allowance; kapag hindi kailanman
-dumarating ang reading, nangangahulugan itong sira ang lookup mismo, at hanggang ngayon ay pareho ang anyo ng dalawa
-mula sa labas — basta na lamang nawawala ang kandidato.
+Ang huling dalawa ay ang pares na nagkakahalaga ng paghihiwalay. Ang isang naubos na allowance ay nagre-reset sa sarili nitong; isang pagbabasa na hindi kailanman dumating ay nangangahulugan na ang lookup mismo ay nasira, at hanggang ngayon ay parehong mukhang magkapareho mula sa labas — ang kandidato ay nawala na lang.
 
-**May isang puwang na natitira, at sinadya ito.** Inaalis pa rin ng `excludeTosAvoid` ang mga kandidato bago buuin ang
-listahan, kaya hindi makikita ang model na may piniling `tos: "avoid"` at walang ibinibigay na dahilan — ang parehong
-pagiging hindi nakikita na kalulutas lamang ng seksyong ito para sa proteksyong walang gastos. Ang pagsasara rin nito ay nangangahulugang pagpapasya kung ano
-ang dapat iulat ng isang pagbubukod dahil sa ToS, na hiwalay na usapin mula sa kaligtasang pang-ekonomiya; tinutukoy ng pahinang ito
-ang puwang sa halip na magkunwaring wala ito.
+**Isang puwang ang nananatili, at ito ay sinadya.** `excludeTosAvoid` ay nag-aalis pa rin ng mga kandidato bago mabuo ang listahan, kaya ang isang modelong na-curate `tos: "avoid"` ay wala nang walang dahilan na ibinigay — ang parehong invisibility na isinara ng seksyong ito para sa zero-cost guard. Ang pagsasara nito ay nangangahulugan din ng pagpapasya kung ano ang dapat iulat ng isang ToS exclusion, na isang hiwalay na tanong mula sa pang-ekonomiyang kaligtasan; pinangalanan ng page na ito ang gap sa halip na magkunwaring wala ito.
 
-Para sa offline na paghahambing ng bago at pagkatapos, gumagana pa rin ang `npx tsx scripts/ad-hoc/dry-run-strict-zero-cost.ts`
-gamit ang candidates output ng isang live instance; binabasa nito ang tunay na `connectionId` ng bawat kandidato, kaya
-sinusubukan din nito ang landas ng kaligtasan ng connection. Dapat dumating ang mga keyless na kandidato na may synthetic na
-no-auth na `connectionId`, at hindi kailanman isang tunay na connection. nakadepende pa rin ang eksaktong bilang ng mga kandidato
-sa live model discovery at dapat itong sukatin sa target na deployment sa halip na
-kopyahin mula sa mas lumang run. Papasa lamang ang isang kandidatong `recurring-*` kapag mayroon itong parehong nakarehistrong
-usage adapter at `hardStopGuaranteed: true`; mananatiling fail-closed ang hindi kumpletong metadata.
+Para sa isang offline before/after, gumagana pa rin `npx tsx scripts/ad-hoc/dry-run-strict-zero-cost.ts` laban sa output ng mga kandidato ng isang live na pagkakataon; binabasa nito ang tunay na `connectionId` ng bawat kandidato, kaya ginagamit din nito ang landas ng koneksyon-kaligtasan. Dapat dumating ang mga walang susing kandidato na may synthetic na no-auth `connectionId`, hindi kailanman tunay na koneksyon. Ang mga eksaktong bilang ng kandidato ay nakadepende pa rin sa live na pagtuklas ng modelo at dapat masukat sa target na deployment sa halip na kopyahin mula sa isang mas lumang run. Ang kandidato `recurring-*` ay pumasa lamang kapag mayroon itong parehong nakarehistrong adaptor sa paggamit at `hardStopGuaranteed: true`; nananatiling fail-closed ang hindi kumpletong metadata.
 
-Kapag `excludeTosAvoid: true`, inaalis ang bawat kandidatong pinili bilang `tos: "avoid"`. Inaasahang trade-off ito ng pag-on sa proteksyon sa ToS, at hindi bug: `false`
-ang default ng proteksyon dahil mismo sa dahilang ito (tingnan ang "Proteksyon sa ToS" sa itaas).
+Sa `excludeTosAvoid: true`, ang default, ang bawat kandidatong na-curate bilang `tos: "avoid"` ay aalisin, na maaaring magbakante ng natitirang keyless pool ng isang deployment. Ito ang inaasahang trade-off ng ToS guard, hindi isang bug. Upang tanggapin ang mga provider na iyon sa mga rutang `auto`, i-on ang "Isama ang mga provider na may markang ToS: iwasan nang awtomatiko" sa page ng Combos, o i-save `excludeTosAvoid: false`.
 
-## Pag-enable
+## Pinapagana
 
 ```json
 PUT /api/settings
 { "freeAccessPolicy": "strict", "excludeTosAvoid": false }
 ```
 
-Ang parehong bagong setting ay nagde-default sa kanilang mga value bago idagdag ang feature (`"off"` / `false`) — kapag walang in-enable sa dalawa, walang mababago sa kasalukuyang gawi ng pagruruta ng `auto/*`.
+Nagde-default `freeAccessPolicy` sa `"off"`, na walang pagbabago sa pagruruta `auto/*`. `excludeTosAvoid` default sa `true`; pinapatay ito ng halimbawa sa itaas.

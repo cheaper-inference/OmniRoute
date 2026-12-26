@@ -47,8 +47,8 @@
 ```bash
 npm run check:provider-consistency
 npm run check:provider-assets
-node --import tsx/esm --test tests/unit/provider-translate-path-golden.test.ts
-node --import tsx/esm --test tests/unit/<provider-or-executor>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/provider-translate-path-golden.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<provider-or-executor>.test.ts
 npm run gen:provider-reference   # preview the generated reference; do not commit it
 npm run lint
 ```
@@ -67,7 +67,7 @@ npm run lint
 **วงโฟกัส**
 
 ```bash
-node --import tsx/esm --test tests/unit/combo-<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/combo-<behavior>.test.ts
 npm run test:combo:matrix        # strategy or dispatch changes
 npm run check:known-symbols      # strategy registration changes
 npm run lint
@@ -79,14 +79,14 @@ npm run lint
 
 **สัญญา**
 
-- Next.js route/page และขอบเขตองค์ประกอบที่ใช้ร่วมกันภายใต้ `src/app/` และ `src/shared/components/`
+- Next.js route/page และขอบเขตส่วนประกอบที่ใช้ร่วมกันภายใต้ `src/app/` และ `src/shared/components/`
 - รูปร่างการตอบสนอง API สถานะ loading/empty/error พฤติกรรมของแป้นพิมพ์และโปรแกรมอ่านหน้าจอ เค้าโครงที่ตอบสนอง ธีม และการขยายสถานที่
 - สตริงซอร์สภาษาอังกฤษ UI ใน `src/i18n/messages/en.json`; อย่าฮาร์ดโค้ดสำเนาที่ผู้ใช้เผชิญหน้ากันใหม่
 
 **วงโฟกัส**
 
 ```bash
-node --import tsx --test tests/unit/dashboard/<feature>.test.ts
+node --import tsx --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/dashboard/<feature>.test.ts
 npx vitest run --config vitest.config.ts tests/unit/ui/<component>.test.tsx
 npm run check:dashboard-typecheck
 npm run lint
@@ -98,8 +98,8 @@ npm run lint
 
 **สัญญา**
 
-- `src/i18n/messages/en.json` เป็นแหล่ง UI `config/i18n.json` เป็นแหล่งที่มาของโลแคล
-- แคตตาล็อก CLI อยู่แยกกันภายใต้ `bin/cli/locales/`
+- `src/i18n/messages/en.json` เป็นแหล่ง UI ; `config/i18n.json` เป็นแหล่งที่มาของโลแคล
+- แคตตาล็อก CLI อยู่ภายใต้ `bin/cli/locales/` แยกกัน
 - รักษาตัวยึดตำแหน่งและแท็ก ICU ไว้ทุกประการ อย่าแปลชื่อ product/provider/model, โปรโตคอลและชื่อส่วนหัว, คำสั่ง, ตัวระบุ code/JSON, URLs, ตัวแปรสภาพแวดล้อม หรือคำที่ได้รับการป้องกัน เช่น `OmniRoute`, `OAuth`, `MCP` และ `A2A` รายการแหล่งที่มาปัจจุบันคือ `scripts/i18n/glossary/protected-terms.json`
 
 คุณลักษณะ PR แก้ไขเฉพาะ `src/i18n/messages/en.json` (CLI: `bin/cli/locales/en.json`); สถานที่อื่นๆ จะเสร็จสมบูรณ์หนึ่งครั้งต่อรีลีสโดยการรีเฟรชรีลีสหรือคลื่นการแปล (`docs/guides/I18N.md` → "ฟีเจอร์ PRs touch `en.json` เท่านั้น") `npm run check:pr-derived-paths` ล้มเหลวในฟีเจอร์ PR ที่แก้ไขแค็ตตาล็อกสถานที่อื่น
@@ -131,7 +131,7 @@ npm run lint
 **วงโฟกัส**
 
 ```bash
-node --import tsx/esm --test tests/unit/cli/<command>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/cli/<command>.test.ts
 node scripts/check/check-cli-i18n.mjs --mode=pr
 npm run build:cli             # generated/bundled CLI changes
 npm run check:pack-policy     # package-surface changes
@@ -153,8 +153,8 @@ npm run lint
 ```bash
 npm run check:migration-numbering
 npm run check:db-rules
-node --import tsx/esm --test tests/unit/db/<domain>.test.ts
-node --import tsx/esm --test tests/unit/db/migration-<number>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/<domain>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/migration-<number>.test.ts
 npm run lint
 ```
 
@@ -171,7 +171,7 @@ npm run lint
 **วงโฟกัส**
 
 ```bash
-node --import tsx/esm --test tests/unit/build/<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/build/<behavior>.test.ts
 npm run check:build-scope
 npm run check:lockfile         # dependency or lockfile changes
 npm run check:pack-policy      # published package surface changes
@@ -246,12 +246,12 @@ npm run dev:candidate -- run --from-tarball <file.tgz>  # ใช้ tarball ท�
 
 ## ลูปภายในเครื่องเทียบกับ CI
 
-| เรียกใช้ภายในเครื่องสำหรับแต่ละแพตช์                                             | CI ให้สัญญาณในภาพกว้าง                                                      |
-| -------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| การทดสอบพฤติกรรมโดยตรงและเกตตามหมวดหมู่ข้างต้น                                   | ชุดการทดสอบยูนิตเต็มรูปแบบที่แบ่งเป็นชาร์ดและการทดสอบแบบอนุกรม              |
-| `npm run lint`                                                                   | ชุดทดสอบ Vitest และกลไกปรับเกณฑ์ความครอบคลุม/คุณภาพให้เข้มขึ้น              |
+| เรียกใช้ภายในเครื่องสำหรับแต่ละแพตช์                                        | CI ให้สัญญาณในภาพกว้าง                                               |
+| -------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| การทดสอบพฤติกรรมโดยตรงและเกตตามหมวดหมู่ข้างต้น                            | ชุดการทดสอบยูนิตเต็มรูปแบบที่แบ่งเป็นชาร์ดและการทดสอบแบบอนุกรม               |
+| `npm run lint`                                                       | ชุดทดสอบ Vitest และกลไกปรับเกณฑ์ความครอบคลุม/คุณภาพให้เข้มขึ้น             |
 | ตรวจสอบชนิดหรือบิลด์เฉพาะเมื่อสัญญาที่ได้รับผลกระทบกำหนดให้ทำ                    | บิลด์สำหรับโปรดักชัน รวมถึงเกตด้านความปลอดภัย เอกสาร การพึ่งพา และนโยบาย PR |
-| ตรวจสอบการโต้ตอบด้วยตนเอง/แบบสดเฉพาะเมื่อระบบอัตโนมัติไม่สามารถยืนยันพฤติกรรมได้ | การตรวจสอบการผสานรวมข้ามงานและแพลตฟอร์มที่กำหนดค่าโดยเวิร์กโฟลว์            |
+| ตรวจสอบการโต้ตอบด้วยตนเอง/แบบสดเฉพาะเมื่อระบบอัตโนมัติไม่สามารถยืนยันพฤติกรรมได้ | การตรวจสอบการผสานรวมข้ามงานและแพลตฟอร์มที่กำหนดค่าโดยเวิร์กโฟลว์          |
 
 ลูปแบบเจาะจงที่ผ่านทั้งหมดเป็นหลักฐานเกี่ยวกับสัญญาที่เปลี่ยนแปลง ไม่ใช่ข้อพิสูจน์ว่าการตรวจสอบ CI
 ที่ไม่เกี่ยวข้องจะผ่าน ในทางกลับกัน อย่าทำให้การแก้ไขทุกครั้งภายในเครื่องต้องรอเมทริกซ์ทั้งหมดของรีโพซิทอรี

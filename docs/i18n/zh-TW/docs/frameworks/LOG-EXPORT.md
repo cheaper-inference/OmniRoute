@@ -37,7 +37,7 @@ Node 上執行的每個目標都會啟動一個單獨的、短期的OS子程序�
 
 子程序使用`node:sqlite`、 `busy_timeout=5000`和`query_only=ON`以唯讀方式開啟伺服器解析的`DATA_DIR/storage.sqlite` 。它不導入DB單例，也不執行遷移、備份或SQLite更新。 Missing/corrupt工件簿記（包括損壞的工件UPDATE）僅保留在儀表板詳細資料路徑中。兩條路徑共享一個純細節解析器；導出使用非同步檔案系統讀取和相同的工件→傳統內聯→傳統磁碟→無解析順序。當子進程開啟其讀取器時，運行會快照最大插入 rowid；稍後插入等待下一次運行。這是一個插入邊界，而不是一個長期存在的SQLite事務： WAL編寫器和檢查點在網路等待期間保持空閒。現有行的Updates/deletions不會被此邊界凍結。
 
-After each accepted batch, the child waits for an acknowledgement. The server first persists the cursor with `advanceLogExportCursor`, then sends `ack`; no next batch starts before it. A send failure, crash or timeout records failure without advancing that batch. Previously acknowledged batches stay committed; at most the one unacknowledged batch can be re-sent. Success is recorded only after `done` and a clean child exit. Failures terminate the child with SIGTERM, escalating to SIGKILL after 500 ms, and the runner waits for process closure.
+在每個接受的批次之後，孩子都會等待確認。伺服器首先使用`advanceLogExportCursor`持久化遊標，然後發送`ack`；在此之前沒有下一批開始。傳送失敗、崩潰或逾時會記錄失敗，但不會推進該批次。先前確認的批次保持承諾狀態；最多可以重新發送一個未確認的批次。只有在`done`和乾淨的子退出之後才會記錄成功。失敗會透過SIGTERM終止子進程，並在 500 毫秒後升級為SIGKILL ，並且執行程式等待進程關閉。
 
 | 環境變數                                      | 預設   | 目的                 |
 | --------------------------------------------- | ------ | -------------------- |
@@ -68,7 +68,11 @@ The child inherits only the resolved `DATA_DIR`, `NODE_ENV`, explicit `TZ` (lega
 | `pipeline_error`                 | 失敗呼叫的管道級錯誤詳細信息                 |
 | `bodies_truncated`               | 當上面的任何字段命中`maxBodyBytes`時為真     |
 
-這是提示內容，所以是**預設關閉**並刻意根據目的地進行選擇。所發送的是儀表板顯示的內容，因為導出和`getCallLogById`共享詳細解析：有效負載在寫入時已經經過 PII 清理和秘密編輯，並且使用`noLog` API密鑰進行的呼叫根本不存儲任何有效負載，因此沒有任何內容可以導出。
+這是提示內容，所以是**預設關閉**並刻意根據目的地進行選擇。發布的內容就是儀表板顯示的內容，因為匯出和`getCallLogById`共享詳細解析。密文發生在記錄呼叫時，而不是匯出呼叫時：
+
+- **證書：** `api_key`、 `authorization`和`password`等欄位儲存為`[REDACTED]`。貼上到提示中的鍵是文本，而不是字段，因此它會按鍵入的形式存儲。
+- **個人資料：**預設按收到時儲存。 `PII_RESPONSE_SANITIZATION`開啟時，在`redact` （預設模式）或`block`模式下，在**儀表板→設定→安全→ PII屏蔽**隱藏在請求和回應中。單獨使用`PII_REDACTION_ENABLED`是不夠的：它屏蔽了發送給提供者的請求，而客戶端發送的請求和回應則按收到時儲存。開啟標誌不會變更已記錄的通話。
+- **無日誌鍵：**使用`noLog` API密鑰進行的呼叫根本不儲存有效負載，因此沒有任何內容可導出。
 
 有效負載是從檔案系統工件中每行讀取的，因此水合僅針對需要它的目的地運行。遺失或損壞的工件會以空負載匯出其摘要，而不是使批次失敗並擱淺遊標。
 

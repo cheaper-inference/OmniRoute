@@ -577,14 +577,14 @@ Idan ya dawo da wani abu ban da `ok`, **dakatar da amfani da ma’ajiyar bayanan
 
 ---
 
-## Farfadowa Daga Bala’i
+## Farfado da Bala'i
 
-### Yanayi na 1: Fayil ɗin WAL Ya Ɓace
+### Yanayi na 1: Fayil WAL ɓace
 
-Fayil ɗin `-wal` ya ɓace amma `-shm` da babban DB suna nan yadda suke:
+Fayil ɗin `-wal` ya ɓace amma `-shm` da babban DB ba su da kyau:
 
 ```bash
-# Yana farfadowa ta atomatik a buɗewa ta gaba
+# Recovers automatically on next open
 omniroute
 ```
 
@@ -596,29 +596,28 @@ sqlite3 recovered.db < recovered.sql
 mv recovered.db ~/.omniroute/storage.sqlite
 ```
 
-### Yanayi na 2: Babban Fayil ɗin DB Ya Lalace
+### Yanayi na 2: Babban fayil ɗin DB ya lalace
 
-Mayar daga madadin ajiya:
+Maidowa daga madadin:
 
 ```bash
-omniroute backup restore <backup-id>
+omniroute restore <backup-id>
 ```
 
-`omniroute sync pull [outPath]` yana sauke cikakken rumbun `.tar.gz` ne kawai daga sabar da ke aiki
-(`GET /api/db-backups/exportAll`, ana buƙatar shaidar mai gudanarwa); ba ya mayar da komai.
+`omniroute sync pull [outPath]` kawai yana sauke cikakken tarihin `.tar.gz` daga uwar garken da ke gudana (`GET /api/db-backups/exportAll`, ana buƙatar takardar shaidar aiki); baya mayar da komai.
 
-### Yanayi na 3: An Rasa Maɓallin Ɓoyewa
+### Yanayi na 3: Maɓallin ɓoyewa ya ɓace
 
-**Ba za a iya farfadowa ba** ba tare da maɓallin ba. Ba za a iya karanta filayen da aka ɓoye ba. Sake ƙara duk masu samarwa da hannu tare da sabbin bayanan shaida.
+**Babu farfadowa da zai yiwu** ba tare da maɓalli ba. Ba za a iya karanta filayen rufaffiyar ba. Sake ƙara duk masu samarwa da hannu tare da sababbin takaddun shaida.
 
-> **Matakin kariya**: Koyaushe ajiye madadin maɓallin ɓoyewa daban, zai fi kyau a cikin manajan kalmomin sirri ko KMS.
+> **Ragewa** : Koyaushe ajiye maɓallin ɓoyewa daban, da kyau a cikin mai sarrafa kalmar sirri ko KMS.
 
-### Yanayi na 4: Faifai Ya Cika
+### Yanayi na 4: Cikakken Disk
 
-SQLite zai mayar da kurakuran `SQLITE_FULL`. Samar da sarari a faifai, sannan:
+SQLite zai dawo da kurakurai `SQLITE_FULL`. Wurin faifai kyauta, sannan:
 
 ```bash
-# Yi checkpoint na WAL don samar da sarari
+# Checkpoint WAL to free up space
 sqlite3 ~/.omniroute/storage.sqlite "PRAGMA wal_checkpoint(TRUNCATE);"
 ```
 

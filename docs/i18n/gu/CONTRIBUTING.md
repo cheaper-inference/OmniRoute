@@ -43,22 +43,22 @@ npm run test:integration
 
 વિકાસ માટેના મુખ્ય ચલો:
 
-| ચલ                     | વિકાસ મૂળભૂત                | વર્ણન                                                                                                              |
-| ---------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `PORT`                 | `20128`                     | સર્વર પોર્ટ                                                                                                        |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128`    | અગ્ર માટે આધાર URL                                                                                                 |
-| `JWT_SECRET`           | (સ્ટાર્ટઅપ સમયે જનરેટ થયેલ) | JWT હસ્તાક્ષર ગુપ્ત                                                                                                |
-| `INITIAL_PASSWORD`     | _(અનસેટ)_                   | વૈકલ્પિક પ્રથમ-બૂટ પાસવર્ડ; ઑનબોર્ડિંગ વિઝાર્ડ માટે સેટ કર્યા વિના છોડો (લૉગ ઑફ-લૂપબૅકમાં વન-ટાઇમ બૂટસ્ટ્રેપ ટોકન) |
-| `APP_LOG_LEVEL`        | `info`                      | લૉગ વર્બોસિટી લેવલ                                                                                                 |
+| ચલ                     | વિકાસ મૂળભૂત               | વર્ણન                                                                                             |
+| ---------------------- | ------------------------ | ------------------------------------------------------------------------------------------------ |
+| `PORT`                 | `20128`                  | સર્વર પોર્ટ                                                                                        |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | અગ્ર માટે આધાર URL                                                                                 |
+| `JWT_SECRET`           | (સ્ટાર્ટઅપ સમયે જનરેટ થયેલ)   | JWT હસ્તાક્ષર ગુપ્ત                                                                                  |
+| `INITIAL_PASSWORD`     | _(અનસેટ)_                 | વૈકલ્પિક પ્રથમ-બૂટ પાસવર્ડ; ઑનબોર્ડિંગ વિઝાર્ડ માટે સેટ કર્યા વિના છોડો (લૉગ ઑફ-લૂપબૅકમાં વન-ટાઇમ બૂટસ્ટ્રેપ ટોકન) |
+| `APP_LOG_LEVEL`        | `info`                   | લૉગ વર્બોસિટી લેવલ                                                                                 |
 
 ### ડેશબોર્ડ સેટિંગ્સ
 
 ડેશબોર્ડ એ સુવિધાઓ માટે UI ટૉગલ પ્રદાન કરે છે જે પર્યાવરણ ચલો દ્વારા પણ ગોઠવી શકાય છે:
 
-| સ્થાન સેટ કરી રહ્યું છે | ટૉગલ કરો        | વર્ણન                            |
-| ----------------------- | --------------- | -------------------------------- |
-| સેટિંગ્સ → અદ્યતન       | ડીબગ મોડ        | ડીબગ વિનંતી લૉગ્સ સક્ષમ કરો (UI) |
-| સેટિંગ્સ → સામાન્ય      | સાઇડબાર દૃશ્યતા | Show/hide સાઇડબાર વિભાગો         |
+| સ્થાન સેટ કરી રહ્યું છે | ટૉગલ કરો      | વર્ણન                          |
+| ----------------- | ------------- | ----------------------------- |
+| સેટિંગ્સ → અદ્યતન     | ડીબગ મોડ      | ડીબગ વિનંતી લૉગ્સ સક્ષમ કરો (UI) |
+| સેટિંગ્સ → સામાન્ય    | સાઇડબાર દૃશ્યતા | Show/hide સાઇડબાર વિભાગો      |
 
 આ સેટિંગ્સ ડેટાબેઝમાં સંગ્રહિત થાય છે અને પુનઃપ્રારંભમાં ચાલુ રહે છે, જ્યારે સેટ કરવામાં આવે ત્યારે env var ડિફોલ્ટ્સને ઓવરરાઇડ કરે છે.
 
@@ -86,11 +86,11 @@ PORT=20128 NEXT_PUBLIC_BASE_URL=http://localhost:20128 npm run dev
 
 ### આઉટપુટ લેઆઉટ બનાવો
 
-| ડિરેક્ટરી | સામગ્રી                                                                  | ટ્રેક કરેલ |
-| --------- | ------------------------------------------------------------------------ | ---------- |
-| `src/`    | એપ્લિકેશન સ્ત્રોત (TypeScript / TSX)                                     | હા         |
-| `.build/` | મધ્યવર્તી — `next build` આઉટપુટ (gitignored, `distDir = .build/next`)    | ના         |
-| `dist/`   | `assembleStandalone` દ્વારા એસેમ્બલ કરેલ શિપેબલ બંડલ — (ગીટ ઇગ્નોર કરેલ) | ના         |
+| ડિરેક્ટરી   | સામગ્રી                                                             | ટ્રેક કરેલ |
+| --------- | ------------------------------------------------------------------ | ------- |
+| `src/`    | એપ્લિકેશન સ્ત્રોત (TypeScript / TSX)                                   | હા      |
+| `.build/` | મધ્યવર્તી — `next build` આઉટપુટ (gitignored, `distDir = .build/next`) | ના      |
+| `dist/`   | `assembleStandalone` દ્વારા એસેમ્બલ કરેલ શિપેબલ બંડલ — (ગીટ ઇગ્નોર કરેલ)   | ના      |
 
 બિલ્ડ પાઇપલાઇન એક પાસ છે:
 
@@ -133,13 +133,13 @@ git push -u origin feat/your-feature-name
 
 ### Branch નામકરણ
 
-| Prefix      | હેતુ                      |
+| Prefix      | હેતુ                        |
 | ----------- | ------------------------- |
-| `feat/`     | નવી સુવિધાઓ               |
-| `fix/`      | Bug સુધારાઓ               |
-| `refactor/` | Code નું પુનર્ગઠન         |
-| `docs/`     | Documentation માં ફેરફારો |
-| `test/`     | Test ઉમેરાઓ/સુધારાઓ       |
+| `feat/`     | નવી સુવિધાઓ                |
+| `fix/`      | Bug સુધારાઓ                |
+| `refactor/` | Code નું પુનર્ગઠન             |
+| `docs/`     | Documentation માં ફેરફારો   |
+| `test/`     | Test ઉમેરાઓ/સુધારાઓ         |
 | `chore/`    | Tooling, CI, dependencies |
 
 ### Commit સંદેશાઓ
@@ -165,7 +165,7 @@ Scopes (v3.8): `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci`, 
 npm run test:all
 
 # Single test file (Node.js native test runner — most tests use this)
-node --import tsx/esm --test tests/unit/your-file.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/your-file.test.ts
 
 # Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
 npm run test:scoped            # changes in the last commit (or the working tree)
@@ -209,7 +209,7 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 
 કવરેજ નોંધો:
 
-- `npm run test:coverage` `c8` ચલાવતા પહેલા `coverage/` સાફ કરે છે. તે મુખ્ય યુનિટ ટેસ્ટ સ્યુટ માટે સ્ત્રોત કવરેજને માપે છે, `tests/**` બાકાત રાખે છે, અને `open-sse/**` સમાવેશ કરે છે.
+- `npm run test:coverage` `c8` ચલાવતા પહેલા `coverage/` સાફ કરે છે. તે મુખ્ય યુનિટ ટેસ્ટ સ્યુટ માટે સ્ત્રોત કવરેજને માપે છે, `tests/**` બાકાત રાખે છે અને `open-sse/**` સમાવેશ કરે છે.
 - તેના `--check-coverage` ફ્લેગ્સ 60% statements/lines/functions/branches. ને લાગુ કરે છે તે [`AGENTS.md`](../../../AGENTS.md) માં હાર્ડ રૂલ 9 નું સંપૂર્ણ માળખું છે, પુલ વિનંતીનો નિર્ણય લેતી પટ્ટી નથી.
 - બ્લોકીંગ બાર એ કવરેજ રેચેટ છે: [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json) માં `coverage.*` મેટ્રિક્સ, CI દ્વારા નક્કી કરવામાં આવે છે** કવરેજ** તપાસો તે ફાઇલમાંથી વર્તમાન મૂલ્યો વાંચો, દસ્તાવેજમાંથી નહીં: પ્રકાશન તેમને `npm run quality:ratchet -- --update` સાથે કડક કરે છે. એક રન જે 60% ફ્લોર પસાર કરે છે તે હજી પણ રેચેટને નિષ્ફળ કરી શકે છે.
 - સામાન્ય વિકાસ મશીન પર મોનોલિથિક `npm run test:coverage` સમાપ્ત થઈ શકશે નહીં. આખો સ્યુટ કાચા V8 કવરેજના દસ ગીગાબાઇટ્સ લખે છે, અને `c8` રનના અંતે તે બધાને ફોલ્ડ કરે છે. CI તે રીતે ચલાવતું નથી. દરેક યુનિટ શાર્ડ તેના પોતાના કવરેજને ફોલ્ડ કરે છે, અને કવરેજ જોબ શાર્ડ પરિણામોને એક રિપોર્ટમાં જોડે છે ( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md), વિભાગો "યુનિટ કવરેજ: શાર્ડ દીઠ મર્જ" અને "કવરેજ રેચેટ `test-coverage` માં ચાલે છે").
@@ -223,7 +223,7 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 
 PR ખોલતા પહેલા, તમે જે બદલ્યું છે તેના માટે ધ્યાન કેન્દ્રિત લૂપ ચલાવવા માટે [યોગદાન ગોલ્ડન પાથનો](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) ઉપયોગ કરો. સંપૂર્ણ યુનિટ સ્યુટ ( CI માં શાર્ડેડ, [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) જુઓ), Vitest, કવરેજ ફ્લોર અને રેચેટ (ઉપર "કવરેજ નોટ્સ" જુઓ), અને પ્રોડક્શન બિલ્ડ CI ની જવાબદારી છે — તેને સ્થાનિક રીતે ચલાવવું એ કોઈ સિગ્નલ ઉમેરતું નથી PR ચેક તમને પહેલાથી આપશે નહીં, અને નાના મશીનો પર તે હોસ્ટ કરી શકે છે (ઉપર "#8084 નોટ્સ").
 
-- તમારા ફેરફારને આવરી લેતી પરીક્ષણ ફાઇલો ચલાવો: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- તમારા ફેરફારને આવરી લેતી પરીક્ષણ ફાઇલો ચલાવો: `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts`
 - `npm run lint` ચલાવો
 - જ્યારે પણ ઉત્પાદન કોડ બદલાય ત્યારે સમાન PR માં સ્વચાલિત પરીક્ષણો શામેલ કરો અથવા અપડેટ કરો
 - `node:test` ફાઇલોમાં, દરેક ઉચ્ચ-સ્તરના `await` (જેમ કે `await import(...)`) ને પ્રથમ `test()` / `describe()` પહેલાં મૂકો: `--test-force-exit` હેઠળ, તે પછી નોંધાયેલ પરીક્ષણો ચૂપચાપ ક્યારેય ચાલશે નહીં (#18045; `npm run check:test-tla-order` દ્વારા લાગુ )
@@ -402,7 +402,7 @@ docs/
 
    ```bash
    npm run check:free-catalog-evidence
-   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/catalog-drift-live-manifest.test.ts
    ```
 
 6. PR ખોલો અને તેના વર્ણનમાં `Closes #<issue>` ઉમેરો.

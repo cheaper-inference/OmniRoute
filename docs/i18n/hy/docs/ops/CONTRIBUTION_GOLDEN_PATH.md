@@ -47,13 +47,13 @@
 ```bash
 npm run check:provider-consistency
 npm run check:provider-assets
-node --import tsx/esm --test tests/unit/provider-translate-path-golden.test.ts
-node --import tsx/esm --test tests/unit/<provider-or-executor>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/provider-translate-path-golden.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<provider-or-executor>.test.ts
 npm run gen:provider-reference   # preview the generated reference; do not commit it
 npm run lint
 ```
 
-Նաև փորձարկեք յուրաքանչյուր ազդակիր հարցումների ընտանիք՝ զրույց, պատասխաններ, պատկերներ, ներկառուցումներ, աուդիո կամ վիդեո: Ստուգեք ստեղծված կատալոգը և ոսկե տարբերությունները՝ որպես պայմանագրային փոփոխություններ; մի ընդունեք դրանք կուրորեն:
+Փորձարկեք նաև յուրաքանչյուր ազդակիր հարցումների ընտանիք՝ զրույց, պատասխաններ, պատկերներ, ներկառուցումներ, աուդիո կամ վիդեո: Ստուգեք ստեղծված կատալոգը և ոսկե տարբերությունները՝ որպես պայմանագրային փոփոխություններ; մի ընդունեք դրանք կուրորեն:
 
 ### Երթուղիավորում
 
@@ -61,13 +61,13 @@ npm run lint
 
 - Հանրային ռազմավարության արժեքները և UI մետատվյալները `src/shared/constants/routingStrategies.ts` ում:
 - Առաքում և պատվիրում `open-sse/services/combo.ts` և `open-sse/services/combo/` ներքո:
-- Համակցված սխեմաներ, համառություն, ճկունության վիճակ, մոդելի հնարավորություններ և API/UI հսկողություններ:
+- Համակցված սխեմաներ, հաստատակամություն, ճկունության վիճակ, մոդելի հնարավորություններ և API/UI վերահսկում:
 - [Auto-Combo Շարժիչի](../routing/AUTO-COMBO.md) և ճկունության փաստաթղթեր, երբ վարքագիծը փոխվում է:
 
 **Կենտրոնացված հանգույց**
 
 ```bash
-node --import tsx/esm --test tests/unit/combo-<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/combo-<behavior>.test.ts
 npm run test:combo:matrix        # strategy or dispatch changes
 npm run check:known-symbols      # strategy registration changes
 npm run lint
@@ -86,13 +86,13 @@ npm run lint
 **Կենտրոնացված հանգույց**
 
 ```bash
-node --import tsx --test tests/unit/dashboard/<feature>.test.ts
+node --import tsx --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/dashboard/<feature>.test.ts
 npx vitest run --config vitest.config.ts tests/unit/ui/<component>.test.tsx
 npm run check:dashboard-typecheck
 npm run lint
 ```
 
-Գործարկեք հավելվածը փոխազդեցության կամ տեսողական փոփոխությունների համար և ստուգեք ինչպես նեղ, այնպես էլ լայն տեսադաշտերը: CI ղեկավարում է արտադրական շինարարությունը և ավելի լայն սյուիտները. տեսողական վարքագիծը դեռևս կարիք ունի կենտրոնացված բաղադրիչի, Playwright կամ փաստաթղթավորված ձեռքով ստուգման՝ համապատասխան փոփոխությանը:
+Գործարկեք հավելվածը փոխազդեցության կամ տեսողական փոփոխությունների համար և ստուգեք ինչպես նեղ, այնպես էլ լայն տեսադաշտերը: CI ղեկավարում է արտադրական շինարարությունը և ավելի լայն սյուիտները. տեսողական վարքագծին դեռևս անհրաժեշտ է կենտրոնացված բաղադրիչ, Playwright կամ փաստաթղթավորված ձեռքով ստուգում, որը համապատասխանում է փոփոխությանը:
 
 ### i18n
 
@@ -131,7 +131,7 @@ npm run lint
 **Կենտրոնացված հանգույց**
 
 ```bash
-node --import tsx/esm --test tests/unit/cli/<command>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/cli/<command>.test.ts
 node scripts/check/check-cli-i18n.mjs --mode=pr
 npm run build:cli             # generated/bundled CLI changes
 npm run check:pack-policy     # package-surface changes
@@ -153,12 +153,12 @@ npm run lint
 ```bash
 npm run check:migration-numbering
 npm run check:db-rules
-node --import tsx/esm --test tests/unit/db/<domain>.test.ts
-node --import tsx/esm --test tests/unit/db/migration-<number>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/<domain>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/migration-<number>.test.ts
 npm run lint
 ```
 
-Փորձարկեք և՛ թարմ տվյալների բազան, և՛ թարմացրեք նախորդ սխեմայից՝ միգրացիա ավելացնելիս: Տվյալների բազայի թեստերը պետք է փակեն բռնակները և զանգահարեն `resetDbInstance()` մաքրման ժամանակ: Գործարկեք `npm run test:bun:db` միայն այն ժամանակ, երբ փոխվում է լավագույն ջանքերը Bun ադապտերների ուղին. Հանգույցը մնում է հեղինակավոր:
+Փորձարկեք և՛ թարմ տվյալների բազան, և՛ արդիականացրեք նախորդ սխեմայից՝ միգրացիա ավելացնելիս: Տվյալների բազայի թեստերը պետք է փակեն բռնակները և զանգահարեն `resetDbInstance()` մաքրման ժամանակ: Գործարկեք `npm run test:bun:db` միայն այն ժամանակ, երբ փոխվում է լավագույն ջանքերը Bun ադապտերների ուղին. Հանգույցը մնում է հեղինակավոր:
 
 ### Կառուցել / տեղակայել
 
@@ -171,14 +171,14 @@ npm run lint
 **Կենտրոնացված հանգույց**
 
 ```bash
-node --import tsx/esm --test tests/unit/build/<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/build/<behavior>.test.ts
 npm run check:build-scope
 npm run check:lockfile         # dependency or lockfile changes
 npm run check:pack-policy      # published package surface changes
 npm run lint
 ```
 
-Օգտագործեք `npm run build` տեղական միայն այն դեպքում, երբ փոփոխությունն ազդում է կազմման, ինքնուրույն հավաքման, ակտիվների կամ գործարկման ժամանակի փաթեթավորման վրա: Օգտագործեք `npm run build:release` միայն release/deploy վավերացման համար: CI ի կառուցումը վերջնական խաչմերուկային ազդանշանն է. Պլատֆորմին հատուկ Electron փոփոխությունները պետք է համապատասխանող կենտրոնացված կառուցվածքի կամ ծխի ապացույցներ:
+Օգտագործեք `npm run build` լոկալ միայն այն դեպքում, երբ փոփոխությունն ազդում է կազմման, ինքնուրույն հավաքման, ակտիվների կամ գործարկման ժամանակի փաթեթավորման վրա: Օգտագործեք `npm run build:release` միայն release/deploy վավերացման համար: CI ի կառուցումը վերջնական խաչմերուկային ազդանշանն է. Պլատֆորմին հատուկ Electron փոփոխությունները պետք է համապատասխանող կենտրոնացված կառուցման կամ ծխի ապացույցներ:
 
 ## Մշակողի սկրիպտներ համօգտագործվող մեքենայի համար
 

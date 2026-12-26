@@ -34,13 +34,13 @@ ADR នេះកំណត់ពីរបៀបដែល `ts` (ដើម), `bifro
 
 កិច្ចសន្យា `domain/routing/routerBackends.ts` (កូដដីជាមួយ [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) ) ប្រកាសរាល់ម៉ាស៊ីនម្តង ដោយមានវដ្តជីវិត សមត្ថភាព អត្តសញ្ញាណសេវាកម្ម ច្រកលំនាំដើម ការកំណត់រចនាសម្ព័ន្ធសុខភាព និងការគាំទ្រតេឡេម៉ែត្រ។ អ្នកប្រើប្រាស់សម្លឹងមើលម៉ាស៊ីនតាមរយៈ `getRouterBackend(id)`, `listRouterBackends()`, និង `listRouterBackendsByCapability(cap)` ជំនួសឱ្យការបិទបាំងពិសេសរថយន្តនីមួយៗ។
 
-| ផ្នែកខាងក្រោយ | វដ្តជីវិត    | សេវាកម្ម (អ័ក្ស A) | ផ្នែកខាងក្រោយបញ្ជូនត (អ័ក្ស B) | សុខភាព        | ច្រកលំនាំដើម |
-| ------------- | ------------ | ------------------ | ------------------------------ | ------------- | ------------ |
-| `ts`          | `in-process` | —                  | `ts` (ដើម)                     | —             | —            |
-| `bifrost`     | `external`¹  | —¹                 | `bifrost` / `auto`             | `/health`     | —            |
-| `cliproxy`    | `supervised` | `cliproxy`         | — (អ្នកផ្តល់សេវា)              | `/v1/models`  | 8317         |
-| `9router`     | `supervised` | `9router`          | — (អ្នកផ្តល់សេវា)              | `/api/health` | 20130        |
-| `vibeproxy`   | `external`   | —                  | — (អាដាប់ទ័រអ្នកផ្តល់សេវា)     | `/v1/models`  | —            |
+| ផ្នែកខាងក្រោយ | វដ្តជីវិត       | សេវាកម្ម (អ័ក្ស A) | ផ្នែកខាងក្រោយបញ្ជូនត (អ័ក្ស B) | សុខភាព         | ច្រកលំនាំដើម |
+| ----------- | ------------ | --------------- | ------------------------ | ------------- | --------- |
+| `ts`        | `in-process` | —               | `ts` (ដើម)               | —             | —         |
+| `bifrost`   | `external`¹  | —¹              | `bifrost` / `auto`       | `/health`     | —         |
+| `cliproxy`  | `supervised` | `cliproxy`      | — (អ្នកផ្តល់សេវា)           | `/v1/models`  | 8317      |
+| `9router`   | `supervised` | `9router`       | — (អ្នកផ្តល់សេវា)           | `/api/health` | 20130     |
+| `vibeproxy` | `external`   | —               | — (អាដាប់ទ័រអ្នកផ្តល់សេវា)    | `/v1/models`  | —         |
 
 ¹ ការផ្សព្វផ្សាយរបស់ Bifrost ទៅសេវាកម្មបង្កប់ `supervised` (installable/startable ពី `/api/services/bifrost/`) ត្រូវបានតាមដានក្នុង [#5817](https://github.com/cheaper-inference/OmniRoute/pull/5817) ; រហូតដល់វាបញ្ចូលគ្នា Bifrost គឺ `external` -only (អាចទៅដល់បានតាមរយៈ `BIFROST_BASE_URL`)។
 
@@ -66,16 +66,16 @@ ADR នេះកំណត់ពីរបៀបដែល `ts` (ដើម), `bifro
 កូដស្ថានភាពគឺ **ជាក់លាក់តាម state/verb/path ដោយចេតនា** — នេះគឺជាកិច្ចសន្យា មិនមែនជា
 ភាពមិនស៊ីសង្វាក់គ្នាទេ៖
 
-| ការហៅ                        | លក្ខខណ្ឌ                            | ស្ថានភាព                             |
-| ---------------------------- | ----------------------------------- | ------------------------------------ |
-| `POST .../start`             | សេវា `not_installed`                | **409** (លក្ខខណ្ឌជាមុន)              |
+| ការហៅ                        | លក្ខខណ្ឌ                            | ស្ថានភាព                              |
+| ---------------------------- | --------------------------------- | ------------------------------------ |
+| `POST .../start`             | សេវា `not_installed`              | **409** (លក្ខខណ្ឌជាមុន)                 |
 | `POST .../stop`              | បានឈប់រួចហើយ                        | **200** (no-op ដែលមាន idempotent)    |
-| `GET .../status`             | ប្រក្រតី                            | **200** (`live ?? row ?? "unknown"`) |
-| `POST .../start`             | ការបង្កើត process បរាជ័យ            | **503** (បណ្ដោះអាសន្ន)               |
-| `GET .../status`, `.../stop` | កំហុសដែលមិនបានចាប់                  | **500**                              |
-| `GET /api/services/<x>/logs` | មិនស្គាល់ tool `<x>`                | **404** `Service '<x>' not found`    |
-| `GET .../status?reveal=key`  | ខ្វះ `X-Reveal-Confirm: yes`        | **403** (សម្រាប់តែ 9router)          |
-| **ណាមួយ** `/api/services/*`  | អ្នកហៅមិនមែនជា loopback/private-LAN | **403 LOCAL_ONLY**                   |
+| `GET .../status`             | ប្រក្រតី                             | **200** (`live ?? row ?? "unknown"`) |
+| `POST .../start`             | ការបង្កើត process បរាជ័យ            | **503** (បណ្ដោះអាសន្ន)                 |
+| `GET .../status`, `.../stop` | កំហុសដែលមិនបានចាប់                    | **500**                              |
+| `GET /api/services/<x>/logs` | មិនស្គាល់ tool `<x>`                 | **404** `Service '<x>' not found`    |
+| `GET .../status?reveal=key`  | ខ្វះ `X-Reveal-Confirm: yes`       | **403** (សម្រាប់តែ 9router)            |
+| **ណាមួយ** `/api/services/*`   | អ្នកហៅមិនមែនជា loopback/private-LAN | **403 LOCAL_ONLY**                   |
 
 error body ទាំងអស់ត្រូវបានរៀបចំទម្រង់ដោយ `createErrorResponse()` →
 `{ error: { message, type }, requestId }` ដែល `type` ត្រូវបានកំណត់ពីស្ថានភាព
@@ -91,14 +91,14 @@ error body ទាំងអស់ត្រូវបានរៀបចំទម្
 
 ## Axis B — relay relay backend (ផ្នែកបញ្ជូន)
 
-មានតែផ្លូវប្រូកស៊ីបញ្ជូនត `/api/v1/relay/chat/completions` ប៉ុណ្ណោះដែលជ្រើសរើសផ្នែកខាងក្រោយបញ្ជូន។ ផ្ទៃ `/api/v1/chat/completions` សំខាន់មិនដែលពិគ្រោះជាមួយ `routingBackend.ts` ទេ។
+ផ្លូវប្រូកស៊ីបញ្ជូនត `/api/v1/relay/chat/completions` ជ្រើសរើសផ្នែកខាងក្រោយបញ្ជូន។ `/v1/chat/completions` និង `/v1/messages` អានការកំណត់ដូចគ្នាតាមរយៈ `src/shared/services/bifrost/bifrostRouting.ts` ហើយរក្សាសំណើមួយចំនួននៅលើបំពង់បង្ហូរប្រេងដើម៖ សូមមើល [ចំណុចបញ្ចប់ Bifrost](../frameworks/EMBEDDED-SERVICES.md#44-bifrost-endpoints-8-routes) ។
 
 - **ការជ្រើសរើស** (`resolveRelayRoutingBackend`) : បិទបើក env សកលតែមួយ — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`} ប្រសិនបើមិនបានកំណត់ `auto` នៅពេលដែល Bifrost ត្រូវបានកំណត់រចនាសម្ព័ន្ធ + បានបើក ផ្សេងទៀត `ts`។
-- **អាកប្បកិរិយា៖**
-  - `bifrost` (បង្ខំ)៖ ការបរាជ័យ Bifrost → hard `502` គ្មានការថយក្រោយទេ។
+- **ឥរិយាបថ៖**
+  - `bifrost` (បង្ខំ)៖ បរាជ័យ Bifrost → hard `502` គ្មានការថយក្រោយទេ។
   - `auto`: សាកល្បង Bifrost នៅលើ failure/cooldown ដោយស្ងៀមស្ងាត់ឆ្លងកាត់ទៅកាន់ជនជាតិដើម។
   - `ts` / post-fallback: បំពង់បង្ហូរ `open-sse` translator/executor ។
-- **ត្រជាក់៖** per-`baseUrl` បរាជ័យ cooldown ក្នុង `bifrostCooldown.ts`។
+- **ការចុះត្រជាក់៖** per-`baseUrl` បរាជ័យ cooldown ក្នុង `bifrostCooldown.ts`។
 
 ការជ្រើសរើសគឺ** ទាំងអស់ឬគ្មានអ្វីនៅកម្រិតបញ្ជូនតថ្ងៃនេះ** — មិនមានអ្នកផ្តល់សេវាម្នាក់ឬការប្ដូរម៉ាស៊ីនតាមការស្នើសុំនៅលើ `release/v3.8.43`។ ច្រកតាមសំណើកំពុងត្រូវបានបន្ថែមដោយការងារ sidecar-manifest ( [#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) manifest + [#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`) ដែលអនុញ្ញាតឱ្យ `auto` បញ្ជូនតែអ្នកផ្តល់សេវាដែលមានសិទ្ធិបង្ហាញតាមរយៈ Bifrost ប៉ុណ្ណោះ។
 

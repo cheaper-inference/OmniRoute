@@ -142,46 +142,48 @@ omniroute providers validate
 
 ---
 
-## Konfiguracija CLI alata
+## Konfiguracija alata CLI
 
-### 1) Povežite pružaoce usluga i kreirajte API ključ
+### 1) Povežite dobavljače i kreirajte API ključ
 
-1. Otvorite kontrolnu ploču → `Providers` i povežite najmanje jednog pružaoca usluga (OAuth ili API ključ).
-2. Otvorite kontrolnu ploču → `Endpoints` i kreirajte API ključ.
-3. (Opcionalno) Otvorite kontrolnu ploču → `Combos` i postavite svoj rezervni lanac.
+1. Otvorite Dashboard → `Providers` i povežite barem jednog provajdera (OAuth ili API ključ).
+2. Otvorite Dashboard → `Endpoints` i kreirajte API ključ.
+3. (Opcionalno) Otvorite Dashboard → `Combos` i postavite rezervni lanac.
 
-### 2) Usmjerite svoj alat za programiranje
-
-```txt
-Osnovni URL: http://localhost:20128/v1
-API ključ:   [kopirajte sa stranice Endpoint]
-Model:       if/qwen3.8-max-preview (ili bilo koji prefiks pružaoca/modela)
-```
-
-Ako vaš uređivač ne može poslati `Authorization: Bearer ...`, umjesto toga koristite tokeniziranu osnovnu adresu za kompatibilnost:
+### 2) Usmjerite svoj alat za kodiranje
 
 ```txt
-Osnovni URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/
-URL modela: http://localhost:20128/api/v1/vscode/YOUR_KEY/models
-URL razgovora: http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
-URL Ollama oznaka: http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
+Base URL: http://localhost:20128/v1
+API Key:  [copy from Endpoint page]
+Model:    if/qwen3.8-max-preview (or any provider/model prefix)
 ```
 
-Radi s alatima Claude Code, Codex CLI, Cursor, Cline, OpenClaw, OpenCode i SDK-ovima kompatibilnim s OpenAI-em.
+Ako vaš uređivač ne može poslati `Authorization: Bearer ...`, umjesto toga koristite tokeniziranu bazu kompatibilnosti:
 
-#### Automatski konfigurirajte pomoću `setup-*`
+```txt
+Base URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/
+Models URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/models
+Chat URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
+Ollama Tags URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
+```
 
-Umjesto ručnog lijepljenja osnovnog URL-a i ključa, dopustite da OmniRoute zapiše vlastitu konfiguraciju svakog alata iz aktivnog kataloga modela. Jedna naredba po alatu:
+Dnevnik zahtjeva i istorija korištenja pohranjuju ove staze sa `[redacted]` umjesto ključa. Obrnuti proxy ili pristupni dnevnik ispred OmniRoute i dalje vidi cijeli URL, tako da preferirajte `Authorization` zaglavlje kad god ga urednik može poslati.
+
+Radi sa Claude Code, Codex CLI, Cursor, Cline, OpenClaw, OpenCode i SDKs kompatibilnim sa OpenAI.
+
+#### Automatska konfiguracija sa `setup-*`
+
+Umjesto da ručno zalijepite osnovni URL i ključ, neka OmniRoute napiše vlastitu konfiguraciju svakog alata iz kataloga modela uživo. Jedna naredba po alatu:
 
 ```bash
-omniroute setup-codex        # profili ~/.codex/<name>.config.toml
+omniroute setup-codex        # ~/.codex/<name>.config.toml profiles
 omniroute setup-claude       # ~/.claude/profiles/<name>/settings.json
-omniroute setup-opencode     # ~/.config/opencode/opencode.json (kompatibilno s OpenAI-em)
-omniroute setup-cline        # postavke za Cline CLI + VS Code ekstenziju
+omniroute setup-opencode     # ~/.config/opencode/opencode.json (openai-compatible)
+omniroute setup-cline        # Cline CLI + VS Code extension settings
 omniroute setup-kilo         # Kilo Code
 omniroute setup-continue     # ~/.continue/config.yaml (Continue / cn)
-omniroute setup-cursor       # ispisuje korake unutar aplikacije Cursor
-omniroute setup-roo          # Roo Code uvoz + pokazivač autoImport
+omniroute setup-cursor       # prints Cursor's in-app steps
+omniroute setup-roo          # Roo Code import + autoImport pointer
 omniroute setup-crush        # ~/.config/crush/crush.json
 omniroute setup-zed          # ~/.config/zed/settings.json (openai_compatible)
 omniroute setup-goose        # ~/.config/goose/config.yaml
@@ -189,11 +191,11 @@ omniroute setup-aider        # ~/.aider.conf.yml
 omniroute setup-qwen         # ~/.qwen/settings.json + ~/.qwen/.env
 ```
 
-Svaka prihvata `--remote <url> --api-key <key>` za konfiguriranje lokalnog alata prema **udaljenom** OmniRouteu, kao i `--dry-run` za pregled. Za pokretanje CLI-ja s umetnutim odgovarajućim okruženjem, bez ikakvog zapisivanja konfiguracije, koristite generički pokretač `omniroute run <target>` (claude, codex, aider, goose, opencode, qwen, gemini); stariji pokretači za pojedinačne alate `omniroute launch` (Claude Code) i `omniroute launch-codex` (Codex) ostaju dostupni.
+Svaki prihvaća `--remote <url> --api-key <key>` za konfiguriranje lokalnog alata protiv a** daljinski** OmniRoute, plus `--dry-run` za pregled. Da biste pokrenuli CLI sa umetnutim pravim env-om i bez napisane konfiguracije, koristite generički pokretač `omniroute run <target>` (claude, codex, aider, goose, opencode, qwen, gemini); naslijeđeni pokretači po alatu `omniroute launch` (Claude kod) i `omniroute launch-codex` (Codex) ostaju dostupni.
 
-Za kompletnu tabelu (šta svaka naredba zapisuje, sve zastavice, lokalno naspram udaljenog, konvencije osnovnog URL-a `/v1`) pogledajte **[CLI integracije](./CLI-INTEGRATIONS.md)**.
+Za punu tabelu (šta svaka naredba piše, svaku zastavicu, lokalne ili udaljene, `/v1` konvencije o osnovnom URL-u), pogledajte** [CLI Integrations](./CLI-INTEGRATIONS.md)** .
 
-Za detaljnu konfiguraciju pojedinačnih alata (Claude Code, Codex CLI, Cursor, Cline, OpenClaw, Kilo Code, Copilot i drugi) pogledajte namjenski **[Vodič za CLI alate](../reference/CLI-TOOLS.md)**.
+Za detaljnu konfiguraciju po alatu (Claude Code, Codex CLI, Cursor, Cline, OpenClaw, Kilo Code, Copilot, i više), pogledajte namjenski** [CLI Vodič za alate](../reference/CLI-TOOLS.md)** .
 
 ---
 

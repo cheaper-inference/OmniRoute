@@ -33,9 +33,9 @@ OmniRoute ਦਾ ਮੌਜੂਦਾ ਡਿਪਲੌਇਮੈਂਟ ਢਾਂਚ�
 
 **ਇਹ ਕੀ ਜੋੜਦਾ ਹੈ:**
 
-| ਸੇਵਾ     | ਚਿੱਤਰ                   | ਬੰਦਰਗਾਹਾਂ   | ਨੋਟਸ                                              |
-| -------- | ----------------------- | ----------- | ------------------------------------------------- |
-| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | HNSW ਸੂਚਕਾਂਕ; ਸਥਾਈ ਵਾਲੀਅਮ `omniroute_qdrant_data` |
+| ਸੇਵਾ      | ਚਿੱਤਰ                    | ਬੰਦਰਗਾਹਾਂ     | ਨੋਟਸ                                             |
+| -------- | ----------------------- | ----------- | ----------------------------------------------- |
+| `qdrant` | `qdrant/qdrant:v1.20.4` | `6333` HTTP | HNSW ਸੂਚਕਾਂਕ; ਸਥਾਈ ਵਾਲੀਅਮ `omniroute-qdrant-data` |
 
 **ਸਰਗਰਮੀ:** ਸੈਟਿੰਗਜ਼ UI ਵਿੱਚ `qdrantEnabled = true` ਫਲਿੱਪ ਕਰੋ** ਜਾਂ** `QDRANT_HOST=qdrant` env ਸੈੱਟ ਕਰੋ ਤਰਜੀਹ ਨਿਯਮਾਂ ਲਈ [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) ਦੇਖੋ (ਸੈਟਿੰਗ ਟੇਬਲ → env var → ਡਿਫੌਲਟ)।
 
@@ -51,9 +51,9 @@ OmniRoute ਦਾ ਮੌਜੂਦਾ ਡਿਪਲੌਇਮੈਂਟ ਢਾਂਚ�
 
 **ਇਹ ਕੀ ਜੋੜਦਾ ਹੈ:**
 
-| ਸੇਵਾ      | ਚਿੱਤਰ                             | ਬੰਦਰਗਾਹਾਂ | ਨੋਟਸ                                                             |
-| --------- | --------------------------------- | --------- | ---------------------------------------------------------------- |
-| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080`    | ਗੋ-ਅਧਾਰਿਤ Tier-1 ਰਾਊਟਰ; ਸਥਾਈ ਲਾਗ ਵਾਲੀਅਮ `omniroute_bifrost_logs` |
+| ਸੇਵਾ       | ਚਿੱਤਰ                              | ਬੰਦਰਗਾਹਾਂ | ਨੋਟਸ                                                             |
+| --------- | --------------------------------- | ------- | --------------------------------------------------------------- |
+| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080`  | ਗੋ-ਅਧਾਰਿਤ Tier-1 ਰਾਊਟਰ; ਸਥਾਈ ਲਾਗ ਵਾਲੀਅਮ `omniroute_bifrost_logs` |
 
 **ਸਰਗਰਮੀ:** `.env.example` ਵਿੱਚ `BIFROST_BASE_URL=http://bifrost:8080` ਸੈੱਟ ਕਰੋ। [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) ਤੇ ਮੌਜੂਦਾ ਸਾਈਡਕਾਰ ਪ੍ਰੌਕਸੀ ਰੂਟ ( PR #4381 ਵਿੱਚ ਜੋੜਿਆ ਗਿਆ) ਇਸਨੂੰ ਆਪਣੇ ਆਪ ਚੁਣ ਲਵੇਗਾ।
 
@@ -63,15 +63,15 @@ OmniRoute ਦਾ ਮੌਜੂਦਾ ਡਿਪਲੌਇਮੈਂਟ ਢਾਂਚ�
 
 ਮੂਲ issue thread ਵਿੱਚ ਵੱਡੇ cluster rewrite ਦਾ ਵਿਚਾਰ ਪੇਸ਼ ਕੀਤਾ ਗਿਆ ਸੀ। ਅਸਲ workload ਦੀ ਬਣਤਰ ਦੀ ਸਮੀਖਿਆ ਕਰਨ ਤੋਂ ਬਾਅਦ, ਹੇਠ ਲਿਖਿਆਂ ਨੂੰ ਦਿੱਤੇ ਕਾਰਨਾਂ ਕਰਕੇ **ਰੱਦ** ਕੀਤਾ ਗਿਆ ਹੈ:
 
-| ਕੰਪੋਨੈਂਟ                             | ਫ਼ੈਸਲਾ   | ਕਾਰਨ                                                                                                                   |
-| ------------------------------------ | -------- | ---------------------------------------------------------------------------------------------------------------------- |
-| **Dragonfly**                        | **ਹਟਾਓ** | production scale 'ਤੇ rate-limit workload ਲਈ `redis:7-alpine` ਪਹਿਲਾਂ ਹੀ ਕਾਫ਼ੀ ਹੈ; ਪਾਰ ਕਰਨ ਲਈ ਕੋਈ ਸੀਮਾ ਨਹੀਂ ਹੈ।          |
+| ਕੰਪੋਨੈਂਟ                                 | ਫ਼ੈਸਲਾ     | ਕਾਰਨ                                                                                                          |
+| ------------------------------------ | -------- | ------------------------------------------------------------------------------------------------------------- |
+| **Dragonfly**                        | **ਹਟਾਓ** | production scale 'ਤੇ rate-limit workload ਲਈ `redis:7-alpine` ਪਹਿਲਾਂ ਹੀ ਕਾਫ਼ੀ ਹੈ; ਪਾਰ ਕਰਨ ਲਈ ਕੋਈ ਸੀਮਾ ਨਹੀਂ ਹੈ।        |
 | **NATS**                             | **ਹਟਾਓ** | ਹਰੇਕ `omniroute` replica ਇੱਕੋ Node.js process ਹੈ; ਕੋਈ multi-process pub/sub workload ਮੌਜੂਦ ਨਹੀਂ ਹੈ।                    |
 | **PostgreSQL**                       | **ਹਟਾਓ** | SQLite + sqlite-vec + FTS5 ਤਿੰਨੇ use cases ਨੂੰ ਕਵਰ ਕਰਦੇ ਹਨ; 97 migrations + Electron packaging migration ਨੂੰ ਰੋਕਦੇ ਹਨ। |
-| **Neo4j**                            | **ਹਟਾਓ** | Routing ਇੱਕ 5-table join ਹੈ; SQLite ਉੱਤੇ recursive CTE ਕਾਫ਼ੀ ਹੈ।                                                       |
-| **MinIO**                            | **ਹਟਾਓ** | ਕੋਈ multi-MB blob workload ਨਹੀਂ ਹੈ; images/audio passthrough proxies ਹਨ।                                               |
-| **pgvector / pg_ai / pg_textsearch** | **ਹਟਾਓ** | PostgreSQL ਵਾਲਾ ਹੀ SQLite-ceiling ਕਾਰਨ; pgvector ecosystem ਖੰਡਿਤ ਹੈ।                                                   |
-| **HAProxy / Envoy**                  | **ਹਟਾਓ** | Caddy ਪਹਿਲਾਂ ਹੀ LB + TLS ਕਰਦਾ ਹੈ; ਦੋਵਾਂ ਨੂੰ Tier-1 routers ਵਜੋਂ ਸਪਸ਼ਟ ਤੌਰ 'ਤੇ ਰੱਦ ਕੀਤਾ ਗਿਆ ਸੀ (`AGENTS.md` ਵੇਖੋ)।      |
+| **Neo4j**                            | **ਹਟਾਓ** | Routing ਇੱਕ 5-table join ਹੈ; SQLite ਉੱਤੇ recursive CTE ਕਾਫ਼ੀ ਹੈ।                                                    |
+| **MinIO**                            | **ਹਟਾਓ** | ਕੋਈ multi-MB blob workload ਨਹੀਂ ਹੈ; images/audio passthrough proxies ਹਨ।                                         |
+| **pgvector / pg_ai / pg_textsearch** | **ਹਟਾਓ** | PostgreSQL ਵਾਲਾ ਹੀ SQLite-ceiling ਕਾਰਨ; pgvector ecosystem ਖੰਡਿਤ ਹੈ।                                            |
+| **HAProxy / Envoy**                  | **ਹਟਾਓ** | Caddy ਪਹਿਲਾਂ ਹੀ LB + TLS ਕਰਦਾ ਹੈ; ਦੋਵਾਂ ਨੂੰ Tier-1 routers ਵਜੋਂ ਸਪਸ਼ਟ ਤੌਰ 'ਤੇ ਰੱਦ ਕੀਤਾ ਗਿਆ ਸੀ (`AGENTS.md` ਵੇਖੋ)।           |
 
 ਜੇ ਭਵਿੱਖ ਵਿੱਚ ਕੋਈ use case ਇਨ੍ਹਾਂ ਵਿੱਚੋਂ ਕਿਸੇ ਦੀ ਲੋੜ ਸਾਬਤ ਕਰਦਾ ਹੈ, ਤਾਂ ਸੋਧ ਲਈ ਇਹੀ doc ਉਚਿਤ ਥਾਂ ਹੈ।
 
@@ -84,14 +84,14 @@ OmniRoute ਦਾ ਮੌਜੂਦਾ ਡਿਪਲੌਇਮੈਂਟ ਢਾਂਚ�
 
 ## ਇਸ PR ਵਿੱਚ ਬਦਲੀਆਂ ਗਈਆਂ ਫ਼ਾਈਲਾਂ
 
-| ਫ਼ਾਈਲ                                               | ਬਦਲਾਅ                                                                                                                                                                                                       |
-| --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `docker-compose.yml`                                | +30 ਲਾਈਨਾਂ: `memory` profile (Qdrant), `bifrost` profile (Bifrost), persistent volumes, healthchecks।                                                                                                       |
-| `.env.example`                                      | +24 ਲਾਈਨਾਂ: `QDRANT_*` (6 vars), `BIFROST_*` (4 vars)।                                                                                                                                                      |
-| `docs/reference/ENVIRONMENT.md`                     | `QDRANT_*` env vars ਲਈ section 25 ਵਿੱਚ +6 rows।                                                                                                                                                             |
-| `src/lib/memory/qdrant.ts`                          | +33 ਲਾਈਨਾਂ: `QDRANT_HOST`/`QDRANT_PORT`/`QDRANT_API_KEY`/`QDRANT_COLLECTION`/`QDRANT_VECTOR_SIZE`/`QDRANT_HNSW_EF_CONSTRUCT`/`QDRANT_EMBEDDING_MODEL` ਲਈ env-var fallback chain (settings → env → default)। |
-| `src/lib/memory/__tests__/qdrant-wiring.test.ts`    | +88 ਲਾਈਨਾਂ: env-var fallback precedence ਨੂੰ ਨਿਰਧਾਰਤ ਕਰਨ ਵਾਲੇ 9 ਨਵੇਂ test cases।                                                                                                                             |
+| ਫ਼ਾਈਲ                                               | ਬਦਲਾਅ                                                                                                                                                                                                      |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `docker-compose.yml`                               | +30 ਲਾਈਨਾਂ: `memory` profile (Qdrant), `bifrost` profile (Bifrost), persistent volumes, healthchecks।                                                                                                       |
+| `.env.example`                                     | +24 ਲਾਈਨਾਂ: `QDRANT_*` (6 vars), `BIFROST_*` (4 vars)।                                                                                                                                                      |
+| `docs/reference/ENVIRONMENT.md`                    | `QDRANT_*` env vars ਲਈ section 25 ਵਿੱਚ +6 rows।                                                                                                                                                             |
+| `src/lib/memory/qdrant.ts`                         | +33 ਲਾਈਨਾਂ: `QDRANT_HOST`/`QDRANT_PORT`/`QDRANT_API_KEY`/`QDRANT_COLLECTION`/`QDRANT_VECTOR_SIZE`/`QDRANT_HNSW_EF_CONSTRUCT`/`QDRANT_EMBEDDING_MODEL` ਲਈ env-var fallback chain (settings → env → default)। |
+| `src/lib/memory/__tests__/qdrant-wiring.test.ts`   | +88 ਲਾਈਨਾਂ: env-var fallback precedence ਨੂੰ ਨਿਰਧਾਰਤ ਕਰਨ ਵਾਲੇ 9 ਨਵੇਂ test cases।                                                                                                                                  |
 | `docs/architecture/cluster-decisions.md` (ਇਹ ਫ਼ਾਈਲ) | ਨਵੀਂ — opt-in profiles ਲਈ decision record।                                                                                                                                                                  |
-| `AGENTS.md`                                         | +1 ਲਾਈਨ: reference documentation table ਵਿੱਚ ਇਸ doc ਵੱਲ pointer।                                                                                                                                             |
+| `AGENTS.md`                                        | +1 ਲਾਈਨ: reference documentation table ਵਿੱਚ ਇਸ doc ਵੱਲ pointer।                                                                                                                                              |
 
 **ਕੁੱਲ ਛੋਹਿਆ ਗਿਆ code:** 4 production files (`docker-compose.yml`, `qdrant.ts`, `.env.example`, `ENVIRONMENT.md`), 1 test file (`qdrant-wiring.test.ts`), 2 doc files (`cluster-decisions.md`, `AGENTS.md`)।

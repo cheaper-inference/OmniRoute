@@ -35,7 +35,7 @@ I due profili descritti qui sono **opzioni di scalabilità orizzontale per i dep
 
 | Servizio | Immagine                | Porti       | Note                                                     |
 | -------- | ----------------------- | ----------- | -------------------------------------------------------- |
-| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | indice HNSW ; volume persistente `omniroute_qdrant_data` |
+| `qdrant` | `qdrant/qdrant:v1.20.4` | `6333` HTTP | indice HNSW ; volume persistente `omniroute-qdrant-data` |
 
 **Attivazione:** capovolgi `qdrantEnabled = true` nelle Impostazioni UI** O** imposta `QDRANT_HOST=qdrant` env. Vedi [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) per le regole di precedenza (tabella delle impostazioni → env var → default).
 

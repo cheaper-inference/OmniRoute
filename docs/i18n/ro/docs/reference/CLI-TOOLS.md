@@ -725,7 +725,7 @@ omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` sunt pe primul loc în API și, prin urmare, funcționează împotriva contextului activ local sau la distanță. Introducerea acreditării ar trebui să utilizeze `--credential-stdin` sau `--credential-env`; `--dry-run --json` raportează doar redactat presence/shape. `providers available` citește catalogul OmniRoute ; `providers list/test/test-all/validate` își păstrează comportamentul SQLite local și nu necesită ca serverul să ruleze.
+`providers add/import/auth/edit/remove` sunt pe primul loc în API și, prin urmare, funcționează împotriva contextului activ local sau la distanță. Introducerea acreditării ar trebui să utilizeze `--credential-stdin` sau `--credential-env`; `--dry-run --json` raportează doar redactat presence/shape. `providers available` citește catalogul OmniRoute ; `providers list/test/test-all/validate` citește baza de date a acestei mașini și nu necesită ca serverul să ruleze. Pentru un server la distanță, consultați [Comenzi care rămân pe computer](../guides/REMOTE-MODE.md#commands-that-stay-on-your-machine).
 
 Pentru un nod personalizat compatibil OpenAI sau compatibil Anthropic, atașați acreditări la nodul ID returnat de `omniroute nodes add`, folosind `omniroute keys add "$NODE_ID" --stdin`. Acest lucru necesită un server care rulează și o autentificare de management pentru contextul activ. CLI folosește `POST /api/providers`, care validează nodul și îi copiază setările punctului final în conexiune. Un nod lipsă, o eșec de autorizare sau un server indisponibil returnează o eroare fără a crea o autentificare locală de rezervă.
 

@@ -208,7 +208,7 @@
 
 ## API参考
 
-`/api/services/`下的所有路线都是**LOCAL_ONLY** （仅环回，硬性规则#17）。无论身份验证令牌如何，非环回请求都会接收`403 LOCAL_ONLY` 。
+`/api/services/`下的所有路线都是**LOCAL_ONLY** （仅环回，硬规则#17）。无论身份验证令牌如何，非环回请求都会接收`403 LOCAL_ONLY` 。
 
 ### 4.1 9个路由器端点（11条路由）
 
@@ -235,7 +235,7 @@
 | `409` | 已安装（已锁定）                                       |
 | `500` | npm 安装失败—查看`message`是否有友好错误               |
 
-**笔记：**使用`execFile('npm', [...])` —无 shell，无插值（硬规则#13）。 EACCES错误以友好消息的形式出现。
+**笔记：**使用`execFile('npm', [...])` —无外壳，无插值（硬规则#13）。 EACCES错误以友好消息的形式出现。
 
 ---
 
@@ -469,6 +469,16 @@ Bifrost 是一个 Go AI 网关中继后端 (`@maximhq/bifrost`)。它使用与CL
 
 **路由布线：**当`BIFROST_BASE_URL`未设置并且受监督的 Bifrost 实例正在运行时， `getBifrostRoutingConfig()` （在`routingBackend.ts`中）自动使用`http://127.0.0.1:{port}`作为中继基础URL。显式`BIFROST_BASE_URL` env 始终优先。
 
+**保留在本机管道上的请求：** Bifrost 选择自己的提供者帐户。需要OmniRoute账户或记录的请求由OmniRoute本身提供服务。在`/v1/chat/completions`和`/v1/messages`它们带有标头`X-Routing-Fallback: bifrost-ineligible`，当`OMNIROUTE_RELAY_BACKEND=bifrost`时也是如此：
+
+- 密文开关已打开（请求PII、响应PII或凭证）；
+- 全局预请求挂钩或插件处于活动状态；
+- 密钥已经下线，或者请求携带`x-omniroute-no-log`；
+- 该模型是组合或`auto`路线，或者密钥或请求修复了另一个模型；
+- API密钥具有允许或首选帐户、出站代理、配额池、同时会话限制、预算（其自己、其组或团队的预算）、令牌限制或每分钟或每月密钥配额。
+
+此类请求需要OmniRoute中的提供者帐户；仅存在于 Bifrost 配置中的帐户不提供服务。在调用 sidecar 之前，会检查模型、端点、时间表和密钥的请求限制。
+
 ---
 
 ### 4.5 Dario端点（12条路线）
@@ -520,7 +530,7 @@ LLMLingua是一个封装`@atjsh/llmlingua-2`提示压缩 sidecar（真正的ONNX
 
 ### 4.8 个单盒端点（8 个路由）
 
-sing-box 具有与 Mux —相同的端点形状，没有`rotate-key`路由，没有API密钥注入（ `bootstrap.ts`中的`needsApiKey: false` ）。它仅受生命周期管理：从来不是routing/LLM提供者。 `install()`下载固定版本（ `src/lib/services/installers/singbox.ts`中的`SINGBOX_PINNED_VERSION` ）的官方GitHub发行二进制文件（`SagerNet/sing-box`），并在将其写入磁盘之前，根据烘焙到同一文件中的校验和验证其SHA256 —任何其他请求的版本都会被拒绝。
+sing-box 具有与 Mux —相同的端点形状，没有`rotate-key`路由，没有API密钥注入（ `bootstrap.ts`中的`needsApiKey: false` ）。它仅受生命周期管理：绝不是routing/LLM提供者。 `install()`下载固定版本（ `src/lib/services/installers/singbox.ts`中的`SINGBOX_PINNED_VERSION` ）的官方GitHub发行二进制文件（`SagerNet/sing-box`），并在将其写入磁盘之前，根据烘焙到同一文件中的校验和验证其SHA256 —任何其他请求的版本都会被拒绝。
 
 | 方法   | 小路                                         | 描述                                          |
 | ------ | -------------------------------------------- | --------------------------------------------- |
@@ -554,9 +564,7 @@ GET|POST|... /dashboard/providers/services/9router/embed/[...path]
 - 从响应中删除`set-cookie`、 `content-security-policy`、 `x-frame-options`、 `cross-origin-*`
 - 重写HTML响应以注入`<base href>`并规范化绝对路径 (`/foo` → `/dashboard/.../embed/foo`)
 
-嵌入式仪表板的WebSocket升级由专用端口上的配套服务器处理（请参阅`src/lib/services/embedWsProxy.ts`）。
-
-每次升级都会在隧道打开之前获得授权，规则与HTTP嵌入路由相同：对等点必须是环回且没有反向代理转发标头，浏览器`Origin`必须是仪表板源（`LIVE_WS_ALLOWED_ORIGINS` / `LIVE_WS_ALLOWED_HOSTS`扩展环回默认值），并且调用者需要仪表板会话或管理范围API密钥，除非禁用仪表板登录。
+嵌入式仪表板的WebSocket升级由专用端口上的配套服务器处理（请参阅`src/lib/services/embedWsProxy.ts`）。每次升级都会在隧道打开之前获得授权，规则与HTTP嵌入路由相同：对等点必须是环回且没有反向代理转发标头，浏览器`Origin`必须是仪表板源（`LIVE_WS_ALLOWED_ORIGINS` / `LIVE_WS_ALLOWED_HOSTS`扩展环回默认值），并且调用者需要仪表板会话或管理范围API密钥，除非禁用仪表板登录。
 
 **安全：**嵌入代理路由属于`LOCAL_ONLY_API_PREFIXES` ，只能从环回到达。通过Cloudflare/Ngrok隧道获取JWT的攻击者无法代理到嵌入式服务。
 

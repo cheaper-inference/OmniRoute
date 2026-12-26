@@ -69,106 +69,57 @@ Hovuzdakı hər bir namizəd üçün (`open-sse/services/autoCombo/virtualFactor
      `remainingFreeAllowance` göstərir.
 4. **`freeType: "discontinued"`** → həmişə xaric edilir.
 
-## Bağlantı təhlükəsizliyi (hər bağlantı üzrə yoxlama, heç vaxt hər namizəd üzrə deyil)
+## Qoşulma təhlükəsizliyi (əlaqə başına doğrulama, heç vaxt namizədə uyğun deyil)
 
-Avtomatik kombinasiya hovuzundakı namizəd həmişə yalnız bir bağlantıya bağlı olmur. «Məntiqi» namizəd
-(`connectionId: null`) `allowedConnectionIds` icazə siyahısını daşıyır — sorğunu təmin edə biləcək
-bir və ya daha çox faktiki provayder bağlantısı/hesabı — və həqiqətən istifadə ediləcək hesab daha
-sonra, göndərilmə zamanı `open-sse/services/combo/autoStrategy.ts` tərəfindən müəyyənləşdirilir
-(`allowedConnectionIds` siyahısını öz bağlantı seçimi məntiqi ilə kəsişdirərək, təxminən 315-331-ci sətirlər).
+Avtomatik birləşmə hovuzunda olan namizəd həmişə bir əlaqə ilə bağlı deyil. "Məntiqi" namizəd (`connectionId: null`) `allowedConnectionIds` icazəli siyahısı — bir və ya daha çox faktiki provayder connections/accounts daşıyır, onlardan hər hansı biri — sorğusuna xidmət edə bilər və faktiki istifadə edilən hesab daha sonra, göndərmə vaxtı, `open-sse/services/combo/autoStrategy.ts` ( `allowedConnectionIds` ilə öz əlaqə seçimi məntiqi ilə kəsişən, ~ 315-ci sətir) ilə qərarlaşdırılır.
 
-STRICT_ZERO_COST həmin icazə siyahısındakı **hər bir bağlantının pulsuz giriş vəziyyətini
-ayrılıqda** yoxlayır (`strictZeroCostFilter.ts` faylındakı `evaluateCandidateConnections()`) və
-`allowedConnectionIds` siyahısını yalnız `SAFE` nəticəsi qaytaran alt çoxluğa endirir — heç vaxt
-tam ilkin siyahıya və ya ixtiyari şəkildə seçilmiş tək bir üzvə deyil. Konkret olaraq:
+STRICT_ZERO_COST pulsuz giriş vəziyyətini yoxlayır** bu icazə siyahısındakı hər bir əlaqə fərdi olaraq** (`evaluateCandidateConnections()` in `strictZeroCostFilter.ts`) və `allowedConnectionIds` tam olaraq geri gələn alt çoxluğa qədər yenidən yazır `SAFE` — heç vaxt tam orijinal siyahı və heç vaxt özbaşına seçilmiş bir üzv yoxdur. Konkret olaraq:
 
-- A hesabı `SAFE`, B hesabı `UNKNOWN`/tükənmiş/ödənişli → yalnız A seçilə bilən olaraq qalır.
-- Bütün hesablar `UNKNOWN` → namizəd tamamilə çıxarılır (təhlükəsiz çoxluq boşdur).
-- Yoxlamadan keçməyən tək bağlantılı namizəd (`connectionId` birbaşa təyin olunub, icazə siyahısı yoxdur)
-  dərhal çıxarılır və heç vaxt boş `allowedConnectionIds` ilə qaytarılmır.
+- Hesab A `SAFE`, hesab B `UNKNOWN`/tükəndi/faturalandırıla bilən → yalnız A seçilə bilər.
+- Bütün hesablar `UNKNOWN` → namizəd tamamilə atılır (boş seyf dəsti).
+- Uğursuz olan tək qoşulma namizədi (`connectionId` birbaşa təyin edilib, icazəli siyahı yoxdur) birdəfəlik buraxılır, heç vaxt boş `allowedConnectionIds` ilə qaytarılmır.
 
-`autoStrategy.ts` göndəriləcək bağlantını seçməzdən əvvəl `allowedConnectionIds` siyahısını artıq
-sərt icazə siyahısı kimi tətbiq etdiyinə görə, onu yoxlanmış `SAFE` alt çoxluğu ilə əvəz etmək,
-göndərilmə zamanı faktiki istifadə edilən bağlantının həmişə məhz bu filtrin yoxladığı bağlantı
-olmasına zəmanət vermək üçün kifayətdir — həmin namizədə aid başqa, yoxlanılmamış hesab heç vaxt
-istifadə edilmir. Reqressiya sübutu üçün
-`tests/unit/autoCombo/strict-zero-cost-connection-safety.test.ts` faylına baxın
-(açarsız keçid halları A/B/C, çoxhesablı hallar 1-5).
+`autoStrategy.ts` göndəriləcək əlaqəni seçməzdən əvvəl `allowedConnectionIds` artıq icazə verilən siyahı kimi tətbiq etdiyinə görə, onu təsdiqlənmiş — alt dəstinə yenidən yazmaq göndərilərkən həqiqətən istifadə edilən əlaqənin həmişə bir olmasına zəmanət vermək üçün kifayətdir. Reqressiya sübutu üçün `tests/unit/autoCombo/strict-zero-cost-connection-safety.test.ts` baxın (açarsız keçid halları A/B/C, çox hesablı hallar 1-5).
 
-`avtomatik aşkarlanır`: sabah təqdim edilən və düzgün metadata-ya malik provayder/model
-(kataloqda olan, istifadə adapterinə malik, `hardStopGuaranteed: true`) OmniRoute onu tanıdığı
-andan istifadə edilə bilər — heç bir kod dəyişikliyi, icazə siyahısı qeydi və bu modulda heç bir
-redaktə tələb olunmur. Kataloqdan çıxarılan provayder/model də eyni şəkildə yox olur. Reqressiya
-sübutu üçün `tests/unit/autoCombo/strict-zero-cost-autodiscovery.test.ts` faylına baxın
-(real kataloqu dəyişdirməklə deyil, inyeksiya edilə bilən sınaq məlumatları vasitəsilə).
+`discovered automatically`: sabah düzgün metadata ilə göndərilən provider/model (kataloqda, istifadə adapteri ilə, `hardStopGuaranteed: true`) OmniRoute bu barədə bildiyi andan istifadəyə yararlıdır — kod dəyişikliyi, ağ siyahıya giriş yoxdur, bu modulda redaktə etmək üçün heç bir şey yoxdur. Kataloqdan çıxarılan biri eyni şəkildə yox olur. Reqressiya sübutu üçün `tests/unit/autoCombo/strict-zero-cost-autodiscovery.test.ts` baxın (əsl kataloqu dəyişdirməklə deyil, inyeksiya edilə bilən qurğular vasitəsilə).
 
-## Kvota keşlənməsi (`open-sse/services/autoCombo/freeAccessQuota.ts`)
+## Kvota keşləmə (`open-sse/services/autoCombo/freeAccessQuota.ts`)
 
-`getUsageForProvider()` təkrar istifadə olunur — ikinci kvota sistemi yaradılmır. Qısa müddətli,
-yaddaşdaxili və prosesin ömrü boyunca mövcud olan keş onun qarşısında yerləşir (TTL standart
-`autoRefreshProviderQuotaInterval` dəyərinə bərabərdir), beləliklə Telegram miqyaslı sorğu tezliyi
-hər sorğudakı hər namizəd üçün canlı hesablaşma API-si çağırışına səbəb olmur. Oxumalar sinxrondur:
-keşdə uyğunsuzluq `undefined` qaytarır (→ xaric edilir, xəta zamanı qapalı qalır) və _növbəti_
-oxuma üçün arxa planda yeniləməni başladır — namizəd hovuzunun qurulması yolunda heç bir əməliyyat
-şəbəkə çağırışını gözləmir.
+`getUsageForProvider()` — ikinci kvota sistemini təkrar istifadə edir. Qısa, yaddaşdaxili, proses-ömür boyu keş onun qarşısında oturur (TTL standart `autoRefreshProviderQuotaInterval` ə bərabərdir), buna görə də Telegram miqyaslı sorğu dərəcəsi heç vaxt hər bir namizəd üçün canlı faktura-API çağırışına səbəb olmur. Oxumalar sinxrondur: keş buraxılması `undefined` qaytarır (→ xaric, uğursuz-bağlanır) və _next_ read — üçün fon yeniləməsini işə salır, namizəd-pool qurma yolunda heç bir şəbəkə çağırışını gözləmir. Sorğunun özü bir dəfə gözləyir: əskik oxunuş qapalı marşrutu boş buraxdıqda, `buildAutoRoute()` (`src/sse/handlers/autoRouting.ts`) onu 2,5 saniyəyə qədər oxuyur və marşrutdan [imtina edilməzdən](./AUTO-COMBO.md#when-an-auto-route-is-refused-http-503) əvvəl hovuzu yenidən qurur. Bu oxunuş əvvəlcə vaxtı keçmiş OAuth tokenini yeniləyir; arxa planda olanlar heç vaxt etmirlər.
 
-Bağlantı hər hansı səbəbdən uğursuz olduğu anda
-`src/sse/services/auth.ts::markAccountUnavailable()` daxilindən
-`invalidateFreeAccessState(provider, connectionId)` çağırılır; beləliklə, hovuzun növbəti qurulması
-köhnəlmiş `SAFE` qeydinin əvəzinə təmiz keş uyğunsuzluğu oxuyur — 402/403/kvota-tükənib cavabından
-sonra TTL müddətinin bitməsini gözləməyə ehtiyac qalmır.
+`invalidateFreeAccessState(provider, connectionId)` hər hansı səbəbdən əlaqə kəsildiyi an `src/sse/services/auth.ts::markAccountUnavailable()` dən çağırılır, ona görə də növbəti hovuz quruluşu köhnəlmiş `SAFE` girişi əvəzinə təmiz keş buraxılışını oxuyur — 402/403/quota-exhausted cavabından sonra TTL gözləmədən.
 
-## ToS qoruyucusu (iqtisadi təhlükəsizlikdən müstəqil)
+## ToS mühafizəsi (iqtisadi təhlükəsizlikdən asılı olmayaraq)
 
-`excludeTosAvoid` (standart olaraq `false`) seçilmiş `tos` qərarı
-(`FreeModelBudget.tos`) `"avoid"` olan istənilən namizədi siyahıdan çıxarır — bu, `hidePaidModels` üçün əlaqəli sənədlərin
-(`docs/reference/FREE_TIERS.md`) artıq doldurduğu eyni sahədən istifadə edir. Bu, qəsdən
-`freeAccessPolicy`-dən ayrıdır: namizəd iqtisadi baxımdan `SAFE` ola bilər, lakin müqavilə səbəblərinə görə yenə də burada
-istisna edilə bilər və ya bu qoruyucu söndürülübsə, hətta `freeAccessPolicy: "strict"` aktiv olduqda belə siyahıda qala bilər.
+`excludeTosAvoid` (defolt `true`) seçilmiş `tos` hökmü (`FreeModelBudget.tos`) `"avoid"` olan istənilən namizədi silir — eyni sahədən yenidən istifadə edir `hidePaidModels`-nin bacı sənədlərini (`docs/reference/FREE_TIERS.md`) artıq doldurur. Qəsdən `freeAccessPolicy` dən ayrı: namizəd iqtisadi cəhətdən `SAFE` ola bilər və hələ də müqavilə səbəblərinə görə burada xaric edilə bilər və ya `freeAccessPolicy: "strict"` aktiv olsa belə, bu qoruyucu söndürüldükdə buraxıla bilər.
 
-## Qoruyucunun nələri istisna etdiyini görmək
+## Mühafizəçinin nəyi istisna etdiyini görən
 
-`GET /v1/auto-combo/{channel}/candidates` bu qoruyucunun
-göndərişdən kənarda saxlayacağı namizədlər də daxil olmaqla bütün namizədləri sadalayır və hər biri `freeAccessExclusion` daşıyır — qoruyucunun
-şərtləri ödənildikdə `null`, əks halda isə səbəb göstərilir. Siyahı yalnız məlumat verir; heç vaxt məcburi tətbiq etmir. Siyasətin söndürülməsi
-sahəni hər yerdə `null` saxlayır və heç bir xərc yaratmır.
+`GET /v1/auto-combo/{channel}/candidates` hər bir namizədi, o cümlədən bu mühafizəçinin göndərilməyəcəyini siyahıya alır və mühafizəçi razı qaldıqda hər biri `freeAccessExclusion` — `null` daşıyır, əks halda səbəb. Siyahı hesabatları; heç vaxt tətbiq etmir. Siyasəti söndürmək hər yerdə `null` sahəsini tərk edir və heç bir xərc tələb etmir.
 
-| `freeAccessExclusion`  | Mənası                                                                                                                     | Bununla bağlı nə etməli                                                                                                            |
-| :--------------------- | :------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------- |
-| `not-in-catalog`       | Provayder/model cütü `FREE_MODEL_BUDGETS` daxilində yoxdur.                                                                | Seçilmiş qeyd əlavə edin və ya yeni cütlərin başlanğıcda istisna edilməsini qəbul edin — dizayn belədir.                           |
-| `regime-not-free`      | Kataloqdadır, lakin onun `freeType` dəyəri pulsuz giriş verən növlərdən deyil (məsələn, dayandırılmış tarif).              | Düzəldiləsi heç nə yoxdur. Model ödənişlidir.                                                                                      |
-| `no-hard-stop`         | Pulsuz rejimdir, lakin `hardStopGuaranteed` dəyəri `true` deyil, buna görə limitin aşılması səssizcə ödəniş başlada bilər. | Provayderin şərtlərini yoxlayın və bayrağı şərhdə mənbə ilə birlikdə təyin edin — bunu heç vaxt kataloqu böyütmək üçün etməyin.    |
-| `contradictory-noauth` | Kataloq qeydi `keyless` olmayan autentifikasiyasız namizəd. Uyğunsuz metadata olduqda təhlükəsizlik məqsədilə rədd edilir. | Kataloq qeydini düzəldin; bu iki fakt bir-biri ilə ziddiyyət təşkil edir.                                                          |
-| `exhausted`            | Yeni oxunuş limitin tükəndiyini göstərir.                                                                                  | Sıfırlanmanı gözləyin. Bu, öz-özünə həll olunur.                                                                                   |
-| `state-unknown`        | Kvota oxunuşu yoxdur və ya mövcud oxunuş etibar etmək üçün çox köhnədir.                                                   | Araşdırın: provayder üçün istifadə adapteri qeydiyyatdan keçirilməmiş ola bilər və ya kvota sorğusu uğursuz olur.                  |
-| `no-connection`        | Namizədin yoxlanılacaq heç bir hesabı yoxdur.                                                                              | Bu, kvota problemi deyil: namizəd bağlantısız yaradılıb, buna görə heç bir axtarış aparılmayıb. Hovuzun necə qurulduğunu yoxlayın. |
+| `freeAccessExclusion`  | Nə deməkdir                                                                                                                 | Bununla bağlı nə etməli                                                                                                              |
+| :--------------------- | :-------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------- |
+| `not-in-catalog`       | provider/model cütü `FREE_MODEL_BUDGETS` də yoxdur.                                                                         | Təcrübəli giriş əlavə edin və ya yeni cütlərin dizayndan çıxarılan — başlamasını qəbul edin.                                         |
+| `regime-not-free`      | Kataloqlaşdırılıb, lakin onun `freeType` pulsuz girişi təmin edən biri deyil (məsələn, dayandırılmış səviyyə).              | Düzəltəcək heç nə yoxdur. Model pula başa gəlir.                                                                                     |
+| `no-hard-stop`         | Pulsuz rejim, lakin `hardStopGuaranteed` `true` deyil, ona görə də müavinətin aşılması səssizcə hesablaşmaya başlaya bilər. | Provayderin şərtlərini yoxlayın və şərhdə mənbə ilə bayrağı təyin edin — heç vaxt kataloqu böyütməyin.                               |
+| `contradictory-noauth` | Kataloq girişi `keyless` olmayan qeyri-auth namizəd. Uyğun olmayan metadata üzrə uğursuz bağlandı.                          | Kataloq girişini düzəldin; iki fakt razılaşmır.                                                                                      |
+| `exhausted`            | Təzə oxunuşda müavinətin bitdiyi deyilir.                                                                                   | Sıfırlamağı gözləyin. Bu özü həll edir.                                                                                              |
+| `state-unknown`        | Kvota oxunmur və ya etibar etmək üçün çox köhnə.                                                                            | Baxın: provayderin qeydiyyatdan keçmiş heç bir istifadə adapteri olmaya bilər və ya kvota gətirmə uğursuz olur.                      |
+| `no-connection`        | Namizədin yoxlamaq üçün heç bir hesabı yoxdur.                                                                              | Kvota problemi deyil: namizəd heç bir əlaqə olmadan quruldu, buna görə də heç bir şeyə baxılmadı. Hovuzun necə yığıldığını yoxlayın. |
 
-Son iki halı bir-birindən ayırmaq xüsusilə vacibdir. Tükənmiş limit öz-özünə sıfırlanır; heç vaxt
-gəlməyən oxunuş isə axtarışın özünün pozulduğunu göstərir və indiyədək hər ikisi kənardan
-eyni görünürdü — namizəd sadəcə yoxa çıxırdı.
+Son ikisi ayrılmağa dəyər cütdür. Tükənmiş müavinət öz-özünə bərpa olunur; heç vaxt gəlməyən bir oxu, axtarışın özünün pozulduğunu bildirir və indiyə qədər hər ikisi kənardan eyni görünürdü — namizəd sadəcə itdi.
 
-**Bir boşluq qalır və bu, qəsdəndir.** `excludeTosAvoid` hələ də namizədləri
-siyahı yaradılmazdan əvvəl çıxarır, buna görə seçilmiş `tos: "avoid"` dəyərinə malik model heç bir səbəb göstərilmədən mövcud olmur — bu,
-bölmənin sıfır xərc qoruyucusu üçün indicə aradan qaldırdığı eyni görünməzlikdir. Bunu da aradan qaldırmaq ToS istisnasının nə
-bildirməli olduğuna qərar verməyi tələb edir və bu, iqtisadi təhlükəsizlikdən ayrı məsələdir; bu səhifə həmin boşluq
-yoxmuş kimi davranmaq əvəzinə onu açıq şəkildə qeyd edir.
+**Bir boşluq qalır və bu, qəsdəndir.** `excludeTosAvoid` hələ siyahı qurulmazdan əvvəl namizədləri silir, ona görə də model seçilmiş `tos: "avoid"` heç bir səbəb olmadan yoxdur, çünki — eyni görünməzlik bu bölmənin sadəcə sıfır qiymətli qoruyucu üçün bağlanıb. Onu da bağlamaq, ToS istisnasının nəyi bildirməli olduğuna qərar vermək deməkdir, bu da iqtisadi təhlükəsizlikdən ayrı məsələdir; bu səhifə boşluğu yoxmuş kimi göstərmək əvəzinə onu adlandırır.
 
-Oflayn əvvəl/sonra müqayisəsi üçün `npx tsx scripts/ad-hoc/dry-run-strict-zero-cost.ts` canlı instansiyanın
-namizəd çıxışı ilə hələ də işləyir; o, hər namizədin real `connectionId` dəyərini oxuyur, buna görə
-bağlantı təhlükəsizliyi yolunu da sınaqdan keçirir. `keyless` namizədlər real bağlantı ilə deyil, sintetik
-autentifikasiyasız `connectionId` ilə gəlməlidir. dəqiq namizəd sayları
-hələ də canlı model aşkarlanmasından asılıdır və köhnə icradan köçürülmək əvəzinə hədəf yerləşdirmədə
-ölçülməlidir. `recurring-*` namizədi yalnız həm qeydiyyatdan keçirilmiş istifadə adapterinə, həm də
-`hardStopGuaranteed: true` dəyərinə malik olduqda keçir; natamam metadata təhlükəsizlik məqsədilə rədd edilməyə davam edir.
+Oflayn before/after üçün `npx tsx scripts/ad-hoc/dry-run-strict-zero-cost.ts` hələ də canlı nümunənin namizəd çıxışına qarşı işləyir; o, hər bir namizədin real `connectionId` oxuyur, buna görə də əlaqə-təhlükəsizlik yolunu həyata keçirir. Açarsız namizədlər heç vaxt real əlaqə olmadan sintetik no-auth `connectionId` ilə gəlməlidirlər. Dəqiq namizəd sayları hələ də canlı model kəşfindən asılıdır və köhnə buraxılışdan kopyalanmaq əvəzinə hədəf yerləşdirmə ilə ölçülməlidir. `recurring-*` namizədi yalnız qeydiyyatdan keçmiş istifadə adapteri və `hardStopGuaranteed: true` olduqda keçir; natamam metadata uğursuz qapalı olaraq qalır.
 
-`excludeTosAvoid: true` olduqda, seçilmiş `tos: "avoid"` dəyərinə malik hər namizəd çıxarılır. Bu, xəta deyil, ToS qoruyucusunu aktivləşdirməyin gözlənilən güzəştidir: məhz bu səbəbdən qoruyucu standart olaraq `false`
-dəyərinə malikdir (yuxarıdakı "ToS qoruyucusu" bölməsinə baxın).
+Defolt olaraq `excludeTosAvoid: true` ilə `tos: "avoid"` kimi seçilmiş hər bir namizəd silinir ki, bu da yerləşdirmənin qalan açarsız hovuzunu boşalta bilər. Bu, səhv deyil, ToS mühafizəçisinin gözlənilən ticarətidir. Həmin provayderləri `auto` marşrutlarında qəbul etmək üçün Combos səhifəsində " ToS ilə işarələnmiş provayderləri daxil edin: avtomatik olaraq qaçın" funksiyasını yandırın və ya `excludeTosAvoid: false` yadda saxlayın.
 
-## Aktivləşdirmə
+## Aktivləşdirilir
 
 ```json
 PUT /api/settings
 { "freeAccessPolicy": "strict", "excludeTosAvoid": false }
 ```
 
-Hər iki yeni parametrin standart qiyməti bu funksiya əlavə edilməzdən əvvəlki qiymətlərdir (`"off"` / `false`) — onların heç birini aktivləşdirməmək mövcud `auto/*` marşrutlaşdırma davranışını dəyişmir.
+`freeAccessPolicy` defolt olaraq `"off"`, `auto/*` marşrutlaşdırmasında heç nəyi dəyişmir. `excludeTosAvoid` defolt olaraq `true` dir; yuxarıdakı nümunə onu söndürür.

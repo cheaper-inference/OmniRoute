@@ -4,19 +4,15 @@
 
 ---
 
-Zaženite CLI `omniroute` na svojem prenosniku, medtem ko sam OmniRoute deluje nekje drugje
-(na VPS-u, domačem strežniku ali drugem računalniku v vašem omrežju Tailnet). Enkrat se prijavite z
-`omniroute connect`, nato pa **vsak** ukaz CLI cilja na ta oddaljeni
-strežnik — isti ukazi, isti izpis, le izvajanje poteka na oddaljenem strežniku.
+Zaženite `omniroute` CLI na prenosnem računalniku, medtem ko OmniRoute sam teče nekje drugje ( VPS, domači strežnik, drug stroj na vašem Tailnetu). Enkrat se prijavite z `omniroute connect` in od takrat naprej ukazi CLI ciljajo na ta oddaljeni strežnik. — isti ukazi, isti izhodni podatki, samo izvedeni proti oddaljenemu strežniku. Nekaj jih lahko deluje le na računalniku, na katerem tečejo: glejte [Ukazi, ki ostanejo na vašem računalniku](#commands-that-stay-on-your-machine).
 
-Ni vam treba namestiti drugega orodja: oddaljeni način uporablja običajni CLI `omniroute`
-in **žetone za dostop** z določenim obsegom.
+Ni drugega orodja za namestitev: oddaljeni način je običajni obseg `omniroute` CLI plus** dostopni žetoni** .
 
 ```bash
-npm install -g omniroute                 # običajni CLI
-omniroute connect 192.168.0.15           # prijava (geslo → žeton z določenim obsegom)
-omniroute models list                    # ← zdaj izpiše modele ODDALJENEGA strežnika
-omniroute configure codex                # ← iz oddaljenega kataloga zapiše lokalni profil Codex
+npm install -g omniroute                 # the normal CLI
+omniroute connect 192.168.0.15           # log in (password → scoped token)
+omniroute models list                    # ← now lists the REMOTE server's models
+omniroute configure codex                # ← writes a local Codex profile from the remote catalog
 ```
 
 ---
@@ -78,23 +74,45 @@ CLI ga potrdi prek `GET /api/cli/whoami` in shrani kot aktivni kontekst.
 
 ---
 
-## Obsegi
+## Območja
 
-Tri hierarhične ravni (`admin ⊃ write ⊃ read`):
+Tri ravni, hierarhične (`admin ⊃ write ⊃ read`):
 
-| Obseg   | Omogočena dejanja                                                                                |
-| ------- | ------------------------------------------------------------------------------------------------ |
-| `read`  | izpis/pregled — `models list`, `providers status`, `logs`, `usage`, `cost`                       |
-| `write` | branje **+** konfiguriranje/uveljavljanje — `setup-codex`, `keys add`, `config set`, kombinacije |
-| `admin` | pisanje **+** upravljanje — CRUD za `tokens`, dodajanje ponudnikov, storitve, pravilniki, oauth  |
+| Področje uporabe | Lahko naredim                                                                             |
+| ---------------- | ----------------------------------------------------------------------------------------- |
+| `read`           | list/inspect — `models list`, `providers status`, `logs`, `usage`, `cost`                 |
+| `write`          | prebrati**+** configure/apply — `setup-codex`, `config set`, kombinacije                  |
+| `admin`          | pisati**+** upravljanje — `tokens` CRUD, dodajanje ponudnikov, storitev, pravilnika, oaut |
 
-Strežnik določi obseg, ki ga zahteva posamezna pot, na podlagi metode HTTP
-(`GET`→branje, spremembe→pisanje) in skrbniškega seznama dovoljenih občutljivih področij
-(spremembe `/api/cli/tokens`, `/api/providers`, `/api/oauth`, `/api/services`, …).
-Žeton z nezadostnim obsegom prejme odgovor `403` z jasnim sporočilom.
+Strežnik sklepa o obsegu, ki ga zahteva vsaka pot, iz metode HTTP (`GET` → branje, mutacije → pisanje) in skrbniški seznam dovoljenih za občutljive površine (`/api/cli/tokens`, `/api/providers` mutacije, `/api/oauth`, `/api/services`, …). Žeton z nezadostnim obsegom prejme `403` z jasnim sporočilom.
 
-> Poti, ki zaganjajo procese (`/api/services/*`, `/api/mcp/*`, …), ostanejo
-> **dostopne samo prek povratne zanke** — oddaljeni žeton jih ne more nikoli doseči ne glede na obseg.
+> Poti, ki ustvarjajo procese (`/api/services/*`, `/api/mcp/*`, …), ostanejo** samo povratna zanka** — jih oddaljeni žeton ne more nikoli doseči, ne glede na obseg.
+
+---
+
+## Ukazi, ki ostanejo na vašem računalniku
+
+Ti ukazi delujejo na bazi podatkov, datotekah ali procesih računalnika, na katerem se izvajajo:
+
+| Ukaz                                                                                                                                                     | Za oddaljeni strežnik uporabite                                          |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `keys add`, `setup`                                                                                                                                      | `providers add <provider>` (`keys add` ga doseže za združljivo vozlišče) |
+| `keys list`, `providers list`                                                                                                                            | `providers status`                                                       |
+| `keys remove`                                                                                                                                            | `providers remove <connection>`                                          |
+| `providers rotate`                                                                                                                                       | `providers edit <connection> --credential-stdin`                         |
+| `providers test`, `providers test-all`                                                                                                                   | `test <connection>`, `test --all-providers`                              |
+| `serve`, `stop`, `restart`, `update`, `uninstall`, `backup`, `restore`, `providers validate`, `auth export`, `reset-password`, `reset-encrypted-columns` | isti ukaz na tem stroju                                                  |
+
+Ko oddaljeni strežnik poimenujete z `--context` ali `--base-url`, se ustavijo, ne spremenijo ničesar in natisnejo ukaz, ki ga bodo uporabili namesto tega. Ko prihaja le iz aktivnega konteksta ali iz okolja, se ustavijo tudi `keys add`, `keys list`, `keys remove` in `providers rotate` ; drugi delujejo na vaš stroj in to povedo.
+
+`keys add`, `keys list`, `keys remove`, `providers rotate` in ukazi `combo` se obrnejo na bazo podatkov vašega računalnika le, če je cilj strežnik vašega računalnika in je ta strežnik izklopljen. Trije ukazi `keys` to storijo tudi, ko ta strežnik nima poti, ki jo potrebujejo. Lastni strežnik vašega računalnika pomeni povratni naslov na `PORT` (privzeto `20128`), `DASHBOARD_PORT` ali `API_PORT`. Katera koli druga vrata povratne zanke so lahko tunel do oddaljenega strežnika, zato se štejejo kot ena. Tunela na enem od lastnih vrat vašega računalnika ni mogoče ločiti: zaprite ga, preden zaženete te ukaze.
+
+Če po shranjevanju konteksta spremenite `PORT`, kontekst `default` ohrani stara vrata in šteje tudi kot oddaljeni strežnik. Shranite kontekst z novimi vrati in preklopite nanj:
+
+```bash
+omniroute contexts add local --url http://localhost:3000
+omniroute contexts use local
+```
 
 ---
 
@@ -315,11 +333,11 @@ opencode -m omniroute/glm/glm-5.2 "..."          # najprej izvozite OMNIROUTE_AP
 
 ## Upravljanje kontekstov (preklapljanje med strežniki)
 
-**Kontekst** je shranjen strežnik (baseUrl + poverilnica + obseg). `omniroute connect` ga ustvari in aktivira; od takrat naprej vsak ukaz cilja nanj. Upravljajte in preklapljajte med njimi z `omniroute contexts`:
+A** kontekstu** je shranjen strežnik (baseUrl + poverilnica + obseg). `omniroute connect` ga ustvari in naredi aktivnega; od takrat naprej ukazi ciljajo nanj. Upravljajte in preklapljajte med njimi z `omniroute contexts`:
 
 ```bash
-omniroute contexts list            # vsi konteksti; aktivni je označen z ●
-omniroute contexts current         # aktivni strežnik, status avtentikacije, obseg
+omniroute contexts list            # all contexts; the active one is marked ●
+omniroute contexts current         # the active server, auth status, scope
 ```
 
 ```text
@@ -328,43 +346,43 @@ omniroute contexts current         # aktivni strežnik, status avtentikacije, ob
   | default | http://localhost:20128    | ✗     |       |
 ```
 
-**Preklapljanje strežnikov** — vsak naslednji ukaz sledi aktivnemu kontekstu:
+**Zamenjava strežnikov** ukazi — sledijo aktivnemu kontekstu, razen [tistih, ki ostanejo na vašem računalniku](#commands-that-stay-on-your-machine) :
 
 ```bash
-omniroute contexts use vps         # → vsi ukazi zdaj ciljajo oddaljeni VPS
-omniroute tokens list              #   (se izvedejo na VPS-u)
+omniroute contexts use vps         # → commands now go to the remote VPS
+omniroute tokens list              #   (runs against the VPS)
 
-omniroute contexts use default     # → nazaj na localhost
-omniroute tokens list              #   (se izvedejo na lokalnem strežniku)
+omniroute contexts use default     # → back to localhost
+omniroute tokens list              #   (runs against the local server)
 ```
 
-**Ročno dodajte kontekst** (namesto `connect`), ga preglejte ali preimenujte:
+**Ročno dodajte kontekst** (namesto `connect`), preglejte ali preimenujte:
 
 ```bash
 omniroute contexts add staging --url https://staging.example.com:20128 \
   --access-token oma_live_xxxx --scope write --description "staging box"
-omniroute contexts show staging    # podrobnosti za en kontekst
+omniroute contexts show staging    # full details for one context
 omniroute contexts rename staging stg
 ```
 
-**Odstranite kontekst** — zahteva potrditev; podajte `--yes`, da jo preskočite (potrebno za skripte / neinteraktivne lupine, ki bi sicer varno zavrnile):
+**Odstranite kontekst** — zahteva potrditev; podajte `--yes`, da ga preskočite (potrebno za skripte/neinteraktivne lupine, ki sicer varno zavrnejo):
 
 ```bash
 omniroute contexts remove stg --yes
 ```
 
-> `default` (localhost) ni mogoče odstraniti. Odstranitev aktivnega konteksta povzroči vrnitev na `default`. Nasvet: odstranitev konteksta izbriše le **lokalno** shranjeno poverilnico — prekličite žeton na strežniku z `omniroute tokens revoke <id>`, da dejansko prekinete dostop.
+> `default` (localhost) ni mogoče odstraniti. Odstranjevanje aktivnega konteksta se vrne na `default`. Namig: odstranitev konteksta samo izpusti** lokalni** shranjena poverilnica — prekliče žeton na strežniku z `omniroute tokens revoke <id>`, da dejansko prekine dostop.
 
-**Izvoz / uvoz kontekstov** (npr. za premikanje med napravami). Izvozi privzeto izpustijo poverilnice, vključno s poverilnicami, shranjenimi z nadomestnim datotečnim mehanizmom. Eksplicitno uporabite `--include-secrets`, ko je potrebna prenosna varnostna kopija, ki vsebuje poverilnice:
+**Izvoz / uvoz** kontekstih (npr. za premikanje med stroji). Izvozi privzeto izpustijo poverilnice, vključno s poverilnicami, ki jih shrani nadomestna datoteka. Izrecno uporabite `--include-secrets`, ko je potrebna prenosna varnostna kopija s poverilnicami:
 
 ```bash
-omniroute contexts export --out contexts.json     # redigirano; privzeta destinacija: stdout
+omniroute contexts export --out contexts.json     # redacted; default destination: stdout
 omniroute contexts export --include-secrets --out private-contexts.json
-omniroute contexts import contexts.json            # prepiši; --merge za ohranitev obstoječih
-omniroute contexts migrate --yes                  # premakni stare navadne žetone v shrambo ključev
+omniroute contexts import contexts.json            # overwrite; --merge to keep existing
+omniroute contexts migrate --yes                  # move legacy plaintext tokens to keychain
 ```
 
-`--include-secrets` razreši reference na shrambo ključev pred izvozom in ne uspe, če katere koli referencirane poverilnice ni mogoče prebrati. `--no-secrets` ima vedno prednost. Izvozne datoteke so zapisane atomarno z načinom `0600`. Ekspliciten izvoz, ki vsebuje skrivnosti, obravnavajte kot skrivni material. Na sistemih brez glave brez uporabne shrambe ključev OS se CLI vrne na `config.json` z načinom `0600` in izpiše enkratno opozorilo; privzeti izvoz ostane v tem načinu redigiran.
+`--include-secrets` razreši sklice na verige ključev pred izvozom in ne uspe, če katere koli poverilnice s sklicevanjem ni mogoče prebrati. `--no-secrets` ima vedno prednost. Izvozne datoteke so zapisane atomsko z načinom `0600`. Eksplicitni izvoz s skrivnostjo obravnavajte kot tajno gradivo. Na brezglavih sistemih brez uporabnega obeska za ključe OS se CLI vrne na `config.json` z načinom `0600` in natisne enkratno opozorilo; privzeti izvoz v tem načinu ostane redigiran.
 
 ---
 

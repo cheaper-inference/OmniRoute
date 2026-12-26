@@ -75,7 +75,7 @@ _*/                      # private local-only folders (anchored /_* ignore); nev
 | ફાઈલ        | હેતુ                                                                 |
 | ----------- | ------------------------------------------------------------------ |
 | `AGENTS.md` | દરેક AI સહાયક માટે સત્યનો એક સ્ત્રોત: સંમેલનો, ગુણવત્તાના દરવાજા, સખત નિયમો |
-| `CLAUDE.md` | ક્લાઉડ કોડ-વિશિષ્ટ ડેલ્ટા; `AGENTS.md` આયાત કરે છે                       |
+| `CLAUDE.md` | Claude કોડ-વિશિષ્ટ ડેલ્ટા; `AGENTS.md` આયાત કરે છે                      |
 | `GEMINI.md` | જેમિની-વિશિષ્ટ ડેલ્ટા; પાછા `AGENTS.md` તરફ નિર્દેશ કરે છે                 |
 
 તેઓ જે કોડનું વર્ણન કરે છે તેની બાજુમાં નેસ્ટેડ માર્ગદર્શિકાઓ પણ અસ્તિત્વમાં છે: `open-sse/services/AGENTS.md` અને `src/lib/db/AGENTS.md`.
@@ -94,30 +94,30 @@ _*/                      # private local-only folders (anchored /_* ignore); nev
 
 ### TypeScript, Next.js અને ડૉક્સ બિલ્ડ
 
-| ફાઈલ                                      | હેતુ                                                                   |
-| ----------------------------------------- | -------------------------------------------------------------------- |
-| `tsconfig.json`                           | આધાર TypeScript રૂપરેખા અને પાથ ઉપનામો (`@/*`, `@omniroute/open-sse`)   |
-| `tsconfig.typecheck-core.json`            | `npm run typecheck:core` સ્લાઇસ                                       |
-| `tsconfig.typecheck-noimplicit-core.json` | `npm run typecheck:noimplicit:core` (કડક `noImplicitAny`) સ્લાઇસ      |
-| `tsconfig.typecheck-api.json`             | API-રૂટ ટાઇપચેક સ્લાઇસ (`scripts/check/check-api-typecheck.mjs`)        |
-| `tsconfig.typecheck-dashboard.json`       | ડેશબોર્ડ ટાઇપચેક સ્લાઇસ (`npm run check:dashboard-typecheck`)            |
-| `tsconfig.build.json`                     | ઉત્પાદન ટાઇપચેક (`npm run typecheck:build`, `check:build-typecheck`)   |
-| `tsconfig.mitm.json`                      | MITM બિલ્ડ રૂપરેખા `scripts/build/buildMitm.mjs` દ્વારા ઉપયોગમાં લેવાય છે   |
-| `next.config.mjs`                         | Next.js 16 રૂપરેખા (સ્ટેન્ડઅલોન આઉટપુટ, બિલ્ડ-પ્રોફાઇલ ઉપનામો)               |
-| `source.config.ts`                        | Fumadocs `defineDocs` રૂપરેખા: જે `docs/` વિભાગો `/docs` માં કમ્પાઇલ કરે છે |
-| `postcss.config.mjs`                      | PostCSS / Tailwind પાઇપલાઇન                                          |
+| ફાઈલ                                      | હેતુ                                                                    |
+| ----------------------------------------- | --------------------------------------------------------------------- |
+| `tsconfig.json`                           | આધાર TypeScript રૂપરેખા અને પાથ ઉપનામો (`@/*`, `@omniroute/open-sse`)    |
+| `tsconfig.typecheck-core.json`            | `npm run typecheck:core` સ્લાઇસ                                        |
+| `tsconfig.typecheck-noimplicit-core.json` | `npm run typecheck:noimplicit:core` (કડક `noImplicitAny`) સ્લાઇસ       |
+| `tsconfig.typecheck-api.json`             | API-રૂટ ટાઇપચેક સ્લાઇસ (`scripts/check/check-api-typecheck.mjs`)         |
+| `tsconfig.typecheck-dashboard.json`       | ડેશબોર્ડ ટાઇપચેક સ્લાઇસ (`npm run check:dashboard-typecheck`)             |
+| `tsconfig.build.json`                     | ઉત્પાદન ટાઇપચેક (`npm run typecheck:build`, `check:build-typecheck`)    |
+| `tsconfig.mitm.json`                      | MITM બિલ્ડ રૂપરેખા `scripts/build/buildMitm.mjs` દ્વારા ઉપયોગમાં લેવાય છે    |
+| `next.config.mjs`                         | Next.js 16 રૂપરેખા (સ્ટેન્ડઅલોન આઉટપુટ, બિલ્ડ-પ્રોફાઇલ ઉપનામો)                |
+| `source.config.ts`                        | Fumadocs `defineDocs` config: જે `docs/` વિભાગો `/docs` માં કમ્પાઇલ કરે છે |
+| `postcss.config.mjs`                      | PostCSS / Tailwind પાઇપલાઇન                                           |
 
 ### લિન્ટ અને ફોર્મેટિંગ
 
-| ફાઈલ                                      | હેતુ                                                                                    |
-| ----------------------------------------- | ------------------------------------------------------------------------------------- |
-| `eslint.config.mjs`                       | મુખ્ય ESLint ફ્લેટ રૂપરેખા (`npm run lint`, `config/quality/eslint-suppressions.json` સાથે ) |
-| `eslint.complexity-ratchets.config.mjs`   | એક ESLint પાસમાં જટિલતા અને જ્ઞાનાત્મક-જટિલતા રેચેટ્સ દ્વારા ઉપયોગમાં લેવાતી એકલ રૂપરેખા          |
-| `eslint.complexity.config.mjs`            | માત્ર કોર `complexity` + `max-lines-per-function` સાથે એકલ રૂપરેખા (પરીક્ષણો દ્વારા વપરાયેલ) |
-| `prettier.config.mjs` / `.prettierignore` | Prettier નિયમો અને બાકાત                                                               |
-| `.editorconfig`                           | એડિટર ડિફોલ્ટ્સ (2-સ્પેસ ઇન્ડેન્ટેશન)                                                         |
-| `.markdownlint.json`                      | એડવાઇઝરી માર્કડાઉન લિન્ટ (`npm run lint:md`)                                            |
-| `.vale.ini`                               | સલાહકારી ગદ્ય લિન્ટ (`npm run lint:prose`), `.vale/` માં શબ્દભંડોળ                         |
+| ફાઈલ                                      | હેતુ                                                                                         |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `eslint.config.mjs`                       | મુખ્ય ESLint ફ્લેટ રૂપરેખા (`npm run lint`, `config/quality/eslint-suppressions.json` સાથે )      |
+| `eslint.complexity-ratchets.config.mjs`   | એક ESLint પાસમાં જટિલતા અને જ્ઞાનાત્મક-જટિલતા રેચેટ્સ દ્વારા ઉપયોગમાં લેવાતી એકલ રૂપરેખા               |
+| `eslint.complexity.config.mjs`            | માત્ર કોર `complexity` + `max-lines-per-function` સાથે એકલ રૂપરેખા (પરીક્ષણો દ્વારા વપરાયેલ)      |
+| `prettier.config.mjs` / `.prettierignore` | Prettier નિયમો અને બાકાત                                                                    |
+| `.editorconfig`                           | એડિટર ડિફોલ્ટ્સ (2-સ્પેસ ઇન્ડેન્ટેશન)                                                              |
+| `.markdownlint.json`                      | એડવાઇઝરી માર્કડાઉન લિન્ટ (`npm run lint:md`), ફાઇલો તે `.markdownlint-cli2.jsonc` માં છોડી દે છે |
+| `.vale.ini`                               | સલાહકારી ગદ્ય લિન્ટ (`npm run lint:prose`), `.vale/` માં શબ્દભંડોળ                              |
 
 ### પરીક્ષણો, મૂલ્યાંકન અને કવરેજ
 
@@ -138,8 +138,8 @@ _*/                      # private local-only folders (anchored /_* ignore); nev
 | ફાઈલ                              | હેતુ                                                                      |
 | --------------------------------- | ----------------------------------------------------------------------- |
 | `Dockerfile`                      | મલ્ટી-સ્ટેજ ઇમેજ (`builder` → `runner-base` → `runner-web` / `runner-cli*`) |
-| `Dockerfile.bun`                  | Bun રનટાઈમ પર વૈકલ્પિક ઈમેજ ( `docker-publish.yml` દ્વારા બિલ્ટ)             |
-| `docker-compose.yml`              | પ્રોફાઇલ્સ સાથે ડિફોલ્ટ કંપોઝ કરો (બેઝ, વેબ, ક્લિ, હોસ્ટ, મેમરી, ક્લિપ્રોક્સીપી, …)  |
+| `Dockerfile.bun`                  | Bun રનટાઇમ પર વૈકલ્પિક ઇમેજ ( `docker-publish.yml` દ્વારા બિલ્ટ)             |
+| `docker-compose.yml`              | પ્રોફાઇલ્સ સાથે ડિફોલ્ટ કંપોઝ કરો (બેઝ, વેબ, ક્લી, હોસ્ટ, મેમરી, ક્લિપ્રોક્સીપી, …)  |
 | `docker-compose.prod.yml`         | પોર્ટ 20130 પર અલગ ઉત્પાદન-સ્નેપશોટ ઉદાહરણ                                  |
 | `docker-compose.selfhost.yml`     | વન-કમાન્ડ લૂપબેક સ્વ-યજમાન ( `.env.selfhost.example` સાથે જોડી)              |
 | `docker-compose.ollama-local.yml` | Docker OmniRoute યજમાન-મૂળ Ollama સાથે વાત કરે છે                           |
@@ -262,14 +262,14 @@ API રૂટ `Route → CORS → Zod validation → optional auth → policy �
 
 ### `src/lib/db/` — ડેટાબેઝ
 
-| પાથ                   | હેતુ                                                                                               |
-| --------------------- | ------------------------------------------------------------------------------------------------ |
-| `db/core.ts`          | `getDbInstance()` સિંગલટન (WAL જર્નલિંગ)                                                            |
-| `db/migrations/`      | ક્રમાંકિત, અવિચારી `.sql` સ્થળાંતર (લેખતી વખતે 236 ફાઇલો; `check-migration-numbering.mjs` ગાર્ડ્સ નંબરિંગ) |
-| `db/migrationRunner/` | સ્થળાંતર દોડવીર                                                                                    |
-| `db/adapters/`        | SQLite ડ્રાઇવર એડેપ્ટર્સ (better-sqlite3, નોડ: sqlite, બન: sqlite, sql.js)                           |
-| `db/repositories/`    | SQLite રીપોઝીટરી અમલીકરણો (કોમ્બોઝ, પ્લેગ્રાઉન્ડ પ્રીસેટ્સ, રૂટીંગ રૂપરેખા)                                  |
-| `db/<domain>.ts`      | લગભગ 213 ડોમેન મોડ્યુલો (પ્રદાતાઓ, કોમ્બોઝ, apiKeys, સેટિંગ્સ, ઉપયોગ, …) — હંમેશા આને સીધા આયાત કરે છે        |
+| પાથ                   | હેતુ                                                                                             |
+| --------------------- | ---------------------------------------------------------------------------------------------- |
+| `db/core.ts`          | `getDbInstance()` સિંગલટન (WAL જર્નલિંગ)                                                          |
+| `db/migrations/`      | ક્રમાંકિત, અયોગ્ય `.sql` સ્થળાંતર (લેખતી વખતે 236 ફાઇલો; `check-migration-numbering.mjs` ગાર્ડ્સ નંબરિંગ) |
+| `db/migrationRunner/` | સ્થળાંતર દોડવીર                                                                                  |
+| `db/adapters/`        | SQLite ડ્રાઇવર એડેપ્ટર્સ (better-sqlite3, નોડ: sqlite, બન: sqlite, sql.js)                         |
+| `db/repositories/`    | SQLite રીપોઝીટરી અમલીકરણો (કોમ્બોઝ, પ્લેગ્રાઉન્ડ પ્રીસેટ્સ, રૂટીંગ રૂપરેખા)                                |
+| `db/<domain>.ts`      | લગભગ 213 ડોમેન મોડ્યુલો (પ્રદાતાઓ, કોમ્બોઝ, apiKeys, સેટિંગ્સ, ઉપયોગ, …) — હંમેશા આને સીધા આયાત કરે છે      |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 
@@ -278,12 +278,12 @@ API રૂટ `Route → CORS → Zod validation → optional auth → policy �
 | `domain/policyEngine.ts`                                       | પોલિસી એન્જિન                                                                                                                                  |
 | `domain/fallbackPolicy.ts`, `lockoutPolicy.ts`, `costRules.ts` | ફોલબેક નિર્ણયો, લોકઆઉટ નીતિ, ખર્ચ નિયમો                                                                                                          |
 | `domain/quotaCache*.ts`, `quotaSnapshot*.ts`                   | ક્વોટા કેશ અને સ્નેપશોટ દ્રઢતા                                                                                                                      |
-| `domain/assessment/`                                           | મોડેલ આકારણી (મૂલ્યાંકનકર્તા, વર્ગીકૃત કરનાર, સ્વ-હીલર)                                                                                               |
+| `domain/assessment/`                                           | મોડલ આકારણી (મૂલ્યાંકનકર્તા, વર્ગીકૃત કરનાર, સ્વ-હીલર)                                                                                               |
 | `server/authz/`                                                | અધિકૃતતા પાઇપલાઇન અને રૂટ ગાર્ડ (`routeGuard.ts`) — જુઓ [AUTHZ_GUIDE.md](AUTHZ_GUIDE.md), [ROUTE_GUARD_TIERS.md](../security/ROUTE_GUARD_TIERS.md) |
 | `server/origin/`, `server/cors/`                               | Public/MCP/WS ઓરિજિન રિઝોલ્યુશન અને CORS — જુઓ [CORS.md](../security/CORS.md)                                                                     |
 | `server/ws/`                                                   | લાઇવ ડેશબોર્ડ WebSocket સર્વર                                                                                                                    |
 | `shared/components/`                                           | `packages/ui-kit` — પર ડેશબોર્ડ ઘટકો અને એડેપ્ટર જુઓ [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)                                                           |
-| `shared/constants/`                                            | પ્રદાતા કેટેલોગ (`providers.ts`), રૂટીંગ વ્યૂહરચના, CLI ટૂલ્સ, આઇકોન મેપ, અપસ્ટ્રીમ હેડર ડિનાલિસ્ટ, …                                                       |
+| `shared/constants/`                                            | પ્રદાતા કેટલોગ (`providers.ts`), રૂટીંગ વ્યૂહરચના, CLI ટૂલ્સ, આઇકન મેપ, અપસ્ટ્રીમ હેડર ડિનાલિસ્ટ, …                                                        |
 | `shared/validation/`                                           | Zod સ્કીમા અને માન્યતા સહાયકો                                                                                                                    |
 | `shared/utils/`                                                | સર્કિટ બ્રેકર, API-કી ઓથ, ફેચ ટાઇમઆઉટ, ફીચર ફ્લેગ્સ, …                                                                                               |
 | `shared/middleware/`, `network/`, `services/`, `hooks/`        | ચેટ એડમિશન મિડલવેર, નેટવર્ક હેલ્પર્સ, ક્લાયંટ સેવાઓ, React હુક્સ                                                                                          |

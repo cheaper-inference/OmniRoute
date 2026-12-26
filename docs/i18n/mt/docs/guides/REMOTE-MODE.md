@@ -4,19 +4,15 @@
 
 ---
 
-Ħaddem is-CLI `omniroute` fuq il-laptop tiegħek waqt li OmniRoute nnifsu jkun qed jaħdem xi mkien ieħor
-(VPS, server tad-dar, magna oħra fuq it-Tailnet tiegħek). Tidħol darba permezz ta'
-`omniroute connect`, u minn hemm ’il quddiem **kull** kmand tas-CLI jimmira lejn dak is-server
-remot — l-istess kmandi, l-istess output, iżda eżegwiti fuq is-server remot.
+Mexxi l- `omniroute` CLI fuq il-laptop tiegħek waqt li OmniRoute innifsu jaħdem x'imkien ieħor ( VPS, home server, magna oħra fuq it-Tailnet tiegħek). Idħol darba `omniroute connect`, u minn dakinhar 'il quddiem il-kmandi CLI jimmiraw għal dak is-server remot — l-istess kmandi, l-istess output, esegwiti biss kontra l-remote. Ftit jistgħu jaġixxu biss fuq il-magna li jaħdmu fuqha: ara [Kmandi li jibqgħu fuq il-magna tiegħek](#commands-that-stay-on-your-machine).
 
-M’hemmx għodda oħra x’tinstalla: il-modalità remota tuża s-CLI `omniroute` normali
-flimkien ma’ **tokens ta’ aċċess** b’ambitu definit.
+M'hemm l-ebda għodda oħra biex tinstalla: il-modalità remota hija `omniroute` CLI plus skoped regolari** tokens ta' aċċess** .
 
 ```bash
-npm install -g omniroute                 # is-CLI normali
-omniroute connect 192.168.0.15           # idħol (password → token b’ambitu definit)
-omniroute models list                    # ← issa jelenka l-mudelli tas-server REMOT
-omniroute configure codex                # ← jikteb profil lokali ta’ Codex mill-katalgu remot
+npm install -g omniroute                 # the normal CLI
+omniroute connect 192.168.0.15           # log in (password → scoped token)
+omniroute models list                    # ← now lists the REMOTE server's models
+omniroute configure codex                # ← writes a local Codex profile from the remote catalog
 ```
 
 ---
@@ -82,19 +78,41 @@ Iż- CLI tivvalidaha permezz `GET /api/cli/whoami` u tissejvjah bħala l-kuntest
 
 Tliet livelli, ġerarkiċi (`admin ⊃ write ⊃ read`):
 
-| Ambitu  | X’jista’ jagħmel                                                                              |
-| ------- | --------------------------------------------------------------------------------------------- |
-| `read`  | jelenka/jeżamina — `models list`, `providers status`, `logs`, `usage`, `cost`                 |
-| `write` | read **+** jikkonfigura/japplika — `setup-codex`, `keys add`, `config set`, kombinazzjonijiet |
-| `admin` | write **+** jimmaniġġja — CRUD ta’ `tokens`, iżid providers, servizzi, policy, oauth          |
+| Ambitu  | Jista 'jagħmel                                                                    |
+| ------- | --------------------------------------------------------------------------------- |
+| `read`  | list/inspect — `models list`, `providers status`, `logs`, `usage`, `cost`         |
+| `write` | aqra**+** configure/apply — `setup-codex`, `config set`, combos                   |
+| `admin` | ikteb**+** jimmaniġġjaw — `tokens` CRUD, żid fornituri, servizzi, politika, oauth |
 
-Is-server jiddeduċi l-ambitu meħtieġ għal kull rotta mill-metodu HTTP
-(`GET`→read, bidliet→write), flimkien ma’ lista ta’ permessi admin għal partijiet sensittivi
-(bidliet f’`/api/cli/tokens`, `/api/providers`, `/api/oauth`, `/api/services`, …).
-Token b’ambitu insuffiċjenti jirċievi `403` b’messaġġ ċar.
+Is-server jiddeduċi l-ambitu li kull rotta teħtieġ mill-metodu HTTP (`GET` → read, mutations → write ) flimkien ma ' allowlist admin għal uċuħ sensittivi (`/api/cli/tokens`, `/api/providers` mutations, `/api/oauth`, `/api/services`, …). Token b'ambitu insuffiċjenti jikseb `403` b'messaġġ ċar.
 
-> Rotot li jniedu proċessi (`/api/services/*`, `/api/mcp/*`, …) jibqgħu
-> **aċċessibbli biss permezz tal-loopback** — token remot qatt ma jista’ jilħaqhom, ikun xi jkun l-ambitu tiegħu.
+> Rotot li jbid proċessi (`/api/services/*`, `/api/mcp/*`, …) jibqgħu** loopback-biss** — token remot qatt ma jista' jilħaqhom, irrispettivament mill-ambitu.
+
+---
+
+## Kmandi li jibqgħu fuq il-magna tiegħek
+
+Dawn il-kmandi jaħdmu fuq id-database, il-fajls jew il-proċessi tal-magna li jaħdmu fuqha:
+
+| Kmand                                                                                                                                                    | Għas-server remot, uża                                                 |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `keys add`, `setup`                                                                                                                                      | `providers add <provider>` (`keys add` jilħaqha għal node kompatibbli) |
+| `keys list`, `providers list`                                                                                                                            | `providers status`                                                     |
+| `keys remove`                                                                                                                                            | `providers remove <connection>`                                        |
+| `providers rotate`                                                                                                                                       | `providers edit <connection> --credential-stdin`                       |
+| `providers test`, `providers test-all`                                                                                                                   | `test <connection>`, `test --all-providers`                            |
+| `serve`, `stop`, `restart`, `update`, `uninstall`, `backup`, `restore`, `providers validate`, `auth export`, `reset-password`, `reset-encrypted-columns` | l-istess kmand, fuq dik il-magna                                       |
+
+Meta ssemmi server remot `--context` jew `--base-url`, dawn jieqfu, ma jibdlu xejn u jistampaw il-kmand biex tużahom minflok. Meta tiġi biss mill-kuntest attiv jew mill-ambjent, `keys add`, `keys list`, `keys remove` u `providers rotate` jieqfu wkoll; l-oħrajn jaġixxu fuq il-magna tiegħek u jgħidu hekk.
+
+`keys add`, `keys list`, `keys remove`, `providers rotate` u l-kmandi `combo` jduru għad-database tal-magna tiegħek biss meta l-mira tkun is-server tal-magna tiegħek stess u dak is-server ikun mitfi. It-tliet kmandi `keys` jagħmlu dan ukoll meta dak is-server ma jkollux ir-rotta li għandhom bżonn. Is-server tal-magna tiegħek stess ifisser indirizz loopback fuq `PORT` (default `20128`), `DASHBOARD_PORT` jew `API_PORT`. Kwalunkwe port loopback ieħor jista 'jkun mina għal server remot, għalhekk jgħodd bħala wieħed. Mina f'wieħed mill-portijiet tal-magna tiegħek stess ma tistax tiġi separata: agħlaqha qabel ma tmexxi dawn il-kmandi.
+
+Jekk tibdel `PORT` wara li ssalva kuntest, il-kuntest `default` iżomm il-port il-qadim u jgħodd ukoll bħala server remot. Issejvja kuntest mal-port il-ġdid u aqleb għalih:
+
+```bash
+omniroute contexts add local --url http://localhost:3000
+omniroute contexts use local
+```
 
 ---
 
@@ -317,29 +335,29 @@ opencode -m omniroute/glm/glm-5.2 "..."          # esporta OMNIROUTE_API_KEY l-e
 
 ---
 
-## Il-ġestjoni tal-kuntesti (tibdil bejn is-servers)
+## Ġestjoni ta' kuntesti (aqleb bejn servers)
 
-**Kuntest** huwa server salvat (baseUrl + kredenzjali + skop). `omniroute connect` joħloq wieħed u jagħmlu attiv; minn hemm 'il quddiem kull kmand jimmira lejh. Immaniġġja u aqleb bejniethom b'`omniroute contexts`:
+A** kuntest** huwa server salvat ( skop baseUrl + kredenzjali + ). `omniroute connect` joħloq wieħed u jagħmilha attiva; minn dakinhar 'il quddiem il-kmandi jimmirawha. Immaniġġja u aqleb bejniethom `omniroute contexts`:
 
 ```bash
-omniroute contexts list            # il-kuntesti kollha; dak attiv huwa mmarkat ●
-omniroute contexts current         # is-server attiv, l-istatus tal-awtentikazzjoni, l-iskop
+omniroute contexts list            # all contexts; the active one is marked ●
+omniroute contexts current         # the active server, auth status, scope
 ```
 
 ```text
-  | Isem    | URL Bażi                  | Awtentikazzjoni | Skop  | Deskrizzjoni
-● | vps     | http://100.67.86.91:20128 | token           | admin | OmniRoute Remot (…)
-  | default | http://localhost:20128    | ✗               |       |
+  | Name    | Base URL                  | Auth  | Scope | Description
+● | vps     | http://100.67.86.91:20128 | token | admin | Remote OmniRoute (…)
+  | default | http://localhost:20128    | ✗     |       |
 ```
 
-**Aqleb is-servers** — kull kmand sussegwenti jsegwi l-kuntest attiv:
+**Aqleb is-servers** Kmandi — jsegwu l-kuntest attiv, ħlief [dawk li jibqgħu fuq il-magna tiegħek](#commands-that-stay-on-your-machine) :
 
 ```bash
-omniroute contexts use vps         # → il-kmandi kollha issa jolqtu l-VPS remot
-omniroute tokens list              #   (titħaddem kontra l-VPS)
+omniroute contexts use vps         # → commands now go to the remote VPS
+omniroute tokens list              #   (runs against the VPS)
 
-omniroute contexts use default     # → lura għal localhost
-omniroute tokens list              #   (titħaddem kontra s-server lokali)
+omniroute contexts use default     # → back to localhost
+omniroute tokens list              #   (runs against the local server)
 ```
 
 **Żid kuntest manwalment** (minflok `connect`), spezzjona, jew semmi mill-ġdid:
@@ -347,28 +365,28 @@ omniroute tokens list              #   (titħaddem kontra s-server lokali)
 ```bash
 omniroute contexts add staging --url https://staging.example.com:20128 \
   --access-token oma_live_xxxx --scope write --description "staging box"
-omniroute contexts show staging    # dettalji sħaħ għal kuntest wieħed
+omniroute contexts show staging    # full details for one context
 omniroute contexts rename staging stg
 ```
 
-**Neħħi kuntest** — titlob konferma; għaddi `--yes` biex taqbeżha (meħtieġa għal skripts / shells mhux interattivi, li altrimenti jirrifjutaw b'mod sikur):
+**Neħħi kuntest** — iqajjem konferma; jgħaddi `--yes` biex taqbeżha (meħtieġa għal skripts / qxur mhux interattivi, li inkella jonqsu b'mod sikur):
 
 ```bash
 omniroute contexts remove stg --yes
 ```
 
-> `default` (localhost) ma jistax jitneħħa. It-tneħħija tal-kuntest attiv terġa' lura għal `default`. Tip: it-tneħħija ta' kuntest tneħħi biss il-kredenzjali ssalvata **lokalment** — irrevoka t-token fuq is-server b'`omniroute tokens revoke <id>` biex fil-fatt toqtol l-aċċess.
+> `default` (localhost) ma jistax jitneħħa. It-tneħħija tal-kuntest attiv taqa' lura għal `default`. Tip: it-tneħħija ta' kuntest jonqos biss il-** lokali** kredenzjali ssejvjata — tirrevoka t-token fuq is-server `omniroute tokens revoke <id>` biex fil-fatt joqtol l-aċċess.
 
-**Esporta / importa** kuntesti (eż. biex tmexxihom bejn il-magni). L-esportazzjonijiet iħallu barra l-kredenzjali b'mod awtomatiku, inklużi kredenzjali maħżuna mill-fallback tal-fajl. Uża `--include-secrets` espliċitament meta jkun meħtieġ backup portabbli li jġorr kredenzjali:
+**Esportazzjoni / importazzjoni** kuntesti (eż. biex iċċaqlaqhom bejn magni). L-esportazzjonijiet iħallu barra l-kredenzjali awtomatikament, inklużi l-kredenzjali maħżuna mill-backup tal-fajl. Uża `--include-secrets` b'mod espliċitu meta tkun meħtieġa backup portabbli li jġorr il-kredenzjali:
 
 ```bash
-omniroute contexts export --out contexts.json     # imħassra; destinazzjoni awtomatika: stdout
+omniroute contexts export --out contexts.json     # redacted; default destination: stdout
 omniroute contexts export --include-secrets --out private-contexts.json
-omniroute contexts import contexts.json            # tissostitwixxi; --merge biex iżżomm dawk eżistenti
-omniroute contexts migrate --yes                  # iċċaqlaq tokens plaintext legati għall-keychain
+omniroute contexts import contexts.json            # overwrite; --merge to keep existing
+omniroute contexts migrate --yes                  # move legacy plaintext tokens to keychain
 ```
 
-`--include-secrets` issolvi r-referenzi tal-keychain qabel l-esportazzjoni u tfalli jekk xi kredenzjali referenzjata ma tistax tinqara. `--no-secrets` dejjem tieħu preċedenza. Il-fajls tal-esportazzjoni jinkitbu b'mod atomiku bil-mod `0600`. Ittratta esportazzjoni espliċita li ġġorr sigriet bħala materjal sigriet. Fuq sistemi mingħajr ras mingħajr keychain OS utilizzabbli, is-CLI terġa' lura għal `config.json` bil-mod `0600` u tipprintja twissija ta' darba; esportazzjoni awtomatika tibqa' mħassra f'dan il-mod.
+`--include-secrets` issolvi r-referenzi keychain qabel l-esportazzjoni u jonqos jekk kwalunkwe kredenzjali referenzjata ma tistax tinqara. `--no-secrets` dejjem jieħu preċedenza. Il-fajls tal-esportazzjoni jinkitbu atomikament bil-mod `0600`. Ittratta esportazzjoni espliċita li jkollha sigriet bħala materjal sigriet. Fuq sistemi bla ras mingħajr keychain OS li jista 'jintuża, iż- CLI jaqa' lura għal `config.json` bil-mod `0600` u jistampa twissija ta 'darba; esportazzjoni default tibqa' redatta f'dan il-mod.
 
 ---
 

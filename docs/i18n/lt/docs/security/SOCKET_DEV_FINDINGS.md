@@ -4,69 +4,44 @@
 
 ---
 
-> **Taikymo srities pastaba:** `socket.yml` konfigūruoja Socket.dev registro pusėje po paskelbimo atliekamą npm artefakto nuskaitymą (neįtraukiamus kelius, skirtus neplatinamam turiniui, pvz., `tests/`, `docs/` ir kompiliavimo ataskaitoms). Jis nesukuria CI/PR suliejimo kontrolės — jokia darbo eiga, esanti `.github/workflows`, joks `package.json` scenarijus ir joks `Makefile` tikslas neiškviečia Socket.dev.
+> **Pastaba apie taikymo sritį:** `socket.yml` sukonfigūruoja Socket.dev registro pusės npm artefakto nuskaitymą po paskelbimo (nepaisyti nenustatyto turinio kelių, pvz., `tests/`, `docs/` ir kūrimo ataskaitų). Jis nesujungia CI/PR sujungimo vartų — nėra darbo eigos `.github/workflows`, nėra `package.json` scenarijaus ir joks `Makefile` tikslas neiškviečia Socket.dev.
 
-Šis dokumentas yra prižiūrėtojo parengtas patvirtinimas dėl šešių
-`DI aptiktos galimos kenkėjiškos programinės įrangos` radinių, nustatytų `omniroute@3.8.5`, ir
-rizikos mažinimo priemonių, pritaikytų `omniroute@3.8.6`. Jis skirtas tam, kad:
+Šis dokumentas yra prižiūrėtojo patvirtintas šešių `AI-detected potential malware` išvadų, pateiktų prieš `omniroute@3.8.5`, ir `omniroute@3.8.6` taikytų švelninimo priemonių patvirtinimas. Jis egzistuoja taip:
 
-1. Saugumo procesų operatoriai turėtų vieną nuorodą, kurią galėtų nurodyti, kai jiems reikia
-   įvertinti radinius pagal faktinį pirminį kodą.
-2. Būsimi DI skaitytuvai galėtų aptikti prižiūrėtojo pasirašytą pareiškimą, kad kiekvienas
-   pažymėtas kelias yra numatytas, pasirenkamas ir dokumentuotas.
-3. Turėtume rašytinį įrašą, _kodėl_ kiekviena iškvietimo vieta suformuota būtent taip —
-   kad ateityje pertvarkant kodą nebūtų netyčia vėl įvestas požymis, kuris
-   buvo sąmoningai pašalintas.
+1. Apsaugos vamzdynų operatoriai turi vieną nuorodą, kurią turi cituoti, kai reikia įvertinti išvadas pagal tikrąjį šaltinį.
+2. Būsimi AI skaitytuvai gali atpažinti prižiūrėtojo pasirašytą teiginį, kad kiekvienas pažymėtas kelias yra tyčinis, pasirenkamas ir dokumentuotas.
+3. Turime rašytinį įrašą, _kodėl_ kiekviena skambučių svetainė yra suformuota taip, kaip ji yra —, kad būsimasis reaktorius netyčia vėl nepateiktų piršto atspaudo, kuris buvo sąmoningai pašalintas.
 
-Jei naudojate skaitytuvą, kuris po v3.8.6 rizikos mažinimo priemonių išleidimo
-vėl pažymi kurią nors iš toliau nurodytų iškvietimo vietų, atidarykite problemą, pridėkite
-nuskaitymo seką, ir mes čia papildysime patvirtinimą.
+Jei naudojate skaitytuvą, kuris pakartotinai pažymi bet kurią iš toliau nurodytų skambučių svetainių, kai buvo išsiųsti 3.8.6 versijos mažinimo priemonės, atidarykite nuskaitymo pėdsakų problemą ir mes pratęsime patvirtinimą čia.
 
 ---
 
-## §1 — MITM šakninio CA diegimas (`77484.js`)
+## §1 — MITM root-CA diegimas (`77484.js`)
 
-**Pirminio kodo failai**:
+**Šaltinio failai** :
 
-- `src/mitm/cert/install.ts` — viešosios `installCert()` / `uninstallCert()`
-  funkcijos ir kiekvienai platformai skirtos `installCertWindows/Mac/Linux`.
-- `src/mitm/systemCommands.ts` — bendri `execFile` / `spawn` / PowerShell
-  pagalbiniai elementai, kuriuos naudoja diegimo keliai.
+- `src/mitm/cert/install.ts` — viešas `installCert()` / `uninstallCert()`, kiekvienai platformai `installCertWindows/Mac/Linux`.
+- `src/mitm/systemCommands.ts` — bendrinami `execFile` / `spawn` / PowerShell pagalbininkai, naudojami diegimo keliuose.
 
-**Aktyvinimas**: naudotojas vietiniame valdymo skydelyje, adresu
-`/dashboard/cli-tools/mitm`, spustelėja „Įjungti MITM tarpinį serverį“. Maršrutas
-pasiekiamas tik per grįžtamąją sąsają — žr. griežtą taisyklę Nr. 17 faile
-`CLAUDE.md` ir `src/server/authz/routeGuard.ts::isLocalOnlyPath()`. Per tunelį
-atskleistas JWT **negali** suaktyvinti šio kodo kelio.
+**Trigeris** : vartotojas paleidžia MITM serverį vietinėje informacijos suvestinėje, `/dashboard/tools/agent-bridge` arba `/dashboard/cli-code/antigravity` Antigravity kortelėje arba spusteli** Pasitikėjimo sertifikatas** pirmame puslapyje. Maršrutai yra tik vietiniai — žr. griežtą taisyklę #17 `CLAUDE.md` ir `src/server/authz/routeGuard.ts::isLocalOnlyPath()`. Nutekėjęs JWT buvo atskleistas per tunelį** negali** suaktyvinti šį kodo kelią.
 
-**Atliekamos privilegijuotos operacijos (pagal platformą)**:
+**Atliktos privilegijuotos operacijos (vienai platformai)** :
 
-| OS                     | Komanda (-os)                                                                                                     |
+| OS                     | komanda (-os)                                                                                                     |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | Windows                | `certutil -addstore Root <cert>` per UAC                                                                          |
 | macOS                  | `sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain <cert>`                     |
 | Linux                  | `sudo cp <cert> <distro-trust-dir>` + `sudo update-ca-certificates` (Debian) / `sudo update-ca-trust` (RHEL/SUSE) |
-| Linux+Firefox/Chromium | kiekvieno profilio NSS DB atnaujinimas naudojant `certutil -d sql:<profile>`                                      |
+| Linux+Firefox/Chromium | pagal profilį NSS DB atnaujinimas per `certutil -d sql:<profile>`                                                 |
 
-Tai tos pačios komandos, kurias naudoja `mitmproxy`, Charles Proxy, Fiddler ir
-Caddy. Faktas, kad jos egzistuoja OmniRoute, dokumentuotas faile
-`docs/security/STEALTH_GUIDE.md`.
+Tai yra tos pačios komandos, kurias naudoja `mitmproxy`, Charles Proxy, Fiddler ir Caddy. Faktas, kad jie egzistuoja OmniRoute, yra dokumentuotas `docs/security/STEALTH_GUIDE.md`.
 
-**v3.8.6 rizikos mažinimas**:
+**v3.8.6 švelninimas** :
 
-- `runElevatedPowerShell()` nebenaudoja `-EncodedCommand <base64utf16le>`.
-  Padidintomis teisėmis vykdoma naudingoji apkrova įrašoma į kiekvienam
-  iškvietimui skirtą laikiną `.ps1` failą (režimas 0o600, privačiame
-  `mkdtempSync` kataloge), o į jį nurodoma naudojant `-File`. Failas pašalinamas
-  bloke `finally`. Taip pašalinamas tipinis teisių padidinimo per PowerShell
-  naudojant base64 požymis, kurį pažymėjo Socket.dev DI klasifikatorius.
-- `installCertWindows` turi įterptinį `SECURITY-AUDITOR-NOTE:` bloką,
-  nukreipiantį čia.
+- `runElevatedPowerShell()` nebenaudoja `-EncodedCommand <base64utf16le>`. Padidintas naudingasis krūvis įrašomas į vieno skambučio temp `.ps1` failą (režimas 0o600, privačiame `mkdtempSync` kataloge) ir nurodomas per `-File`. Failas atsietas `finally`. Tai pašalina vadovėlio base64-elevation-via-PowerShell piršto atspaudą, pažymėtą Socket.dev AI klasifikatoriumi.
+- `installCertWindows` turi eilutinį `SECURITY-AUDITOR-NOTE:` bloką, nukreiptą čia.
 
-**Kodėl tai paliekame**: MITM tarpinis serveris yra dokumentuota funkcija,
-naudojama `docs/security/STEALTH_GUIDE.md` ir
-`docs/frameworks/MITM-PROXY.md`. Ją pašalinus būtų sugadintas agento tilto
-funkcijų rinkinys.
+**Kodėl mes jį laikome** : MITM tarpinis serveris yra dokumentuota funkcija, kurią naudoja `docs/security/STEALTH_GUIDE.md` ir `docs/frameworks/AGENTBRIDGE.md`. Pašalinus jį būtų pažeistas agento tilto funkcijų rinkinys.
 
 ---
 
@@ -144,43 +119,26 @@ vykdyti.
 
 ---
 
-## §4 / §6 — 9router paslaugos priežiūros procesas (`api/services/9router/{start,restart}/route.js`)
+## §4 / §6 — 9maršrutizatoriaus aptarnavimo vadovas (`api/services/9router/{start,restart}/route.js`)
 
-**Šaltinio failai**:
+**Šaltinio failai** :
 
-- `src/app/api/services/9router/_lib.ts` — priežiūros proceso kūrimo funkcija.
+- `src/app/api/services/9router/_lib.ts` — prižiūrėtojų gamykla.
 - `src/app/api/services/9router/{start,stop,restart,status,install,update,auto-start}/route.ts`.
-- `src/lib/services/ServiceSupervisor.ts` — bendrosios paskirties procesų paleidimo / būklės tikrinimo / žurnalų kaupimo atminties buferyje priemonė.
+- `src/lib/services/ServiceSupervisor.ts` — generic spawn / Health-poll / log-buffer.
 
-**Aktyvinimas**: naudotojas vietinio valdymo skydelio įterptųjų paslaugų
-puslapyje spusteli „Įdiegti“ / „Paleisti“.
+**Trigeris** : vartotojas spusteli "Įdiegti" / "Pradėti" įterptųjų paslaugų puslapyje vietinėje informacijos suvestinėje.
 
-**Jau įdiegtos apsaugos priemonės**:
+**Jau įdiegtos apsaugos** :
 
-- Visi `/api/services/*` maršrutai pagal
-  `src/server/authz/routeGuard.ts` yra LOCAL_ONLY (griežta taisyklė Nr. 17).
-  Prieigos tik iš grįžtamojo ryšio sąsajos tikrinimas atliekamas prieš bet kokį
-  tapatybės nustatymo patikrinimą — nutekėjęs JWT negali jų pasiekti.
-- 9router DB eilutė pradiniais duomenimis užpildoma kaip
-  `status='not_installed', auto_start=0` (žr.
-  `src/lib/db/migrations/071_services.sql:19`). Pirmą kartą paleidžiant
-  programą paslauga **nepaleidžiama**.
-- `spawn()` iškviečiama naudojant dvejetainio failo kelią, kurį grąžina
-  `resolveSpawnArgs(apiKey, PORT)` faile
-  `src/lib/services/installers/ninerouter.ts`; tai yra fiksuotas palaikomų
-  dvejetainių failų leidžiamasis sąrašas.
-- Stdout/stderr duomenys kaupiami atminties buferyje (5 MB riba, žr.
-  `_lib.ts`) — diske niekas neįrašoma, nebent naudotojas valdymo skydelyje
-  įjungia žurnalų rašymą.
+- Visi `/api/services/*` maršrutai yra LOCAL_ONLY už `src/server/authz/routeGuard.ts` (kieta taisyklė #17). Atgalinis vykdymas įvyksta prieš bet kokiai autentifikavimo patikrai — nutekėjęs JWT negali jų pasiekti.
+- 9router DB eilutė sėjama kaip `status='not_installed', auto_start=0` (žr. `src/lib/db/migrations/071_services.sql:19`). Paslauga tai daro** ne** pradėti nuo pirmojo paleidimo.
+- `spawn()` iškviečiamas dvejetainiu keliu, kurį `resolveSpawnArgs(apiKey, PORT)` grąžina `src/lib/services/installers/ninerouter.ts`, kuris yra fiksuotas palaikomų dvejetainių failų leistinas sąrašas.
+- Stdout/stderr yra buferinis atmintyje (5 MB dangtelis, žr. `_lib.ts`) — nerašomas diske, nebent vartotojas įgalina registravimą iš prietaisų skydelio.
 
-**v3.8.6 rizikos mažinimo priemonė**: funkcinių pakeitimų nėra. Minimalus
-komponavimo profilis (`OMNIROUTE_BUILD_PROFILE=minimal`) pakeičia
-`src/lib/services/installers/ninerouter.ts` imitacine realizacija, skirta
-naudotojams, kurie nori, kad privilegijuoti keliai būtų fiziškai pašalinti iš
-rinkinio.
+**v3.8.6 švelninimas** : jokių funkcinių pokyčių. Minimalus kūrimo profilis (`OMNIROUTE_BUILD_PROFILE=minimal`) pakeičia `src/lib/services/installers/ninerouter.ts` su stubu vartotojams, kurie nori, kad privilegijuotieji keliai būtų fiziškai pašalinti iš paketo.
 
-**Kodėl tai paliekame**: 9router yra pasirinktinė, vietoje įdiegiama papildoma
-paslauga (panaši į WordPress papildinį), kuri naudojama tik aiškiai pasirinkus.
+**Kodėl mes jį laikome** : „9router“ yra pasirenkama vietoje įdiegiama papildoma paslauga (pagalvokite: „WordPress“ stiliaus papildinys) — griežtu pasirinkimu.
 
 ---
 

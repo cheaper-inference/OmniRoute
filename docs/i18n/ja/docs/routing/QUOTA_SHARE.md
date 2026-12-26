@@ -436,21 +436,20 @@ if (candidate.quotaSoftPenalty) {
 
 コンポーネント (すべて`src/app/(dashboard)/dashboard/costs/quota-share/`内):
 
-| 成分                   | 目的                                                                       |
-| ---------------------- | -------------------------------------------------------------------------- |
-| `QuotaConceptCard`     | 新規ユーザー向けのクォータ共有を説明する紹介カード                         |
-| `CreatePoolModal`      | 新しいクォータ プールを作成します (接続+名+初期割り当て)                   |
-| `PoolCard`             | プールごとの概要: 名前、接続、割り当て数                                   |
-| `DimensionBar`         | ディメンションごとの積み上げバー: 各キーのシェア+グローバル使用量          |
-| `AllocationTable`      | 消費済み、公平なシェア、 deficit/surplus、借用フラグを含むテーブル         |
-| `BurnRateChart`        | EMAバーンレート折れ線グラフ ( `dynamic()`経由の遅延 Recharts)              |
-| `EditAllocationsModal` | プールの割り当ての重み、上限、ポリシーを編集する                           |
-| `BorrowModeField`      | ウィザードでモード セレクター (`saturation`または`consent`) を借用します。 |
-| `LendingBadge`         | `consent`プールのみで、貸し出すキーの読み取り専用バッジ                    |
+| 成分               | 目的                                                                       |
+| ------------------ | -------------------------------------------------------------------------- |
+| `QuotaConceptCard` | 新規ユーザー向けのクォータ共有を説明する紹介カード                         |
+| `PoolWizard`       | プールの作成または編集: アカウント、プラン制限、キー、割り当て             |
+| `PoolCard`         | プールごとの概要: 名前、接続、割り当て数                                   |
+| `DimensionBar`     | ディメンションごとの積み上げバー: 各キーのシェア+グローバル使用量          |
+| `AllocationTable`  | 消費済み、公平なシェア、 deficit/surplus、借用フラグを含むテーブル         |
+| `BurnRateChart`    | EMAバーンレート折れ線グラフ ( `dynamic()`経由の遅延 Recharts)              |
+| `BorrowModeField`  | ウィザードでモード セレクター (`saturation`または`consent`) を借用します。 |
+| `LendingBadge`     | `consent`プールのみで、貸し出すキーの読み取り専用バッジ                    |
 
 貸出バッジには、パーセントが表示され、設定されている場合は、 UTC内のゾーン名付きの期限が表示されます。利用状況スナップショットの時点で期限を判断します。期限切れまたは読み取り不能な期限は、 `lending expired`として表示されます。
 
-ページのフック:
+ページフック:
 
 - `usePools` — 30 秒ごとに`GET /api/quota/pools`を取得します。
 - `usePoolUsage` —オンデマンドで`GET /api/quota/pools/[id]/usage`を取得します。
@@ -458,11 +457,11 @@ if (candidate.quotaSoftPenalty) {
 
 プール ウィザードのキー ステップには、 `Show usage by member to key holders`ボックスがあります。プールの`memberBreakdown`オプションを設定します ( [「メンバーの使用法](#member-usage)」を参照)。その下で、ウィザードは、使用されたキーを知っている人がバーをそのキーに一致させることができると警告します。ボックスにチェックを入れると、ステップにリストされているキーが 3 個未満または 20 個を超えている場合にその旨が表示され、バーは非表示のままになります。ステップ内のキーをカウントしますが、どのキーがリクエストを実行できるかを判断できません。
 
-### `/dashboard/costs/quota-share/plans` —プロバイダー プランの構成
+### プロバイダープランの構成
 
-- `ProviderPlanConfigClient.tsx`: プロバイダーの選択、解決されたプランの表示 (カタログからの自動または手動オーバーライド)、およびディメンションの編集のためのドロップダウン。
-- write を`PUT /api/quota/plans/[connectionId]`に変更します。
-- 削除すると、カタログまたは空のプランに戻ります。
+- プール ウィザードの 2 番目のステップでは、プールの最初の接続のプラン ディメンションを編集します。
+- 書き込みを`PUT /api/quota/plans/[connectionId]`に変更します。
+- 同じパス上の`DELETE`カタログまたは空のプランに戻ります。
 
 ---
 

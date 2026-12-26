@@ -4,67 +4,44 @@
 
 ---
 
-> **범위 참고:** `socket.yml`은 Socket.dev의 레지스트리 측 npm 아티팩트 게시 후 스캔을 구성합니다(`tests/`, `docs/`, 빌드 보고서와 같이 배포되지 않는 콘텐츠에 대한 ignore-paths). 이는 CI/PR 병합 게이트를 연결하지 않습니다. `.github/workflows`의 어떤 워크플로도, `package.json` 스크립트도, `Makefile` 대상도 Socket.dev를 호출하지 않습니다.
+> **범위 참고 사항:** `socket.yml` npm 아티팩트에 대한 Socket.dev의 레지스트리 측 게시 후 스캔을 구성합니다( `tests/`, `docs/` 및 빌드 보고서와 같은 제공되지 않은 콘텐츠에 대한 경로 무시). CI/PR 병합 게이트 — 를 연결하지 않으며 `.github/workflows` 의 워크플로도 없고 `package.json` 스크립트도 없으며 `Makefile` 대상이 Socket.dev를 호출하지 않습니다.
 
-이 문서는 `omniroute@3.8.5`에 대해 제기된 6건의
-`AI가 탐지한 잠재적 멀웨어` 결과와 `omniroute@3.8.6`에 적용된
-완화 조치에 관해 유지관리자가 작성한 증명서입니다. 이 문서의 목적은 다음과 같습니다.
+이 문서는 `omniroute@3.8.5` 에 대해 제기된 6가지 `AI-detected potential malware` 조사 결과와 `omniroute@3.8.6` 에 적용된 완화 조치에 대해 관리자가 작성한 증명입니다. 그것은 다음과 같이 존재합니다:
 
-1. 보안 파이프라인 운영자가 해당 결과를 실제 소스와 대조하여
-   평가해야 할 때 인용할 수 있는 단일 참조 자료를 제공합니다.
-2. 향후 AI 스캐너가 플래그된 각 경로가 의도된 것이며, 옵트인 방식이고,
-   문서화되어 있다는 유지관리자 서명 주장을 인식할 수 있도록 합니다.
-3. 각 호출 지점이 _왜_ 현재와 같은 형태로 구성되었는지에 대한 서면 기록을 남깁니다.
-   이를 통해 향후 리팩터링 시 의도적으로 제거한 핑거프린트가
-   실수로 다시 도입되는 일을 방지합니다.
+1. 보안 파이프라인 운영자는 실제 소스와 비교하여 결과를 평가해야 할 때 인용할 수 있는 단일 참조를 갖습니다.
+2. 미래의 AI 스캐너는 플래그가 지정된 각 경로가 의도적이고 선택되었으며 문서화되어 있다는 관리자 서명 주장을 포착할 수 있습니다.
+3. 우리는 각 호출 사이트가 — 와 같은 방식으로 형성되는 _이유_에 대한 서면 기록을 가지고 있으므로 향후 리팩토링에서 의도적으로 제거된 지문이 실수로 다시 도입되지 않습니다.
 
-v3.8.6 완화 조치가 배포된 후 아래 호출 지점 중 하나라도 스캐너에서
-다시 플래그되는 경우, 스캔 추적 정보와 함께 이슈를 열어 주시면
-이 증명 내용을 여기에 추가하겠습니다.
+v3.8.6 완화가 출시된 후 아래 호출 사이트 중 하나를 다시 플래그 지정하는 스캐너를 작동하는 경우 스캔 추적 문제를 열어주시면 여기서 증명을 확장해 드리겠습니다.
 
 ---
 
-## §1 — MITM 루트 CA 설치 (`77484.js`)
+## §1 — MITM 루트-CA 설치(`77484.js`)
 
-**소스 파일**:
+**소스 파일** :
 
-- `src/mitm/cert/install.ts` — 공개 `installCert()` / `uninstallCert()`,
-  플랫폼별 `installCertWindows/Mac/Linux`.
-- `src/mitm/systemCommands.ts` — 설치 경로에서 사용하는 공통 `execFile` /
-  `spawn` / PowerShell 헬퍼.
+- `src/mitm/cert/install.ts` — 공개 `installCert()` / `uninstallCert()`, 플랫폼별 `installCertWindows/Mac/Linux`.
+- `src/mitm/systemCommands.ts` — 공유 `execFile` / `spawn` / PowerShell 도우미는 설치 경로에서 사용됩니다.
 
-**트리거**: 사용자가 `/dashboard/cli-tools/mitm`의 로컬 대시보드에서
-"MITM 프록시 활성화"를 클릭합니다. 이 라우트는 루프백 전용입니다 —
-`CLAUDE.md`의 엄격한 규칙 #17과
-`src/server/authz/routeGuard.ts::isLocalOnlyPath()`를 참조하십시오. 터널을
-통해 노출된 JWT로는 이 코드 경로를 **트리거할 수 없습니다**.
+**방아쇠** : 사용자는 로컬 대시보드, `/dashboard/tools/agent-bridge` 또는 `/dashboard/cli-code/antigravity` 의 Antigravity 카드에서 MITM 서버를 시작하거나** 신뢰 인증서** 첫 페이지에. 경로는 로컬 전용입니다 — `CLAUDE.md` 및 `src/server/authz/routeGuard.ts::isLocalOnlyPath()` 의 엄격한 규칙 #17 참조하세요. 터널을 통해 노출된 유출된 JWT** 할 수 없다** 이 코드 경로를 트리거하십시오.
 
-**수행되는 권한 작업(플랫폼별)**:
+**수행된 권한 있는 작업(플랫폼별)** :
 
 | OS                     | 명령                                                                                                              |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Windows                | UAC를 통한 `certutil -addstore Root <cert>`                                                                       |
+| Windows                | UAC 통한 `certutil -addstore Root <cert>`                                                                         |
 | macOS                  | `sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain <cert>`                     |
-| Linux                  | `sudo cp <cert> <distro-trust-dir>` + `sudo update-ca-certificates` (Debian) / `sudo update-ca-trust` (RHEL/SUSE) |
-| Linux+Firefox/Chromium | `certutil -d sql:<profile>`을 통한 프로필별 NSS DB 업데이트                                                       |
+| Linux                  | `sudo cp <cert> <distro-trust-dir>` + `sudo update-ca-certificates` (데비안) / `sudo update-ca-trust` (RHEL/SUSE) |
+| Linux+Firefox/Chromium | 프로필별 NSS DB 를 통한 `certutil -d sql:<profile>` 업데이트                                                      |
 
-이 명령들은 `mitmproxy`, Charles Proxy, Fiddler 및 Caddy에서 사용하는 것과
-동일한 명령입니다. OmniRoute에 이러한 명령이 존재한다는 사실은
-`docs/security/STEALTH_GUIDE.md`에 문서화되어 있습니다.
+이는 `mitmproxy`, Charles Proxy, Fiddler 및 Caddy에서 사용하는 것과 동일한 명령입니다. OmniRoute 에 존재한다는 사실은 `docs/security/STEALTH_GUIDE.md` 에 문서화되어 있습니다.
 
-**v3.8.6 완화 조치**:
+**v3.8.6 완화** :
 
-- `runElevatedPowerShell()`은 더 이상 `-EncodedCommand <base64utf16le>`을
-  사용하지 않습니다. 권한 상승 페이로드는 호출별 임시 `.ps1` 파일(모드 0o600,
-  비공개 `mkdtempSync` 디렉터리 내부)에 기록되고 `-File`을 통해 참조됩니다.
-  이 파일은 `finally`에서 링크 해제됩니다. 이를 통해 Socket.dev의 AI 분류기가
-  플래그한 전형적인 PowerShell을 통한 base64 권한 상승 핑거프린트를 제거합니다.
-- `installCertWindows`에는 이 문서를 가리키는 인라인
-  `SECURITY-AUDITOR-NOTE:` 블록이 포함되어 있습니다.
+- `runElevatedPowerShell()` 더 이상 `-EncodedCommand <base64utf16le>` 사용하지 않습니다. 상승된 페이로드는 호출별 임시 `.ps1` 파일(모드 0o600, 개인 `mkdtempSync` 디렉터리 내부)에 기록되고 `-File` 통해 참조됩니다. 파일이 `finally` 에서 연결 해제되었습니다. 이는 Socket.dev의 AI 분류기에 의해 표시된 교과서 base64-elevation-via-PowerShell 지문을 제거합니다.
+- `installCertWindows` 여기를 가리키는 인라인 `SECURITY-AUDITOR-NOTE:` 블록을 전달합니다.
 
-**유지하는 이유**: MITM 프록시는 `docs/security/STEALTH_GUIDE.md`와
-`docs/frameworks/MITM-PROXY.md`에서 사용하는 문서화된 기능입니다. 이를
-제거하면 에이전트 브리지 기능 세트가 손상됩니다.
+**우리가 그것을 유지하는 이유** : MITM 프록시는 `docs/security/STEALTH_GUIDE.md` 및 `docs/frameworks/AGENTBRIDGE.md` 에서 사용하는 문서화된 기능입니다. 이를 제거하면 에이전트 브리지 기능 세트가 중단됩니다.
 
 ---
 

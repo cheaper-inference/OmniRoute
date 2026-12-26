@@ -33,13 +33,13 @@ navede JWT ili lozinku.
 
 ## Sigurnosna svojstva
 
-| Svojstvo                               | Pojedinosti                                                                                                                                                                                                                                           |
-| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Samo povratna petlja**               | Prihvaća se samo kada poslužiteljeva pouzdana oznaka lokalnosti ravnopravnog čvora (izvedena iz stvarne TCP adrese čvora) označava povratnu petlju. Klijentski kontrolirano zaglavlje `Host` nikada se ne smatra pouzdanim za određivanje lokalnosti. |
-| **Usporedba u konstantnom vremenu**    | `crypto.timingSafeEqual` sprječava napade mjerenjem vremena.                                                                                                                                                                                          |
-| **Nepovratno**                         | Iz HMAC izlaza nije moguće dobiti identifikator računala.                                                                                                                                                                                             |
-| **Nema zaobilaženja zaštite `always`** | `isAlwaysProtectedPath()` procjenjuje se prije provjere tokena CLI-ja. `/api/shutdown` i `/api/settings/database` uvijek zahtijevaju JWT.                                                                                                             |
-| **Ne može se izvesti**                 | Token se nikada ne zapisuje na disk niti u zapisnike.                                                                                                                                                                                                 |
+| Vlasništvo                          | Detalj                                                                                                                                                                                                      |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Samo povratna petlja**            | Prihvaća se samo kada poslužiteljeva markica pouzdanog peer-locality (izvedena iz stvarne TCP peer adrese) kaže povratnu petlju. Zaglavlje `Host` kojim upravlja klijent nikada se ne vjeruje za lokalitet. |
+| **Usporedba u konstantnom vremenu** | `crypto.timingSafeEqual` sprječava vremenske napade.                                                                                                                                                        |
+| **Nepovratno**                      | HMAC izlaz ne može povratiti ID stroja.                                                                                                                                                                     |
+| **Na rutama `always` -protected**   | Prihvaćeno, kao i na drugim upravljačkim rutama: token se provjerava prije `isAlwaysProtectedPath()`, koji ove rute drži zaključanima samo kada je prijava onemogućena.                                     |
+| **Nije za izvoz**                   | Token se nikada ne zapisuje na disk niti bilježi.                                                                                                                                                           |
 
 ## Zadana sol (nasumična za svaku instalaciju)
 

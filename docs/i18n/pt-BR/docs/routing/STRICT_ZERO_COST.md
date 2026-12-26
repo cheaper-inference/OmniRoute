@@ -67,105 +67,57 @@ logo após `filterPaidOnlyCandidates`):
      segurança.
 4. **`freeType: "discontinued"`** → sempre excluído.
 
-## Segurança da conexão (verificação por conexão, nunca por candidato)
+## Segurança de conexão (verificação por conexão, nunca por candidato)
 
-Um candidato no pool de combinação automática nem sempre está vinculado a uma única conexão. Um candidato "lógico"
-(`connectionId: null`) contém uma lista de permissões `allowedConnectionIds` — uma ou mais conexões/contas
-reais do provedor, qualquer uma das quais poderia atender à solicitação — e a conta efetivamente
-usada é decidida posteriormente, no momento do despacho, por `open-sse/services/combo/autoStrategy.ts`
-(interseccionando `allowedConnectionIds` com sua própria lógica de seleção de conexão, aproximadamente nas linhas 315-331).
+Um candidato no pool de combinação automática nem sempre está vinculado a uma conexão. Um candidato "lógico" (`connectionId: null`) carrega uma lista de permissões `allowedConnectionIds` — um ou mais provedores reais connections/accounts qualquer um dos quais poderia atender à solicitação — e a conta realmente usada é decidida posteriormente, no momento do despacho, por `open-sse/services/combo/autoStrategy.ts` (cruzando `allowedConnectionIds` com sua própria lógica de seleção de conexão, linha ~ 315-331).
 
-STRICT_ZERO_COST verifica individualmente o estado de acesso gratuito de **cada conexão nessa lista de permissões**
-(`evaluateCandidateConnections()` em `strictZeroCostFilter.ts`) e reduz
-`allowedConnectionIds` exatamente ao subconjunto que retornou `SAFE` — nunca à lista
-original completa e nunca a um único membro escolhido arbitrariamente. Concretamente:
+STRICT_ZERO_COST verifica o estado de acesso livre de** cada conexão nessa lista de permissões individualmente** (`evaluateCandidateConnections()` in `strictZeroCostFilter.ts`) e reescreve `allowedConnectionIds` exatamente para o subconjunto que voltou `SAFE` — nunca a lista original completa e nunca um único membro escolhido arbitrariamente. Concretamente:
 
-- Conta A `SAFE`, conta B `UNKNOWN`/esgotada/faturável → somente A permanece selecionável.
-- Todas as contas `UNKNOWN` → o candidato é descartado por completo (conjunto seguro vazio).
-- Um candidato de conexão única (`connectionId` definido diretamente, sem lista de permissões) que falhar é
-  descartado imediatamente, nunca retornado com um `allowedConnectionIds` vazio.
+- Conta A `SAFE`, conta B `UNKNOWN`/esgotado/faturável → somente A permanece selecionável.
+- Todas as contas `UNKNOWN` → o candidato são totalmente descartadas (conjunto seguro vazio).
+- Um candidato de conexão única (`connectionId` definido diretamente, sem lista de permissões) que falha é descartado imediatamente e nunca retorna com um `allowedConnectionIds` vazio.
 
-Como `autoStrategy.ts` já impõe `allowedConnectionIds` como uma lista de permissões obrigatória antes
-de selecionar uma conexão para a qual despachar, reduzi-la ao subconjunto verificado como `SAFE` é suficiente para
-garantir que a conexão efetivamente usada no despacho seja sempre uma que este próprio filtro verificou —
-nunca uma conta diferente e não verificada no mesmo candidato. Consulte
-`tests/unit/autoCombo/strict-zero-cost-connection-safety.test.ts` para a prova de regressão
-(casos A/B/C de bypass sem chave, casos 1-5 com múltiplas contas).
+Como `autoStrategy.ts` já impõe `allowedConnectionIds` como uma lista de permissões rígida antes de selecionar uma conexão para despachar, reescrevê-lo no subconjunto verificado-SAFE é suficiente para garantir que a conexão realmente usada no despacho seja sempre uma que este filtro tenha verificado — nunca uma conta diferente e não verificada no mesmo candidato. Consulte `tests/unit/autoCombo/strict-zero-cost-connection-safety.test.ts` para a prova de regressão (casos de bypass sem chave A/B/C, casos de múltiplas contas 1-5).
 
-`descoberto automaticamente`: um provedor/modelo lançado amanhã com os metadados corretos (no
-catálogo, com um adaptador de uso, `hardStopGuaranteed: true`) pode ser usado assim que o OmniRoute tomar
-conhecimento dele — nenhuma alteração de código, nenhuma entrada em lista de permissões, nada para editar neste módulo. Um item removido do
-catálogo desaparece da mesma forma. Consulte
-`tests/unit/autoCombo/strict-zero-cost-autodiscovery.test.ts` para a prova de regressão (por meio de
-fixtures injetáveis, sem modificar o catálogo real).
+`discovered automatically`: um provider/model enviado amanhã com os metadados corretos (no catálogo, com um adaptador de uso, `hardStopGuaranteed: true`) poderá ser usado no momento em que OmniRoute souber disso — nenhuma alteração de código, nenhuma entrada na lista de permissões, nada para editar neste módulo. Aquele retirado do catálogo desaparece da mesma forma. Veja `tests/unit/autoCombo/strict-zero-cost-autodiscovery.test.ts` para a prova de regressão (por meio de acessórios injetáveis, não pela mutação do catálogo real).
 
 ## Cache de cota (`open-sse/services/autoCombo/freeAccessQuota.ts`)
 
-Reutiliza `getUsageForProvider()` — não há um segundo sistema de cotas. Um cache curto, em memória e
-com duração igual à do processo fica à frente dele (TTL igual ao
-`autoRefreshProviderQuotaInterval` padrão), de modo que uma taxa de solicitações na escala do Telegram nunca acione uma chamada
-em tempo real à API de faturamento para cada candidato em cada solicitação. As leituras são síncronas: uma ausência no cache retorna
-`undefined` (→ excluído, falha segura) e inicia uma atualização em segundo plano para a _próxima_ leitura —
-nada no caminho de construção do pool de candidatos jamais aguarda uma chamada de rede.
+Reutiliza `getUsageForProvider()` — sem segundo sistema de cotas. Um cache curto, na memória e com duração do processo fica na frente dele (TTL igual ao `autoRefreshProviderQuotaInterval` padrão ) para que uma taxa de solicitação na escala do Telegram nunca acione uma chamada de API de faturamento em tempo real por candidato por solicitação. As leituras são síncronas: uma falha de cache retorna `undefined` (→ excluído, fechado com falha) e inicia uma atualização em segundo plano para a leitura _próxima_ — nada no caminho de construção do pool de candidatos aguarda uma chamada de rede. A solicitação em si espera uma vez: quando uma leitura ausente é tudo o que deixa uma rota fechada vazia, `buildAutoRoute()` (`src/sse/handlers/autoRouting.ts`) a lê, por até 2,5 segundos, e constrói o pool novamente antes que a rota seja [recusada](./AUTO-COMBO.md#when-an-auto-route-is-refused-http-503). Essa leitura renova primeiro um token OAuth expirado; os de fundo nunca o fazem.
 
-`invalidateFreeAccessState(provider, connectionId)` é chamado a partir de
-`src/sse/services/auth.ts::markAccountUnavailable()` assim que uma conexão falha por qualquer
-motivo, portanto a próxima construção do pool encontra uma ausência limpa no cache em vez de uma entrada `SAFE` obsoleta —
-sem aguardar o término do TTL após uma resposta 402/403/cota esgotada.
+`invalidateFreeAccessState(provider, connectionId)` é chamado de `src/sse/services/auth.ts::markAccountUnavailable()` no momento em que uma conexão falha por qualquer motivo, então a próxima compilação do pool lê uma falta de cache limpo em vez de uma entrada `SAFE` obsoleta — no esperando o TTL após uma resposta 402/403/quota-exhausted.
 
-## Proteção de ToS (independente da segurança econômica)
+## guarda ToS (independente da segurança econômica)
 
-`excludeTosAvoid` (padrão `false`) descarta qualquer candidato cujo veredito `tos` definido no catálogo
-(`FreeModelBudget.tos`) seja `"avoid"` — reutiliza o mesmo campo que a documentação relacionada a `hidePaidModels`
-(`docs/reference/FREE_TIERS.md`) já preenche. É deliberadamente separado de
-`freeAccessPolicy`: um candidato pode ser economicamente `SAFE` e ainda assim ser excluído aqui por
-motivos contratuais, ou ser mantido quando essa proteção estiver desativada, mesmo com `freeAccessPolicy: "strict"` ativado.
+`excludeTosAvoid` (padrão `true`) elimina qualquer candidato cujo veredicto `tos` curado (`FreeModelBudget.tos`) é `"avoid"` — reutiliza o mesmo campo que os documentos irmãos de `hidePaidModels`(`docs/reference/FREE_TIERS.md`) já preenchem. Deliberadamente separado de `freeAccessPolicy`: um candidato pode ser economicamente `SAFE` e ainda assim excluído aqui por razões contratuais, ou deixado quando esta guarda estiver baixa mesmo com `freeAccessPolicy: "strict"` ligado.
 
-## Visualizando o que a proteção exclui
+## Vendo o que o guarda exclui
 
-`GET /v1/auto-combo/{channel}/candidates` lista todos os candidatos, incluindo aqueles que essa proteção
-impediria de serem despachados, e cada um inclui `freeAccessExclusion` — `null` quando os critérios da proteção são
-atendidos; caso contrário, contém o motivo. A listagem apenas informa; ela nunca aplica a política. Desativar a política
-deixa o campo como `null` em todos os casos e não custa nada.
+`GET /v1/auto-combo/{channel}/candidates` lista todos os candidatos, incluindo aqueles que este guarda manteria fora de controle, e cada um carrega `freeAccessExclusion` — `null` quando o guarda estiver satisfeito, caso contrário, o motivo. Os relatórios de listagem; nunca impõe. Desligar a política deixa o campo `null` em todos os lugares e não custa nada.
 
-| `freeAccessExclusion`  | O que significa                                                                                                                    | O que fazer a respeito                                                                                                              |
-| :--------------------- | :--------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------- |
-| `not-in-catalog`       | O par provedor/modelo não consta em `FREE_MODEL_BUDGETS`.                                                                          | Adicione uma entrada ao catálogo ou aceite que novos pares comecem excluídos — esse é o comportamento projetado.                    |
-| `regime-not-free`      | Consta no catálogo, mas seu `freeType` não é de um tipo que concede acesso gratuito (um plano descontinuado, por exemplo).         | Nada a corrigir. O modelo custa dinheiro.                                                                                           |
-| `no-hard-stop`         | Regime gratuito, mas `hardStopGuaranteed` não é `true`; portanto, exceder o limite pode começar a gerar cobranças silenciosamente. | Verifique os termos do provedor e defina o sinalizador, incluindo a fonte em um comentário — nunca para apenas ampliar o catálogo.  |
-| `contradictory-noauth` | Um candidato sem autenticação cuja entrada no catálogo não é `keyless`. Falha de forma segura diante de metadados inconsistentes.  | Corrija a entrada no catálogo; os dois fatos são incompatíveis.                                                                     |
-| `exhausted`            | Uma leitura recente indica que o limite foi esgotado.                                                                              | Aguarde a redefinição. Esse caso se resolve sozinho.                                                                                |
-| `state-unknown`        | Não há leitura da cota, ou ela é antiga demais para ser confiável.                                                                 | Investigue: talvez o provedor não tenha um adaptador de uso registrado, ou a obtenção da cota esteja falhando.                      |
-| `no-connection`        | O candidato não possui nenhuma conta a ser verificada.                                                                             | Não é um problema de cota: o candidato foi criado sem uma conexão, portanto nada foi consultado. Verifique como o pool foi montado. |
+| `freeAccessExclusion`  | O que isso significa                                                                                                      | O que fazer sobre isso                                                                                                             |
+| :--------------------- | :------------------------------------------------------------------------------------------------------------------------ | :--------------------------------------------------------------------------------------------------------------------------------- |
+| `not-in-catalog`       | O par provider/model está ausente de `FREE_MODEL_BUDGETS`.                                                                | Adicione uma entrada selecionada ou aceite que novos pares comecem excluídos — esse é o design.                                    |
+| `regime-not-free`      | Catalogado, mas seu `freeType` não é aquele que concede acesso gratuito (uma camada descontinuada, por exemplo).          | Nada para consertar. O modelo custa dinheiro.                                                                                      |
+| `no-hard-stop`         | Regime livre, mas `hardStopGuaranteed` não é `true`, portanto, exceder o limite pode iniciar a cobrança silenciosamente.  | Verifique os termos do provedor e defina o sinalizador com a fonte em um comentário — para nunca aumentar o catálogo.              |
+| `contradictory-noauth` | Um candidato sem autenticação cuja entrada de catálogo não é `keyless`. Fechamento com falha em metadados inconsistentes. | Corrija a entrada do catálogo; os dois fatos discordam.                                                                            |
+| `exhausted`            | Uma nova leitura diz que o subsídio acabou.                                                                               | Aguarde a reinicialização. Este se resolve sozinho.                                                                                |
+| `state-unknown`        | Nenhuma leitura de cota ou velha demais para confiar.                                                                     | Veja: o provedor pode não ter nenhum adaptador de uso registrado ou a busca de cota está falhando.                                 |
+| `no-connection`        | O candidato não possui nenhuma conta para verificar.                                                                      | Não é um problema de cotas: o candidato foi construído sem conexão, então nada foi pesquisado. Confira como a piscina foi montada. |
 
-Vale a pena diferenciar os dois últimos casos. Um limite esgotado é redefinido por conta própria; uma leitura
-que nunca chega significa que a própria consulta está com defeito e, até agora, ambos pareciam idênticos
-externamente — o candidato simplesmente desaparecia.
+Os dois últimos são o par que vale a pena separar. Um subsídio esgotado é redefinido por conta própria; uma leitura que nunca chega significa que a pesquisa em si está quebrada e, até agora, ambas pareciam idênticas de fora — o candidato simplesmente desapareceu.
 
-**Uma lacuna permanece, e ela é intencional.** `excludeTosAvoid` ainda remove candidatos antes de a
-listagem ser criada; portanto, um modelo definido no catálogo com `tos: "avoid"` fica ausente sem que um motivo seja informado — a mesma
-invisibilidade que esta seção acabou de eliminar para a proteção de custo zero. Eliminá-la também exige decidir o que
-uma exclusão por ToS deve informar, uma questão separada da segurança econômica; esta página explicita
-a lacuna em vez de fingir que ela não existe.
+**Uma lacuna permanece e é deliberada.** `excludeTosAvoid` ainda remove candidatos antes que a listagem seja construída, portanto, um modelo com curadoria `tos: "avoid"` está ausente sem motivo, dada — a mesma invisibilidade que esta seção acabou de fechar para o guarda de custo zero. Encerrá-lo também significa decidir o que uma exclusão ToS deve reportar, o que é uma questão separada da segurança económica; esta página nomeia a lacuna em vez de fingir que ela não existe.
 
-Para uma comparação offline de antes/depois, `npx tsx scripts/ad-hoc/dry-run-strict-zero-cost.ts` ainda funciona
-com a saída de candidatos de uma instância ativa; ele lê o `connectionId` real de cada candidato e, portanto,
-também testa o caminho de segurança da conexão. Candidatos `keyless` devem chegar com o `connectionId`
-sintético sem autenticação, nunca com uma conexão real. as contagens exatas de candidatos
-ainda dependem da descoberta de modelos em tempo real e devem ser medidas na implantação de destino, em vez de
-copiadas de uma execução anterior. Um candidato `recurring-*` só é aprovado quando possui tanto um
-adaptador de uso registrado quanto `hardStopGuaranteed: true`; metadados incompletos continuam fazendo o sistema falhar de forma segura.
+Para um before/after offline, `npx tsx scripts/ad-hoc/dry-run-strict-zero-cost.ts` ainda funciona na saída de candidatos de uma instância ativa; ele lê `connectionId` real de cada candidato e também exercita o caminho de segurança de conexão. Os candidatos sem chave devem chegar com o no-auth sintético `connectionId`, nunca com uma conexão real. As contagens exatas de candidatos ainda dependem da descoberta do modelo ativo e devem ser medidas na implantação de destino, em vez de copiadas de uma execução mais antiga. Um candidato `recurring-*` é aprovado apenas quando possui um adaptador de uso registrado e `hardStopGuaranteed: true`; metadados incompletos permanecem fechados com falha.
 
-Com `excludeTosAvoid: true`, todo candidato definido no catálogo como `tos: "avoid"` é removido. portanto, ativar a proteção pode esvaziar o pool `keyless` restante de uma implantação.
-Essa é uma consequência esperada da ativação da proteção de ToS, não um bug: a proteção é `false`
-por padrão exatamente por esse motivo (consulte "Proteção de ToS" acima).
+Com `excludeTosAvoid: true`, o padrão, todos os candidatos selecionados como `tos: "avoid"` são removidos, o que pode esvaziar o pool sem chave restante de uma implantação. Esta é a compensação esperada do guarda ToS, não um bug. Para aceitar esses provedores em rotas `auto`, ative "Incluir provedores marcados como ToS: evitar em automático" na página Combos ou salve `excludeTosAvoid: false`.
 
-## Habilitação
+## Habilitando
 
 ```json
 PUT /api/settings
 { "freeAccessPolicy": "strict", "excludeTosAvoid": false }
 ```
 
-As duas novas configurações usam como padrão seus valores anteriores ao recurso (`"off"` / `false`) — não habilitar nenhuma delas
-altera qualquer comportamento existente de roteamento `auto/*`.
+O padrão `freeAccessPolicy` é `"off"`, o que não altera nada no roteamento `auto/*`. `excludeTosAvoid` é padronizado como `true`; o exemplo acima o desativa.

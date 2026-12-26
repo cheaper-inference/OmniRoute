@@ -437,17 +437,16 @@ De straf wordt toegepast na alle andere scorefactoren. Het verlaagt de kans op a
 
 Componenten (allemaal in `src/app/(dashboard)/dashboard/costs/quota-share/`):
 
-| Onderdeel              | Doel                                                                              |
-| ---------------------- | --------------------------------------------------------------------------------- |
-| `QuotaConceptCard`     | Inleidende kaart waarin het delen van quota wordt uitgelegd aan nieuwe gebruikers |
-| `CreatePoolModal`      | Maak een nieuwe quotapool aan (verbinding + naam + initiële toewijzingen)         |
-| `PoolCard`             | Samenvatting per pool: naam, verbinding, aantal toewijzingen                      |
-| `DimensionBar`         | Gestapelde balk per dimensie: het + globale gebruik van elke sleutel              |
-| `AllocationTable`      | Tabel met geconsumeerd, eerlijk aandeel, deficit/surplus, leenvlag                |
-| `BurnRateChart`        | EMA lijndiagram met verbrandingssnelheid (luie Recharts via `dynamic()`)          |
-| `EditAllocationsModal` | Bewerk toewijzingsgewichten, limieten en beleid voor een pool                     |
-| `BorrowModeField`      | Leenmoduskiezer (`saturation` of `consent`) in de wizard                          |
-| `LendingBadge`         | Alleen-lezen badge op een sleutel die uitleent, alleen in `consent` pools         |
+| Onderdeel          | Doel                                                                              |
+| ------------------ | --------------------------------------------------------------------------------- |
+| `QuotaConceptCard` | Inleidende kaart waarin het delen van quota wordt uitgelegd aan nieuwe gebruikers |
+| `PoolWizard`       | Maak of bewerk een pool: account, planlimieten, sleutels en toewijzingen          |
+| `PoolCard`         | Samenvatting per pool: naam, verbinding, aantal toewijzingen                      |
+| `DimensionBar`     | Gestapelde balk per dimensie: het + globale gebruik van elke sleutel              |
+| `AllocationTable`  | Tabel met geconsumeerd, eerlijk aandeel, deficit/surplus, leenvlag                |
+| `BurnRateChart`    | EMA lijndiagram met verbrandingssnelheid (luie Recharts via `dynamic()`)          |
+| `BorrowModeField`  | Leenmoduskiezer (`saturation` of `consent`) in de wizard                          |
+| `LendingBadge`     | Alleen-lezen badge op een sleutel die uitleent, alleen in `consent` pools         |
 
 De uitleenbadge toont het percentage en, indien ingesteld, de deadline in UTC met de genoemde zone. Het beoordeelt de deadline op het moment van de gebruiksmomentopname. Een verlopen of onleesbare deadline wordt weergegeven als `lending expired`.
 
@@ -459,11 +458,11 @@ De pagina haakt:
 
 De sleutelsstap van de poolwizard heeft een `Show usage by member to key holders` box. Het stelt de `memberBreakdown` optie van de pool in (zie [Lidgebruik](#member-usage) ). Daaronder waarschuwt de wizard dat iemand die weet welke sleutel gebruikt is, een balk aan die sleutel kan koppelen. Als het vakje is aangevinkt, wordt dit aangegeven als de stap minder dan drie of meer dan twintig toetsen bevat, omdat de balken dan verborgen blijven. Het telt de sleutels in de stap en kan niet zeggen wie van hen verzoeken kan doen.
 
-### `/dashboard/costs/quota-share/plans` — Providerplanconfiguratie
+### Providerplanconfiguratie
 
-- `ProviderPlanConfigClient.tsx`: vervolgkeuzelijst om een provider te selecteren, opgelost plan te bekijken (automatisch uit catalogus of handmatig overschrijven) en dimensies te bewerken.
+- De tweede stap van de zwembadwizard bewerkt de planafmetingen van de eerste aansluiting van het zwembad.
 - Wijzigingen schrijven naar `PUT /api/quota/plans/[connectionId]`.
-- Verwijdering keert terug naar catalogus of leeg plan.
+- `DELETE` op hetzelfde pad keert terug naar de catalogus of naar een leeg plan.
 
 ---
 

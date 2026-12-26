@@ -33,9 +33,9 @@ OmniRoute-ന്റെ നിലവിലുള്ള വിന്യാസഘ�
 
 **ഇത് എന്താണ് ചേർക്കുന്നത്:**
 
-| സേവനം    | ചിത്രം                  | തുറമുഖങ്ങൾ  | കുറിപ്പുകൾ                                          |
-| -------- | ----------------------- | ----------- | --------------------------------------------------- |
-| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | HNSW സൂചിക; സ്ഥിരമായ വോളിയം `omniroute_qdrant_data` |
+| സേവനം    | ചിത്രം                   | തുറമുഖങ്ങൾ     | കുറിപ്പുകൾ                                           |
+| -------- | ----------------------- | ----------- | ------------------------------------------------- |
+| `qdrant` | `qdrant/qdrant:v1.20.4` | `6333` HTTP | HNSW സൂചിക; സ്ഥിരമായ വോളിയം `omniroute-qdrant-data` |
 
 **സജീവമാക്കൽ:** ക്രമീകരണങ്ങൾ UI ൽ `qdrantEnabled = true` ഫ്ലിപ്പുചെയ്യുക** അല്ലെങ്കിൽ** `QDRANT_HOST=qdrant` env സജ്ജമാക്കുക. മുൻഗണനാ നിയമങ്ങൾക്കായി [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) കാണുക (ക്രമീകരണങ്ങൾ പട്ടിക → env var → സ്ഥിരസ്ഥിതി).
 
@@ -46,16 +46,16 @@ OmniRoute-ന്റെ നിലവിലുള്ള വിന്യാസഘ�
 **എപ്പോൾ ഫ്ലിപ്പ് ചെയ്യണം:**
 
 - നിങ്ങൾ ≥ 3 `omniroute` പകർപ്പുകൾ പ്രവർത്തിപ്പിക്കുന്നു, ഒരൊറ്റ ഗോ പ്രക്രിയയിൽ ദാതാവിൻ്റെ റൊട്ടേഷൻ കേന്ദ്രീകൃതമാക്കാൻ നിങ്ങൾ ആഗ്രഹിക്കുന്നു.
-- എല്ലാ പകർപ്പുകളിലുടനീളമുള്ള അപ്സ്ട്രീം-ദാതാവിൻ്റെ അഭ്യർത്ഥനകൾക്കായി നിങ്ങൾക്ക് ഒരൊറ്റ audit/logging ഉപരിതലം വേണം.
+- എല്ലാ പകർപ്പുകളിലുമുള്ള അപ്സ്ട്രീം-ദാതാവിൻ്റെ അഭ്യർത്ഥനകൾക്കായി നിങ്ങൾക്ക് ഒരൊറ്റ audit/logging ഉപരിതലം വേണം.
 - നിങ്ങൾക്ക് OmniRoute പകർപ്പുകളിൽ നിന്ന് സ്വതന്ത്രമായ Tier-1 റൂട്ടിംഗ് ലെയറിൻ്റെ തിരശ്ചീന സ്കെയിലിംഗ് ആവശ്യമാണ്.
 
 **ഇത് എന്താണ് ചേർക്കുന്നത്:**
 
-| സേവനം     | ചിത്രം                            | തുറമുഖങ്ങൾ | കുറിപ്പുകൾ                                                                    |
-| --------- | --------------------------------- | ---------- | ----------------------------------------------------------------------------- |
-| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080`     | ഗോ അധിഷ്ഠിത Tier-1 റൂട്ടർ; സ്ഥിരമായ ലോഗുകളുടെ വോളിയം `omniroute_bifrost_logs` |
+| സേവനം     | ചിത്രം                             | തുറമുഖങ്ങൾ | കുറിപ്പുകൾ                                                                 |
+| --------- | --------------------------------- | ------- | ----------------------------------------------------------------------- |
+| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080`  | ഗോ അധിഷ്ഠിത Tier-1 റൂട്ടർ; സ്ഥിരമായ ലോഗുകളുടെ വോളിയം `omniroute_bifrost_logs` |
 
-**സജീവമാക്കൽ:** `BIFROST_BASE_URL=http://bifrost:8080` `.env.example` ൽ സജ്ജമാക്കുക. [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) ൽ നിലവിലുള്ള സൈഡ്കാർ പ്രോക്സി റൂട്ട് ( PR #4381 ൽ ചേർത്തു) ഇത് സ്വയമേവ തിരഞ്ഞെടുക്കും.
+**സജീവമാക്കൽ:** `.env.example` ൽ `BIFROST_BASE_URL=http://bifrost:8080` സജ്ജമാക്കുക. [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) ൽ നിലവിലുള്ള സൈഡ്കാർ പ്രോക്സി റൂട്ട് ( PR #4381 യിൽ ചേർത്തു) ഇത് സ്വയമേവ തിരഞ്ഞെടുക്കും.
 
 **Env vars:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` ( `.env.example` വരികൾ 1685-1695 കാണുക).
 
@@ -63,15 +63,15 @@ OmniRoute-ന്റെ നിലവിലുള്ള വിന്യാസഘ�
 
 യഥാർത്ഥ issue thread ഒരു വലിയ cluster പുനർരചന നിർദേശിച്ചിരുന്നു. യഥാർത്ഥ workload ഘടന ഓഡിറ്റ് ചെയ്തതിന് ശേഷം, നൽകിയിരിക്കുന്ന കാരണങ്ങളാൽ ഇനിപ്പറയുന്നവ **നിരസിച്ചിരിക്കുന്നു**:
 
-| ഘടകം                                 | തീരുമാനം       | കാരണം                                                                                                                     |
-| ------------------------------------ | -------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| **Dragonfly**                        | **ഒഴിവാക്കുക** | production scale-ലെ rate-limit workload-ന് `redis:7-alpine` ഇതിനകം മതിയായതാണ്; മറികടക്കേണ്ട പരിധിയൊന്നുമില്ല.             |
-| **NATS**                             | **ഒഴിവാക്കുക** | ഓരോ `omniroute` replica-യും ഒരൊറ്റ Node.js process ആണ്; multi-process pub/sub workload നിലവിലില്ല.                        |
-| **PostgreSQL**                       | **ഒഴിവാക്കുക** | SQLite + sqlite-vec + FTS5 എന്നിവ 3 use case-കളും ഉൾക്കൊള്ളുന്നു; 97 migrations + Electron packaging migration തടയുന്നു.  |
-| **Neo4j**                            | **ഒഴിവാക്കുക** | Routing ഒരു 5-table join ആണ്; SQLite-ലെ recursive CTE മതിയാകും.                                                           |
-| **MinIO**                            | **ഒഴിവാക്കുക** | multi-MB blob workload ഇല്ല; images/audio passthrough proxies ആണ്.                                                        |
-| **pgvector / pg_ai / pg_textsearch** | **ഒഴിവാക്കുക** | PostgreSQL-ന്റെ അതേ SQLite-ceiling കാരണമാണ്; pgvector ecosystem വിഘടിച്ചിരിക്കുന്നു.                                      |
-| **HAProxy / Envoy**                  | **ഒഴിവാക്കുക** | Caddy ഇതിനകം LB + TLS കൈകാര്യം ചെയ്യുന്നു; രണ്ടും Tier-1 routers ആയി വ്യക്തമായി നിരസിക്കപ്പെട്ടവയാണ് (`AGENTS.md` കാണുക). |
+| ഘടകം                                 | തീരുമാനം      | കാരണം                                                                                                          |
+| ------------------------------------ | ------------ | -------------------------------------------------------------------------------------------------------------- |
+| **Dragonfly**                        | **ഒഴിവാക്കുക** | production scale-ലെ rate-limit workload-ന് `redis:7-alpine` ഇതിനകം മതിയായതാണ്; മറികടക്കേണ്ട പരിധിയൊന്നുമില്ല.         |
+| **NATS**                             | **ഒഴിവാക്കുക** | ഓരോ `omniroute` replica-യും ഒരൊറ്റ Node.js process ആണ്; multi-process pub/sub workload നിലവിലില്ല.                 |
+| **PostgreSQL**                       | **ഒഴിവാക്കുക** | SQLite + sqlite-vec + FTS5 എന്നിവ 3 use case-കളും ഉൾക്കൊള്ളുന്നു; 97 migrations + Electron packaging migration തടയുന്നു. |
+| **Neo4j**                            | **ഒഴിവാക്കുക** | Routing ഒരു 5-table join ആണ്; SQLite-ലെ recursive CTE മതിയാകും.                                                   |
+| **MinIO**                            | **ഒഴിവാക്കുക** | multi-MB blob workload ഇല്ല; images/audio passthrough proxies ആണ്.                                               |
+| **pgvector / pg_ai / pg_textsearch** | **ഒഴിവാക്കുക** | PostgreSQL-ന്റെ അതേ SQLite-ceiling കാരണമാണ്; pgvector ecosystem വിഘടിച്ചിരിക്കുന്നു.                                  |
+| **HAProxy / Envoy**                  | **ഒഴിവാക്കുക** | Caddy ഇതിനകം LB + TLS കൈകാര്യം ചെയ്യുന്നു; രണ്ടും Tier-1 routers ആയി വ്യക്തമായി നിരസിക്കപ്പെട്ടവയാണ് (`AGENTS.md` കാണുക).    |
 
 ഭാവിയിലെ ഏതെങ്കിലും use case ഇവയിലൊന്നിന്റെ ആവശ്യകത തെളിയിക്കുന്നുവെങ്കിൽ, ഈ doc ആണ് ഭേദഗതി ചെയ്യേണ്ട സ്ഥലം.
 
@@ -84,14 +84,14 @@ OmniRoute-ന്റെ നിലവിലുള്ള വിന്യാസഘ�
 
 ## ഈ PR-ൽ മാറ്റം വരുത്തിയ files
 
-| File                                              | മാറ്റം                                                                                                                                                                                                                  |
-| ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `docker-compose.yml`                              | +30 lines: `memory` profile (Qdrant), `bifrost` profile (Bifrost), persistent volumes, healthchecks.                                                                                                                    |
-| `.env.example`                                    | +24 lines: `QDRANT_*` (6 vars), `BIFROST_*` (4 vars).                                                                                                                                                                   |
-| `docs/reference/ENVIRONMENT.md`                   | `QDRANT_*` env vars-നായി section 25-ൽ +6 rows.                                                                                                                                                                          |
+| File                                              | മാറ്റം                                                                                                                                                                                                              |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `docker-compose.yml`                              | +30 lines: `memory` profile (Qdrant), `bifrost` profile (Bifrost), persistent volumes, healthchecks.                                                                                                               |
+| `.env.example`                                    | +24 lines: `QDRANT_*` (6 vars), `BIFROST_*` (4 vars).                                                                                                                                                              |
+| `docs/reference/ENVIRONMENT.md`                   | `QDRANT_*` env vars-നായി section 25-ൽ +6 rows.                                                                                                                                                                     |
 | `src/lib/memory/qdrant.ts`                        | +33 lines: `QDRANT_HOST`/`QDRANT_PORT`/`QDRANT_API_KEY`/`QDRANT_COLLECTION`/`QDRANT_VECTOR_SIZE`/`QDRANT_HNSW_EF_CONSTRUCT`/`QDRANT_EMBEDDING_MODEL` എന്നിവയ്ക്കുള്ള env-var fallback chain (settings → env → default). |
 | `src/lib/memory/__tests__/qdrant-wiring.test.ts`  | +88 lines: env-var fallback precedence ഉറപ്പിക്കുന്ന 9 പുതിയ test cases.                                                                                                                                                |
-| `docs/architecture/cluster-decisions.md` (ഈ file) | പുതിയത് — opt-in profiles-നുള്ള decision record.                                                                                                                                                                        |
-| `AGENTS.md`                                       | +1 line: reference documentation table-ൽ ഈ doc-ലേക്കുള്ള pointer.                                                                                                                                                       |
+| `docs/architecture/cluster-decisions.md` (ഈ file) | പുതിയത് — opt-in profiles-നുള്ള decision record.                                                                                                                                                                       |
+| `AGENTS.md`                                       | +1 line: reference documentation table-ൽ ഈ doc-ലേക്കുള്ള pointer.                                                                                                                                                     |
 
 **മാറ്റം ബാധിച്ച ആകെ code:** 4 production files (`docker-compose.yml`, `qdrant.ts`, `.env.example`, `ENVIRONMENT.md`), 1 test file (`qdrant-wiring.test.ts`), 2 doc files (`cluster-decisions.md`, `AGENTS.md`).

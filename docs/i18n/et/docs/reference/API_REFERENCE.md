@@ -1600,7 +1600,7 @@ Kanalimudelit (`latest` = v3 kuni 4.0 GA, `next` = rc, `nightly` = `develop` jä
 
 ---
 
-## Audio transkriptsioon
+## Heli transkriptsioon
 
 ```bash
 POST /v1/audio/transcriptions
@@ -1608,36 +1608,21 @@ Authorization: Bearer your-api-key
 Content-Type: multipart/form-data
 ```
 
-Transkribeerige helifaile mis tahes konfigureeritud STT-pakkuja abil. Esimene teeraja
-segment valib algse pakkuja (`openai/…`, `deepgram/…`). Lüüsid, mis
-ekspordivad teise tarnija mudelit, kasutavad kvalifitseeritud tunnust
-(`openrouter/deepgram/nova-3`).
+Transkribeerige helifaile mis tahes konfigureeritud STT pakkuja abil. Esimene teelõik valib kohaliku pakkuja (`openai/…`, `deepgram/…`). Lüüsid, mis reekspordivad teise hankija mudelit, kasutavad kvalifitseeritud ID-d (`openrouter/deepgram/nova-3`).
 
-Valige vahekaardil **Kõnest tekstiks** **Codex Transcribe (OAuth)** või saatke
-`model=cx/transcribe` (toimib ka `codex/transcribe`). OmniRoute kasutab olemasolevat
-Codex OAuth-ühendust ja saadab salvestise ChatGPT sisemisele transkriptsiooni
-lõpp-punktile.
+Valige**Codex Transkribeeri (OAuth)** aastal** Kõne tekstiks** vahekaarti või saatke `model=cx/transcribe` (töötab ka `codex/transcribe` ). OmniRoute kasutab uuesti olemasolevat Codex OAuth ühendust ja saadab salvestise ChatGPT sisemisse transkriptsiooni lõpp-punkti.
 
-> **Mitteametlik lõpp-punkt.** See ei ole dokumenteeritud OpenAI API. Heli saadetakse
-> OpenAI-le Codex OAuth-konto kaudu (ühenduses konfigureeritud puhverserveri kaudu) ning
-> lõpp-punkt võib ette teatamata muutuda või lakata töötamast. See on mudeli põhjal
-> lubatav: `cx/transcribe` ei valita kunagi automaatselt. Kasutage seda ainult heli puhul,
-> mille saatmiseks OpenAI-le on teil õigus.
+> **Mitteametlik lõpp-punkt.** See ei ole dokumenteeritud OpenAI API. Heli saadetakse OpenAI -sse Codex OAuth konto kaudu (ühenduse konfigureeritud puhverserveri kaudu) ja lõpp-punkt võib muutuda või töö lõpetada ilma ette teatamata. See on lubatud ainult mudeli järgi: `cx/transcribe` ei valita kunagi automaatselt. Kasutage seda ainult heli jaoks, mille saate OpenAI-le saata.
 
-See mudel aktsepteerib kuni 25 MiB ja 120 sekundi pikkust multipart-välja `file`. Valikuline
-`response_format` on `json` (vaikimisi, väljaga `text`) või `text`. Keelt,
-viipasid, ajatempleid ja subtiitrivorminguid ei toetata. FFmpeg teisendab heli
-kohapeal monoks 16 kHz PCM16 WAV-failiks. FFmpeg peab olema `PATH`-is: vaikimisi Dockeri
-tõmmis seda ei sisalda, seega looge tõmmis argumendiga `--build-arg OMNIROUTE_INSTALL_FFMPEG=1`.
-Ilma FFmpegita nurjub päring olekuga 503.
+See mudel aktsepteerib mitmeosalist `file` kiirust kuni 25 MiB ja 120 sekundit. Valikuline `response_format` on `json` (vaikimisi, `text` väljaga) või `text`. Keelt, viipasid, ajatempleid ja subtiitrite vorminguid ei toetata. FFmpeg teisendab heli lokaalselt monoks 16 kHz PCM16 WAV. FFmpeg peab olema peal `PATH`: Docker vaikekujutis seda ei sisalda, seega ehita `--build-arg OMNIROUTE_INSTALL_FFMPEG=1` abil. Ilma FFmpeg taotlus ebaõnnestub 503-ga.
 
-**Päring:**
+**Taotlus:**
 
 ```bash
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@recording.mp3" \
-  -F "model=openai/whisper-1"
+  -F "model=openai/gpt-transcribe"
 ```
 
 **Vastus:**
@@ -1645,27 +1630,17 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 ```json
 {
   "text": "Hello, this is the transcribed audio content.",
-  "task": "transcribe",
-  "language": "en",
-  "duration": 12.5
+  "languages": [{ "code": "en" }]
 }
 ```
 
-**Mudelite id-de näited:** `openai/whisper-1` (nõuab OpenAI võtit),
-`openrouter/deepgram/nova-3` (nõuab OpenRouteri võtit),
-`deepgram/nova-3` (nõuab algupärast DeepGrami võtit). Lihtne
-`deepgram/nova-3` päring **ei** kasuta OpenRouterit.
+**Mudeli ID-de näidised:** `openai/gpt-transcribe`, `deepgram/nova-3`, `openrouter/deepgram/nova-3`. Eesliide valib pakkuja. Kui sellel pakkujal võtit pole, saadetakse taotlus esimesele ühendatud pakkujale, kes loetleb sama mudeli ja mida teie API võti ei blokeeri, seega läbib `deepgram/nova-3` OpenRouter kui võti on ainult OpenRouter. Kohandatud teenusepakkuja heli jääb selle teenusepakkuja juurde.
 
 **Toetatud vormingud:** `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`.
 
-**Gemini Live (`gemini/gemini-3.5-transcribe-live`):** failirežiimis transkriptsioon Gemini Live'i
-WebSocketi kaudu (nõuab Gemini API võtit). Üleslaaditud fail teisendatakse `ffmpeg` abil
-16 kHz mono PCM-iks (see peab olema `PATH`-is, välja arvatud juhul, kui fail on juba
-16 kHz mono PCM WAV), voogedastatakse seanssi ja lõplik tekst tagastatakse kujul `{ "text": "..." }`.
-Valikulised vormiväljad `language` ja `prompt` edastatakse edasi. Piirangud: üle 25 MiB suurused
-üleslaadimised või üle 10 minuti pikkune dekodeeritud heli saavad vastuseks `413`; üle 60 sekundi
-kestev teisendus katkestatakse ja vastuseks saadetakse `504`. API-võti saadetakse ainult päises
-`x-goog-api-key`, mitte kunagi WebSocketi URL-is.
+**OpenAI (`openai/gpt-transcribe`, `openai/whisper-1`):** kasutage koos `gpt-transcribe`-ga `json` vormingut. See võtab korduvad `languages[]` ja `keywords[]` vormiväljad; üksik `language` edastatakse kui `languages[]`. Ajatemplite `verbose_json`, `srt` või `vtt` jaoks kasutage `whisper-1`, mille OpenAI lülitub välja 2027-02-26 koos `/v1/audio/translations`.
+
+**Gemini Live (`gemini/gemini-3.5-transcribe-live`):** failirežiimis transkriptsioon Gemini Live WebSocket kaudu (vaja on Gemini API võti). Üleslaadimine teisendatakse 16 kHz mono PCM koos `ffmpeg` (peab olema sisse lülitatud `PATH`, välja arvatud juhul, kui fail on juba 16 kHz mono PCM WAV), voogesitatakse seansi ja lõpetatud tekst tagastatakse kujul `{ "text": "..." }`. Valikulised `language` ja `prompt` vormiväljad edastatakse. Piirangud: üleslaadimine üle 25 MiB või dekodeeritud heli, mis on pikem kui 10 minutit, vastus `413`; konversioon, mis kestab kauem kui 60 sekundit, sureb ja vastab `504`. Klahv API saadetakse ainult `x-goog-api-key` päises, mitte kunagi WebSocket URL.
 
 ---
 

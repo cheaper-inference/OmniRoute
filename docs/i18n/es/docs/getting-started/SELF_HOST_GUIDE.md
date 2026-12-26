@@ -10,7 +10,7 @@
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env      # then edit the 2 lines marked "EDIT ME"
@@ -47,11 +47,11 @@ No se requiere cadena de herramientas de compilación, nodo, ni clonación de gi
 
 ## Paso 1 Configurar — (1 min)
 
-Descargue los dos archivos autohospedados en un directorio vacío, fijado a la etiqueta de lanzamiento, y cree su `.env` a partir de la plantilla:
+Descargue los dos archivos autohospedados en un directorio vacío y cree su `.env` a partir de la plantilla. La rama `main` tiene la última versión:
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env
@@ -59,7 +59,7 @@ cp .env.selfhost.example .env
 
 (¿Trabaja desde un clon de git de v3.8.51 o posterior? Ambos archivos están en la raíz del repositorio; simplemente ejecute `cp`).
 
-El archivo de redacción dice**`./.env` junto a `docker-compose.selfhost.yml`** (`env_file: .env`). lo hace** no** lea `~/.omniroute/.env`: ese archivo pertenece a la instalación npm CLI (comando `omniroute`, consulte [Compilación binaria local](#local-binary-build-optional) ) y no tiene ningún efecto en el flujo Docker.
+El archivo de redacción dice**`./.env` junto a `docker-compose.selfhost.yml`** (`env_file: .env`). lo hace** no** lea `~/.omniroute/.env`: ese archivo pertenece a npm CLI install (comando `omniroute`, consulte [Compilación binaria local](#local-binary-build-optional) ) y no tiene ningún efecto en el flujo Docker.
 
 Editar exactamente** dos** líneas en `.env`:
 
@@ -84,7 +84,7 @@ Las otras variables (`DASHBOARD_PORT`, `API_PORT`, `LIVE_WS_PORT`, `OMNIROUTE_ME
 docker compose -f docker-compose.selfhost.yml up -d
 ```
 
-Extrae `cheaperinference/omniroute:latest` ( AMD64 + ARM64 de múltiples arcos, ~ 530 MB comprimido) y `redis:8.8.5-alpine`, inicia ambos y espera a que Redis esté en buen estado antes de que se inicie la aplicación.
+Extrae `cheaperinference/omniroute:latest` ( AMD64 + ARM64 de múltiples arcos, ~ 530 MB comprimido) y `redis:8.8.6-alpine`, inicia ambos y espera a que Redis esté en buen estado antes de que se inicie la aplicación.
 
 ### Paso 3 Verificar — (30 s)
 
@@ -204,7 +204,7 @@ Para el dominio TLS /a, ejecute Caddy o Traefik al frente y deje `APP_BIND_HOST`
 <details>
 <summary><code>cp: cannot stat '.env.selfhost.example': No such file or directory</code></summary>
 
-Los archivos de autohospedaje no están en su directorio actual. Descárguelos primero (consulte [el Paso 1](#step-1--configure-1-min) ); se envían desde la versión 3.8.51 en adelante, por lo que el URLs fijado con etiquetas no existe para la versión 3.8.50 o anterior. En v3.8.50 use el [flujo `docker run`](../guides/DOCKER_GUIDE.md#quick-run).
+Los archivos de autohospedaje no están en su directorio actual. Descárguelos primero (consulte [el Paso 1](#step-1--configure-1-min) ). Son para v3.8.51 y posteriores. En v3.8.50 use el [flujo `docker run`](../guides/DOCKER_GUIDE.md#quick-run).
 </details>
 
 <details>

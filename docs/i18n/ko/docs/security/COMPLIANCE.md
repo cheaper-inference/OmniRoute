@@ -10,69 +10,59 @@ OmniRoute 관리 작업, 인증 이벤트, 공급자 자격 증명 수명 주기
 
 구현은 `src/lib/compliance/index.ts` (T-43 — "Compliance Controls") 및 `src/lib/compliance/providerAudit.ts` 에 있습니다. 감사 쓰기는 발생하지 않습니다. 오류가 발생하면 호출이 자동으로 무시되므로 감사 로깅이 기본 요청 흐름을 중단할 수 없습니다.
 
-## 기록되는 항목
+## 기록되는 내용
 
-### 관리자 감사 이벤트 (`audit_log`)
+### 관리 감사 이벤트(`audit_log`)
 
-`logAuditEvent({ action, actor, target, details, ... })` 호출마다 한 개의 행이 생성됩니다. 작업 문자열은 `domain.verb` (또는 `domain.verb.outcome`) 패턴을 따릅니다. 코드베이스에서 확인된 작업 유형은 다음과 같습니다.
+`logAuditEvent({ action, actor, target, details, ... })` 호출할 때마다 하나의 행이 생성됩니다. 작업 문자열은 `domain.verb` (또는 `domain.verb.outcome`) 패턴을 따릅니다. 확인된 트리 내 작업 유형은 다음과 같습니다.
 
-| 작업                                 | 소스                                     |
-| ------------------------------------ | ---------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
-| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
+| 행동                                 | 원천                                                                |
+| ------------------------------------ | ------------------------------------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`                                   |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`                                  |
+| `auth.oidc.session_ended`            | `src/lib/auth/oidcSessionRevalidation.ts`, `src/lib/db/settings.ts` |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`                                    |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`                                    |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`                                  |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`                             |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`                                       |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts`                            |
 
-각 항목에는 `action`, `actor` (기본값은 `"system"`), `target`,
-`details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`,
-`request_id`, `timestamp`가 기록됩니다. 민감한 키(`apiKey`, `accessToken`,
-`refreshToken`, `password`, `*token`/`*secret`/`*apikey`와 일치하는 모든 항목
-등)는 행이 기록되기 전에 재귀적으로 `"[redacted]"`로 삭제 처리됩니다.
+각 항목은 `action`, `actor` (기본값은 `"system"`), `target`, `details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`, `request_id` 및 `timestamp` 캡처합니다. 민감한 키(`apiKey`, `accessToken`, `refreshToken`, `password`, `*token`/`*secret`/`*apikey` 와 일치하는 모든 항목 등)는 행이 작성되기 전에 `"[redacted]"` 로 재귀적으로 수정됩니다.
 
-`api_key.auth.touch` 행에는 요청 로그에 도달하지 않는 성공한 API 키 메타데이터 및 검색
-읽기(GET/HEAD)가 기록됩니다. 즉, 어떤 키가 언제 어떤 정규화된 경로를 읽었는지가
-기록되며, 최대 1,000개 행으로 통합되고 제한됩니다. `noLog`가 설정된 키와 환경 키는
-제외됩니다. 호출자의 IP 주소와 user-agent는
-`API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` 기능 플래그가 활성화된 경우에만 추가됩니다
-(기본값은 비활성화).
+`api_key.auth.touch` 행은 요청 로그에 도달하지 못한 성공적인 API 키 메타데이터 및 검색 읽기(GET/HEAD)를 기록합니다. 키, 시기, 정규화된 경로는 합쳐서 1,000개 행으로 제한됩니다. `noLog` 및 환경 키가 포함된 키는 건너뜁니다. 호출자의 IP 주소와 사용자 에이전트는 `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` 기능 플래그가 켜져 있을 때만(기본적으로 꺼져 있음) 추가됩니다.
 
-### MCP 도구 호출 (`mcp_tool_audit`)
+### MCP 도구 호출(`mcp_tool_audit`)
 
-모든 MCP 도구 호출은 `open-sse/mcp-server/audit.ts`를 통해 행을 기록합니다. 스키마는
-`src/lib/db/migrations/002_mcp_a2a_tables.sql`에서 가져옵니다.
+모든 MCP 도구 호출은 `open-sse/mcp-server/audit.ts` 통해 행을 작성합니다. 스키마( `src/lib/db/migrations/002_mcp_a2a_tables.sql` 에서):
 
-| 열               | 설명                                     |
-| ---------------- | ---------------------------------------- |
-| `id`             | 자동 증가                                |
-| `tool_name`      | MCP 도구 식별자                          |
-| `input_hash`     | 입력의 sha256 (페이로드는 저장되지 않음) |
-| `output_summary` | 짧게 잘린 요약                           |
-| `duration_ms`    | 실제 경과 시간                           |
-| `api_key_id`     | 호출자 (null 허용)                       |
-| `success`        | `1` / `0`                                |
-| `error_code`     | 실패 시 최종 오류 코드                   |
-| `created_at`     | ISO 타임스탬프                           |
+| 열               | 메모                                    |
+| ---------------- | --------------------------------------- |
+| `id`             | 자동 증가                               |
+| `tool_name`      | MCP 도구 식별자                         |
+| `input_hash`     | 입력의 sha256(페이로드가 저장되지 않음) |
+| `output_summary` | 짧고 잘린 요약                          |
+| `duration_ms`    | 벽 시간                                 |
+| `api_key_id`     | 발신자(널 입력 가능)                    |
+| `success`        | `1` / `0`                               |
+| `error_code`     | 실패 시 터미널 오류 코드                |
+| `created_at`     | ISO 타임스탬프                          |
 
-### 요청 / 사용량 로그
+### 요청/사용 로그
 
-이는 운영 텔레메트리이며 엄밀한 의미의 관리자 감사 로그는 아니지만, 동일한
-보존 파이프라인을 공유합니다.
+이는 운영 원격 측정(엄격히 관리자 감사가 아님)이지만 동일한 보존 파이프라인을 공유합니다.
 
-- `usage_history` — 요청별 사용량 집계
-- `call_logs` — 요청별 전체 로그 (행 제한 적용, 아래 참조)
-- `proxy_logs` — 프록시 트래픽 로그 (행 제한 적용)
-- `request_detail_logs` — 레거시 상세 요청 로그 (존재하는 경우 계속 정리됨)
+- `usage_history` — 요청별 사용량 롤업
+- `call_logs` — 요청별 전체 로그(행 한도에 따라 다름, 아래 참조)
+- `proxy_logs` — 프록시 트래픽 로그(행 제한 적용)
+- `request_detail_logs` — 레거시 상세 요청 로그(있는 경우 여전히 정리됨)
 
 ## 스토리지 스키마
 

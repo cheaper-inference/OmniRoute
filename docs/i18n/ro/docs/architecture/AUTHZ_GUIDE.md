@@ -14,17 +14,17 @@ OmniRoute are o conductă de autorizare care ține seama de rută care pornește
 
 ## Două moduri de autentificare
 
-### 1. Cheie API (Bearer)
+### 1. cheie API (purtător)
 
-Utilizată pentru API-urile client compatibile cu OpenAI/Anthropic/Gemini și pentru câteva rute de administrare atunci când cheia are domeniul de aplicare `manage`.
+Folosit pentru clientul OpenAI/Anthropic/Gemini-compatible APIs și câteva rute de gestionare când cheia are domeniul de aplicare `manage`.
 
 ```
 Authorization: Bearer <api-key>
 ```
 
-Validată de `isValidApiKey()` / `extractApiKey()` în `src/sse/services/auth.ts` și reexportată prin `src/shared/utils/apiAuth.ts`. Validatorul acceptă, de asemenea, variabilele de mediu `OMNIROUTE_API_KEY` / `ROUTER_API_KEY` drept chei persistente de passthrough (issue #1350).
+Validat de `isValidApiKey()` / `extractApiKey()` în `src/sse/services/auth.ts` și reexportat prin `src/shared/utils/apiAuth.ts`. Validatorul acceptă, de asemenea, `OMNIROUTE_API_KEY` / `ROUTER_API_KEY` env vars ca chei de trecere persistente (problema #1350).
 
-### 2. Sesiune de tablou de bord (cookie auth_token)
+### 2. Sesiune tablou de bord (cookie auth_token)
 
 Pentru paginile tabloului de bord și operațiunile de administrare.
 
@@ -32,130 +32,69 @@ Pentru paginile tabloului de bord și operațiunile de administrare.
 Cookie: auth_token=<JWT signed with JWT_SECRET>
 ```
 
-Un cookie este o sesiune doar atunci când JWT-ul este validat **și** conține `authenticated: true`
-(`src/shared/utils/dashboardSessionToken.ts` → `verifyDashboardSessionToken`). Fiecare
-consumator al cookie-ului (protecția rutei tabloului de bord (`isDashboardSessionAuthenticated()`), reîmprospătarea
-pipeline-ului authz, handshake-ul WebSocket, serverul live,
-`/api/settings/require-login`, `/api/auth/status`) trece prin acel helper.
-Există și alte JWT-uri semnate cu `JWT_SECRET` — passthrough-ul CLI Cursor emite
-tokenuri cu `iss "omniroute" / aud "cursor-cli"` pentru deținătorii cheilor — iar acestea nu sunt niciodată sesiuni
-(#13298).
+Un cookie este o sesiune numai atunci când JWT se verifică** şi** poartă `authenticated: true` (`src/shared/utils/dashboardSessionToken.ts` → `verifyDashboardSessionToken`). Fiecare consumator al cookie-ului (protejarea rutei tabloului de bord (`isDashboardSessionAuthenticated()`), reîmprospătarea conductei authz, WebSocket handshake, server live, `/api/settings/require-login`, `/api/auth/status`) trece prin acel ajutor. Alte JWTs semnate cu `JWT_SECRET` există — Cursor CLI passthrough mint jetoane `iss "omniroute" / aud "cursor-cli"` pentru deținătorii de chei — și nu sunt niciodată sesiuni (#13298).
 
-Verificată de `isDashboardSessionAuthenticated()` în `src/shared/utils/apiAuth.ts`. Pipeline-ul reîmprospătează automat JWT-ul atunci când îi rămân mai puțin de 7 zile din durata sa de viață de 30 de zile.
+Verificat de `isDashboardSessionAuthenticated()` în `src/shared/utils/apiAuth.ts`. Conducta reîmprospătează automat JWT atunci când mai au mai puțin de 7 zile în timpul de viață de 30 de zile.
 
-O sesiune se poate încheia și înainte de expirarea celor 30 de zile, deoarece fiecare emitent trece prin `mintDashboardSessionToken` (un moment al emiterii `iat` și un identificator `jti`), iar validatorul verifică două setări: `sessionsValidAfter`, setată la schimbarea parolei, astfel încât fiecare sesiune emisă înainte de acest moment să nu mai treacă validarea (browserul care a schimbat parola primește un cookie nou), și `revokedDashboardSessions`, la care `POST /api/auth/logout` adaugă `jti` al sesiunii deconectate. Sesiunile emise de o versiune mai veche nu conțin niciunul dintre aceste claim-uri și rămân valabile până la prima schimbare a parolei. Dacă setările nu pot fi citite, sesiunea nu este considerată de încredere.
+O sesiune se poate încheia și înainte de expirarea celor 30 de zile, deoarece fiecare minter trece prin `mintDashboardSessionToken` (un timp de problemă `iat` și un id `jti`) iar verificatorul verifică două setări: `sessionsValidAfter`, setat printr-o schimbare a parolei, astfel încât fiecare sesiune emisă înainte de a înceta verificarea (browserul care a schimbat parola primește un cookie nou) și `revokedDashboardSessions`, la care sesiunile semnate `POST /api/auth/logout` -out adaugă `jti` out. Sesiunile create de o versiune mai veche nu au nicio revendicare și rămân valabile până la prima schimbare a parolei. Dacă setările nu pot fi citite, sesiunea nu este de încredere.
 
-Unele rute de administrare acceptă **oricare** dintre moduri: cookie sau `Bearer <key>` atunci când cheia API are domeniul de aplicare `manage` (sau `admin`). Acest lucru permite fluxul de lucru „configurabil prin apeluri API”, adăugat în v3.8.
+Unele rute de management acceptă** fie** modul: cookie OR `Bearer <key>` când cheia API are domeniul de aplicare `manage` (sau `admin`). Acesta este ceea ce permite fluxul de lucru „configurabil prin apeluri API ” adăugat în v3.8.
 
-#### Poartă de autentificare OIDC opțională (#6973)
+#### Poarta de conectare OIDC opțională (#6973)
 
-Autentificarea de administrare a tabloului de bord acceptă, de asemenea, un flux OIDC (OpenID Connect) **activat explicit**, alături de autentificarea implicită cu parolă — autentificarea cu parolă nu este niciodată eliminată, ci doar
-completată:
+Autentificarea administratorului tabloului de bord acceptă, de asemenea, un** înscriere** fluxul OIDC (OpenID Connect) împreună cu parola implicită de conectare autentificarea cu parola — nu este niciodată eliminată, ci doar completată:
 
-- Dezactivat dacă `settings.oidcEnabled === true` **și** `oidcIssuer` /
-  `oidcClientId` / `oidcClientSecret` sunt toate configurate (Settings → Auth).
-  `GET /api/auth/oidc/login` returnează `400` în caz contrar.
-- `GET /api/auth/oidc/login` descoperă `authorization_endpoint` din
-  `/.well-known/openid-configuration` al emitentului (folosește
-  `<issuer>/authorize` ca alternativă), construiește URI-ul de redirecționare
-  din cererea primită (ținând cont de `x-forwarded-proto`) și redirecționează
-  către IdP cu un `state` aleatoriu stocat într-un cookie `oidc_state`
-  `httpOnly`.
-- `GET /api/auth/oidc/callback` validează `state`, schimbă codul de autorizare
-  și verifică semnătura tokenului ID prin JWKS-ul emitentului
-  (`createRemoteJWKSet` din `jose`, memorat în cache pentru fiecare URI JWKS),
-  cu verificări pentru `issuer`/`audience`. Admiterea în tabloul de bord
-  necesită o listă `oidcAllowedSubjects` nevidă, o politică
-  `oidcAdmissionClaim` sau ambele. Lista de subiecte face potrivirea cu `sub`
-  sau `email` numai când `email_verified === true`. Politica opțională pentru
-  claim folosește o cale de claim din tokenul ID, separată prin puncte (de
-  exemplu, `realm_access.roles`), și un tablou de valori acceptate; claim-ul
-  rezolvat trebuie să fie un tablou de șiruri care conține cel puțin o valoare
-  acceptată. Dacă ambele politici sunt configurate, ambele trebuie să treacă.
-  Claim-urile lipsă sau malformate eșuează în mod sigur, iar în lipsa oricărei
-  politici callback-ul refuză autentificarea (`not_configured`).
-  Configurațiile existente bazate exclusiv pe subiect continuă să funcționeze
-  neschimbate.
-- Keycloak mapează în mod normal rolurile de realm în tokenurile de acces, nu
-  neapărat în tokenurile ID. Pentru a impune rolul de realm `admin`, configurați
-  un mapper de protocol pentru acest client care include
-  `realm_access.roles` în **tokenul ID**, apoi setați `oidcAdmissionClaim` la
-  `{ "path": "realm_access.roles", "values": ["admin"] }`.
-  Verificați claim-ul efectiv din tokenul ID pentru acest client înainte de a
-  activa admiterea bazată exclusiv pe rol; aplicația nu citește rolurile din
-  tokenul de acces. Refuzul tokenului la nivelul IdP poate completa, dar nu
-  înlocuiește această verificare la nivelul aplicației.
-- La succes, generează exact același token JWT `auth_token` cu valabilitate de
-  30 de zile pe care îl emite autentificarea cu parolă
-  (`src/app/api/auth/login/route.ts`), astfel încât restul fluxului de sesiune
-  al tabloului de bord (reîmprospătare automată, opțiuni pentru cookie) rămâne
-  neschimbat — OIDC înlocuiește doar modul în care este generat cookie-ul, nu
-  și drepturile pe care le acordă. Modificările rolurilor/grupurilor la nivelul
-  IdP nu invalidează sesiunile OmniRoute existente; deconectarea, schimbarea
-  parolei sau expirarea sesiunii le guvernează în continuare durata de viață.
-- Fiecare setare `oidc*` (`oidcEnabled`, `oidcDisablePasswordLogin`,
-  `oidcIssuer`, `oidcClientId`, `oidcClientSecret`, `oidcAllowedSubjects`,
-  `oidcAdmissionClaim`, `oidcRedirectPath`, `oidcScopes`) se află în
-  `SECURITY_IMPACTING_SETTINGS_KEYS`
-  (`src/shared/constants/securityImpactingSettings.ts`):
-  `PATCH /api/settings` răspunde cu `400 PASSWORD_REQUIRED` dacă corpul nu
-  conține parola de administrare ca `currentPassword` (`401 PASSWORD_MISMATCH`
-  când aceasta este incorectă). `oidcDisablePasswordLogin` refuză
-  autentificarea cu parolă (`POST /api/auth/login`), dar păstrează hash-ul
-  parolei stocate, iar reautentificarea verifică în continuare
-  `currentPassword` în raport cu acesta.
-- `corsOrigins` și `bruteForceProtection` se află și ele în
-  `SECURITY_IMPACTING_SETTINGS_KEYS`: relaxarea oricăreia slăbește protecția
-  autentificării, astfel încât necesită aceeași reautentificare cu
-  `currentPassword` (fila Security o solicită), iar importul JSON le elimină.
-- Fiecare cheie de politică de securitate — intrările din
-  `SECURITY_IMPACTING_SETTINGS_KEYS`, fiecare cheie `oidc*` și starea sesiunii
-  tabloului de bord — este disponibilă **doar operatorului** pentru
-  `PATCH /api/settings`: o cheie API cu domeniul `manage` sau un token de acces
-  `oma_` este refuzat cu `403` chiar și atunci când trimite
-  `currentPassword` corect, iar refuzul este auditat ca
-  `settings.update_failed` cu `reason: OPERATOR_REQUIRED`
-  (`requireOperatorCredential()` în `src/lib/api/operatorCredential.ts`).
-  Setările obișnuite (tema, preferințele de afișare) rămân modificabile
-  folosind o cheie `manage` sau un token de acces `admin`. Fiecare modificare
-  a `/api/settings` în sine (și a `/api/settings/require-login`) necesită, de
-  asemenea, domeniul de acces `admin` pentru tokenul de acces
-  (`ADMIN_MUTATION_EXACT_PATHS` în `src/server/authz/accessScopes.ts`,
-  potrivire exactă a căii); `GET` rămâne `read`, iar celelalte sub-rute
-  `/api/settings/*` (proxy-uri, valori implicite pentru combinații, aliasuri
-  de modele, comprimare, ștergeri…) păstrează domeniul `write` dedus din
-  metodă.
-- `POST /api/settings/import-json` omite reautentificarea, astfel încât
-  elimină fiecare cheie din `IMPORT_STRIPPED_SETTINGS_KEYS` (același fișier)
-  înainte de scriere: parola și `currentPassword`, fiecare intrare din
-  `SECURITY_IMPACTING_SETTINGS_KEYS` și starea sesiunii tabloului de bord
-  (`sessionsValidAfter`, `revokedDashboardSessions`). Prin urmare, importarea
-  unei copii de siguranță mai vechi nu poate reactiva o sesiune pe care o
-  schimbare a parolei sau o deconectare a încheiat-o deja.
+- Dezactivat, cu excepția cazului în care `settings.oidcEnabled === true`** şi** `oidcIssuer` / `oidcClientId` / `oidcClientSecret` sunt toate configurate (Setări → Auth). `GET /api/auth/oidc/login` returnează `400` altfel.
+- `GET /api/auth/oidc/login` descoperă `authorization_endpoint` din `/.well-known/openid-configuration` al emitentului (se întoarce la `<issuer>/authorize`), construiește redirecționarea URI din cererea de intrare (`x-forwarded-proto` -aware) și redirecționează către IdP cu un `state` aleator stocat într-un cookie `httpOnly` `oidc_state`.
+- `GET /api/auth/oidc/callback` validează `state`, schimbă codul de autorizare și verifică semnătura jetonului ID prin JWKS emitentului (`jose`'s `createRemoteJWKSet`, stocat în cache pe JWKS URI) cu verificări `issuer`/`audience`. Admiterea tabloului de bord necesită o listă `oidcAllowedSubjects` nevidă, o politică `oidcAdmissionClaim` sau ambele. Lista de subiecte se potrivește `sub` sau `email` numai când `email_verified === true`. Politica de revendicare opțională are o cale de revendicare separată de puncte ID-token (de exemplu, `realm_access.roles`) și o serie de valori acceptate; revendicarea rezolvată trebuie să fie o matrice de șiruri care să conțină cel puțin o valoare acceptată. Dacă ambele politici sunt configurate, ambele trebuie să treacă. Reclamațiile Missing/malformed nu s-au închis și, fără nicio politică, apelul înapoi refuză autentificarea (`not_configured`). Configurațiile existente numai pentru subiecte continuă neschimbate.
+- Keycloak mapează în mod normal rolurile de tărâm în jetoane de acces, nu neapărat în jetoane ID. Pentru a solicita rolul de domeniu `admin`, configurați un mapator de protocol pentru acest client care include `realm_access.roles` în**ID token** , apoi setați `oidcAdmissionClaim` la `{ "path": "realm_access.roles", "values": ["admin"] }`. Verificați revendicarea efectivă a jetonului de identitate pentru acest client înainte de a activa admiterea numai pentru rol; aplicația nu citește rolurile de jeton de acces. Refuzul jetonului din partea IdP poate suplimenta, dar nu înlocuiește această verificare din partea aplicației.
+- La succes, se bate aceleași `auth_token` JWT de 30 de zile problemele de conectare cu parola (`src/app/api/auth/login/route.ts`), plus o afirmație `oidc: true` care marchează modul în care a fost deschisă sesiunea. Restul canalului de sesiuni de tablou de bord (reîmprospătare automată, semnalizări cookie) este neschimbat — OIDC înlocuiește doar modul în care cookie-ul este creat, nu ceea ce acordă. În mod implicit, modificările aduse IdP roles/groups nu invalidează sesiunile OmniRoute existente; deconectarea, rotația parolei sau expirarea sesiunii le guvernează în continuare durata de viață. Consultați [revalidarea sesiunii OIDC](#oidc-session-revalidation) pentru a schimba asta.
+- Fiecare setare `oidc*` (`oidcEnabled`, `oidcDisablePasswordLogin`, `oidcIssuer`, `oidcClientId`, `oidcClientSecret`, `oidcAllowedSubjects`, `oidcAdmissionClaim`, `oidcRedirectPath`, `oidcScopes`, `oidcSessionRevalidationMinutes`) este în `SECURITY_IMPACTING_SETTINGS_KEYS` (`src/shared/constants/securityImpactingSettings.ts`): `PATCH /api/settings` răspunde `400 PASSWORD_REQUIRED` cu excepția cazului în care organismul poartă parola de management `401 PASSWORD_MISMATCH` `currentPassword`. `oidcDisablePasswordLogin` refuză parola _login_ (`POST /api/auth/login`) dar păstrează hash-ul parolei stocate și re-auth verifică în continuare `currentPassword`.
+- `corsOrigins` și `bruteForceProtection` sunt și ele în `SECURITY_IMPACTING_SETTINGS_KEYS` : slăbirea fie slăbește apărările de conectare, așa că iau aceeași re-auth `currentPassword` (fila Securitate o cere) și importul JSON le elimină.
+- Fiecare cheie de politică de securitate — intrările `SECURITY_IMPACTING_SETTINGS_KEYS`, fiecare cheie `oidc*` și starea sesiunii de tablou de bord este —** numai pentru operator** pe `PATCH /api/settings`: o cheie API gestionată sau un jeton de acces `oma_` este refuzat cu `403` chiar și atunci când trimite `currentPassword` corect, iar refuzul este auditat ca `settings.update_failed` cu `reason: OPERATOR_REQUIRED` (`requireOperatorCredential()` în `src/lib/api/operatorCredential.ts`). Setările obișnuite (temă, preferințe de afișare) rămân scrise pentru o cheie `manage` sau un jeton de acces `admin`. Fiecare mutație a `/api/settings` în sine (și a `/api/settings/require-login`) are nevoie, de asemenea, de domeniul de aplicare al jetonului de acces `admin` (`ADMIN_MUTATION_EXACT_PATHS` în `src/server/authz/accessScopes.ts`, potrivire exact-path); `GET` rămâne `read`, iar celelalte subrute `/api/settings/*` (proxy-uri, valori implicite combo, aliasuri de model, compresie, purgări...) păstrează domeniul `write` dedus de metodă.
+- `POST /api/settings/import-json` omite acea re-autentificare, așa că elimină fiecare cheie din `IMPORT_STRIPPED_SETTINGS_KEYS` (același fișier) înainte de a scrie: parola și `currentPassword`, fiecare intrare `SECURITY_IMPACTING_SETTINGS_KEYS` și starea sesiunii de tablou de bord (`sessionsValidAfter`, `oidcSessionsValidAfter`, `revokedDashboardSessions`). Prin urmare, importarea unei copii de rezervă mai veche nu poate revigora o sesiune pentru care o modificare a parolei sau o deconectare deja sa încheiat.
 
-#### Autentificare opțională cu doi factori TOTP (#16619)
+#### revalidarea sesiunii OIDC
 
-Activată din Settings → Security; este dezactivată până când operatorul o
-activează (`src/server/auth/dashboardMfa.ts`).
+`oidcSessionRevalidationMinutes` (implicit `0` = off, cel mult `1440`) face ca OmniRoute să întrebe din nou furnizorul de identitate dacă o sesiune de tablou de bord OIDC poate continua. `15` este un început rezonabil. Setați-l cu `PATCH /api/settings`. Are nevoie `STORAGE_ENCRYPTION_KEY`; fără una cererea eșuează cu `OIDC_REVALIDATION_ENCRYPTION_REQUIRED`. Sesiunile de parolă și cheie de acces și jetoanele OIDC pe `/v1/*` nu sunt afectate.
 
-- **Ce acoperă:** autentificarea cu parolă (`POST /api/auth/login`, care necesită apoi
-  `POST /api/auth/mfa/verify`) și `omniroute connect` (`POST /api/cli/connect`,
-  care refuză un schimb bazat doar pe parolă și primește codul ca `totp`).
-- **Ce nu acoperă:** autentificarea OIDC / SSO (`/api/auth/oidc/callback`) nu
-  solicită codul TOTP OmniRoute. Se bazează pe al doilea factor al propriului furnizor
-  de identitate, așadar impuneți MFA în IdP dacă OIDC este activat.
-- **Recuperare** (dispozitiv pierdut, fără coduri de recuperare rămase sau un factor care nu mai poate
-  fi verificat, de exemplu după schimbarea `STORAGE_ENCRYPTION_KEY`):
+**Cum funcționează.** La conectare, jetonul de reîmprospătare este stocat pe server, criptat, în înregistrarea acelei sesiuni. Nu este niciodată pus într-un cookie, un jurnal sau un răspuns API. Odată ce intervalul a trecut, următoarea solicitare de la o persoană care utilizează tabloul de bord declanșează un apel `grant_type=refresh_token` standard (`src/lib/auth/oidcSessionRevalidation.ts`). Solicitările paralele partajează un apel, iar un simbol de reîmprospătare rotit este salvat înainte ca sesiunea să continue.
+
+| Răspunsul furnizorului                                                                              | Rezultat                                                                                                                                                                        |
+| --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Succes, cu un jeton ID pentru același `iss` și `sub` care respectă regulile de admitere             | Sesiunea continuă                                                                                                                                                               |
+| Succes fără un token ID                                                                             | Sesiunea continuă dacă lista actuală de permise se potrivește în continuare cu subiectul sau cu e-mailul verificat salvat la conectare;** rolurile nu sunt verificate din nou** |
+| Un simbol ID nevalid, un alt utilizator sau un utilizator care nu mai trece de admitere             | Sesiunea se încheie                                                                                                                                                             |
+| `invalid_grant`                                                                                     | Sesiunea se încheie                                                                                                                                                             |
+| Timeout, eroare de rețea, 5xx sau altă eroare, cum ar fi `invalid_client` (un secret client greșit) | Reîncercat în fiecare minut; sesiunea se încheie după încă 10 minute                                                                                                            |
+
+O sesiune încheiată este refuzată oriunde este acceptat cookie-ul și este auditată ca `auth.oidc.session_ended` cu `reason` și `sessionFingerprint`.
+
+**Întârziere de revocare.** Un utilizator eliminat de la furnizor poate continua să folosească tabloul de bord până la următoarea verificare, deci până la interval. Dacă furnizorul nu poate fi contactat sau fila este doar sondaj, limita este intervalul plus 10 minute. Durata normală de viață a sesiunii încă se aplică: acest mod poate încheia o sesiune doar mai devreme.
+
+**Limite și efecte secundare:**
+
+- **Este necesar un jeton de reîmprospătare.** Dacă furnizorul nu returnează niciunul, conectarea nu reușește cu `oidc_error=no_refresh_token` în loc să deschidă o sesiune care nu poate fi verificată. Unii furnizori au nevoie `offline_access` în `oidcScopes`. Un astfel de token poate supraviețui sesiunii SSO a furnizorului, așa că deconectarea de acolo poate să nu încheie sesiunea OmniRoute. Setați `oidcSessionRevalidationMinutes` mai scurt decât durata de viață a jetonului de reîmprospătare al furnizorului; în caz contrar, fiecare verificare îndeplinește un token expirat și încheie sesiunea.
+- **Rolurile au nevoie de un token ID reîmprospătat.** OpenID Connect permite furnizorului să o omite. Apoi, sfârșitul grantului este încă verificat și lista actuală de permise subject/verified-email este aplicată subiectului și e-mailul verificat salvat la conectare, dar un rol eliminat nu este observat. Un simbol ID reîmprospătat căruia îi lipsește revendicarea sau e-mailul verificat pe care îl citește regula ta de admitere nu îl trece și sesiunea se încheie.
+- **File inactiv.** O reîmprospătare poate conta ca activitate la furnizor. Doar deschiderea unei pagini sau a unei cereri într-un minut de la introducerea indicatorului sau a tastaturii declanșează una. Tabloul de bord semnalează intrarea cu cookie-ul `omniroute_active` de scurtă durată, care nu acordă nimic. O filă lăsată deschisă continuă sondajul, dar este refuzată după interval plus 10 minute. Când persoana se întoarce, verificarea se face apoi și sesiunea continuă dacă trece. După o verificare nereușită, termenul limită este final.
+- **Pornirea modului** încheie sesiunile OIDC existente, deoarece nu au un simbol de reîmprospătare stocat. Sesiunile deschise de o ediție fără această caracteristică nu au marcaj `oidc` și nu pot fi deosebite de sesiunile cu parole: acestea durează până la deconectare, schimbarea parolei sau expirarea. În timp ce unul este menținut în uz, reînnoirea sesiunii glisante își mută expirarea înainte, cu excepția cazului în care `DASHBOARD_SESSION_MAX_AGE_HOURS` stabilește o limită absolută mai scurtă. Schimbați parola de management pentru a le încheia imediat. Activarea modului este refuzată în timp ce conectarea cu parolă este dezactivată, deoarece sesiunile OIDC existente se termină, iar următoarea conectare va depinde de returnarea de către furnizor a unui simbol de reîmprospătare.
+- **Dezactivarea modului** șterge toate jetoanele de reîmprospătare stocate. Deconectarea, schimbarea parolei și sfârșitul unei sesiuni le șterg și ele. O înregistrare expirată este eliminată la următoarea scriere a sesiunii sau la curățarea programată (la fiecare 6 ore), oricare dintre acestea survine primul.
+- **Schimbarea `oidcIssuer` sau `oidcClientId`** încheie sesiunile afectate la următoarea lor verificare. Tokenul nu este niciodată trimis noului furnizor.
+- **Schimbarea parolei de management** dintr-o sesiune OIDC se deconectează și acel browser. Trebuie să se conecteze din nou prin intermediul furnizorului.
+- **Deconectarea este locală.** Acesta șterge simbolul stocat, dar nu îl revocă de la furnizor.
+- **Backup-uri.** O copie de rezervă completă a bazei de date conține token-urile criptate, ca și alte acreditări stocate. Partea JSON a unui export nu.
+
+#### Conectare opțională TOTP în doi factori (#16619)
+
+Înscris din Setări → Securitate; oprit până când operatorul îl pornește (`src/server/auth/dashboardMfa.ts`).
+
+- **Ce acoperă:** autentificare cu parolă (`POST /api/auth/login`, care apoi are nevoie `POST /api/auth/mfa/verify`) și `omniroute connect` (`POST /api/cli/connect`, care refuză un schimb doar de parolă și ia codul ca `totp`).
+- **Ce nu acoperă:** Conectarea OIDC / SSO (`/api/auth/oidc/callback`) nu solicită OmniRoute TOTP. Se bazează pe al doilea factor al furnizorului de identitate, așa că aplicați MFA în IdP dacă OIDC este activat.
+- **Recuperare** (dispozitiv pierdut, fără coduri de recuperare rămase sau un factor care nu mai poate fi verificat, de exemplu, după modificarea `STORAGE_ENCRYPTION_KEY` ):
   1. Reporniți serverul cu `OMNIROUTE_DISABLE_MFA=true`.
-  2. Pe gazda însăși (peer loopback și `Host` loopback, precum
-     `http://localhost:20128`), autentificați-vă cu parola. Al doilea factor este omis
-     doar pentru acea origine; orice altă origine necesită în continuare codul.
-  3. În Settings → Security → Disable, introduceți parola și lăsați codul
-     necompletat. `POST /api/auth/mfa/disable` acceptă un corp fără `code` doar cât timp
-     variabila este setată și solicitarea provine de la gazdă; necesită în continuare
-     sesiunea dashboardului și parola curentă și este înregistrat în audit ca
-     `auth.mfa.disabled` cu `secondFactor: "recovery_switch"`.
-  4. Eliminați setarea `OMNIROUTE_DISABLE_MFA`, reporniți și înrolați din nou, dacă este necesar.
+  2. Pe gazda în sine (loopback peer și loopback `Host`, cum ar fi `http://localhost:20128`), conectați-vă cu parola. Al doilea factor este omis numai pentru originea respectivă; orice altă origine mai are nevoie de cod.
+  3. În Setări → Securitate → Dezactivare, introduceți parola și lăsați codul gol. `POST /api/auth/mfa/disable` acceptă un corp fără `code` numai în timp ce variabila este setată și cererea vine de la gazdă; necesită încă sesiunea tabloului de bord și parola curentă și este auditat ca `auth.mfa.disabled` cu `secondFactor: "recovery_switch"`.
+  4. Dezactivați `OMNIROUTE_DISABLE_MFA`, reporniți și înscrieți-vă din nou dacă este necesar.
 
 ## Clasele de traseu
 

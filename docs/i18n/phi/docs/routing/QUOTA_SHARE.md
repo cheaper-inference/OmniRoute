@@ -428,33 +428,32 @@ Ang parusa ay inilapat pagkatapos ng lahat ng iba pang mga kadahilanan sa pagmam
 
 Mga bahagi (lahat sa `src/app/(dashboard)/dashboard/costs/quota-share/`):
 
-| Component              | Layunin                                                                                 |
-| ---------------------- | --------------------------------------------------------------------------------------- |
-| `QuotaConceptCard`     | Panimulang card na nagpapaliwanag ng pagbabahagi ng quota sa mga bagong user            |
-| `CreatePoolModal`      | Gumawa ng bagong quota pool (koneksyon + name + initial allocations)                    |
-| `PoolCard`             | Buod ng bawat pool: pangalan, koneksyon, bilang ng alokasyon                            |
-| `DimensionBar`         | Bawat-dimensyon na nakasalansan na bar: ang bahagi ng bawat key ng + global na paggamit |
-| `AllocationTable`      | Mesa na may natupok, patas na bahagi, deficit/surplus, flag ng paghiram                 |
-| `BurnRateChart`        | EMA burn-rate line chart (lazy Recharts sa pamamagitan ng `dynamic()`)                  |
-| `EditAllocationsModal` | I-edit ang mga timbang, cap, at patakaran ng alokasyon para sa isang pool               |
-| `BorrowModeField`      | Hiram ang tagapili ng mode (`saturation` o `consent`) sa wizard                         |
-| `LendingBadge`         | Read-only na badge sa isang susi na nagpapahiram, sa mga `consent` pool lang            |
+| Component          | Layunin                                                                                 |
+| ------------------ | --------------------------------------------------------------------------------------- |
+| `QuotaConceptCard` | Panimulang card na nagpapaliwanag ng pagbabahagi ng quota sa mga bagong user            |
+| `PoolWizard`       | Gumawa o mag-edit ng pool: account, mga limitasyon sa plano, mga susi at mga alokasyon  |
+| `PoolCard`         | Buod ng bawat pool: pangalan, koneksyon, bilang ng alokasyon                            |
+| `DimensionBar`     | Bawat-dimensyon na nakasalansan na bar: ang bahagi ng bawat key ng + global na paggamit |
+| `AllocationTable`  | Mesa na may natupok, patas na bahagi, deficit/surplus, flag ng paghiram                 |
+| `BurnRateChart`    | EMA burn-rate line chart (lazy Recharts sa pamamagitan ng `dynamic()`)                  |
+| `BorrowModeField`  | Hiram ang tagapili ng mode (`saturation` o `consent`) sa wizard                         |
+| `LendingBadge`     | Read-only na badge sa isang susi na nagpapahiram, sa mga `consent` pool lang            |
 
 Ipinapakita ng lending badge ang porsyento at, kapag itinakda, ang deadline sa UTC na may pangalang zone. Hinuhusgahan nito ang deadline sa oras ng snapshot ng paggamit. Lumalabas ang isang nag-expire o hindi nababasang deadline bilang `lending expired`.
 
 Ang mga kawit ng pahina:
 
-- Kinukuha ng `usePools` — `GET /api/quota/pools` tuwing 30s.
+- kinukuha ng `usePools` — `GET /api/quota/pools` tuwing 30s.
 - Kinukuha ng `usePoolUsage` — `GET /api/quota/pools/[id]/usage` kapag hinihiling.
 - `useLocalStoragePoolMigration` — ay tumatakbo nang isang beses sa mount para i-migrate ang legacy LS data.
 
 Ang mga key step ng pool wizard ay may `Show usage by member to key holders` box. Itinatakda nito ang pagpipiliang `memberBreakdown` ng pool (tingnan [ang paggamit ng Miyembro](#member-usage) ). Sa ibaba nito, nagbabala ang wizard na ang isang taong nakakaalam kung ano ang isang key na ginamit ay maaaring tumugma sa isang bar sa key na iyon. Sa pamamagitan ng pag-tick sa kahon, sinasabi nito kapag ang hakbang ay naglilista ng mas kaunti sa tatlo o higit sa 20 key, habang ang mga bar ay nananatiling nakatago. Binibilang nito ang mga susi sa hakbang at hindi masasabi kung alin sa kanila ang maaaring humiling.
 
-### `/dashboard/costs/quota-share/plans` — Provider plan config
+### Config ng plano ng provider
 
-- `ProviderPlanConfigClient.tsx`: dropdown para pumili ng provider, tingnan ang nalutas na plano (auto mula sa catalog o manu-manong override), at i-edit ang mga dimensyon.
+- Ang ikalawang hakbang ng pool wizard ay nag-e-edit sa mga sukat ng plano ng unang koneksyon ng pool.
 - Isulat ang mga pagbabago sa `PUT /api/quota/plans/[connectionId]`.
-- Ang pagtanggal ay babalik sa catalog o walang laman na plano.
+- `DELETE` sa parehong landas ay babalik sa catalog o sa isang walang laman na plano.
 
 ---
 

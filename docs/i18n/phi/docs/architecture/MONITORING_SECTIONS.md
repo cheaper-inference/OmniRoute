@@ -30,13 +30,12 @@ Pagsubaybay          ← MULING INAYOS (Group B, plan 16)
 
 Path prefix: `/dashboard/costs/`
 
-| item                 | URL                                  | Paglalarawan                                                      |
-| -------------------- | ------------------------------------ | ----------------------------------------------------------------- |
-| Pangkalahatang-ideya | `/dashboard/costs`                   | Pinagsama-samang dashboard ng gastos (inilipat mula sa Analytics) |
-| Pagpepresyo          | `/dashboard/costs/pricing`           | Per-modelo na talahanayan ng pagpepresyo                          |
-| Badyet               | `/dashboard/costs/budget`            | Mga alerto + sa mga limitasyon ng badyet                          |
-| Pagbabahagi ng Quota | `/dashboard/costs/quota-share`       | Quota Share pool + paggamit                                       |
-| Plan Config          | `/dashboard/costs/quota-share/plans` | Ino-override ang plano ng bawat provider                          |
+| item                 | URL                            | Paglalarawan                                                      |
+| -------------------- | ------------------------------ | ----------------------------------------------------------------- |
+| Pangkalahatang-ideya | `/dashboard/costs`             | Pinagsama-samang dashboard ng gastos (inilipat mula sa Analytics) |
+| Pagpepresyo          | `/dashboard/costs/pricing`     | Per-modelo na talahanayan ng pagpepresyo                          |
+| Badyet               | `/dashboard/costs/budget`      | Mga alerto + sa mga limitasyon ng badyet                          |
+| Pagbabahagi ng Quota | `/dashboard/costs/quota-share` | Quota Share pool, mga limitasyon sa plano at paggamit             |
 
 **Katuwiran** : Ang Pagpepresyo, Badyet, at Pagbabahagi ng Quota ay dating nasa ilalim `Monitoring > Costs Parameters`. Ang paglipat sa kanila sa isang nakalaang top-level na seksyon ay ginagawa silang matuklasan nang hindi nagna-navigate sa pamamagitan ng observability tooling.
 

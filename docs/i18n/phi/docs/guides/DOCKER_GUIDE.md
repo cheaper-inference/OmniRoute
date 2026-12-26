@@ -15,6 +15,7 @@
 - [Pagpapatigas ng lalagyan](#container-hardening)
 - [Pag-configure ng mga tool ng host CLI kapag tumatakbo ang OmniRoute sa Docker](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
 - [Redis Sidecar](#redis-sidecar)
+- [Qdrant Sidecar](#qdrant-sidecar)
 - [Production Compose](#production-compose)
 - [Mga Yugto ng Dockerfile](#dockerfile-stages)
 - [Mga Variable ng Kritikal na Kapaligiran](#critical-environment-variables)
@@ -229,7 +230,50 @@ Hindi inirerekomenda ang **pag-disable sa Redis** (bababa ang rate limiter sa in
 docker compose up -d --scale redis=0
 ```
 
-## Gumawa ng Produksyon
+## Qdrant Sidecar
+
+Ang `memory` profile ay nagpapatakbo ng Qdrant bilang isang opsyonal na vector store. Tingnan ang [Memory system](../frameworks/MEMORY.md) kung kailan ito gagamitin.
+
+Ang isang bagong pag-install ay hindi nangangailangan ng karagdagang hakbang: `docker compose --profile memory up -d` ay lumilikha ng isang walang laman na volume.
+
+### Pag-upgrade ng umiiral nang Qdrant volume
+
+Hindi sinusuportahan Qdrant ang paglaktaw ng mga menor de edad na bersyon sa isang node: bawat simula ay naglilipat ng storage mula sa nakaraang minor. Ang pagsisimula ng kasalukuyang larawan sa mas lumang volume ay maaaring huminto sa pagsisimula gamit ang `Failed to read segment state`. Hakbangin ang `omniroute-qdrant-data` volume sa pinakabagong patch ng bawat minor bago mo simulan ang bagong compose file.
+
+1. Ihinto ang sidecar at mag-save ng kopya ng volume sa kasalukuyang direktoryo:
+
+   ```bash
+   docker compose --profile memory rm --stop --force qdrant
+   docker run --rm --entrypoint tar \
+     -v omniroute-qdrant-data:/qdrant/storage:ro -v "$PWD:/backup" \
+     docker.io/qdrant/qdrant:v1.17.1 czf /backup/qdrant-storage.tgz -C /qdrant/storage .
+   ```
+
+2. Simulan ang bawat bersyon nang isang beses, sa pagkakasunud-sunod. Huminto ang loop sa unang bersyon na hindi nagsisimula o hindi naging handa:
+
+   ```bash
+   for version in v1.17.1 v1.18.3 v1.19.2 v1.20.4; do
+     if ! docker run -d --name qdrant-upgrade -p 127.0.0.1:6333:6333 \
+       -v omniroute-qdrant-data:/qdrant/storage "docker.io/qdrant/qdrant:$version"; then
+       echo "Qdrant $version did not start. Free port 6333 and remove any leftover qdrant-upgrade container."
+       break
+     fi
+     if ! timeout 300 bash -c 'until curl -fs -o /dev/null http://127.0.0.1:6333/readyz; do sleep 2; done'; then
+       docker logs --tail 50 qdrant-upgrade
+       echo "Qdrant $version did not become ready"
+       break
+     fi
+     docker stop qdrant-upgrade && docker rm qdrant-upgrade
+   done
+   ```
+
+3. Simulan muli ang sidecar: `docker compose --profile memory up -d`.
+
+Laktawan ang mga bersyon na pinagana na ng iyong volume. OmniRoute v3.8.55 at mas naunang ipinadala Qdrant v1.12.4, at v3.8.56 na ipinadala sa v1.17.1; ang loop ay nagsisimula sa v1.17.1 dahil nagbubukas ito ng storage na isinulat ng v1.12.4.
+
+Kung nabigo ang isang hakbang, alisin ang lalagyan `qdrant-upgrade` at ibalik ang `qdrant-storage.tgz` sa volume bago mo subukang muli. OmniRoute ay patuloy na gumagana samantala: ang pagkuha ay bumabalik sa lokal na tindahan kapag Qdrant ay hindi maabot.
+
+## Production Compose
 
 Para sa isang nakahiwalay na snapshot ng produksyon na tumatakbo sa tabi ng dev, gamitin `docker-compose.prod.yml`.
 
@@ -239,7 +283,7 @@ Para sa isang nakahiwalay na snapshot ng produksyon na tumatakbo sa tabi ng dev,
 | Default na dashboard port  | `PROD_DASHBOARD_PORT=20130` (nakamapang sa panloob `${DASHBOARD_PORT:-20128}`)       |
 | Default API port           | `PROD_API_PORT=20131`                                                                |
 | Imahe                      | `omniroute:prod` (binuo mula sa `runner-cli` target)                                 |
-| lalagyan ng Redis          | `omniroute-redis-prod` (`redis:8.8.5`, nakalaang `redis-prod-data` volume)           |
+| lalagyan ng Redis          | `omniroute-redis-prod` (`redis:8.8.6`, nakalaang `redis-prod-data` volume)           |
 | Dami ng data               | `omniroute-prod-data` (pinangalanan, nanatili sa mga muling pagtatayo)               |
 | Mga pagsusuri sa kalusugan | `node healthcheck.mjs` + `redis-cli ping`, na may `depends_on` gated sa Redis health |
 

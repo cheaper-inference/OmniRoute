@@ -577,18 +577,18 @@ Hvis den returnerer andet end `ok`, skal du **øjeblikkeligt stoppe med at bruge
 
 ---
 
-## Katastrofegendannelse
+## Disaster Recovery
 
-### Scenarie 1: WAL-fil mistet
+### Scenario 1: WAL fil mistet
 
-Filen `-wal` mangler, men `-shm` og hoveddatabasen er intakte:
+`-wal` filen mangler, men `-shm` og main DB er intakte:
 
 ```bash
-# Gendannes automatisk ved næste åbning
+# Recovers automatically on next open
 omniroute
 ```
 
-Hvis SQLite ikke kan gendanne automatisk:
+Hvis SQLite ikke kan gendan automatisk:
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite ".recover" > recovered.sql
@@ -596,29 +596,28 @@ sqlite3 recovered.db < recovered.sql
 mv recovered.db ~/.omniroute/storage.sqlite
 ```
 
-### Scenarie 2: Hoveddatabasefilen er beskadiget
+### Scenarie 2: Hoved DB fil beskadiget
 
-Gendan fra sikkerhedskopi:
+Gendan fra backup:
 
 ```bash
-omniroute backup restore <backup-id>
+omniroute restore <backup-id>
 ```
 
-`omniroute sync pull [outPath]` downloader kun et komplet `.tar.gz`-arkiv fra en kørende server
-(`GET /api/db-backups/exportAll`, operatørlegitimationsoplysninger påkrævet); den gendanner ikke noget.
+`omniroute sync pull [outPath]` downloader kun et komplet `.tar.gz` -arkiv fra en kørende server (`GET /api/db-backups/exportAll`, operatøroplysninger påkrævet); den genopretter ikke noget.
 
 ### Scenarie 3: Krypteringsnøgle mistet
 
-**Gendannelse er ikke mulig** uden nøglen. De krypterede felter kan ikke læses. Tilføj alle udbydere manuelt igen med nye legitimationsoplysninger.
+**Ingen genopretning mulig** uden nøgle. De krypterede felter er ulæselige. Gentilføj alle udbydere manuelt med nye legitimationsoplysninger.
 
-> **Afhjælpning**: Sikkerhedskopiér altid krypteringsnøglen separat, helst i en adgangskodeadministrator eller KMS.
+> **Afbødning** : Sikkerhedskopier altid krypteringsnøglen separat, ideelt set i en adgangskodemanager eller KMS.
 
-### Scenarie 4: Disken er fuld
+### Scenario 4: Disk fuld
 
-SQLite returnerer `SQLITE_FULL`-fejl. Frigør diskplads, og kør derefter:
+SQLite vil returnere `SQLITE_FULL` fejl. Frigør diskplads, så:
 
 ```bash
-# Opret et checkpoint for WAL for at frigøre plads
+# Checkpoint WAL to free up space
 sqlite3 ~/.omniroute/storage.sqlite "PRAGMA wal_checkpoint(TRUNCATE);"
 ```
 

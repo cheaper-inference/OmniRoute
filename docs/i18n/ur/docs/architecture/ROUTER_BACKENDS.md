@@ -91,7 +91,7 @@
 
 ## Axis B — ریلے روٹنگ بیک اینڈ (ڈسپیچ سائیڈ)
 
-صرف ریلے پراکسی پاتھ `/api/v1/relay/chat/completions` ڈسپیچ بیک اینڈ کو منتخب کرتا ہے۔ مرکزی `/api/v1/chat/completions` سطح کبھی بھی `routingBackend.ts` مشورہ نہیں کرتی ہے۔
+ریلے پراکسی پاتھ `/api/v1/relay/chat/completions` ایک ڈسپیچ بیک اینڈ کو منتخب کرتا ہے۔ `/v1/chat/completions` اور `/v1/messages` اسی ترتیب کو `src/shared/services/bifrost/bifrostRouting.ts` کے ذریعے پڑھیں اور مقامی پائپ لائن پر کچھ درخواستیں رکھیں: [Bifrost endpoints](../frameworks/EMBEDDED-SERVICES.md#44-bifrost-endpoints-8-routes) دیکھیں۔
 
 - **انتخاب** (`resolveRelayRoutingBackend`): ایک واحد عالمی env ٹوگل — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`} اگر سیٹ نہیں کیا گیا تو، `auto` جب Bifrost کو کنفیگر کیا جائے تو + فعال ہے، ورنہ `ts`۔
 - **سلوک:**

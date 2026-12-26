@@ -171,7 +171,7 @@ Scopes (v3.8): `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci`, 
 npm run test:all
 
 # Single test file (Node.js native test runner — most tests use this)
-node --import tsx/esm --test tests/unit/your-file.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/your-file.test.ts
 
 # Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
 npm run test:scoped            # changes in the last commit (or the working tree)
@@ -229,7 +229,7 @@ Bayanan kula:
 
 Kafin buɗe PR, yi amfani da [Tafarkin Zinare na Taimako](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) don gudanar da madaidaicin madaidaicin abin da kuka canza. Cikakken naúrar suite (sharded a CI, duba [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, filin ɗaukar hoto da ratchet (duba "bayanin kula da bayanai" a sama), kuma ginin samarwa shine alhakin CI yana tafiyar da su a cikin gida yana ƙara wani sigina PR cak ɗin ba zai riga ya ba ku —, kuma akan ƙananan inji zai iya saturate mai watsa shiri (#8084):
 
-- Gudanar da fayilolin gwaji waɗanda ke rufe canjin ku: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- Gudanar da fayilolin gwaji waɗanda ke rufe canjin ku: `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts`
 - Run `npm run lint`
 - Haɗa ko sabunta gwaje-gwaje na atomatik a cikin PR ɗaya duk lokacin da lambar samarwa ta canza
 - A cikin fayilolin `node:test`, sanya kowane babban matakin `await` (kamar `await import(...)`) kafin farkon `test()` / `describe()`: ƙarƙashin `--test-force-exit`, gwaje-gwajen da aka yi rajista bayan shi shiru ba zai taɓa gudana ba (#18045; `npm run check:test-tla-order` ya tilasta shi)
@@ -408,7 +408,7 @@ Rubuta unit tests a `tests/unit/` waɗanda aƙalla za su rufe:
 
    ```bash
    npm run check:free-catalog-evidence
-   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/catalog-drift-live-manifest.test.ts
    ```
 
 6. Bude PR kuma ƙara `Closes #<issue>` zuwa bayaninsa.

@@ -493,18 +493,18 @@ Se um fornecedor entrar repetidamente no estado OPEN:
 
 ---
 
-## Problemas de Transcrição de Áudio
+## Problemas de transcrição de áudio
 
 ### Erro "Modelo não suportado"
 
-- Utilize um ID de modelo cujo primeiro segmento corresponda a um fornecedor para o qual tenha credenciais (`openai/whisper-1`, `openrouter/deepgram/nova-3`). A utilização direta de `deepgram/nova-3` requer uma chave nativa da Deepgram.
-- Confirme que o fornecedor está ligado em **Painel → Fornecedores**
+- Utilize um ID de modelo cujo primeiro segmento seja um fornecedor para o qual tenha credenciais (`openai/gpt-transcribe`, `openrouter/deepgram/nova-3`) ou um que outro fornecedor ligado também liste.
+- Verifique se o fornecedor está ligado em** Fornecedores de painel →**
 
-### A transcrição está vazia ou falha
+### A transcrição retorna vazia ou falha
 
 - Verifique os formatos de áudio suportados: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
-- Confirme que o tamanho do ficheiro está dentro dos limites do fornecedor (normalmente < 25 MB)
-- Verifique a validade da chave de API no cartão do fornecedor
+- Verifique se o tamanho do ficheiro está dentro dos limites do fornecedor (normalmente < 25 MB)
+- Verifique a validade da chave API do prestador no cartão do prestador
 
 ---
 

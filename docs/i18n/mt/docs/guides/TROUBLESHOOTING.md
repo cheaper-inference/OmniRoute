@@ -500,18 +500,18 @@ Jekk fornitur jidħol ripetutament fl-istat OPEN:
 
 ---
 
-## Problemi fit-Traskrizzjoni tal-Awdjo
+## Kwistjonijiet ta' Traskrizzjoni Awdjo
 
-### Żball "Unsupported model"
+### Żball "Mudell mhux appoġġjat".
 
-- Uża ID ta' mudell li l-ewwel segment tiegħu jkun fornitur li għandek il-kredenzjali għalih (`openai/whisper-1`, `openrouter/deepgram/nova-3`). `deepgram/nova-3` waħdu jeħtieġ ċavetta nattiva ta' Deepgram.
-- Ivverifika li l-fornitur huwa konness f'**Dashboard → Providers**
+- Uża mudell id li l-ewwel segment tiegħu huwa fornitur li għandek kredenzjali għalih (`openai/gpt-transcribe`, `openrouter/deepgram/nova-3`), jew wieħed li jelenka wkoll fornitur ieħor konness.
+- Ivverifika li l-fornitur huwa konness** Dashboard → Providers**
 
-### It-traskrizzjoni tirritorna vojta jew tfalli
+### It-traskrizzjoni tirritorna vojta jew tonqos
 
 - Iċċekkja l-formati tal-awdjo appoġġjati: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
-- Ivverifika li d-daqs tal-fajl jinsab fil-limiti tal-fornitur (tipikament < 25MB)
-- Iċċekkja l-validità taċ-ċavetta tal-API tal-fornitur fil-kard tal-fornitur
+- Ivverifika li d-daqs tal-fajl ikun fil-limiti tal-fornitur (tipikament < 25MB)
+- Iċċekkja l-validità taċ-ċavetta tal-fornitur API fil-karta tal-fornitur
 
 ---
 

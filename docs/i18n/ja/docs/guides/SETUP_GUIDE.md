@@ -140,58 +140,60 @@ omniroute providers validate
 
 ---
 
-## CLI ツールの設定
+## CLIツールの構成
 
-### 1) プロバイダーを接続して API キーを作成する
+### 1) プロバイダーに接続し、 APIキーを作成する
 
-1. ダッシュボード → `Providers` を開き、少なくとも 1 つのプロバイダー（OAuth または API キー）を接続します。
-2. ダッシュボード → `Endpoints` を開き、API キーを作成します。
-3. （任意）ダッシュボード → `Combos` を開き、フォールバックチェーンを設定します。
+1. ダッシュボード→ `Providers`を開き、少なくとも 1 つのプロバイダー (OAuthまたはAPIキー) に接続します。
+2. ダッシュボード→ `Endpoints`を開き、 APIキーを作成します。
+3. (オプション) ダッシュボード→ `Combos`を開き、フォールバック チェーンを設定します。
 
-### 2) コーディングツールの接続先を設定する
-
-```txt
-ベース URL: http://localhost:20128/v1
-API キー:   [Endpoint ページからコピー]
-モデル:     if/qwen3.8-max-preview（または任意のプロバイダー/モデルのプレフィックス）
-```
-
-エディターが `Authorization: Bearer ...` を送信できない場合は、代わりにトークンを含む互換性ベース URL を使用してください。
+### 2) コーディングツールを指定する
 
 ```txt
-ベース URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/
-モデル URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/models
-チャット URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
-Ollama タグ URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
+Base URL: http://localhost:20128/v1
+API Key:  [copy from Endpoint page]
+Model:    if/qwen3.8-max-preview (or any provider/model prefix)
 ```
 
-Claude Code、Codex CLI、Cursor、Cline、OpenClaw、OpenCode、および OpenAI 互換 SDK で動作します。
+エディターが`Authorization: Bearer ...`送信できない場合は、代わりにトークン化された互換性ベースを使用します。
 
-#### `setup-*` による自動設定
+```txt
+Base URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/
+Models URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/models
+Chat URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
+Ollama Tags URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
+```
 
-ベース URL とキーを手動で貼り付ける代わりに、OmniRoute にライブモデルカタログから各ツール固有の設定を書き込ませることができます。ツールごとに 1 つのコマンドを使用します。
+リクエスト ログと使用履歴には、キーの代わりに`[redacted]`を使用してこれらのパスが保存されます。 OmniRouteの前にあるリバース プロキシまたはアクセス ログでは、依然として完全なURLが参照されるため、エディターが送信できる場合は常に`Authorization`ヘッダーを優先します。
+
+Claudeコード、 Codex CLI、 Cursor、 Cline、 OpenClaw、 OpenCode、および OpenAI 互換のSDKsで動作します。
+
+#### `setup-*`による自動構成
+
+ベースのURLとキーを手動で貼り付ける代わりに、 OmniRouteライブ モデル カタログから各ツールの独自の構成を書き込ませます。ツールごとに 1 つのコマンド:
 
 ```bash
-omniroute setup-codex        # ~/.codex/<name>.config.toml のプロファイル
+omniroute setup-codex        # ~/.codex/<name>.config.toml profiles
 omniroute setup-claude       # ~/.claude/profiles/<name>/settings.json
-omniroute setup-opencode     # ~/.config/opencode/opencode.json（OpenAI 互換）
-omniroute setup-cline        # Cline CLI + VS Code 拡張機能の設定
+omniroute setup-opencode     # ~/.config/opencode/opencode.json (openai-compatible)
+omniroute setup-cline        # Cline CLI + VS Code extension settings
 omniroute setup-kilo         # Kilo Code
-omniroute setup-continue     # ~/.continue/config.yaml（Continue / cn）
-omniroute setup-cursor       # Cursor のアプリ内設定手順を表示
-omniroute setup-roo          # Roo Code のインポート + autoImport ポインター
+omniroute setup-continue     # ~/.continue/config.yaml (Continue / cn)
+omniroute setup-cursor       # prints Cursor's in-app steps
+omniroute setup-roo          # Roo Code import + autoImport pointer
 omniroute setup-crush        # ~/.config/crush/crush.json
-omniroute setup-zed          # ~/.config/zed/settings.json（openai_compatible）
+omniroute setup-zed          # ~/.config/zed/settings.json (openai_compatible)
 omniroute setup-goose        # ~/.config/goose/config.yaml
 omniroute setup-aider        # ~/.aider.conf.yml
 omniroute setup-qwen         # ~/.qwen/settings.json + ~/.qwen/.env
 ```
 
-各コマンドでは、`--remote <url> --api-key <key>` を指定して、ローカルツールを**リモート**の OmniRoute に接続するよう設定できます。また、`--dry-run` で事前確認もできます。適切な環境変数を注入し、設定を一切書き込まずに CLI を起動するには、汎用ランチャーの `omniroute run <target>`（claude、codex、aider、goose、opencode、qwen、gemini）を使用します。従来のツール別ランチャーである `omniroute launch`（Claude Code）および `omniroute launch-codex`（Codex）も引き続き利用できます。
+それぞれが`--remote <url> --api-key <key>`受け入れて、ローカル ツールを構成します。**リモート**OmniRoute、および`--dry-run`をプレビューします。適切な環境が挿入され、構成がまったく書き込まれていない状態でCLI起動するには、汎用ランチャー`omniroute run <target>` (claude、codex、aider、goose、opencode、qwen、gemini) を使用します。従来のツールごとのランチャー`omniroute launch` (Claudeコード) および`omniroute launch-codex` (Codex) は引き続き使用できます。
 
-完全な一覧（各コマンドが書き込む内容、すべてのフラグ、ローカルとリモートの違い、ベース URL の `/v1` 規則）については、**[CLI インテグレーション](./CLI-INTEGRATIONS.md)**を参照してください。
+完全な表 (各コマンドが書き込む内容、すべてのフラグ、ローカルとリモート、ベース URL の`/v1`規則) については、を参照してください。** [CLI統合](./CLI-INTEGRATIONS.md)**。
 
-ツール別の詳細な設定（Claude Code、Codex CLI、Cursor、Cline、OpenClaw、Kilo Code、Copilot など）については、専用の**[CLI ツールガイド](../reference/CLI-TOOLS.md)**を参照してください。
+ツールごとの詳細な設定 (Claudeコード、 Codex CLI、 Cursor、 Cline、 OpenClaw、 Kilo Code、 Copilotなど) については、専用の**[CLIツールガイド](../reference/CLI-TOOLS.md)**。
 
 ---
 

@@ -15,6 +15,7 @@
 - [കണ്ടെയ്നർ കാഠിന്യം](#container-hardening)
 - [OmniRoute Docker ൽ പ്രവർത്തിക്കുമ്പോൾ ഹോസ്റ്റ് CLI ടൂളുകൾ കോൺഫിഗർ ചെയ്യുന്നു](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
 - [Redis സൈഡ്കാർ](#redis-sidecar)
+- [Qdrant സൈഡ്കാർ](#qdrant-sidecar)
 - [പ്രൊഡക്ഷൻ കമ്പോസ്](#production-compose)
 - [ഡോക്കർഫിൽ ഘട്ടങ്ങൾ](#dockerfile-stages)
 - [ക്രിട്ടിക്കൽ എൻവയോൺമെൻ്റ് വേരിയബിളുകൾ](#critical-environment-variables)
@@ -211,6 +212,49 @@ CLI-കൾ യഥാർത്ഥത്തിൽ കണ്ടെയ്നറി�
 docker compose up -d --scale redis=0
 ```
 
+## Qdrant സൈഡ്കാർ
+
+`memory` പ്രൊഫൈൽ Qdrant ഒരു ഓപ്ഷണൽ വെക്റ്റർ സ്റ്റോറായി പ്രവർത്തിപ്പിക്കുന്നു. എപ്പോൾ ഉപയോഗിക്കണം എന്നറിയാൻ [മെമ്മറി സിസ്റ്റം](../frameworks/MEMORY.md) കാണുക.
+
+ഒരു പുതിയ ഇൻസ്റ്റാളേഷന് അധിക ഘട്ടമൊന്നും ആവശ്യമില്ല: `docker compose --profile memory up -d` ഒരു ശൂന്യമായ വോളിയം സൃഷ്ടിക്കുന്നു.
+
+### നിലവിലുള്ള ഒരു Qdrant വോളിയം നവീകരിക്കുന്നു
+
+ഒരു നോഡിൽ മൈനർ പതിപ്പുകൾ ഒഴിവാക്കുന്നതിനെQdrant പിന്തുണയ്ക്കുന്നില്ല: ഓരോ തുടക്കവും മുമ്പത്തെ മൈനറിൽ നിന്ന് സ്റ്റോറേജ് മൈഗ്രേറ്റ് ചെയ്യുന്നു. പഴയ വോളിയത്തിൽ നിലവിലെ ഇമേജ് ആരംഭിക്കുന്നത് `Failed to read segment state` ഉപയോഗിച്ച് സ്റ്റാർട്ടപ്പിൽ നിർത്താം. നിങ്ങൾ പുതിയ കമ്പോസ് ഫയൽ ആരംഭിക്കുന്നതിന് മുമ്പ് ഓരോ പ്രായപൂർത്തിയാകാത്തവരുടെയും ഏറ്റവും പുതിയ പാച്ചിലൂടെ `omniroute-qdrant-data` വോളിയം ചുവടുവെക്കുക.
+
+1. സൈഡ്കാർ നിർത്തി വോളിയത്തിൻ്റെ ഒരു പകർപ്പ് നിലവിലെ ഡയറക്ടറിയിൽ സംരക്ഷിക്കുക:
+
+   ```bash
+   docker compose --profile memory rm --stop --force qdrant
+   docker run --rm --entrypoint tar \
+     -v omniroute-qdrant-data:/qdrant/storage:ro -v "$PWD:/backup" \
+     docker.io/qdrant/qdrant:v1.17.1 czf /backup/qdrant-storage.tgz -C /qdrant/storage .
+   ```
+
+2. ക്രമത്തിൽ ഓരോ പതിപ്പും ഒരിക്കൽ ആരംഭിക്കുക. ആരംഭിക്കാത്തതോ തയ്യാറാകാത്തതോ ആയ ആദ്യ പതിപ്പിൽ ലൂപ്പ് നിർത്തുന്നു:
+
+   ```bash
+   for version in v1.17.1 v1.18.3 v1.19.2 v1.20.4; do
+     if ! docker run -d --name qdrant-upgrade -p 127.0.0.1:6333:6333 \
+       -v omniroute-qdrant-data:/qdrant/storage "docker.io/qdrant/qdrant:$version"; then
+       echo "Qdrant $version did not start. Free port 6333 and remove any leftover qdrant-upgrade container."
+       break
+     fi
+     if ! timeout 300 bash -c 'until curl -fs -o /dev/null http://127.0.0.1:6333/readyz; do sleep 2; done'; then
+       docker logs --tail 50 qdrant-upgrade
+       echo "Qdrant $version did not become ready"
+       break
+     fi
+     docker stop qdrant-upgrade && docker rm qdrant-upgrade
+   done
+   ```
+
+3. സൈഡ്കാർ വീണ്ടും ആരംഭിക്കുക: `docker compose --profile memory up -d`.
+
+നിങ്ങളുടെ വോളിയം ഇതിനകം പ്രവർത്തിച്ച പതിപ്പുകൾ ഒഴിവാക്കുക. OmniRoute v3.8.55 ഉം നേരത്തെ ഷിപ്പ് ചെയ്ത Qdrant v1.12.4, v3.8.56 ഷിപ്പുചെയ്തു v1.17.1; v1.12.4 എഴുതിയ സ്റ്റോറേജ് തുറക്കുന്നതിനാൽ ലൂപ്പ് v1.17.1-ൽ ആരംഭിക്കുന്നു.
+
+ഒരു ഘട്ടം പരാജയപ്പെട്ടാൽ, നിങ്ങൾ വീണ്ടും ശ്രമിക്കുന്നതിന് മുമ്പ് `qdrant-upgrade` കണ്ടെയ്നർ നീക്കം ചെയ്ത് `qdrant-storage.tgz` വോളിയത്തിലേക്ക് പുനഃസ്ഥാപിക്കുക. OmniRoute ഇതിനിടയിൽ പ്രവർത്തിക്കുന്നു: Qdrant എത്തിച്ചേരാനാകാതെ വരുമ്പോൾ വീണ്ടെടുക്കൽ പ്രാദേശിക സ്റ്റോറിലേക്ക് മടങ്ങുന്നു.
+
 ## പ്രൊഡക്ഷൻ കമ്പോസ്
 
 dev-നൊപ്പം പ്രവർത്തിക്കുന്ന ഒരു ഒറ്റപ്പെട്ട പ്രൊഡക്ഷൻ സ്നാപ്പ്ഷോട്ടിനായി, `docker-compose.prod.yml` ഉപയോഗിക്കുക.
@@ -221,7 +265,7 @@ dev-നൊപ്പം പ്രവർത്തിക്കുന്ന ഒര�
 | ഡിഫോൾട്ട് ഡാഷ്ബോർഡ് പോർട്ട് | `PROD_DASHBOARD_PORT=20130` (ആന്തരിക `${DASHBOARD_PORT:-20128}` ലേക്ക് മാപ്പ് ചെയ്തു) |
 | സ്ഥിരസ്ഥിതി API പോർട്ട്   | `PROD_API_PORT=20131`                                                          |
 | ചിത്രം                 | `omniroute:prod` ( `runner-cli` ലക്ഷ്യത്തിൽ നിന്ന് നിർമ്മിച്ചത്)                       |
-| Redis കണ്ടെയ്നർ         | `omniroute-redis-prod` (`redis:8.8.5`, സമർപ്പിത `redis-prod-data` വോളിയം)       |
+| Redis കണ്ടെയ്നർ         | `omniroute-redis-prod` (`redis:8.8.6`, സമർപ്പിത `redis-prod-data` വോളിയം)       |
 | ഡാറ്റ വോളിയം           | `omniroute-prod-data` (പേര്, പുനർനിർമ്മാണത്തിലുടനീളം നിലനിൽക്കുന്നു)                    |
 | ആരോഗ്യ പരിശോധനകൾ       | `node healthcheck.mjs` + `redis-cli ping`, Redis ആരോഗ്യത്തിന് `depends_on` ഗേറ്റഡ്  |
 
@@ -424,7 +468,7 @@ volumes:
   omniroute-data:
 ```
 
-അപ്സ്ട്രീം കണ്ടെയ്നറിനായി കാഡി സ്റ്റാൻഡേർഡ് ഫോർവേഡിംഗ് ഹെഡറുകൾ സജ്ജമാക്കുന്നു. OmniRoute OAuth കോൾബാക്കുകൾക്കും ജനറേറ്റഡ് പബ്ലിക് ലിങ്കുകൾക്കുമായി കാനോനിക്കൽ പൊതു ഉത്ഭവമായി `NEXT_PUBLIC_BASE_URL` ഉപയോഗിക്കുന്നു; ആധികാരികമായ ഡാഷ്ബോർഡ് റൈറ്റുകൾ ഒരേ ഒറിജിൻ അഭ്യർത്ഥനകളും സെഷൻ-ബൗണ്ട് CSRF പരിരക്ഷയും ഉപയോഗിക്കുന്നു. വ്യക്തമായ കോൺഫിഗറേഷനുപകരം വിശ്വസനീയമായ ഫോർവേഡഡ് ഹെഡറുകളിൽ നിന്ന് പൊതു ഉത്ഭവം OmniRoute ലഭിക്കാൻ നിങ്ങൾ മനഃപൂർവ്വം ആഗ്രഹിക്കുന്ന വിപുലമായ വിന്യാസങ്ങൾക്കായി മാത്രം `OMNIROUTE_TRUST_PROXY` പ്രവർത്തനക്ഷമമാക്കുക.
+അപ്സ്ട്രീം കണ്ടെയ്നറിനായി സ്റ്റാൻഡേർഡ് ഫോർവേഡിംഗ് ഹെഡറുകൾ കാഡി സജ്ജമാക്കുന്നു. OmniRoute OAuth കോൾബാക്കുകൾക്കും ജനറേറ്റഡ് പബ്ലിക് ലിങ്കുകൾക്കുമായി കാനോനിക്കൽ പൊതു ഉത്ഭവമായി `NEXT_PUBLIC_BASE_URL` ഉപയോഗിക്കുന്നു; ആധികാരികമായ ഡാഷ്ബോർഡ് റൈറ്റുകൾ ഒരേ ഒറിജിൻ അഭ്യർത്ഥനകളും സെഷൻ-ബൗണ്ട് CSRF പരിരക്ഷയും ഉപയോഗിക്കുന്നു. വ്യക്തമായ കോൺഫിഗറേഷനുപകരം വിശ്വസനീയമായ ഫോർവേഡഡ് ഹെഡറുകളിൽ നിന്ന് പൊതു ഉത്ഭവം OmniRoute ലഭിക്കാൻ നിങ്ങൾ മനഃപൂർവ്വം ആഗ്രഹിക്കുന്ന വിപുലമായ വിന്യാസങ്ങൾക്കായി മാത്രം `OMNIROUTE_TRUST_PROXY` പ്രവർത്തനക്ഷമമാക്കുക.
 
 ## Cloudflare Quick Tunnel
 

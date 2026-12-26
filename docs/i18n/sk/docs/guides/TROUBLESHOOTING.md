@@ -502,15 +502,15 @@ Ak poskytovateľ opakovane prechádza do stavu OPEN:
 
 ## Problémy s prepisom zvuku
 
-### Chyba „Unsupported model“
+### Chyba „Nepodporovaný model“.
 
-- Použite ID modelu, ktorého prvý segment predstavuje poskytovateľa, pre ktorého máte prihlasovacie údaje (`openai/whisper-1`, `openrouter/deepgram/nova-3`). Samostatné `deepgram/nova-3` vyžaduje natívny kľúč Deepgram.
-- Overte, či je poskytovateľ pripojený v časti **Dashboard → Providers**
+- Použite ID modelu, ktorého prvý segment je poskytovateľ, pre ktorého máte poverenia (`openai/gpt-transcribe`, `openrouter/deepgram/nova-3`), alebo taký, ktorého uvádza aj iný pripojený poskytovateľ.
+- Skontrolujte, či je poskytovateľ pripojený** Poskytovatelia palubnej dosky →**
 
-### Prepis je prázdny alebo zlyhá
+### Prepis sa vráti prázdny alebo zlyhá
 
 - Skontrolujte podporované zvukové formáty: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
-- Overte, či je veľkosť súboru v rámci limitov poskytovateľa (zvyčajne < 25MB)
+- Overte, či je veľkosť súboru v rámci limitov poskytovateľa (zvyčajne < 25 MB)
 - Skontrolujte platnosť kľúča API poskytovateľa na karte poskytovateľa
 
 ---

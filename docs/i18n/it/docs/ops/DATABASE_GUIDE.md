@@ -579,12 +579,12 @@ Se restituisce un valore diverso da `ok`, **interrompere immediatamente l'utiliz
 
 ## Ripristino di emergenza
 
-### Scenario 1: File WAL perso
+### Scenario 1: file WAL perso
 
-Il file `-wal` è mancante, ma `-shm` e il DB principale sono integri:
+Manca il file `-wal` ma `-shm` e DB principale sono intatti:
 
 ```bash
-# Viene ripristinato automaticamente alla successiva apertura
+# Recovers automatically on next open
 omniroute
 ```
 
@@ -596,29 +596,28 @@ sqlite3 recovered.db < recovered.sql
 mv recovered.db ~/.omniroute/storage.sqlite
 ```
 
-### Scenario 2: File del DB principale danneggiato
+### Scenario 2: file DB principale danneggiato
 
 Ripristina dal backup:
 
 ```bash
-omniroute backup restore <backup-id>
+omniroute restore <backup-id>
 ```
 
-`omniroute sync pull [outPath]` scarica soltanto un archivio `.tar.gz` completo da un server in esecuzione
-(`GET /api/db-backups/exportAll`, credenziali dell'operatore richieste); non ripristina nulla.
+`omniroute sync pull [outPath]` scarica solo un archivio `.tar.gz` completo da un server in esecuzione (`GET /api/db-backups/exportAll`, credenziali dell'operatore richieste); non ripristina nulla.
 
-### Scenario 3: Chiave di crittografia persa
+### Scenario 3: chiave di crittografia persa
 
-**Nessun ripristino possibile** senza la chiave. I campi crittografati sono illeggibili. Aggiungi nuovamente tutti i provider manualmente con nuove credenziali.
+**Nessun recupero possibile** senza la chiave. I campi crittografati sono illeggibili. Aggiungi nuovamente tutti i fornitori manualmente con nuove credenziali.
 
-> **Mitigazione**: esegui sempre il backup della chiave di crittografia separatamente, preferibilmente in un gestore di password o in un KMS.
+> **Mitigazione** : eseguire sempre il backup della chiave di crittografia separatamente, preferibilmente in un gestore di password o KMS.
 
-### Scenario 4: Disco pieno
+### Scenario 4: disco pieno
 
-SQLite restituirà errori `SQLITE_FULL`. Libera spazio su disco, quindi:
+SQLite restituirà errori `SQLITE_FULL`. Spazio libero su disco, quindi:
 
 ```bash
-# Esegue il checkpoint del WAL per liberare spazio
+# Checkpoint WAL to free up space
 sqlite3 ~/.omniroute/storage.sqlite "PRAGMA wal_checkpoint(TRUNCATE);"
 ```
 

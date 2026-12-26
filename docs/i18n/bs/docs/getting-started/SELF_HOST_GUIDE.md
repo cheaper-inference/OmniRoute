@@ -10,7 +10,7 @@
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env      # then edit the 2 lines marked "EDIT ME"
@@ -47,11 +47,11 @@ Nema lanca alata za izgradnju, nema čvora, nije potreban git klon: preuzimate d
 
 ## Korak 1 — Konfiguracija (1 min)
 
-Download the two self-host files into an empty directory, pinned to the release tag, and create your `.env` from the template:
+Preuzmite dva self-host fajla u prazan direktorij i kreirajte svoj `.env` iz predloška. `main` grana sadrži najnovije izdanje:
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env
@@ -59,7 +59,7 @@ cp .env.selfhost.example .env
 
 (Radiš od git klona v3.8.51 ili novijeg? Obje datoteke su u repo root-u; samo pokrenite `cp`.)
 
-Čita se datoteka za sastavljanje**`./.env` pored `docker-compose.selfhost.yml`** (`env_file: .env`). Ima** ne** read `~/.omniroute/.env`: that file belongs to the npm CLI install (`omniroute` command, see [Local binary build](#local-binary-build-optional) ) and has no effect on the Docker flow.
+Čita se datoteka za sastavljanje**`./.env` pored `docker-compose.selfhost.yml`** (`env_file: .env`). Ima** ne** read `~/.omniroute/.env`: ta datoteka pripada npm CLI instalaciji (`omniroute` naredba, pogledajte [Lokalna binarna izgradnja](#local-binary-build-optional) ) i nema utjecaja na Docker tok.
 
 Uredi tačno** dva** linije u `.env`:
 
@@ -68,13 +68,13 @@ REQUIRE_API_KEY=true          # was false — lock the endpoint down
 APP_BIND_HOST=127.0.0.1       # keep loopback; see "Exposing" only if needed
 ```
 
-`REQUIRE_API_KEY=true` makes `/v1` requests require an API key (a logged-in dashboard session also works), and the dashboard require login once a password exists. On first visit you create the login password in the dashboard's onboarding wizard; skipping that step turns dashboard login off, even with `REQUIRE_API_KEY=true`. Docker port-forwarding čini da vaš pretraživač ne izgleda lokalno za kontejner, tako da nakon što pošaljete lozinku, čarobnjak traži jednokratni bootstrap token, koji kontejner ispisuje u svoj dnevnik u tom trenutku:
+`REQUIRE_API_KEY=true` čini da `/v1` zahtjevi zahtijevaju API ključ (prijavljena sesija kontrolne ploče također funkcionira), a kontrolna ploča zahtijeva prijavu kada postoji lozinka. Prilikom prve posjete kreirate lozinku za prijavu u čarobnjaku za onboarding na kontrolnoj tabli; preskakanje tog koraka isključuje prijavu na kontrolnu tablu, čak i sa `REQUIRE_API_KEY=true`. Docker port-forwarding čini da vaš pretraživač ne izgleda lokalno za kontejner, tako da nakon što pošaljete lozinku, čarobnjak traži jednokratni bootstrap token, koji kontejner ispisuje u svoj dnevnik u tom trenutku:
 
 ```bash
 docker logs omniroute | grep BOOTSTRAP
 ```
 
-The other variables (`DASHBOARD_PORT`, `API_PORT`, `LIVE_WS_PORT`, `OMNIROUTE_MEMORY_MB`) already have sane defaults. Leave them unless you know you need to change them.
+Ostale varijable (`DASHBOARD_PORT`, `API_PORT`, `LIVE_WS_PORT`, `OMNIROUTE_MEMORY_MB`) već imaju normalne zadane postavke. Ostavite ih osim ako ne znate da ih trebate promijeniti.
 
 ---
 
@@ -84,7 +84,7 @@ The other variables (`DASHBOARD_PORT`, `API_PORT`, `LIVE_WS_PORT`, `OMNIROUTE_ME
 docker compose -f docker-compose.selfhost.yml up -d
 ```
 
-Povlači `cheaperinference/omniroute:latest` (multi-arch AMD64 + ARM64, ~ 530 MB komprimiran) i `redis:8.8.5-alpine`, pokreće oba i čeka da Redis bude zdrav prije nego što se aplikacija pokrene.
+Povlači `cheaperinference/omniroute:latest` (multi-arch AMD64 + ARM64, ~ 530 MB komprimiran) i `redis:8.8.6-alpine`, pokreće oba i čeka da Redis bude zdrav prije nego što se aplikacija pokrene.
 
 ### Korak 3 — Verify (30 s)
 
@@ -204,7 +204,7 @@ Za TLS / a domenu, pokrenite Caddy ili Traefik ispred i ostavite `APP_BIND_HOST`
 <details>
 <summary><code>cp: cannot stat '.env.selfhost.example': No such file or directory</code></summary>
 
-Datoteke self-host-a nisu u vašem trenutnom direktoriju. Prvo ih preuzmite (pogledajte [1. korak](#step-1--configure-1-min) ); isporučuju se od v3.8.51 pa nadalje, tako da URLs prikačen na tag ne postoji za v3.8.50 ili ranije. Na v3.8.50 koristite [`docker run` flow](../guides/DOCKER_GUIDE.md#quick-run).
+Datoteke self-host-a nisu u vašem trenutnom direktoriju. Prvo ih preuzmite (pogledajte [1. korak](#step-1--configure-1-min) ). Oni su za v3.8.51 i novije. Na v3.8.50 koristite [`docker run` flow](../guides/DOCKER_GUIDE.md#quick-run).
 </details>
 
 <details>
@@ -263,7 +263,7 @@ Dva načina da to popravite, bez promjene dokumentiranih zadanih postavki:
 <summary>Dobavljači web-kolačića (Gemini Web, Claude Turnstile) ne uspijevaju
 <code>Executable doesn't exist at .../ms-playwright/chromium</code></summary>
 
-`base` slika se isporučuje bez Chromium-a. Samo-host compose koristi objavljenu `base` sliku. Za pružatelje web-kolačića, prebacite se na potpuno sastavljanje sa `web` profilom (koji objedinjuje Playwright/Chromium):
+`base` slika se isporučuje bez Chromium-a. Samo-host compose koristi objavljenu `base` sliku. Za pružatelje web kolačića, prebacite se na potpunu sastavljanje pomoću `web` profila (koji objedinjuje Playwright/Chromium):
 
 ```bash
 docker compose --profile web up -d

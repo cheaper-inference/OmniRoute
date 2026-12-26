@@ -502,16 +502,16 @@ Se un provider entra ripetutamente nello stato OPEN:
 
 ## Problemi di trascrizione audio
 
-### Errore "Unsupported model"
+### Errore "Modello non supportato".
 
-- Utilizza un ID modello il cui primo segmento corrisponda a un provider per il quale disponi delle credenziali (`openai/whisper-1`, `openrouter/deepgram/nova-3`). Il valore semplice `deepgram/nova-3` richiede una chiave Deepgram nativa.
-- Verifica che il provider sia connesso in **Dashboard → Providers**
+- Utilizza un ID modello il cui primo segmento sia un provider per il quale disponi di credenziali (`openai/gpt-transcribe`, `openrouter/deepgram/nova-3`) o uno elencato anche da un altro provider connesso.
+- Verificare che il provider sia connesso** Fornitori di dashboard →**
 
-### La trascrizione è vuota o non riesce
+### La trascrizione restituisce un valore vuoto o non riesce
 
 - Controlla i formati audio supportati: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
-- Verifica che le dimensioni del file rientrino nei limiti del provider (in genere < 25 MB)
-- Controlla la validità della chiave API del provider nella relativa scheda
+- Verifica che la dimensione del file rientri nei limiti del provider (in genere < 25 MB)
+- Controlla la validità della chiave API del fornitore nella carta del fornitore
 
 ---
 

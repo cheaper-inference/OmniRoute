@@ -37,7 +37,7 @@ Naredbe ispod su minimalne fokusirane provjere, a ne dozvola za preskakanje test
 
 **Ugovori**
 
-- Definicija dobavljača u `src/shared/constants/providers/` i njegova kompozicija u `src/shared/constants/providers.ts`.
+- Definicija provajdera u `src/shared/constants/providers/` i njegova kompozicija u `src/shared/constants/providers.ts`.
 - Modeli i mogućnosti u `open-sse/config/providerRegistry.ts` ili njegovim ekstrahovanim datotekama registra.
 - izbor Executor/translator, konfiguracija OAuth ili API ključa i sredstva nadzorne ploče. Nemojte urezivati regenerirane `docs/reference/PROVIDER_REFERENCE.md` ili README dijagrame: osvježavanje izdanja ih ponovo piše (`check:pr-derived-paths` ne uspijeva u funkciji PR koja ih nosi).
 - Javni akreditivi moraju koristiti `resolvePublicCred()`; odgovori na greške moraju koristiti dijeljene sanirane pomoćnike za greške. Pogledajte `docs/security/PUBLIC_CREDS.md` (git; nije prevedeno u `/docs`) i [Error Sanitization](../security/ERROR_SANITIZATION.md).
@@ -47,8 +47,8 @@ Naredbe ispod su minimalne fokusirane provjere, a ne dozvola za preskakanje test
 ```bash
 npm run check:provider-consistency
 npm run check:provider-assets
-node --import tsx/esm --test tests/unit/provider-translate-path-golden.test.ts
-node --import tsx/esm --test tests/unit/<provider-or-executor>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/provider-translate-path-golden.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<provider-or-executor>.test.ts
 npm run gen:provider-reference   # preview the generated reference; do not commit it
 npm run lint
 ```
@@ -67,7 +67,7 @@ Također testirajte svaku porodicu zahtjeva na koju se odnosi: ćaskanje, odgovo
 **Fokusirana petlja**
 
 ```bash
-node --import tsx/esm --test tests/unit/combo-<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/combo-<behavior>.test.ts
 npm run test:combo:matrix        # strategy or dispatch changes
 npm run check:known-symbols      # strategy registration changes
 npm run lint
@@ -86,7 +86,7 @@ Lokalno koristite determinističke simulirane uzvodne testove. Kombinirani dimov
 **Fokusirana petlja**
 
 ```bash
-node --import tsx --test tests/unit/dashboard/<feature>.test.ts
+node --import tsx --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/dashboard/<feature>.test.ts
 npx vitest run --config vitest.config.ts tests/unit/ui/<component>.test.tsx
 npm run check:dashboard-typecheck
 npm run lint
@@ -116,7 +116,7 @@ npm run i18n:check-glossary
 npm run lint
 ```
 
-Bez `--mode=pr` ove kapije rade u režimu oslobađanja lokalno i prijavljuju svaki ključ koji je ciklus dodan ili prepisan u `en.json`; to je posao osvježavanja izdanja, a ne vašeg PR-a.
+Bez `--mode=pr` ove kapije rade u načinu oslobađanja lokalno i prijavljuju svaki ključ koji je ciklus dodan ili prepisan u `en.json`; to je posao osvježavanja izdanja, a ne vašeg PR-a.
 
 Ovo je smjernica za postojeći sistem, a ne poziv za proširenje njegovih alata ili ključnog modela. Držite i18n flastere hirurškim dok se dizajnira zamjenski sistem. Nemojte izvoditi naredbe za prevođenje koje pozivaju vanjske usluge osim ako zadatak izričito ne zahtijeva generirane prijevode i ako ste pregledali rezultirajući diff.
 
@@ -131,7 +131,7 @@ Ovo je smjernica za postojeći sistem, a ne poziv za proširenje njegovih alata 
 **Fokusirana petlja**
 
 ```bash
-node --import tsx/esm --test tests/unit/cli/<command>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/cli/<command>.test.ts
 node scripts/check/check-cli-i18n.mjs --mode=pr
 npm run build:cli             # generated/bundled CLI changes
 npm run check:pack-policy     # package-surface changes
@@ -153,8 +153,8 @@ Koristite točnu naredbu u privremenom direktoriju podataka kada ponašanje ovis
 ```bash
 npm run check:migration-numbering
 npm run check:db-rules
-node --import tsx/esm --test tests/unit/db/<domain>.test.ts
-node --import tsx/esm --test tests/unit/db/migration-<number>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/<domain>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/migration-<number>.test.ts
 npm run lint
 ```
 
@@ -171,7 +171,7 @@ Testirajte i svježu bazu podataka i nadogradite s prethodne sheme prilikom doda
 **Fokusirana petlja**
 
 ```bash
-node --import tsx/esm --test tests/unit/build/<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/build/<behavior>.test.ts
 npm run check:build-scope
 npm run check:lockfile         # dependency or lockfile changes
 npm run check:pack-policy      # published package surface changes

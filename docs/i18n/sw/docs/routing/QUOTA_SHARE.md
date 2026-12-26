@@ -428,17 +428,16 @@ Adhabu inatumika baada ya mambo mengine yote ya bao. Hupunguza uwezekano wa kuch
 
 Vipengele (zote katika `src/app/(dashboard)/dashboard/costs/quota-share/`):
 
-| Sehemu                 | Kusudi                                                                               |
-| ---------------------- | ------------------------------------------------------------------------------------ |
-| `QuotaConceptCard`     | Kadi ya utangulizi inayoelezea ugavi wa kiasi kwa watumiaji wapya                    |
-| `CreatePoolModal`      | Unda hifadhi mpya ya mgao (muunganisho + jina + mgao wa awali)                       |
-| `PoolCard`             | Muhtasari wa kila bwawa: jina, muunganisho, hesabu ya mgao                           |
-| `DimensionBar`         | Upau uliopangwa kwa vipimo: kila ufunguo + matumizi ya kimataifa                     |
-| `AllocationTable`      | Jedwali lenye matumizi, sehemu ya haki, deficit/surplus, bendera ya kukopa           |
-| `BurnRateChart`        | Chati ya mstari wa viwango vya kuchoma EMA (Chati za uvivu kupitia `dynamic()`)      |
-| `EditAllocationsModal` | Badilisha uzani wa mgao, kofia, na sera za bwawa                                     |
-| `BorrowModeField`      | Kiteuzi cha hali ya kuazima (`saturation` au `consent`) kwenye kichawi               |
-| `LendingBadge`         | Beji ya kusoma pekee kwenye ufunguo unaokopesha, katika vidimbwi vya `consent` pekee |
+| Sehemu             | Kusudi                                                                               |
+| ------------------ | ------------------------------------------------------------------------------------ |
+| `QuotaConceptCard` | Kadi ya utangulizi inayoelezea ugavi wa kiasi kwa watumiaji wapya                    |
+| `PoolWizard`       | Unda au uhariri kikundi: akaunti, mipaka ya mpango, funguo na ugawaji                |
+| `PoolCard`         | Muhtasari wa kila bwawa: jina, muunganisho, hesabu ya mgao                           |
+| `DimensionBar`     | Upau uliopangwa kwa vipimo: kila ufunguo + matumizi ya kimataifa                     |
+| `AllocationTable`  | Jedwali lenye matumizi, sehemu ya haki, deficit/surplus, bendera ya kukopa           |
+| `BurnRateChart`    | Chati ya mstari wa viwango vya kuchoma EMA (Chati za uvivu kupitia `dynamic()`)      |
+| `BorrowModeField`  | Kiteuzi cha hali ya kuazima (`saturation` au `consent`) kwenye kichawi               |
+| `LendingBadge`     | Beji ya kusoma pekee kwenye ufunguo unaokopesha, katika vidimbwi vya `consent` pekee |
 
 Beji ya ukopeshaji inaonyesha asilimia na, ikiwekwa, tarehe ya mwisho katika UTC na eneo lililotajwa. Inahukumu tarehe ya mwisho wakati wa picha ya matumizi. Tarehe ya mwisho iliyoisha au isiyoweza kusomeka inaonekana kama `lending expired`.
 
@@ -448,13 +447,13 @@ Viunga vya ukurasa:
 - `usePoolUsage` — hupata `GET /api/quota/pools/[id]/usage` inapohitajika.
 - `useLocalStoragePoolMigration` — huendesha mara moja kwenye mlima ili kuhamisha data LS ya urithi.
 
-Hatua ya funguo ya mchawi wa bwawa ina sanduku `Show usage by member to key holders`. Inaweka chaguo `memberBreakdown` la bwawa (angalia [matumizi ya Mwanachama](#member-usage) ). Chini yake, mchawi anaonya kwamba mtu anayejua ufunguo mmoja uliotumiwa anaweza kulinganisha bar na ufunguo huo. Kisanduku kikiwa kimewekewa alama, inasema hivyo wakati hatua inapoorodhesha funguo zisizozidi tatu au zaidi ya 20, kwani pau hukaa siri. Inahesabu funguo katika hatua na haiwezi kusema ni nani kati yao anayeweza kufanya maombi.
+Hatua ya funguo ya mchawi wa bwawa ina sanduku `Show usage by member to key holders`. Inaweka chaguo `memberBreakdown` la bwawa (tazama [matumizi ya Mwanachama](#member-usage) ). Chini yake, mchawi anaonya kwamba mtu anayejua ufunguo mmoja uliotumiwa anaweza kulinganisha bar na ufunguo huo. Kisanduku kikiwa kimewekewa alama, inasema hivyo wakati hatua inapoorodhesha funguo zisizozidi tatu au zaidi ya 20, kwani pau hukaa siri. Inahesabu funguo katika hatua na haiwezi kusema ni nani kati yao anayeweza kufanya maombi.
 
-### `/dashboard/costs/quota-share/plans` — usanidi wa mpango wa mtoaji
+### Mpangilio wa mpango wa mtoaji
 
-- `ProviderPlanConfigClient.tsx`: menyu kunjuzi ili kuchagua mtoa huduma, tazama mpango uliotatuliwa (otomatiki kutoka kwa katalogi au ubatilishaji wa mwongozo), na uhariri vipimo.
+- Hatua ya pili ya mchawi wa bwawa huhariri vipimo vya mpango wa muunganisho wa kwanza wa bwawa.
 - Mabadiliko yaandike kwa `PUT /api/quota/plans/[connectionId]`.
-- Ufutaji unarudi kwenye katalogi au mpango tupu.
+- `DELETE` kwenye njia hiyo hiyo inarudi kwenye katalogi au kwa mpango tupu.
 
 ---
 

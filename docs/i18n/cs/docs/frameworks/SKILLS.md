@@ -288,12 +288,12 @@ Nastavení přenosu a přiřazení rozsahů oprávnění naleznete v souboru [MC
 
 ## Provozní tipy
 
-- **Hlavní přepínač:** `settings.skillsEnabled = false` zablokuje všechna spuštění a na `/api/skills/executions` vrátí HTTP `503`. Registr se nadále načítá.
-- **Omezení odchozího provozu:** pro plně izolovaný sandbox ponechte `SKILLS_SANDBOX_NETWORK_ENABLED` nenastavenou (výchozí stav). Hodnota `networkEnabled: true` pro jednotlivé volání stále vyžaduje povolení hlavním přepínačem.
-- **Povolení konkrétních obrazů:** nastavením `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"` rozšíříte seznam povolených obrazů.
-- **Audit spuštění:** `/dashboard/skills/executions` i `omniroute_skills_executions` se dotazují na `skill_executions`. Úspěšná spuštění obsahují `durationMs`; neúspěšná obsahují `errorMessage`.
-- **Invalidace mezipaměti:** po ručních úpravách databáze zavolejte `skillRegistry.invalidateCache()`; jinak počkejte 60 s.
-- **Anonymní pracovní prostor:** pokud je `apiKeyId` prázdné, všechna volání se mapují do stejného pracovního prostoru `"anonymous"` — kód pracující se sdílením by měl vždy předávat skutečný klíč.
+- **Hlavní vypínač:** `settings.skillsEnabled = false` zablokuje veškeré provádění a vrátí HTTP `503` na `/api/skills/executions`. Registr pokračuje v načítání.
+- **Uzamknout výstup:** ponechat `SKILLS_SANDBOX_NETWORK_ENABLED` nenastavené (výchozí) pro sandboxing s úplnou vzduchovou mezerou. Per-call `networkEnabled: true` stále vyžaduje hlavní bránu.
+- **Povolit konkrétní obrázky:** nastavte `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"` pro rozšíření seznamu povolených.
+- **Provedení auditu:** karta Executions `/dashboard/omni-skills` a `omniroute_skills_executions` MCP nástroj oba dotazují `skill_executions`. Mezi úspěšné běhy patří `durationMs`; selhání zahrnují `errorMessage`.
+- **Zneplatnění mezipaměti:** volání `skillRegistry.invalidateCache()` po ručních úpravách DB ; jinak počkejte 60 s.
+- **Anonymní pracovní prostor:** když je `apiKeyId` prázdné, všechna volání hash do stejného pracovního prostoru `"anonymous"` — share-aware kód by měl vždy předat skutečný klíč.
 
 ---
 

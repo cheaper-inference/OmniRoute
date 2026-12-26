@@ -15,6 +15,7 @@
 - [용기 경화](#container-hardening)
 - [OmniRoute Docker 에서 실행될 때 호스트 CLI 도구 구성](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
 - [Redis 사이드카](#redis-sidecar)
+- [Qdrant 사이드카](#qdrant-sidecar)
 - [프로덕션 작성](#production-compose)
 - [Dockerfile 단계](#dockerfile-stages)
 - [중요한 환경 변수](#critical-environment-variables)
@@ -229,6 +230,49 @@ OmniRoute는 분산 속도 제한기와 공유 캐시를 지원하기 위해 Red
 docker compose up -d --scale redis=0
 ```
 
+## Qdrant 사이드카
+
+`memory` 프로필은 Qdrant 선택적 벡터 저장소로 실행합니다. 사용 시기는 [메모리 시스템을](../frameworks/MEMORY.md) 참조하세요.
+
+새로 설치하는 경우 추가 단계가 필요하지 않습니다. `docker compose --profile memory up -d` 빈 볼륨을 생성합니다.
+
+### 기존 Qdrant 볼륨 업그레이드
+
+Qdrant 단일 노드에서 부 버전 건너뛰기를 지원하지 않습니다. 각 시작은 이전 부 버전에서 스토리지를 마이그레이션합니다. 이전 볼륨에서 현재 이미지를 시작하는 것은 `Failed to read segment state` 사용하여 시작 시 중지될 수 있습니다. 새 작성 파일을 시작하기 전에 각 부 버전의 최신 패치를 통해 `omniroute-qdrant-data` 볼륨을 단계적으로 진행하세요.
+
+1. 사이드카를 중지하고 현재 디렉터리에 볼륨 복사본을 저장합니다.
+
+   ```bash
+   docker compose --profile memory rm --stop --force qdrant
+   docker run --rm --entrypoint tar \
+     -v omniroute-qdrant-data:/qdrant/storage:ro -v "$PWD:/backup" \
+     docker.io/qdrant/qdrant:v1.17.1 czf /backup/qdrant-storage.tgz -C /qdrant/storage .
+   ```
+
+2. 각 버전을 순서대로 한 번씩 시작합니다. 루프는 시작되지 않거나 준비되지 않은 첫 번째 버전에서 중지됩니다.
+
+   ```bash
+   for version in v1.17.1 v1.18.3 v1.19.2 v1.20.4; do
+     if ! docker run -d --name qdrant-upgrade -p 127.0.0.1:6333:6333 \
+       -v omniroute-qdrant-data:/qdrant/storage "docker.io/qdrant/qdrant:$version"; then
+       echo "Qdrant $version did not start. Free port 6333 and remove any leftover qdrant-upgrade container."
+       break
+     fi
+     if ! timeout 300 bash -c 'until curl -fs -o /dev/null http://127.0.0.1:6333/readyz; do sleep 2; done'; then
+       docker logs --tail 50 qdrant-upgrade
+       echo "Qdrant $version did not become ready"
+       break
+     fi
+     docker stop qdrant-upgrade && docker rm qdrant-upgrade
+   done
+   ```
+
+3. 사이드카를 다시 시작합니다: `docker compose --profile memory up -d`.
+
+볼륨이 이미 실행 중인 버전을 건너뜁니다. OmniRoute v3.8.55 및 이전 버전은 Qdrant v1.12.4로 출시되었으며 v3.8.56은 v1.17.1로 출시되었습니다. 루프는 v1.12.4에서 작성된 저장소를 열기 때문에 v1.17.1에서 시작됩니다.
+
+단계가 실패하면 다시 시도하기 전에 `qdrant-upgrade` 컨테이너를 제거하고 `qdrant-storage.tgz` 볼륨에 복원하십시오. 그 동안 OmniRoute 계속 작동합니다. Qdrant 에 연결할 수 없으면 검색은 로컬 저장소로 돌아갑니다.
+
 ## 프로덕션 작성
 
 dev와 함께 실행되는 격리된 프로덕션 스냅샷의 경우 `docker-compose.prod.yml` 사용하세요.
@@ -239,7 +283,7 @@ dev와 함께 실행되는 격리된 프로덕션 스냅샷의 경우 `docker-co
 | 기본 대시보드 포트 | `PROD_DASHBOARD_PORT=20130` (내부 `${DASHBOARD_PORT:-20128}` 에 매핑됨)          |
 | 기본 API 포트      | `PROD_API_PORT=20131`                                                            |
 | 영상               | `omniroute:prod` ( `runner-cli` 대상에서 빌드됨)                                 |
-| Redis 컨테이너     | `omniroute-redis-prod` (`redis:8.8.5`, 전용 `redis-prod-data` 볼륨)              |
+| Redis 컨테이너     | `omniroute-redis-prod` (`redis:8.8.6`, 전용 `redis-prod-data` 볼륨)              |
 | 데이터 볼륨        | `omniroute-prod-data` (이름이 지정되고 재구축 시 지속됨)                         |
 | 상태 점검          | `node healthcheck.mjs` + `redis-cli ping`, Redis 상태에 따라 `depends_on` 제어됨 |
 
@@ -442,7 +486,7 @@ volumes:
   omniroute-data:
 ```
 
-캐디는 업스트림 컨테이너에 대한 표준 전달 헤더를 설정합니다. OmniRoute OAuth 콜백 및 생성된 공개 링크에 대한 정식 공개 출처로 `NEXT_PUBLIC_BASE_URL` 사용합니다. 인증된 대시보드 쓰기는 동일 출처 요청과 세션 바인딩 CSRF 보호를 사용합니다. OmniRoute 명시적인 구성 대신 신뢰할 수 있는 전달 헤더에서 공개 원본을 의도적으로 파생시키도록 하려는 고급 배포에 대해서만 `OMNIROUTE_TRUST_PROXY` 활성화하십시오.
+캐디는 업스트림 컨테이너에 대한 표준 전달 헤더를 설정합니다. OmniRoute OAuth 콜백 및 생성된 공개 링크에 대한 정식 공개 출처로 `NEXT_PUBLIC_BASE_URL` 사용합니다. 인증된 대시보드 쓰기는 동일 출처 요청과 세션 바인딩 CSRF 보호를 사용합니다. OmniRoute 명시적 구성 대신 신뢰할 수 있는 전달 헤더에서 공개 원본을 의도적으로 파생하도록 하려는 고급 배포에 대해서만 `OMNIROUTE_TRUST_PROXY` 활성화하십시오.
 
 ## Cloudflare Quick Tunnel
 

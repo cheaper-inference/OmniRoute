@@ -12,17 +12,17 @@ OmniRoute memiliki jalur otorisasi yang peka terhadap rute yang menjadi gerbang 
 
 > Sumber: [diagrams/authz-pipeline.mmd](../diagrams/authz-pipeline.mmd)
 
-## 2 Mode Autentikasi
+## Dua Mode Otentikasi
 
-### 1. Kunci API (Bearer)
+### 1. Kunci API (Pembawa)
 
-Digunakan untuk API klien yang kompatibel dengan OpenAI/Anthropic/Gemini dan beberapa rute manajemen ketika kunci memiliki cakupan `manage`.
+Digunakan untuk klien OpenAI/Anthropic/Gemini-compatible APIs dan beberapa rute manajemen ketika kunci memiliki cakupan `manage`.
 
 ```
 Authorization: Bearer <api-key>
 ```
 
-Divalidasi oleh `isValidApiKey()` / `extractApiKey()` di `src/sse/services/auth.ts` dan diekspor ulang melalui `src/shared/utils/apiAuth.ts`. Validator juga menerima variabel lingkungan `OMNIROUTE_API_KEY` / `ROUTER_API_KEY` sebagai kunci passthrough persisten (masalah #1350).
+Divalidasi oleh `isValidApiKey()` / `extractApiKey()` di `src/sse/services/auth.ts` dan diekspor kembali melalui `src/shared/utils/apiAuth.ts`. Validator juga menerima `OMNIROUTE_API_KEY` / `ROUTER_API_KEY` env vars sebagai kunci passthrough persisten (masalah #1350).
 
 ### 2. Sesi Dasbor (cookie auth_token)
 
@@ -32,125 +32,69 @@ Untuk halaman dasbor dan operasi admin.
 Cookie: auth_token=<JWT signed with JWT_SECRET>
 ```
 
-Cookie hanya merupakan sesi ketika JWT berhasil diverifikasi **dan** membawa `authenticated: true`
-(`src/shared/utils/dashboardSessionToken.ts` → `verifyDashboardSessionToken`). Setiap
-konsumen cookie (penjaga rute dasbor (`isDashboardSessionAuthenticated()`), penyegaran pipeline authz, handshake WebSocket, server live,
-`/api/settings/require-login`, `/api/auth/status`) menggunakan helper tersebut.
-JWT lain yang ditandatangani dengan `JWT_SECRET` juga ada — passthrough Cursor CLI menerbitkan
-token `iss "omniroute" / aud "cursor-cli"` untuk pemegang kunci — dan token tersebut tidak pernah menjadi sesi
-(#13298).
+Cookie adalah sesi hanya ketika JWT memverifikasi** Dan** membawa `authenticated: true` (`src/shared/utils/dashboardSessionToken.ts` → `verifyDashboardSessionToken`). Setiap konsumen cookie (penjaga rute dasbor (`isDashboardSessionAuthenticated()`), penyegaran pipa authz, jabat tangan WebSocket, server langsung, `/api/settings/require-login`, `/api/auth/status`) melewati pembantu itu. JWTs lain yang ditandatangani dengan `JWT_SECRET` ada — Cursor CLI passthrough mencetak token `iss "omniroute" / aud "cursor-cli"` untuk pemegang kunci — dan tidak pernah berupa sesi (#13298).
 
-Diverifikasi oleh `isDashboardSessionAuthenticated()` di `src/shared/utils/apiAuth.ts`. Pipeline secara otomatis menyegarkan JWT ketika sisa masa berlakunya kurang dari 7 hari dari masa berlaku 30 harinya.
+Diverifikasi oleh `isDashboardSessionAuthenticated()` di `src/shared/utils/apiAuth.ts`. Pipeline secara otomatis menyegarkan JWT ketika masa pakainya kurang dari 7 hari dalam 30 hari.
 
-Sesi juga dapat berakhir sebelum 30 harinya habis, karena setiap penerbit token menggunakan `mintDashboardSessionToken` (waktu penerbitan `iat` dan id `jti`) dan verifier memeriksa dua pengaturan: `sessionsValidAfter`, yang ditetapkan oleh perubahan kata sandi sehingga setiap sesi yang diterbitkan sebelumnya tidak lagi dapat diverifikasi (browser yang mengubah kata sandi mendapatkan cookie baru), serta `revokedDashboardSessions`, yang akan ditambahkan oleh `POST /api/auth/logout` dengan `jti` sesi yang telah dikeluarkan. Sesi yang diterbitkan oleh rilis yang lebih lama tidak membawa klaim tersebut dan tetap valid hingga perubahan kata sandi pertama. Jika pengaturan tidak dapat dibaca, sesi tidak dipercaya.
+Sesi juga dapat berakhir sebelum 30 hari habis, karena setiap pembuat melewati `mintDashboardSessionToken` (waktu penerbitan `iat` dan id `jti`) dan pemverifikasi memeriksa dua pengaturan: `sessionsValidAfter`, yang ditetapkan oleh perubahan kata sandi sehingga setiap sesi dikeluarkan sebelum berhenti memverifikasi (browser yang mengubah kata sandi mendapat cookie baru), dan `revokedDashboardSessions`, yang mana `POST /api/auth/logout` menambahkan `jti` sesi keluar. Sesi yang dibuat oleh rilis lama tidak memiliki klaim apa pun dan tetap valid hingga kata sandi pertama diubah. Jika pengaturan tidak dapat dibaca, sesi tersebut tidak dipercaya.
 
-Beberapa rute manajemen menerima **salah satu** mode: cookie ATAU `Bearer <key>` ketika kunci API memiliki cakupan `manage` (atau `admin`). Hal ini memungkinkan alur kerja "dapat dikonfigurasi melalui panggilan API" yang ditambahkan di v3.8.
+Beberapa rute manajemen menerima** salah satu** mode: cookie OR `Bearer <key>` ketika kunci API memiliki cakupan `manage` (atau `admin`). Inilah yang memungkinkan alur kerja "dapat dikonfigurasi melalui panggilan API " yang ditambahkan di v3.8.
 
-#### Gerbang login OIDC opsional (#6973)
+#### Gerbang masuk OIDC opsional (#6973)
 
-Login admin dasbor juga mendukung alur OIDC (OpenID Connect) **opt-in**
-di samping login kata sandi default — login kata sandi tidak pernah dihapus, hanya
-dilengkapi:
+Login admin dashboard juga mendukung** ikut serta** OIDC (OpenID Connect) mengalir di samping login kata sandi default login kata sandi — tidak pernah dihapus, hanya ditambah:
 
-- Dinonaktifkan kecuali `settings.oidcEnabled === true` **dan** `oidcIssuer` /
-  `oidcClientId` / `oidcClientSecret` semuanya dikonfigurasi (Pengaturan → Autentikasi).
-  `GET /api/auth/oidc/login` mengembalikan `400` jika tidak.
-- `GET /api/auth/oidc/login` menemukan `authorization_endpoint` dari
-  `/.well-known/openid-configuration` milik issuer (menggunakan `<issuer>/authorize`
-  sebagai fallback), membangun URI pengalihan dari permintaan masuk
-  (memperhatikan `x-forwarded-proto`), lalu mengalihkan ke IdP dengan `state` acak
-  yang disimpan dalam cookie `oidc_state` `httpOnly`.
-- `GET /api/auth/oidc/callback` memvalidasi `state`, menukar kode otorisasi, dan
-  memverifikasi tanda tangan ID token melalui JWKS issuer
-  (`createRemoteJWKSet` milik `jose`, di-cache per URI JWKS) dengan pemeriksaan
-  `issuer`/`audience`. Akses ke dashboard mengharuskan daftar
-  `oidcAllowedSubjects` yang tidak kosong, kebijakan `oidcAdmissionClaim`, atau
-  keduanya. Daftar subjek hanya mencocokkan `sub` atau `email` jika
-  `email_verified === true`. Kebijakan klaim opsional menggunakan jalur klaim
-  ID-token yang dipisahkan titik (misalnya, `realm_access.roles`) dan array nilai
-  yang diterima; klaim yang ditemukan harus berupa array string yang berisi
-  setidaknya satu nilai yang diterima. Jika kedua kebijakan dikonfigurasi,
-  keduanya harus berhasil. Klaim yang tidak ada atau formatnya salah akan gagal
-  secara tertutup, dan tanpa salah satu kebijakan tersebut callback menolak login
-  (`not_configured`). Konfigurasi yang hanya menggunakan subjek yang sudah ada
-  tetap berfungsi tanpa perubahan.
-- Keycloak biasanya memetakan peran realm ke access token, bukan selalu ke ID
-  token. Untuk mengharuskan peran realm `admin`, konfigurasikan protocol mapper
-  untuk klien ini agar menyertakan `realm_access.roles` di **ID token** miliknya,
-  lalu tetapkan `oidcAdmissionClaim` ke `{ "path": "realm_access.roles", "values": ["admin"] }`.
-  Periksa klaim ID-token sebenarnya untuk klien ini sebelum mengaktifkan akses
-  hanya berdasarkan peran; aplikasi tidak membaca peran dari access token.
-  Penolakan token dari sisi IdP dapat menjadi pemeriksaan tambahan, tetapi tidak
-  menggantikan pemeriksaan dari sisi aplikasi ini.
-- Jika berhasil, sistem menerbitkan JWT `auth_token` **yang persis sama** dengan
-  JWT 30 hari yang diterbitkan oleh login menggunakan kata sandi
-  (`src/app/api/auth/login/route.ts`), sehingga pipeline sesi dashboard lainnya
-  (penyegaran otomatis, flag cookie) tidak berubah — OIDC hanya menggantikan cara
-  cookie diterbitkan, bukan hak akses yang diberikannya. Perubahan peran/grup di
-  IdP tidak membatalkan sesi OmniRoute yang sudah ada; logout, penggantian kata
-  sandi, atau kedaluwarsa sesi tetap menentukan masa berlakunya.
-- Setiap pengaturan `oidc*` (`oidcEnabled`, `oidcDisablePasswordLogin`,
-  `oidcIssuer`, `oidcClientId`, `oidcClientSecret`, `oidcAllowedSubjects`,
-  `oidcAdmissionClaim`, `oidcRedirectPath`, `oidcScopes`) berada di
-  `SECURITY_IMPACTING_SETTINGS_KEYS`
-  (`src/shared/constants/securityImpactingSettings.ts`): `PATCH /api/settings`
-  mengembalikan `400 PASSWORD_REQUIRED` kecuali isi permintaan menyertakan kata
-  sandi manajemen sebagai `currentPassword` (`401 PASSWORD_MISMATCH` jika salah).
-  `oidcDisablePasswordLogin` menolak _login_ menggunakan kata sandi
-  (`POST /api/auth/login`), tetapi tetap menyimpan hash kata sandi, dan
-  autentikasi ulang tetap memeriksa `currentPassword` terhadap hash tersebut.
-- `corsOrigins` dan `bruteForceProtection` juga berada di
-  `SECURITY_IMPACTING_SETTINGS_KEYS`: melonggarkan salah satunya melemahkan
-  pertahanan login, sehingga keduanya memerlukan autentikasi ulang
-  `currentPassword` yang sama (tab Keamanan memintanya), dan impor JSON
-  menghapus keduanya.
-- Setiap kunci kebijakan keamanan — entri `SECURITY_IMPACTING_SETTINGS_KEYS`,
-  setiap kunci `oidc*`, dan status sesi dashboard — hanya dapat diubah oleh
-  operator pada `PATCH /api/settings`: API key dengan cakupan manage atau access
-  token `oma_` ditolak dengan `403` meskipun mengirim `currentPassword` yang benar,
-  dan penolakan tersebut dicatat dalam audit sebagai `settings.update_failed`
-  dengan `reason: OPERATOR_REQUIRED`
-  (`requireOperatorCredential()` di `src/lib/api/operatorCredential.ts`).
-  Pengaturan biasa (tema, preferensi tampilan) tetap dapat ditulis oleh API key
-  `manage` atau access token `admin`. Setiap mutasi terhadap `/api/settings`
-  itu sendiri (dan terhadap `/api/settings/require-login`) juga memerlukan
-  cakupan access token `admin`
-  (`ADMIN_MUTATION_EXACT_PATHS` di `src/server/authz/accessScopes.ts`, pencocokan
-  jalur yang persis); `GET` tetap menggunakan `read`, dan sub-rute
-  `/api/settings/*` lainnya (proxy, default combo, alias model, kompresi,
-  pembersihan, dan sebagainya) tetap menggunakan cakupan `write` yang ditentukan
-  berdasarkan metode.
-- `POST /api/settings/import-json` melewati autentikasi ulang tersebut, sehingga
-  menghapus setiap kunci dalam `IMPORT_STRIPPED_SETTINGS_KEYS` (file yang sama)
-  sebelum menulis: kata sandi dan `currentPassword`, setiap entri
-  `SECURITY_IMPACTING_SETTINGS_KEYS`, serta status sesi dashboard
-  (`sessionsValidAfter`, `revokedDashboardSessions`).
-  Dengan demikian, mengimpor cadangan lama tidak dapat menghidupkan kembali sesi
-  yang sudah diakhiri oleh perubahan kata sandi atau logout.
+- Dinonaktifkan kecuali `settings.oidcEnabled === true`** Dan** `oidcIssuer` / `oidcClientId` / `oidcClientSecret` semuanya dikonfigurasi (Pengaturan → Auth). `GET /api/auth/oidc/login` mengembalikan `400` sebaliknya.
+- `GET /api/auth/oidc/login` menemukan `authorization_endpoint` dari `/.well-known/openid-configuration` penerbit (kembali ke `<issuer>/authorize`), membuat pengalihan URI dari permintaan masuk (`x-forwarded-proto` -aware), dan mengalihkan ke IdP dengan `state` acak yang disimpan dalam cookie `httpOnly` `oidc_state`.
+- `GET /api/auth/oidc/callback` memvalidasi `state`, menukar kode otorisasi, dan memverifikasi tanda tangan token ID melalui JWKS penerbit (`jose`'s `createRemoteJWKSet`, di-cache per JWKS URI) dengan pemeriksaan `issuer`/`audience`. Penerimaan dasbor memerlukan daftar `oidcAllowedSubjects` yang tidak kosong, kebijakan `oidcAdmissionClaim`, atau keduanya. Daftar subjek cocok dengan `sub` atau `email` hanya jika `email_verified === true`. Kebijakan klaim opsional menggunakan jalur klaim token ID yang dipisahkan titik (misalnya, `realm_access.roles`) dan serangkaian nilai yang diterima; klaim yang diselesaikan harus berupa array string yang berisi setidaknya satu nilai yang diterima. Jika kedua kebijakan dikonfigurasi, keduanya harus lolos. klaim Missing/malformed gagal ditutup, dan tanpa kebijakan apa pun, panggilan balik menolak masuk (`not_configured`). Konfigurasi khusus subjek yang ada tetap tidak berubah.
+- Keycloak biasanya memetakan peran ranah ke dalam token akses, belum tentu token ID. Untuk memerlukan peran ranah `admin`, konfigurasikan pemeta protokol untuk klien ini yang menyertakan `realm_access.roles` di dalamnya** token ID** , lalu atur `oidcAdmissionClaim` ke `{ "path": "realm_access.roles", "values": ["admin"] }`. Periksa klaim token ID sebenarnya untuk klien ini sebelum mengaktifkan penerimaan peran saja; aplikasi tidak membaca peran token akses. Penolakan token sisi IdP dapat melengkapi namun tidak menggantikan pemeriksaan sisi aplikasi ini.
+- Jika berhasil, ia akan mencetak `auth_token` JWT 30 hari yang sama dengan masalah login kata sandi (`src/app/api/auth/login/route.ts`), ditambah klaim `oidc: true` yang menandai bagaimana sesi dibuka. Alur sesi dasbor lainnya (penyegaran otomatis, tanda cookie) tidak berubah — OIDC hanya menggantikan cara cookie dicetak, bukan apa yang diberikannya. Secara default, perubahan pada IdP roles/groups tidak membatalkan sesi OmniRoute yang ada; logout, rotasi kata sandi, atau berakhirnya sesi masih mengatur masa pakainya. Lihat [validasi ulang sesi OIDC](#oidc-session-revalidation) untuk mengubahnya.
+- Setiap pengaturan `oidc*` (`oidcEnabled`, `oidcDisablePasswordLogin`, `oidcIssuer`, `oidcClientId`, `oidcClientSecret`, `oidcAllowedSubjects`, `oidcAdmissionClaim`, `oidcRedirectPath`, `oidcScopes`, `oidcSessionRevalidationMinutes`) ada di `SECURITY_IMPACTING_SETTINGS_KEYS` (`src/shared/constants/securityImpactingSettings.ts`): `PATCH /api/settings` menjawab `400 PASSWORD_REQUIRED` kecuali badan membawa kata sandi manajemen sebagai `currentPassword` (`401 PASSWORD_MISMATCH` bila salah). `oidcDisablePasswordLogin` menolak kata sandi _login_ (`POST /api/auth/login`) tetapi tetap menyimpan hash kata sandi yang disimpan, dan autentikasi ulang masih memeriksa `currentPassword` terhadapnya.
+- `corsOrigins` dan `bruteForceProtection` juga ada di `SECURITY_IMPACTING_SETTINGS_KEYS` : melonggarkan keduanya akan melemahkan pertahanan login, sehingga mereka melakukan autentikasi ulang `currentPassword` yang sama (tab Keamanan memintanya) dan impor JSON menghapusnya.
+- Setiap kunci kebijakan keamanan — entri `SECURITY_IMPACTING_SETTINGS_KEYS`, setiap kunci `oidc*` dan status sesi dasbor — adalah** khusus operator** pada `PATCH /api/settings`: kunci API dengan cakupan pengelolaan atau token akses `oma_` ditolak dengan `403` bahkan ketika ia mengirimkan `currentPassword` yang tepat, dan penolakan tersebut diaudit sebagai `settings.update_failed` dengan `reason: OPERATOR_REQUIRED` (`requireOperatorCredential()` di `src/lib/api/operatorCredential.ts`). Pengaturan biasa (tema, preferensi tampilan) tetap dapat ditulis untuk kunci `manage` atau token akses `admin`. Setiap mutasi `/api/settings` itu sendiri (dan `/api/settings/require-login`) juga memerlukan cakupan token akses `admin` (`ADMIN_MUTATION_EXACT_PATHS` di `src/server/authz/accessScopes.ts`, pencocokan jalur tepat); `GET` tetap `read`, dan sub-rute `/api/settings/*` lainnya (proksi, default kombo, alias model, kompresi, pembersihan…) mempertahankan cakupan `write` yang disimpulkan oleh metode.
+- `POST /api/settings/import-json` melewatkan autentikasi ulang itu, sehingga ia membuang setiap kunci di `IMPORT_STRIPPED_SETTINGS_KEYS` (file yang sama) sebelum menulis: kata sandi dan `currentPassword`, setiap entri `SECURITY_IMPACTING_SETTINGS_KEYS`, dan status sesi dasbor (`sessionsValidAfter`, `oidcSessionsValidAfter`, `revokedDashboardSessions`). Oleh karena itu, mengimpor cadangan lama tidak dapat menghidupkan kembali sesi yang perubahan kata sandinya atau keluarnya sudah berakhir.
+
+#### validasi ulang sesi OIDC
+
+`oidcSessionRevalidationMinutes` (default `0` = nonaktif, paling banyak `1440`) membuat OmniRoute bertanya lagi kepada penyedia identitas apakah sesi dasbor OIDC dapat dilanjutkan. `15` adalah awal yang masuk akal. Atur dengan `PATCH /api/settings`. Itu membutuhkan `STORAGE_ENCRYPTION_KEY`; tanpa satu pun permintaan gagal dengan `OIDC_REVALIDATION_ENCRYPTION_REQUIRED`. Sesi kata sandi dan kunci sandi serta token OIDC di `/v1/*` tidak terpengaruh.
+
+**Bagaimana cara kerjanya.** Saat masuk, token penyegaran disimpan di server, dienkripsi, dalam catatan sesi itu. Itu tidak pernah dimasukkan ke dalam cookie, log, atau respons API. Setelah interval berlalu, permintaan berikutnya dari orang yang menggunakan dasbor memicu panggilan `grant_type=refresh_token` standar (`src/lib/auth/oidcSessionRevalidation.ts`). Permintaan paralel berbagi satu panggilan, dan token penyegaran yang diputar disimpan sebelum sesi dilanjutkan.
+
+| Jawaban penyedia                                                                                         | Hasil                                                                                                                                                          |
+| -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Berhasil, dengan token ID untuk `iss` dan `sub` yang sama yang lolos aturan penerimaan                   | Sesi berlanjut                                                                                                                                                 |
+| Sukses tanpa token ID                                                                                    | Sesi berlanjut jika daftar yang diizinkan saat ini masih cocok dengan subjek atau email terverifikasi yang disimpan saat masuk;** peran tidak diperiksa lagi** |
+| Token ID yang tidak valid, pengguna lain, atau pengguna yang tidak lagi lolos masuk                      | Sesi berakhir                                                                                                                                                  |
+| `invalid_grant`                                                                                          | Sesi berakhir                                                                                                                                                  |
+| Batas waktu, kesalahan jaringan, 5xx, atau kesalahan lain seperti `invalid_client` (rahasia klien salah) | Dicoba lagi setiap menit; sesi berakhir setelah 10 menit lagi                                                                                                  |
+
+Sesi yang berakhir ditolak di mana pun cookie diterima, dan diaudit sebagai `auth.oidc.session_ended` dengan `reason` dan `sessionFingerprint`.
+
+**Keterlambatan pencabutan.** Pengguna yang dihapus dari penyedia dapat tetap menggunakan dasbor hingga pemeriksaan berikutnya, hingga interval tersebut. Jika penyedia tidak dapat dijangkau, atau tab hanya polling, batasnya adalah interval ditambah 10 menit. Masa pakai sesi normal masih berlaku: mode ini hanya dapat mengakhiri sesi lebih awal.
+
+**Batasan dan efek samping:**
+
+- **Diperlukan penyegaran token.** Jika penyedia tidak mengembalikan apa pun, proses masuk akan gagal dengan `oidc_error=no_refresh_token` alih-alih membuka sesi yang tidak dapat diperiksa. Beberapa penyedia memerlukan `offline_access` di `oidcScopes`. Token tersebut mungkin bertahan lebih lama dari sesi SSO milik penyedia, jadi keluar dari sana mungkin tidak mengakhiri sesi OmniRoute. Tetapkan `oidcSessionRevalidationMinutes` lebih pendek dari masa pakai token penyegaran penyedia; jika tidak, setiap cek akan memenuhi token yang kedaluwarsa dan mengakhiri sesi.
+- **Peran memerlukan token ID yang diperbarui.** OpenID Connect memungkinkan penyedia menghilangkannya. Kemudian akhir pemberian izin masih dicentang dan daftar izin subject/verified-email saat ini diterapkan ke subjek dan email terverifikasi yang disimpan saat masuk, namun peran yang dihapus tidak diketahui. Token ID yang diperbarui yang tidak memiliki klaim atau email terverifikasi yang dibaca oleh aturan penerimaan Anda tidak lolos, dan sesi berakhir.
+- **Tab menganggur.** Penyegaran dapat dihitung sebagai aktivitas di penyedia. Hanya membuka halaman, atau permintaan dalam satu menit setelah penunjuk atau input keyboard, akan memicunya. Dasbor memberi sinyal masukan dengan cookie `omniroute_active` yang berumur pendek, yang tidak memberikan apa pun. Tab yang dibiarkan terbuka terus melakukan polling, tetapi ditolak setelah jeda ditambah 10 menit. Ketika orang tersebut kembali, pemeriksaan dilakukan dan sesi dilanjutkan jika lolos. Setelah pemeriksaan gagal, batas waktu tersebut sudah final.
+- **Mengaktifkan mode** mengakhiri sesi OIDC yang ada, karena tidak memiliki token penyegaran yang tersimpan. Sesi yang dibuka oleh rilis tanpa fitur ini tidak memiliki tanda `oidc` dan tidak dapat dipisahkan dari sesi kata sandi: sesi tersebut berlangsung hingga keluar, perubahan kata sandi, atau habis masa berlakunya. Selama salah satu tetap digunakan, pembaruan sesi geser memajukan masa berlakunya, kecuali `DASHBOARD_SESSION_MAX_AGE_HOURS` menetapkan batas absolut yang lebih pendek. Ubah kata sandi manajemen untuk mengakhirinya sekaligus. Mengaktifkan mode ini ditolak saat proses masuk dengan kata sandi dinonaktifkan, karena sesi OIDC yang ada berakhir dan proses masuk berikutnya akan bergantung pada penyedia yang mengembalikan token penyegaran.
+- **Menonaktifkan mode** menghapus semua token penyegaran yang disimpan. Keluar, perubahan kata sandi, dan akhir sesi juga menghapusnya. Catatan yang kedaluwarsa akan dihapus pada penulisan sesi berikutnya atau pembersihan terjadwal (setiap 6 jam), mana saja yang lebih dulu.
+- **Mengubah `oidcIssuer` atau `oidcClientId`** mengakhiri sesi yang terpengaruh pada pemeriksaan berikutnya. Token tidak pernah dikirim ke penyedia baru.
+- **Mengubah kata sandi manajemen** dari sesi OIDC keluarkan browser itu juga. Itu harus masuk melalui penyedia lagi.
+- **Keluar bersifat lokal.** Ini menghapus token yang disimpan tetapi tidak mencabutnya di penyedia.
+- **Cadangan.** Cadangan database lengkap berisi token terenkripsi, seperti kredensial tersimpan lainnya. Bagian JSON dari ekspor tidak.
 
 #### Login dua faktor TOTP opsional (#16619)
 
-Didaftarkan dari Pengaturan → Keamanan; nonaktif sampai operator
-mengaktifkannya (`src/server/auth/dashboardMfa.ts`).
+Terdaftar dari Pengaturan → Keamanan; mati sampai operator menyalakannya (`src/server/auth/dashboardMfa.ts`).
 
-- **Yang dicakup:** login dengan kata sandi (`POST /api/auth/login`, yang kemudian memerlukan
-  `POST /api/auth/mfa/verify`) dan `omniroute connect` (`POST /api/cli/connect`,
-  yang menolak pertukaran hanya dengan kata sandi dan menerima kode sebagai `totp`).
-- **Yang tidak dicakup:** login OIDC / SSO (`/api/auth/oidc/callback`) tidak
-  meminta TOTP OmniRoute. Fitur ini mengandalkan faktor kedua milik penyedia identitas, jadi terapkan
-  MFA di IdP jika OIDC diaktifkan.
-- **Pemulihan** (perangkat hilang, tidak ada kode pemulihan yang tersisa, atau faktor yang tidak lagi
-  dapat diverifikasi, misalnya setelah `STORAGE_ENCRYPTION_KEY` berubah):
+- **Cakupannya:** login kata sandi (`POST /api/auth/login`, yang kemudian memerlukan `POST /api/auth/mfa/verify`) dan `omniroute connect` (`POST /api/cli/connect`, yang menolak pertukaran kata sandi saja dan mengambil kode sebagai `totp`).
+- **Apa yang tidak dicakupnya:** OIDC / SSO sign-in (`/api/auth/oidc/callback`) tidak meminta OmniRoute TOTP. Ini bergantung pada faktor kedua milik penyedia identitas, jadi terapkan MFA di IdP jika OIDC diaktifkan.
+- **Pemulihan** (perangkat hilang, tidak ada kode pemulihan yang tersisa, atau faktor yang tidak dapat diverifikasi lagi, misalnya setelah `STORAGE_ENCRYPTION_KEY` diubah):
   1. Mulai ulang server dengan `OMNIROUTE_DISABLE_MFA=true`.
-  2. Di host itu sendiri (peer loopback dan loopback `Host`, seperti
-     `http://localhost:20128`), masuk dengan kata sandi. Faktor kedua dilewati hanya untuk origin tersebut; setiap origin
-     lainnya tetap memerlukan kode.
-  3. Di Pengaturan → Keamanan → Nonaktifkan, masukkan kata sandi dan biarkan kode
-     kosong. `POST /api/auth/mfa/disable` menerima body tanpa `code` hanya saat
-     variabel tersebut ditetapkan dan permintaan berasal dari host; fitur ini tetap memerlukan
-     sesi dasbor dan kata sandi saat ini, serta dicatat dalam audit sebagai
-     `auth.mfa.disabled` dengan `secondFactor: "recovery_switch"`.
-  4. Batalkan setelan `OMNIROUTE_DISABLE_MFA`, mulai ulang, dan daftarkan lagi jika diperlukan.
+  2. Di host itu sendiri (loopback peer dan loopback `Host`, seperti `http://localhost:20128`), masuk dengan kata sandi. Faktor kedua dilewati hanya untuk asal tersebut; setiap asal lainnya masih memerlukan kode tersebut.
+  3. Di Pengaturan → Keamanan → Nonaktifkan, masukkan kata sandi dan biarkan kode kosong. `POST /api/auth/mfa/disable` menerima isi tanpa `code` hanya ketika variabel disetel dan permintaan datang dari host; itu masih memerlukan sesi dasbor dan kata sandi saat ini, dan diaudit sebagai `auth.mfa.disabled` dengan `secondFactor: "recovery_switch"`.
+  4. Batalkan penyetelan `OMNIROUTE_DISABLE_MFA`, mulai ulang, dan daftarkan lagi jika diperlukan.
 
 ## Kelas Rute
 
@@ -197,7 +141,7 @@ Kebijakan yang berhasil mengembalikan `AuthSubject` dengan `kind ∈ { client_ap
 
 `src/shared/constants/publicApiRoutes.ts` adalah daftar yang diizinkan secara eksplisit:
 
-Daftar ini dibagi berdasarkan** membentuk** , dan pemisahannya bersifat menahan beban (GHSA-74g9-q8f6-793h): awalan dicocokkan dengan `startsWith()`, sehingga juga cocok dengan setiap jalur berdekatan yang berbagi karakter utamanya. `/api/usage/om-usage` sebagai awalan bertanda `/api/usage/om-usage<anything>` PUBLIC, dan Next menyelesaikannya menjadi `/api/usage/[connectionId]` — penangan tanpa autentikasinya sendiri.
+Daftar ini dibagi berdasarkan** membentuk** , dan pemisahannya bersifat menahan beban (GHSA-74g9-q8f6-793h): awalan dicocokkan dengan `startsWith()`, sehingga ia juga cocok dengan setiap jalur berdekatan yang berbagi karakter utamanya. `/api/usage/om-usage` sebagai awalan bertanda `/api/usage/om-usage<anything>` PUBLIC, dan Next menyelesaikannya menjadi `/api/usage/[connectionId]` — penangan tanpa autentikasinya sendiri.
 
 ```ts
 // Genuine subtrees. Every entry MUST end in "/" (asserted by a unit test).

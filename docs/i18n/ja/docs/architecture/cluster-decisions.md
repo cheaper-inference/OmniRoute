@@ -35,7 +35,7 @@ OmniRouteの既存のデプロイ構成は、すでに軽量かつ実証済み�
 
 | サービス | 画像                    | ポート      | 注意事項                                                |
 | -------- | ----------------------- | ----------- | ------------------------------------------------------- |
-| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | HNSWインデックス。永続ボリューム`omniroute_qdrant_data` |
+| `qdrant` | `qdrant/qdrant:v1.20.4` | `6333` HTTP | HNSWインデックス。永続ボリューム`omniroute-qdrant-data` |
 
 **アクティベーション:**設定UIで`qdrantEnabled = true`を反転します**または**`QDRANT_HOST=qdrant`環境を設定します。優先規則については、 [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts)参照してください (設定テーブル→ env var →デフォルト)。
 

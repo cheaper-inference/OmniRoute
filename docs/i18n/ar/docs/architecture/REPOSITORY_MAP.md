@@ -36,7 +36,7 @@ OmniRoute/
 └── (root files — see below)
 ```
 
-المسارات المحلية أو المُنشأة أو الخاصة (جميعها تم تجاهلها، ولم يتم الالتزام بها مطلقًا، ولم يتم وصفها بشكل أكبر):
+المسارات المحلية أو المولدة أو الخاصة (جميعها تم تجاهلها، ولم يتم الالتزام بها مطلقًا، ولم يتم وصفها بشكل أكبر):
 
 ```
 node_modules/            # npm dependencies
@@ -61,7 +61,7 @@ _*/                      # private local-only folders (anchored /_* ignore); nev
 | ملف                      | غاية                                                                      |
 | ------------------------ | ------------------------------------------------------------------------- |
 | `README.md`              | الصفحة المقصودة: نظرة عامة على الميزات والبدء السريع وطرق التثبيت         |
-| `CHANGELOG.md`           | سجل التغيير لكل إصدار (يتم طي الأجزاء من `changelog.d/` هنا)              |
+| `CHANGELOG.md`           | سجل التغيير لكل إصدار (يتم طي أجزاء من `changelog.d/` هنا)                |
 | `ROADMAP.md`             | خارطة الطريق العامة                                                       |
 | `LICENSE`                | ترخيص MIT                                                                 |
 | `THIRD_PARTY_NOTICES.md` | إشعارات بشأن تعليمات برمجية خارجية مجمعة (على سبيل المثال، روابط wreq-js) |
@@ -75,7 +75,7 @@ _*/                      # private local-only folders (anchored /_* ignore); nev
 | ملف         | غاية                                                                          |
 | ----------- | ----------------------------------------------------------------------------- |
 | `AGENTS.md` | مصدر واحد للحقيقة لكل مساعد AI : الاتفاقيات، وبوابات الجودة، والقواعد الصارمة |
-| `CLAUDE.md` | دلتا خاصة بكلود كود؛ واردات `AGENTS.md`                                       |
+| `CLAUDE.md` | Claude دلتا خاصة بالرمز؛ واردات `AGENTS.md`                                   |
 | `GEMINI.md` | دلتا الجوزاء محددة. يشير إلى `AGENTS.md`                                      |
 
 توجد أيضًا أدلة متداخلة بجانب الكود الذي تصفه: `open-sse/services/AGENTS.md` و `src/lib/db/AGENTS.md`.
@@ -109,15 +109,15 @@ _*/                      # private local-only folders (anchored /_* ignore); nev
 
 ### الوبر والتنسيق
 
-| ملف                                       | غاية                                                                                              |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `eslint.config.mjs`                       | التكوين المسطح الرئيسي ESLint (`npm run lint`، مع `config/quality/eslint-suppressions.json`)      |
-| `eslint.complexity-ratchets.config.mjs`   | التكوين المستقل الذي يستخدمه التعقيد والتعقيد المعرفي يتصاعد في تمريرة ESLint واحدة               |
-| `eslint.complexity.config.mjs`            | التكوين المستقل مع `complexity` + `max-lines-per-function` الأساسي فقط (يستخدم بواسطة الاختبارات) |
-| `prettier.config.mjs` / `.prettierignore` | قواعد Prettier والاستثناءات                                                                       |
-| `.editorconfig`                           | الإعدادات الافتراضية للمحرر (مسافة بادئة ذات مسافتين)                                             |
-| `.markdownlint.json`                      | لينت تخفيض السعر الاستشاري (`npm run lint:md`)                                                    |
-| `.vale.ini`                               | الوبر النثري الاستشاري (`npm run lint:prose`)، المفردات في `.vale/`                               |
+| ملف                                       | غاية                                                                                               |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `eslint.config.mjs`                       | التكوين المسطح الرئيسي ESLint (`npm run lint`، مع `config/quality/eslint-suppressions.json`)       |
+| `eslint.complexity-ratchets.config.mjs`   | التكوين المستقل الذي يستخدمه التعقيد والتعقيد المعرفي يتصاعد في تمريرة ESLint واحدة                |
+| `eslint.complexity.config.mjs`            | التكوين المستقل مع `complexity` + `max-lines-per-function` الأساسي فقط (يستخدم بواسطة الاختبارات)  |
+| `prettier.config.mjs` / `.prettierignore` | قواعد Prettier والاستثناءات                                                                        |
+| `.editorconfig`                           | الإعدادات الافتراضية للمحرر (مسافة بادئة ذات مسافتين)                                              |
+| `.markdownlint.json`                      | لينت تخفيض السعر الاستشاري (`npm run lint:md`)، الملفات التي يتخطىها في `.markdownlint-cli2.jsonc` |
+| `.vale.ini`                               | الوبر النثري الاستشاري (`npm run lint:prose`)، المفردات في `.vale/`                                |
 
 ### الاختبارات والتقييم والتغطية
 

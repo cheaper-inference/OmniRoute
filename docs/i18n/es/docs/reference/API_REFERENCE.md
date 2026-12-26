@@ -1569,37 +1569,21 @@ Authorization: Bearer your-api-key
 Content-Type: multipart/form-data
 ```
 
-Transcribe archivos de audio usando cualquier proveedor STT configurado. El primer segmento de la ruta
-selecciona el proveedor nativo (`openai/…`, `deepgram/…`). Las pasarelas que
-vuelven a exportar el modelo de otro proveedor usan un id cualificado
-(`openrouter/deepgram/nova-3`).
+Transcribe archivos de audio utilizando cualquier proveedor STT configurado. El primer segmento de ruta selecciona el proveedor nativo (`openai/…`, `deepgram/…`). Las puertas de enlace que reexportan el modelo de otro proveedor utilizan una identificación calificada (`openrouter/deepgram/nova-3`).
 
-Selecciona **Codex Transcribe (OAuth)** en la pestaña **Voz a texto**, o envía
-`model=cx/transcribe` (`codex/transcribe` también funciona). OmniRoute reutiliza una
-conexión OAuth de Codex existente y envía la grabación al endpoint de transcripción
-interno de ChatGPT.
+Seleccionar**Codex Transcribir (OAuth)** en el** Voz a texto** tab, o envíe `model=cx/transcribe` (`codex/transcribe` también funciona). OmniRoute reutiliza una conexión Codex OAuth existente y envía la grabación al punto final de transcripción interno de ChatGPT.
 
-> **Endpoint no oficial.** Esta no es una API de OpenAI documentada. El audio se envía a
-> OpenAI bajo la cuenta de Codex OAuth (a través del proxy configurado de la conexión), y
-> el endpoint puede cambiar o dejar de funcionar sin previo aviso. Se activa únicamente
-> mediante el modelo: `cx/transcribe` nunca se selecciona automáticamente. Úsalo solo para
-> audio que tengas autorización para enviar a OpenAI.
+> **Punto final no oficial.** Este no es un OpenAI API documentado. El audio se envía a OpenAI bajo la cuenta Codex OAuth (a través del proxy configurado de la conexión) y el punto final puede cambiar o dejar de funcionar sin previo aviso. Se acepta solo por modelo: `cx/transcribe` nunca se selecciona automáticamente. Úselo solo para audio que esté autorizado a enviar a OpenAI.
 
-Este modelo acepta un `file` multipart de hasta 25 MiB y 120 segundos. El
-`response_format` opcional puede ser `json` (valor predeterminado, con un campo
-`text`) o `text`. No se admiten idiomas, prompts, marcas de tiempo ni formatos de
-subtítulos. FFmpeg convierte localmente el audio a WAV PCM16 mono de 16 kHz. FFmpeg
-debe estar en `PATH`: la imagen de Docker predeterminada no lo incluye, así que
-debes compilar con `--build-arg OMNIROUTE_INSTALL_FFMPEG=1`.
-Sin FFmpeg, la solicitud falla con 503.
+Este modelo acepta un `file` multiparte de hasta 25 MiB y 120 segundos. El `response_format` opcional es `json` (predeterminado, con un campo `text` ) o `text`. No se admiten formatos de idioma, indicaciones, marcas de tiempo ni subtítulos. FFmpeg convierte el audio localmente a mono 16 kHz PCM16 WAV. FFmpeg debe estar en `PATH`: la imagen Docker predeterminada no la incluye, así que compila con `--build-arg OMNIROUTE_INSTALL_FFMPEG=1`. Sin FFmpeg la solicitud falla con 503.
 
-**Solicitud:**
+**Pedido:**
 
 ```bash
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@recording.mp3" \
-  -F "model=openai/whisper-1"
+  -F "model=openai/gpt-transcribe"
 ```
 
 **Respuesta:**
@@ -1607,26 +1591,17 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 ```json
 {
   "text": "Hello, this is the transcribed audio content.",
-  "task": "transcribe",
-  "language": "en",
-  "duration": 12.5
+  "languages": [{ "code": "en" }]
 }
 ```
 
-**Ejemplos de ids de modelo:** `openai/whisper-1` (requiere una clave de OpenAI),
-`openrouter/deepgram/nova-3` (requiere una clave de OpenRouter),
-`deepgram/nova-3` (requiere una clave nativa de Deepgram). Una solicitud
-`deepgram/nova-3` sin prefijo **no** usa OpenRouter.
+**Identificadores de modelo de ejemplo:** `openai/gpt-transcribe`, `deepgram/nova-3`, `openrouter/deepgram/nova-3`. El prefijo elige al proveedor. Cuando ese proveedor no tiene una clave, la solicitud va al primer proveedor conectado que enumera el mismo modelo y que su clave API no bloquea, por lo que `deepgram/nova-3` pasa por OpenRouter si solo OpenRouter tiene una clave. El audio de un proveedor personalizado permanece con ese proveedor.
 
-**Formatos compatibles:** `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`.
+**Formatos soportados:** `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`.
 
-**Gemini Live (`gemini/gemini-3.5-transcribe-live`):** transcripción en modo de archivo a través del WebSocket de Gemini Live
-(requiere una clave de API de Gemini). La carga se convierte a PCM mono de 16 kHz con `ffmpeg`
-(debe estar en `PATH`, a menos que el archivo ya sea un WAV PCM mono de 16 kHz), se transmite a la sesión y
-se devuelve el texto finalizado como `{ "text": "..." }`. Los campos de formulario opcionales
-`language` y `prompt` se reenvían. Límites: las cargas superiores a 25 MiB o el audio decodificado de más de 10 minutos responden
-`413`; una conversión que tarde más de 60 s se cancela y responde con `504`. La clave de API se envía
-solo en el encabezado `x-goog-api-key`, nunca en la URL del WebSocket.
+**OpenAI (`openai/gpt-transcribe`, `openai/whisper-1`):** utilice el formato `json` con `gpt-transcribe`. Se necesitan campos de formulario `languages[]` y `keywords[]` repetidos; un solo `language` se reenvía como `languages[]`. Para marcas de tiempo, `verbose_json`, `srt` o `vtt`, use `whisper-1`, que OpenAI cierra el 2027-02-26 junto con `/v1/audio/translations`.
+
+**Gemini en vivo (`gemini/gemini-3.5-transcribe-live`):** transcripción en modo archivo a través de Gemini Live WebSocket (requiere una clave Gemini API ). La carga se convierte a 16 kHz mono PCM con `ffmpeg` (debe estar en `PATH`, a menos que el archivo ya sea un 16 kHz mono PCM WAV), se transmite a la sesión y el texto finalizado se devuelve como `{ "text": "..." }`. Se reenvían los campos de formulario opcionales `language` y `prompt`. Límites: cargas superiores a 25 MiB o audio decodificado de más de 10 minutos responden `413`; una conversión que dura más de 60 s se elimina y responde `504`. La clave API se envía únicamente en el encabezado `x-goog-api-key`, nunca en WebSocket URL.
 
 ---
 

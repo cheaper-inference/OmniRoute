@@ -63,96 +63,49 @@ tepat setelah `filterPaidOnlyCandidates`):
 
 ## Keamanan koneksi (verifikasi per koneksi, tidak pernah per kandidat)
 
-Kandidat dalam pool auto-combo tidak selalu terikat pada satu koneksi. Kandidat "logis"
-(`connectionId: null`) membawa allowlist `allowedConnectionIds` — satu atau beberapa
-koneksi/akun penyedia aktual yang salah satunya dapat melayani permintaan — dan akun yang benar-benar
-digunakan ditentukan kemudian, pada saat dispatch, oleh `open-sse/services/combo/autoStrategy.ts`
-(dengan mengiriskan `allowedConnectionIds` terhadap logika pemilihan koneksinya sendiri, sekitar baris 315-331).
+Kandidat dalam kumpulan kombo otomatis tidak selalu terikat pada satu koneksi. Kandidat "logis" (`connectionId: null`) membawa daftar yang diizinkan `allowedConnectionIds` — satu atau lebih penyedia aktual connections/accounts yang mana pun dapat melayani permintaan — dan akun yang sebenarnya digunakan ditentukan kemudian, pada waktu pengiriman, oleh `open-sse/services/combo/autoStrategy.ts` (berpotongan `allowedConnectionIds` dengan logika pemilihan koneksinya sendiri, ~ baris 315-331).
 
-STRICT_ZERO_COST memverifikasi status akses gratis dari **setiap koneksi dalam allowlist tersebut
-secara individual** (`evaluateCandidateConnections()` dalam `strictZeroCostFilter.ts`) dan menulis ulang
-`allowedConnectionIds` agar berisi tepat subset yang menghasilkan status `SAFE` — tidak pernah berupa
-daftar asli lengkap, dan tidak pernah berupa satu anggota yang dipilih secara arbitrer. Secara konkret:
+STRICT_ZERO_COST memverifikasi status akses bebas** setiap koneksi dalam daftar yang diizinkan itu satu per satu** (`evaluateCandidateConnections()` di `strictZeroCostFilter.ts`) dan menulis ulang `allowedConnectionIds` hingga ke subset yang menghasilkan `SAFE` — tidak pernah menjadi daftar asli lengkap, dan tidak pernah satu pun anggota yang dipilih secara sewenang-wenang. Secara konkret:
 
 - Akun A `SAFE`, akun B `UNKNOWN`/habis/dapat ditagih → hanya A yang tetap dapat dipilih.
-- Semua akun `UNKNOWN` → kandidat dihapus sepenuhnya (set aman kosong).
-- Kandidat dengan satu koneksi (`connectionId` ditetapkan secara langsung, tanpa allowlist) yang gagal akan
-  langsung dihapus, tidak pernah dikembalikan dengan `allowedConnectionIds` kosong.
+- Semua akun `UNKNOWN` → kandidat dihapus seluruhnya (set aman kosong).
+- Kandidat koneksi tunggal (`connectionId` ditetapkan secara langsung, tidak ada daftar yang diizinkan) yang gagal akan langsung dihapus, tidak pernah dikembalikan dengan `allowedConnectionIds` kosong.
 
-Karena `autoStrategy.ts` sudah memberlakukan `allowedConnectionIds` sebagai allowlist wajib sebelum
-memilih koneksi tujuan dispatch, menulis ulangnya menjadi subset terverifikasi `SAFE` sudah cukup untuk
-menjamin bahwa koneksi yang benar-benar digunakan saat dispatch selalu merupakan koneksi yang telah diverifikasi
-sendiri oleh filter ini — tidak pernah akun lain yang belum diverifikasi pada kandidat yang sama. Lihat
-`tests/unit/autoCombo/strict-zero-cost-connection-safety.test.ts` untuk bukti regresinya
-(kasus bypass tanpa kunci A/B/C, kasus multiakun 1-5).
+Karena `autoStrategy.ts` sudah menerapkan `allowedConnectionIds` sebagai daftar yang diizinkan sebelum memilih koneksi yang akan dikirim, menulis ulang ke subset terverifikasi-SAFE sudah cukup untuk menjamin koneksi yang benar-benar digunakan pada pengiriman selalu merupakan salah satu filter ini yang memverifikasi — tidak pernah berbeda, akun yang belum terverifikasi pada kandidat yang sama. Lihat `tests/unit/autoCombo/strict-zero-cost-connection-safety.test.ts` untuk bukti regresi (kasus bypass tanpa kunci A/B/C, kasus multi-akun 1-5).
 
-`ditemukan secara otomatis`: penyedia/model yang dirilis besok dengan metadata yang tepat (dalam
-katalog, dengan adapter penggunaan, `hardStopGuaranteed: true`) dapat digunakan begitu OmniRoute mengetahuinya
-— tanpa perubahan kode, tanpa entri whitelist, tanpa perlu mengedit apa pun dalam modul ini. Penyedia/model yang dihapus dari
-katalog akan menghilang dengan cara yang sama. Lihat
-`tests/unit/autoCombo/strict-zero-cost-autodiscovery.test.ts` untuk bukti regresinya (melalui
-fixture yang dapat diinjeksi, bukan dengan memodifikasi katalog sebenarnya).
+`discovered automatically`: provider/model yang dikirim besok dengan metadata yang benar (dalam katalog, dengan adaptor penggunaan, `hardStopGuaranteed: true`) dapat digunakan saat OmniRoute mengetahuinya — tidak ada perubahan kode, tidak ada entri daftar putih, tidak ada yang perlu diedit dalam modul ini. Satu yang dihapus dari katalog akan hilang dengan cara yang sama. Lihat `tests/unit/autoCombo/strict-zero-cost-autodiscovery.test.ts` untuk bukti regresi (melalui perlengkapan yang dapat disuntikkan, bukan dengan mengubah katalog sebenarnya).
 
 ## Caching kuota (`open-sse/services/autoCombo/freeAccessQuota.ts`)
 
-Menggunakan kembali `getUsageForProvider()` — tidak ada sistem kuota kedua. Cache dalam memori
-berumur sepanjang proses dengan durasi singkat ditempatkan di depannya (TTL sama dengan
-`autoRefreshProviderQuotaInterval` default), sehingga laju permintaan berskala Telegram tidak pernah memicu panggilan
-langsung ke API penagihan untuk setiap kandidat pada setiap permintaan. Pembacaan bersifat sinkron: cache miss mengembalikan
-`undefined` (→ dikecualikan, fail-closed) dan memulai refresh di latar belakang untuk pembacaan _berikutnya_ —
-tidak ada bagian dalam alur pembuatan pool kandidat yang menunggu panggilan jaringan.
+Menggunakan kembali `getUsageForProvider()` — tanpa sistem kuota kedua. Cache yang pendek, dalam memori, dan seumur hidup proses berada di depannya (TTL sama dengan `autoRefreshProviderQuotaInterval` default) sehingga tingkat permintaan skala Telegram tidak pernah memicu panggilan API penagihan langsung per kandidat per permintaan. Pembacaan dilakukan secara sinkron: cache yang hilang mengembalikan `undefined` (→ dikecualikan, gagal-ditutup) dan memulai penyegaran latar belakang untuk _next_ read — tidak ada apa pun di jalur pembuatan kumpulan kandidat yang pernah menunggu panggilan jaringan. Permintaan itu sendiri menunggu satu kali: ketika hanya pembacaan yang hilang yang membuat rute tertutup kosong, `buildAutoRoute()` (`src/sse/handlers/autoRouting.ts`) membacanya, hingga 2,5 detik, dan membangun kumpulan lagi sebelum rute [ditolak](./AUTO-COMBO.md#when-an-auto-route-is-refused-http-503). Bacaan itu memperbarui token OAuth yang sudah kadaluwarsa terlebih dahulu; yang di latar belakang tidak pernah melakukannya.
 
-`invalidateFreeAccessState(provider, connectionId)` dipanggil dari
-`src/sse/services/auth.ts::markAccountUnavailable()` saat suatu koneksi gagal karena alasan apa pun,
-sehingga pembuatan pool berikutnya langsung membaca cache miss yang bersih, bukan entri `SAFE` yang kedaluwarsa —
-tanpa perlu menunggu TTL berakhir setelah respons 402/403/kuota-habis.
+`invalidateFreeAccessState(provider, connectionId)` dipanggil dari `src/sse/services/auth.ts::markAccountUnavailable()` saat koneksi gagal karena alasan apa pun, sehingga pembuatan kumpulan berikutnya membaca cache yang hilang dan bukan entri `SAFE` yang basi — tidak perlu menunggu TTL setelah respons 402/403/quota-exhausted.
 
-## Pelindung ToS (independen dari keamanan ekonomi)
+## ToS guard (tidak tergantung pada keamanan ekonomi)
 
-`excludeTosAvoid` (default `false`) menghapus kandidat apa pun yang memiliki putusan `tos` terkurasi
-(`FreeModelBudget.tos`) berupa `"avoid"` — menggunakan kembali kolom yang sama yang telah diisi oleh dokumentasi pendamping `hidePaidModels`
-(`docs/reference/FREE_TIERS.md`). Sengaja dipisahkan dari
-`freeAccessPolicy`: suatu kandidat dapat dianggap `SAFE` secara ekonomi tetapi tetap dikecualikan di sini karena
-alasan kontraktual, atau tetap disertakan ketika pelindung ini dinonaktifkan meskipun `freeAccessPolicy: "strict"` aktif.
+`excludeTosAvoid` (default `true`) membatalkan kandidat mana pun yang keputusan `tos` (`FreeModelBudget.tos`) kurasinya adalah `"avoid"` — menggunakan kembali bidang yang sama yang sudah diisi oleh dokumen saudara `hidePaidModels`(`docs/reference/FREE_TIERS.md`). Sengaja dipisahkan dari `freeAccessPolicy`: seorang kandidat dapat menjadi `SAFE` secara ekonomi dan masih dikecualikan di sini karena alasan kontrak, atau dibiarkan ketika penjagaan ini tidak aktif bahkan dengan `freeAccessPolicy: "strict"` aktif.
 
-## Melihat apa yang dikecualikan oleh pelindung
+## Melihat apa yang dikecualikan oleh penjaga
 
-`GET /v1/auto-combo/{channel}/candidates` mencantumkan setiap kandidat, termasuk kandidat yang akan
-dicegah oleh pelindung ini untuk dikirim, dan masing-masing memiliki `freeAccessExclusion` — `null` ketika persyaratan
-pelindung terpenuhi, atau alasan jika tidak. Daftar tersebut hanya melaporkan; daftar itu tidak pernah memberlakukan kebijakan. Menonaktifkan kebijakan
-membuat kolom tersebut bernilai `null` di semua tempat dan tidak memerlukan biaya apa pun.
+`GET /v1/auto-combo/{channel}/candidates` mencantumkan setiap kandidat, termasuk kandidat yang tidak akan dikirim oleh penjaga ini, dan masing-masing membawa `freeAccessExclusion` — `null` ketika penjaga puas, jika tidak, alasannya. Laporan daftar; itu tidak pernah diberlakukan. Menonaktifkan kebijakan akan meninggalkan `null` di mana-mana dan tidak memerlukan biaya apa pun.
 
-| `freeAccessExclusion`  | Artinya                                                                                                                                       | Tindakan yang perlu dilakukan                                                                                                                          |
-| :--------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `not-in-catalog`       | Pasangan penyedia/model tidak ada dalam `FREE_MODEL_BUDGETS`.                                                                                 | Tambahkan entri terkurasi, atau terima bahwa pasangan baru pada awalnya dikecualikan — memang demikian desainnya.                                      |
-| `regime-not-free`      | Tercantum dalam katalog, tetapi `freeType`-nya bukan jenis yang memberikan akses gratis (misalnya tingkat layanan yang dihentikan).           | Tidak ada yang perlu diperbaiki. Model tersebut berbayar.                                                                                              |
-| `no-hard-stop`         | Rezim gratis, tetapi `hardStopGuaranteed` tidak bernilai `true`, sehingga melampaui jatah mungkin secara diam-diam mulai menimbulkan tagihan. | Verifikasi ketentuan penyedia dan tetapkan flag tersebut dengan sumbernya dalam komentar — jangan pernah melakukannya hanya untuk memperbesar katalog. |
-| `contradictory-noauth` | Kandidat tanpa autentikasi yang entri katalognya bukan `keyless`. Ditutup secara aman ketika metadata tidak konsisten.                        | Perbaiki entri katalog; kedua fakta tersebut saling bertentangan.                                                                                      |
-| `exhausted`            | Pembacaan terbaru menunjukkan bahwa jatah telah habis digunakan.                                                                              | Tunggu hingga direset. Kondisi ini akan pulih dengan sendirinya.                                                                                       |
-| `state-unknown`        | Tidak ada pembacaan kuota, atau pembacaannya terlalu lama sehingga tidak dapat dipercaya.                                                     | Periksa: penyedia mungkin tidak memiliki adaptor penggunaan yang terdaftar, atau pengambilan kuota mengalami kegagalan.                                |
-| `no-connection`        | Kandidat sama sekali tidak memiliki akun yang dapat diperiksa.                                                                                | Bukan masalah kuota: kandidat dibuat tanpa koneksi, sehingga tidak ada yang pernah dicari. Periksa bagaimana pool tersebut disusun.                    |
+| `freeAccessExclusion`  | Apa artinya                                                                                                               | Apa yang harus dilakukan mengenai hal itu                                                                            |
+| :--------------------- | :------------------------------------------------------------------------------------------------------------------------ | :------------------------------------------------------------------------------------------------------------------- |
+| `not-in-catalog`       | Pasangan provider/model tidak ada di `FREE_MODEL_BUDGETS`.                                                                | Tambahkan entri yang dikurasi, atau terima bahwa pasangan baru mulai mengecualikan — itulah desainnya.               |
+| `regime-not-free`      | Catalogued, but its `freeType` is not one that grants free access (a discontinued tier, for instance).                    | Tidak ada yang perlu diperbaiki. Modelnya membutuhkan uang.                                                          |
+| `no-hard-stop`         | Rezim bebas, tapi `hardStopGuaranteed` bukan `true`, jadi melebihi tunjangan mungkin akan mulai menagih secara diam-diam. | Verifikasi persyaratan penyedia dan atur tanda dengan sumber di komentar — jangan pernah mengembangkan katalog.      |
+| `contradictory-noauth` | Kandidat tanpa autentikasi yang entri katalognya bukan `keyless`. Gagal-ditutup pada metadata yang tidak konsisten.       | Perbaiki entri katalog; kedua fakta tersebut tidak sejalan.                                                          |
+| `exhausted`            | Sebuah bacaan baru mengatakan uang saku telah habis.                                                                      | Tunggu pengaturan ulang. Yang ini terselesaikan dengan sendirinya.                                                   |
+| `state-unknown`        | Tidak ada bacaan kuota, atau bacaan yang terlalu tua untuk dipercaya.                                                     | Coba lihat: penyedia mungkin tidak mendaftarkan adaptor penggunaan, atau pengambilan kuota gagal.                    |
+| `no-connection`        | Kandidat tidak membawa rekening untuk diperiksa sama sekali.                                                              | Bukan masalah kuota: kandidat dibuat tanpa koneksi, jadi tidak ada yang dicari. Periksa bagaimana kolam itu dirakit. |
 
-Dua yang terakhir penting untuk dibedakan. Jatah yang habis akan direset dengan sendirinya; pembacaan
-yang tidak pernah tiba berarti pencarian itu sendiri rusak, dan hingga saat ini keduanya terlihat identik dari
-luar — kandidat tersebut sekadar menghilang.
+Dua yang terakhir adalah pasangan yang layak dipisahkan. Tunjangan yang habis akan diatur ulang dengan sendirinya; pembacaan yang tidak pernah sampai berarti pencariannya sendiri rusak, dan sampai sekarang keduanya tampak identik dari luar — kandidatnya menghilang begitu saja.
 
-**Masih ada satu celah, dan itu disengaja.** `excludeTosAvoid` tetap menghapus kandidat sebelum
-daftar dibuat, sehingga model yang dikurasi dengan `tos: "avoid"` tidak muncul tanpa disertai alasan — ketidakterlihatan yang sama
-yang baru saja diatasi bagian ini untuk pelindung tanpa biaya. Menutup celah itu juga berarti harus memutuskan apa yang
-seharusnya dilaporkan oleh pengecualian ToS, yang merupakan persoalan terpisah dari keamanan ekonomi; halaman ini menyebutkan
-celah tersebut alih-alih berpura-pura bahwa celah itu tidak ada.
+**Masih ada satu kesenjangan, dan ini memang disengaja.** `excludeTosAvoid` masih menghapus kandidat sebelum daftar dibuat, jadi model `tos: "avoid"` yang dikurasi tidak ada tanpa alasan mengingat — tembus pandang yang sama, bagian ini hanya ditutup untuk penjaga tanpa biaya. Menutupnya juga berarti memutuskan apa yang harus dilaporkan oleh pengecualian ToS, yang merupakan pertanyaan terpisah dari keamanan ekonomi; halaman ini menyebutkan kesenjangan tersebut dan bukan berpura-pura bahwa kesenjangan tersebut tidak ada.
 
-Untuk perbandingan sebelum/sesudah secara offline, `npx tsx scripts/ad-hoc/dry-run-strict-zero-cost.ts` tetap dapat digunakan
-terhadap output kandidat dari instans aktif; skrip tersebut membaca `connectionId` aktual setiap kandidat, sehingga
-juga menguji jalur keamanan koneksi. Kandidat keyless harus disertai
-`connectionId` tanpa autentikasi sintetis, bukan koneksi aktual. jumlah kandidat yang tepat
-tetap bergantung pada penemuan model secara langsung dan sebaiknya diukur pada deployment target, bukan
-disalin dari proses yang lebih lama. Kandidat `recurring-*` hanya lolos jika memiliki adaptor
-penggunaan yang terdaftar dan `hardStopGuaranteed: true`; metadata yang tidak lengkap tetap ditutup secara aman.
+Untuk before/after offline, `npx tsx scripts/ad-hoc/dry-run-strict-zero-cost.ts` masih berfungsi terhadap keluaran kandidat instance langsung; ia membaca `connectionId` asli masing-masing kandidat, sehingga ia juga menggunakan jalur keamanan koneksi. Kandidat tanpa kunci harus datang dengan `connectionId` tanpa autentikasi sintetis, bukan koneksi nyata. Jumlah kandidat yang tepat masih bergantung pada penemuan model langsung dan harus diukur pada penerapan target, bukan disalin dari proses yang lebih lama. Kandidat `recurring-*` lolos hanya jika ia memiliki adaptor penggunaan terdaftar dan `hardStopGuaranteed: true`; metadata yang tidak lengkap tetap gagal ditutup.
 
-Dengan `excludeTosAvoid: true`, setiap kandidat yang dikurasi sebagai `tos: "avoid"` akan dihapus.
-Ini merupakan konsekuensi yang memang diharapkan saat mengaktifkan pelindung ToS, bukan bug: pelindung tersebut bernilai `false`
-secara default tepat karena alasan ini (lihat "Pelindung ToS" di atas).
+Dengan `excludeTosAvoid: true`, defaultnya, setiap kandidat yang dikurasi sebagai `tos: "avoid"` akan dihapus, yang dapat mengosongkan sisa kumpulan tanpa kunci penerapan. Ini adalah trade-off yang diharapkan dari ToS guard, bukan bug. Untuk menerima penyedia tersebut di rute `auto`, aktifkan "Sertakan penyedia bertanda ToS: hindari secara otomatis" di halaman Kombo, atau simpan `excludeTosAvoid: false`.
 
 ## Mengaktifkan
 
@@ -161,5 +114,4 @@ PUT /api/settings
 { "freeAccessPolicy": "strict", "excludeTosAvoid": false }
 ```
 
-Kedua pengaturan baru secara default menggunakan nilai sebelum fitur tersebut (`"off"` / `false`) — jika tidak mengaktifkan keduanya,
-tidak ada perilaku perutean `auto/*` yang berubah.
+`freeAccessPolicy` defaultnya adalah `"off"`, yang tidak mengubah apa pun dalam perutean `auto/*`. `excludeTosAvoid` defaultnya adalah `true`; contoh di atas mematikannya.

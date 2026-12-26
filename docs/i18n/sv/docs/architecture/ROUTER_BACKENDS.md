@@ -74,7 +74,7 @@ Alla felkroppar formas av `createErrorResponse()` → `{ error: { message, type 
 
 ## Axis B — relä routing backend (sändningssida)
 
-Endast reläproxysökvägen `/api/v1/relay/chat/completions` väljer en sändningsbackend; `/api/v1/chat/completions` huvudytan konsulterar aldrig `routingBackend.ts`.
+Reläproxysökvägen `/api/v1/relay/chat/completions` väljer en sändningsbackend. `/v1/chat/completions` och `/v1/messages` läser samma inställning genom `src/shared/services/bifrost/bifrostRouting.ts` och behåller några förfrågningar på den ursprungliga pipelinen: se [Bifrost endpoints](../frameworks/EMBEDDED-SERVICES.md#44-bifrost-endpoints-8-routes).
 
 - **Urval** (`resolveRelayRoutingBackend`): en enda global env-växling — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. Om den inte är inställd, `auto` när Bifrost är konfigurerad + aktiverad, annars `ts`.
 - **Beteende:**

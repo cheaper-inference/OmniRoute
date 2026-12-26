@@ -4,19 +4,15 @@
 
 ---
 
-Ejecuta la CLI `omniroute` en tu portátil mientras OmniRoute se ejecuta en otro lugar
-(un VPS, un servidor doméstico u otro equipo de tu Tailnet). Inicia sesión una vez con
-`omniroute connect` y, a partir de ese momento, **todos** los comandos de la CLI se dirigirán a ese servidor
-remoto: los mismos comandos y la misma salida, pero ejecutados contra el servidor remoto.
+Ejecute `omniroute` CLI en su computadora portátil mientras OmniRoute se ejecuta en otro lugar (un VPS, un servidor doméstico, otra máquina en su Tailnet). Inicia sesión una vez con `omniroute connect` y, a partir de ese momento, los comandos CLI se dirigen a ese servidor remoto. Los mismos comandos —, el mismo resultado, solo se ejecutan en el control remoto. Algunos solo pueden actuar en la máquina en la que se ejecutan: consulte [Comandos que permanecen en su máquina](#commands-that-stay-on-your-machine).
 
-No hay que instalar una segunda herramienta: el modo remoto utiliza la CLI habitual de `omniroute`
-junto con **tokens de acceso** con alcance limitado.
+No hay una segunda herramienta para instalar: el modo remoto es el `omniroute` CLI plus normal con alcance** tokens de acceso** .
 
 ```bash
-npm install -g omniroute                 # la CLI habitual
-omniroute connect 192.168.0.15           # inicia sesión (contraseña → token con alcance)
-omniroute models list                    # ← ahora enumera los modelos del servidor REMOTO
-omniroute configure codex                # ← crea un perfil local de Codex a partir del catálogo remoto
+npm install -g omniroute                 # the normal CLI
+omniroute connect 192.168.0.15           # log in (password → scoped token)
+omniroute models list                    # ← now lists the REMOTE server's models
+omniroute configure codex                # ← writes a local Codex profile from the remote catalog
 ```
 
 ---
@@ -80,21 +76,43 @@ El CLI lo valida a través de `GET /api/cli/whoami` y lo guarda como contexto ac
 
 ## Alcances
 
-Hay tres niveles jerárquicos (`admin ⊃ write ⊃ read`):
+Tres niveles, jerárquicos (`admin ⊃ write ⊃ read`):
 
-| Alcance | Permite hacer                                                                                   |
-| ------- | ----------------------------------------------------------------------------------------------- |
-| `read`  | enumerar/inspeccionar — `models list`, `providers status`, `logs`, `usage`, `cost`              |
-| `write` | lectura **+** configurar/aplicar — `setup-codex`, `keys add`, `config set`, combinaciones       |
-| `admin` | escritura **+** administrar — CRUD de `tokens`, añadir proveedores, servicios, políticas, oauth |
+| Alcance | puedo hacer                                                                                 |
+| ------- | ------------------------------------------------------------------------------------------- |
+| `read`  | list/inspect — `models list`, `providers status`, `logs`, `usage`, `cost`                   |
+| `write` | leer**+** configure/apply — `setup-codex`, `config set`, combos                             |
+| `admin` | escribir**+** administrar — `tokens` CRUD, agregar proveedores, servicios, políticas, oauth |
 
-El servidor deduce el alcance requerido por cada ruta a partir del método HTTP
-(`GET`→lectura, mutaciones→escritura), además de una lista de permitidos para administradores en el caso de
-superficies sensibles (`/api/cli/tokens`, mutaciones de `/api/providers`, `/api/oauth`, `/api/services`, …).
-Un token con alcance insuficiente recibe un error `403` con un mensaje claro.
+El servidor infiere el alcance que requiere cada ruta a partir del método HTTP (`GET` → read, mutaciones → write) más una lista de permitidos de administrador para superficies sensibles (`/api/cli/tokens`, `/api/providers` mutaciones, `/api/oauth`, `/api/services`,…). Un token con alcance insuficiente recibe `403` con un mensaje claro.
 
-> Las rutas que generan procesos (`/api/services/*`, `/api/mcp/*`, …) siguen siendo
-> **exclusivas de loopback**: un token remoto nunca puede acceder a ellas, independientemente de su alcance.
+> Las rutas que generan procesos (`/api/services/*`, `/api/mcp/*`,…) permanecen** solo bucle invertido** — un token remoto nunca podrá alcanzarlos, independientemente del alcance.
+
+---
+
+## Comandos que permanecen en su máquina
+
+Estos comandos funcionan sobre la base de datos, los archivos o los procesos de la máquina en la que se ejecutan:
+
+| Dominio                                                                                                                                                  | Para el servidor remoto, utilice                                           |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `keys add`, `setup`                                                                                                                                      | `providers add <provider>` (`keys add` lo alcanza para un nodo compatible) |
+| `keys list`, `providers list`                                                                                                                            | `providers status`                                                         |
+| `keys remove`                                                                                                                                            | `providers remove <connection>`                                            |
+| `providers rotate`                                                                                                                                       | `providers edit <connection> --credential-stdin`                           |
+| `providers test`, `providers test-all`                                                                                                                   | `test <connection>`, `test --all-providers`                                |
+| `serve`, `stop`, `restart`, `update`, `uninstall`, `backup`, `restore`, `providers validate`, `auth export`, `reset-password`, `reset-encrypted-columns` | el mismo comando, en esa máquina                                           |
+
+Cuando nombras un servidor remoto con `--context` o `--base-url`, se detienen, no cambian nada e imprimen el comando a usar en su lugar. Cuando solo proviene del contexto activo o del entorno, `keys add`, `keys list`, `keys remove` y `providers rotate` también se detienen; los demás actúan sobre tu máquina y lo dicen.
+
+`keys add`, `keys list`, `keys remove`, `providers rotate` y los comandos `combo` acceden a la base de datos de su máquina solo cuando el objetivo es el propio servidor de su máquina y ese servidor está apagado. Los tres comandos `keys` también lo hacen cuando ese servidor no tiene la ruta que necesitan. El propio servidor de su máquina significa una dirección de bucle invertido en `PORT` ( `20128` predeterminado), `DASHBOARD_PORT` o `API_PORT`. Cualquier otro puerto loopback puede ser un túnel hacia un servidor remoto, por lo que cuenta como uno. No se puede distinguir un túnel en uno de los puertos de su máquina: ciérrelo antes de ejecutar estos comandos.
+
+Si cambia `PORT` después de guardar un contexto, el contexto `default` mantiene el puerto anterior y también cuenta como un servidor remoto. Guarde un contexto con el nuevo puerto y cambie a él:
+
+```bash
+omniroute contexts add local --url http://localhost:3000
+omniroute contexts use local
+```
 
 ---
 
@@ -319,71 +337,58 @@ opencode -m omniroute/glm/glm-5.2 "..."          # exporte primero OMNIROUTE_API
 
 ---
 
-## Gestión de contextos (cambio entre servidores)
+## Gestionar contextos (cambiar entre servidores)
 
-Un **contexto** es un servidor guardado (baseUrl + credencial + ámbito). `omniroute connect`
-crea uno y lo activa; a partir de entonces, cada comando lo tiene como objetivo. Gestione y
-cambie entre ellos con `omniroute contexts`:
+A** contexto** es un servidor guardado (baseUrl + credencial + alcance). `omniroute connect` crea uno y lo activa; a partir de ese momento los comandos apuntan a él. Administre y cambie entre ellos con `omniroute contexts`:
 
 ```bash
-omniroute contexts list            # todos los contextos; el activo está marcado ●
-omniroute contexts current         # el servidor activo, estado de autenticación, ámbito
+omniroute contexts list            # all contexts; the active one is marked ●
+omniroute contexts current         # the active server, auth status, scope
 ```
 
 ```text
   | Name    | Base URL                  | Auth  | Scope | Description
-● | vps     | http://100.67.86.91:20128 | token | admin | OmniRoute remoto (…)
+● | vps     | http://100.67.86.91:20128 | token | admin | Remote OmniRoute (…)
   | default | http://localhost:20128    | ✗     |       |
 ```
 
-**Cambiar de servidor** — cada comando subsiguiente sigue el contexto activo:
+**Cambiar servidores** Los comandos — siguen el contexto activo, excepto los [que permanecen en su máquina](#commands-that-stay-on-your-machine) :
 
 ```bash
-omniroute contexts use vps         # → todos los comandos ahora apuntan al VPS remoto
-omniroute tokens list              #   (se ejecuta contra el VPS)
+omniroute contexts use vps         # → commands now go to the remote VPS
+omniroute tokens list              #   (runs against the VPS)
 
-omniroute contexts use default     # → de vuelta a localhost
-omniroute tokens list              #   (se ejecuta contra el servidor local)
+omniroute contexts use default     # → back to localhost
+omniroute tokens list              #   (runs against the local server)
 ```
 
-**Añadir un contexto manualmente** (en lugar de `connect`), inspeccionar o renombrar:
+**Agregar un contexto manualmente** (en lugar de `connect`), inspeccionar o cambiar el nombre:
 
 ```bash
 omniroute contexts add staging --url https://staging.example.com:20128 \
-  --access-token oma_live_xxxx --scope write --description "servidor de staging"
-omniroute contexts show staging    # detalles completos de un contexto
+  --access-token oma_live_xxxx --scope write --description "staging box"
+omniroute contexts show staging    # full details for one context
 omniroute contexts rename staging stg
 ```
 
-**Eliminar un contexto** — solicita confirmación; pase `--yes` para omitirla
-(requerido para scripts / shells no interactivos, que de otro modo rechazan de forma segura):
+**Eliminar un contexto** — solicita confirmación; pase `--yes` para omitirlo (obligatorio para scripts/shells no interactivos, que de otro modo se rechazan de forma segura):
 
 ```bash
 omniroute contexts remove stg --yes
 ```
 
-> `default` (localhost) no se puede eliminar. Eliminar el contexto activo vuelve
-> a `default`. Consejo: eliminar un contexto solo elimina la credencial guardada **local** —
-> revoque el token en el servidor con `omniroute tokens revoke <id>` para
-> realmente eliminar el acceso.
+> `default` (localhost) no se puede eliminar. La eliminación del contexto activo vuelve a `default`. Consejo: eliminar un contexto solo elimina el** local** credencial guardada — revoca el token en el servidor con `omniroute tokens revoke <id>` para eliminar el acceso.
 
-**Exportar / importar** contextos (por ejemplo, para moverlos entre máquinas). Las exportaciones omiten
-las credenciales por defecto, incluyendo las credenciales almacenadas por el respaldo de archivo. Use
-`--include-secrets` explícitamente cuando se necesite una copia de seguridad portátil que contenga credenciales:
+**Exportar / importar** contextos (por ejemplo, para moverlos entre máquinas). Las exportaciones omiten las credenciales de forma predeterminada, incluidas las credenciales almacenadas en el archivo alternativo. Utilice `--include-secrets` explícitamente cuando se necesite una copia de seguridad portátil con credenciales:
 
 ```bash
-omniroute contexts export --out contexts.json     # redactado; destino por defecto: stdout
+omniroute contexts export --out contexts.json     # redacted; default destination: stdout
 omniroute contexts export --include-secrets --out private-contexts.json
-omniroute contexts import contexts.json            # sobrescribir; --merge para mantener los existentes
-omniroute contexts migrate --yes                  # mover tokens de texto plano heredados al llavero
+omniroute contexts import contexts.json            # overwrite; --merge to keep existing
+omniroute contexts migrate --yes                  # move legacy plaintext tokens to keychain
 ```
 
-`--include-secrets` resuelve las referencias del llavero antes de exportar y falla si alguna
-credencial referenciada no puede leerse. `--no-secrets` siempre tiene prioridad.
-Los archivos de exportación se escriben atómicamente con el modo `0600`. Trate una exportación
-explícita que contenga secretos como material secreto. En sistemas sin cabeza sin un llavero del SO
-utilizable, la CLI recurre a `config.json` con el modo `0600` e imprime una
-advertencia única; una exportación predeterminada permanece redactada en este modo.
+`--include-secrets` resuelve las referencias de llavero antes de exportar y falla si no se puede leer alguna credencial a la que se hace referencia. `--no-secrets` siempre tiene prioridad. Los archivos de exportación se escriben atómicamente con el modo `0600`. Trate una exportación que contenga un secreto explícito como material secreto. En sistemas sin cabeza y sin un llavero OS utilizable, CLI recurre a `config.json` con el modo `0600` e imprime una advertencia única; una exportación predeterminada permanece redactada en este modo.
 
 ---
 

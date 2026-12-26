@@ -724,7 +724,7 @@ omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` API-első, ezért az aktív helyi vagy távoli környezet ellen dolgozik. A hitelesítő adatok beviteléhez `--credential-stdin` vagy `--credential-env` kell használni; `--dry-run --json` csak szerkesztett presence/shape. jelent a `providers available` beolvassa a OmniRoute katalógust; `providers list/test/test-all/validate` megtartja a helyi SQLite viselkedését, és nem szükséges, hogy a kiszolgáló fusson.
+`providers add/import/auth/edit/remove` API-első, ezért az aktív helyi vagy távoli környezet ellen dolgozik. A hitelesítő adatok beviteléhez `--credential-stdin` vagy `--credential-env` kell használni; `--dry-run --json` csak szerkesztett presence/shape. jelent a `providers available` beolvassa a OmniRoute katalógust; `providers list/test/test-all/validate` beolvassa a gép adatbázisát, és nem szükséges, hogy a kiszolgáló fusson. Távoli szerver esetén lásd: [A gépen maradó parancsok](../guides/REMOTE-MODE.md#commands-that-stay-on-your-machine).
 
 Egyéni OpenAI-kompatibilis vagy Anthropic-kompatibilis csomópontokhoz csatolja a hitelesítési adatokat a `omniroute nodes add` által visszaadott ID csomóponthoz `omniroute keys add "$NODE_ID" --stdin` használatával. Ehhez futó kiszolgálóra és felügyeleti hitelesítésre van szükség az aktív környezethez. A CLI `POST /api/providers` használja, amely érvényesíti a csomópontot, és bemásolja a végpont beállításait a kapcsolatba. Hiányzó csomópont, engedélyezési hiba vagy nem elérhető kiszolgáló hibát ad vissza helyi tartalék hitelesítő adatok létrehozása nélkül.
 

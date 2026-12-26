@@ -15,6 +15,7 @@
 - [Beholderherding](#container-hardening)
 - [Konfigurere vert CLI -verktøy når OmniRoute kjører i Docker](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
 - [Redis Sidevogn](#redis-sidecar)
+- [Qdrant Sidevogn](#qdrant-sidecar)
 - [Produksjon Compose](#production-compose)
 - [Dockerfile-stadier](#dockerfile-stages)
 - [Kritiske miljøvariabler](#critical-environment-variables)
@@ -229,6 +230,49 @@ Det anbefales ikke å **deaktivere Redis** (hastighetsbegrenseren vil gå over t
 docker compose up -d --scale redis=0
 ```
 
+## Qdrant Sidevogn
+
+`memory` profilen kjører Qdrant som et valgfritt vektorlager. Se [Minnesystem](../frameworks/MEMORY.md) for når du skal bruke det.
+
+En ny installasjon trenger ingen ekstra trinn: `docker compose --profile memory up -d` lager et tomt volum.
+
+### Oppgradering av et eksisterende Qdrant -volum
+
+Qdrant støtter ikke hopping av mindre versjoner på en enkelt node: hver start migrerer lagringen fra forrige mindre. Å starte det gjeldende bildet på et eldre volum kan stoppe ved oppstart med `Failed to read segment state`. Trinn `omniroute-qdrant-data` volumet gjennom den siste oppdateringen for hver mindreårig før du starter den nye komponeringsfilen.
+
+1. Stopp sidevognen og lagre en kopi av volumet i gjeldende katalog:
+
+   ```bash
+   docker compose --profile memory rm --stop --force qdrant
+   docker run --rm --entrypoint tar \
+     -v omniroute-qdrant-data:/qdrant/storage:ro -v "$PWD:/backup" \
+     docker.io/qdrant/qdrant:v1.17.1 czf /backup/qdrant-storage.tgz -C /qdrant/storage .
+   ```
+
+2. Start hver versjon én gang, i rekkefølge. Sløyfen stopper ved den første versjonen som ikke starter eller ikke blir klar:
+
+   ```bash
+   for version in v1.17.1 v1.18.3 v1.19.2 v1.20.4; do
+     if ! docker run -d --name qdrant-upgrade -p 127.0.0.1:6333:6333 \
+       -v omniroute-qdrant-data:/qdrant/storage "docker.io/qdrant/qdrant:$version"; then
+       echo "Qdrant $version did not start. Free port 6333 and remove any leftover qdrant-upgrade container."
+       break
+     fi
+     if ! timeout 300 bash -c 'until curl -fs -o /dev/null http://127.0.0.1:6333/readyz; do sleep 2; done'; then
+       docker logs --tail 50 qdrant-upgrade
+       echo "Qdrant $version did not become ready"
+       break
+     fi
+     docker stop qdrant-upgrade && docker rm qdrant-upgrade
+   done
+   ```
+
+3. Start sidevognen igjen: `docker compose --profile memory up -d`.
+
+Hopp over versjonene volumet ditt allerede har kjørt på. OmniRoute v3.8.55 og tidligere sendt Qdrant v1.12.4, og v3.8.56 sendt v1.17.1; loopen starter ved v1.17.1 fordi den åpner lagring skrevet av v1.12.4.
+
+Hvis et trinn mislykkes, fjern `qdrant-upgrade` beholderen og gjenopprett `qdrant-storage.tgz` til volumet før du prøver igjen. OmniRoute fortsetter å fungere i mellomtiden: henting faller tilbake til den lokale butikken når Qdrant ikke er tilgjengelig.
+
 ## Produksjon Compose
 
 For et isolert produksjonsøyeblikksbilde som kjører sammen med dev, bruk `docker-compose.prod.yml`.
@@ -239,8 +283,8 @@ For et isolert produksjonsøyeblikksbilde som kjører sammen med dev, bruk `dock
 | Standard dashbordport | `PROD_DASHBOARD_PORT=20130` (tilordnet til intern `${DASHBOARD_PORT:-20128}`)    |
 | Standard API port     | `PROD_API_PORT=20131`                                                            |
 | Bilde                 | `omniroute:prod` (bygget fra `runner-cli` mål)                                   |
-| Redis container       | `omniroute-redis-prod` (`redis:8.8.5`, dedikert `redis-prod-data` volum)         |
-| Datavolum             | `omniroute-prod-data` (kalt, vedvarte på tvers av ombygginger)                   |
+| Redis container       | `omniroute-redis-prod` (`redis:8.8.6`, dedikert `redis-prod-data` volum)         |
+| Datavolum             | `omniroute-prod-data` (navngitt, vedvarte over gjenoppbygginger)                 |
 | Helsesjekker          | `node healthcheck.mjs` + `redis-cli ping`, med `depends_on` gated på Redis helse |
 
 Slik bruker du:

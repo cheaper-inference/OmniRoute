@@ -24,46 +24,32 @@ mēs papildināsim šo apliecinājumu.
 
 ---
 
-## §1 — MITM saknes CA instalēšana (`77484.js`)
+## §1 — MITM root-CA instalēšana (`77484.js`)
 
-**Pirmkoda faili**:
+**Avota faili** :
 
-- `src/mitm/cert/install.ts` — publiskās `installCert()` / `uninstallCert()`,
-  katrai platformai paredzētās `installCertWindows/Mac/Linux`.
-- `src/mitm/systemCommands.ts` — kopīgie `execFile` / `spawn` / PowerShell
-  palīgrīki, ko izmanto instalēšanas ceļi.
+- `src/mitm/cert/install.ts` — publiskais `installCert()` / `uninstallCert()`, katrai platformai `installCertWindows/Mac/Linux`.
+- `src/mitm/systemCommands.ts` — koplietotie `execFile` / `spawn` / PowerShell palīgi, ko izmanto instalēšanas ceļi.
 
-**Aktivizētājs**: lietotājs lokālajā informācijas panelī noklikšķina uz „Enable MITM proxy” adresē
-`/dashboard/cli-tools/mitm`. Maršruts ir pieejams tikai atgriezeniskās cilpas saskarnē — skatiet stingro noteikumu #17 failā
-`CLAUDE.md` un `src/server/authz/routeGuard.ts::isLocalOnlyPath()`. Nopludināts
-JWT, kas pieejams caur tuneli, **nevar** aktivizēt šo koda ceļu.
+**Sprūda** : lietotājs sāk MITM serveri vietējā informācijas panelī, `/dashboard/tools/agent-bridge` vai Antigravity `/dashboard/cli-code/antigravity`, vai noklikšķina** Uzticības sertifikāts** pirmajā lapā. Maršruti ir paredzēti tikai vietējiem — skatiet stingro noteikumu #17 `CLAUDE.md` un `src/server/authz/routeGuard.ts::isLocalOnlyPath()`. Caur tuneli tika atklāts noplūdis JWT** nevar** aktivizēt šo koda ceļu.
 
-**Veiktās priviliģētās darbības (katrā platformā)**:
+**Veiktās priviliģētās darbības (katrai platformai)** :
 
-| OS                     | Komanda(-as)                                                                                                      |
+| OS                     | Komanda(s)                                                                                                        |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Windows                | `certutil -addstore Root <cert>` caur UAC                                                                         |
+| Windows                | `certutil -addstore Root <cert>` izmantojot UAC                                                                   |
 | macOS                  | `sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain <cert>`                     |
 | Linux                  | `sudo cp <cert> <distro-trust-dir>` + `sudo update-ca-certificates` (Debian) / `sudo update-ca-trust` (RHEL/SUSE) |
-| Linux+Firefox/Chromium | katra profila NSS DB atjaunināšana ar `certutil -d sql:<profile>`                                                 |
+| Linux+Firefox/Chromium | katram profilam NSS DB atjauninājums, izmantojot `certutil -d sql:<profile>`                                      |
 
-Tās ir tās pašas komandas, ko izmanto `mitmproxy`, Charles Proxy, Fiddler un
-Caddy. Fakts, ka tās ir pieejamas OmniRoute, ir dokumentēts failā
-`docs/security/STEALTH_GUIDE.md`.
+Šīs ir tās pašas komandas, ko izmanto `mitmproxy`, Charles Proxy, Fiddler un Caddy. Fakts, ka tie pastāv OmniRoute ir dokumentēts vietnē `docs/security/STEALTH_GUIDE.md`.
 
-**v3.8.6 mazināšanas pasākumi**:
+**v3.8.6 mazināšana** :
 
-- `runElevatedPowerShell()` vairs neizmanto `-EncodedCommand <base64utf16le>`.
-  Paaugstināto privilēģiju izpildes saturs tiek ierakstīts katram izsaukumam atsevišķā pagaidu `.ps1` failā (režīms 0o600,
-  privātā `mkdtempSync` direktorijā) un norādīts ar `-File`. Fails
-  tiek atsaistīts blokā `finally`. Tas novērš Socket.dev MI
-  klasifikatora atzīmēto tipisko privilēģiju paaugstināšanas ar PowerShell un base64 pazīmi.
-- `installCertWindows` satur iekļautu `SECURITY-AUDITOR-NOTE:` bloku
-  ar norādi uz šo dokumentu.
+- `runElevatedPowerShell()` vairs neizmanto `-EncodedCommand <base64utf16le>`. Paaugstinātā lietderīgā slodze tiek ierakstīta katra zvana temp `.ps1` failā (režīms 0o600, privātā `mkdtempSync` direktorijā) un tiek norādīts, izmantojot `-File`. Fails ir atsaistīts `finally`. Tādējādi tiek noņemts mācību grāmatas base64-elevation-via-PowerShell pirkstu nospiedums, kas atzīmēts ar Socket.dev AI klasifikatoru.
+- `installCertWindows` ir iekļauts `SECURITY-AUDITOR-NOTE:` bloks, kas norāda uz šejieni.
 
-**Kāpēc mēs to saglabājam**: MITM starpniekserveris ir dokumentēta funkcija, ko izmanto
-`docs/security/STEALTH_GUIDE.md` un `docs/frameworks/MITM-PROXY.md`. Tā
-noņemšana izjauktu aģenta tilta funkciju kopumu.
+**Kāpēc mēs to paturam** : MITM starpniekserveris ir dokumentēta funkcija, ko izmanto `docs/security/STEALTH_GUIDE.md` un `docs/frameworks/AGENTBRIDGE.md`. Noņemot to, tiktu sabojāta aģenta tilta funkciju kopa.
 
 ---
 

@@ -4,19 +4,15 @@
 
 ---
 
-Futtassa az `omniroute` CLI-t a laptopján, miközben maga az OmniRoute valahol máshol fut
-(egy VPS-en, otthoni szerveren vagy egy másik gépen a Tailnet hálózatán). Egyszer jelentkezik be az
-`omniroute connect` paranccsal, ezután pedig **minden** CLI-parancs azt a távoli
-szervert célozza — ugyanazok a parancsok, ugyanaz a kimenet, csak a végrehajtás történik a távoli gépen.
+Futtassa a `omniroute` CLI a laptopján, miközben maga OmniRoute valahol máshol fut ( VPS, otthoni szerver, egy másik gép a Tailnet-en). Egyszer jelentkezik be `omniroute connect`-vel, és onnantól kezdve CLI parancsok — távoli szervert célozzák meg, ugyanazok a parancsok, ugyanaz a kimenet, csak a távirányítón futnak le. Néhányan csak azon a gépen tudnak cselekedni, amelyen futnak: lásd: [A gépen maradó parancsok](#commands-that-stay-on-your-machine).
 
-Nincs szükség második eszköz telepítésére: a távoli mód a szokásos `omniroute` CLI-t
-és hatókörrel rendelkező **hozzáférési tokeneket** használja.
+Nincs második telepíthető eszköz: a távoli mód a szokásos `omniroute` CLI plus hatókör** hozzáférési tokenek** .
 
 ```bash
-npm install -g omniroute                 # a szokásos CLI
-omniroute connect 192.168.0.15           # bejelentkezés (jelszó → hatókörrel rendelkező token)
-omniroute models list                    # ← mostantól a TÁVOLI szerver modelljeit listázza
-omniroute configure codex                # ← helyi Codex-profilt ír a távoli katalógusból
+npm install -g omniroute                 # the normal CLI
+omniroute connect 192.168.0.15           # log in (password → scoped token)
+omniroute models list                    # ← now lists the REMOTE server's models
+omniroute configure codex                # ← writes a local Codex profile from the remote catalog
 ```
 
 ---
@@ -78,23 +74,45 @@ A CLI `GET /api/cli/whoami` keresztül érvényesíti és elmenti aktív kontext
 
 ---
 
-## Hatókörök
+## Hatókör
 
-Három hierarchikus szint (`admin ⊃ write ⊃ read`):
+Három szint, hierarchikus (`admin ⊃ write ⊃ read`):
 
-| Hatókör | Engedélyezett műveletek                                                                      |
-| ------- | -------------------------------------------------------------------------------------------- |
-| `read`  | listázás/megtekintés — `models list`, `providers status`, `logs`, `usage`, `cost`            |
-| `write` | olvasás **+** konfigurálás/alkalmazás — `setup-codex`, `keys add`, `config set`, kombinációk |
-| `admin` | írás **+** kezelés — `tokens` CRUD, szolgáltatók hozzáadása, szolgáltatások, házirend, oauth |
+| Hatály  | Megteheti                                                                                     |
+| ------- | --------------------------------------------------------------------------------------------- |
+| `read`  | list/inspect — `models list`, `providers status`, `logs`, `usage`, `cost`                     |
+| `write` | olvas**+** configure/apply — `setup-codex`, `config set`, kombók                              |
+| `admin` | írj**+** — `tokens` CRUD kezelése, szolgáltatók, szolgáltatások, szabályzat, oauth hozzáadása |
 
-A szerver a HTTP-metódusból állapítja meg az egyes útvonalakhoz szükséges hatókört
-(`GET`→read, módosítások→write), valamint egy admin engedélyezési listát használ az érzékeny felületekhez
-(`/api/cli/tokens`, `/api/providers` módosításai, `/api/oauth`, `/api/services`, …).
-Az elégtelen hatókörű token `403` választ kap egy egyértelmű üzenettel.
+The server infers the scope each route requires from the HTTP method (`GET`→read, mutations→write) plus an admin allowlist for sensitive surfaces (`/api/cli/tokens`, `/api/providers` mutations, `/api/oauth`, `/api/services`, …). A token with insufficient scope gets `403` with a clear message.
 
-> A folyamatokat indító útvonalak (`/api/services/*`, `/api/mcp/*`, …)
-> **csak a loopback interfészen** maradnak elérhetők — távoli tokennel a hatókörtől függetlenül soha nem érhetők el.
+> A folyamatokat létrehozó útvonalak (`/api/services/*`, `/api/mcp/*`, …) megmaradnak** csak visszacsatolás** — egy távoli token soha nem érheti el őket, függetlenül a hatókörtől.
+
+---
+
+## A gépen maradó parancsok
+
+Ezek a parancsok az adatbázison, a fájlokon vagy annak a gépnek a folyamatain működnek, amelyen futnak:
+
+| Parancs                                                                                                                                                  | A távoli szerverhez használja a                                               |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `keys add`, `setup`                                                                                                                                      | `providers add <provider>` (a `keys add` eléri egy kompatibilis csomóponthoz) |
+| `keys list`, `providers list`                                                                                                                            | `providers status`                                                            |
+| `keys remove`                                                                                                                                            | `providers remove <connection>`                                               |
+| `providers rotate`                                                                                                                                       | `providers edit <connection> --credential-stdin`                              |
+| `providers test`, `providers test-all`                                                                                                                   | `test <connection>`, `test --all-providers`                                   |
+| `serve`, `stop`, `restart`, `update`, `uninstall`, `backup`, `restore`, `providers validate`, `auth export`, `reset-password`, `reset-encrypted-columns` | ugyanaz a parancs, azon a gépen                                               |
+
+Ha egy távoli kiszolgálót `--context` vagy `--base-url` névvel lát el, leáll, nem változtat semmit, és kinyomtatja a helyette használandó parancsot. Ha csak az aktív kontextusból vagy a környezetből jön, `keys add`, `keys list`, `keys remove` és `providers rotate` is leáll; a többiek a te gépedre hatnak és ezt mondják.
+
+`keys add`, `keys list`, `keys remove`, `providers rotate` és a `combo` parancsok csak akkor fordulnak a géped adatbázisához, ha a cél a géped saját szervere, és a szerver ki van kapcsolva. A három `keys` parancs akkor is megteszi, ha a szerver nem rendelkezik a szükséges útvonallal. A géped saját szervere visszacsatolási címet jelent `PORT` (alapértelmezett `20128`), `DASHBOARD_PORT` vagy `API_PORT`. Bármely másik visszacsatolási port egy alagút lehet egy távoli kiszolgálóhoz, ezért annak számít. A géped egyik saját portján lévő alagút nem különíthető el egymástól: zárd be, mielőtt futtatnád ezeket a parancsokat.
+
+Ha egy kontextus mentése után módosítja `PORT`, a `default` környezet megtartja a régi portot, és távoli kiszolgálónak is számít. Mentse el a környezetet az új porttal, és váltson rá:
+
+```bash
+omniroute contexts add local --url http://localhost:3000
+omniroute contexts use local
+```
 
 ---
 
@@ -285,11 +303,9 @@ opencode -m omniroute/glm/glm-5.2 "..."          # előbb exportálja az OMNIROU
 
 ---
 
-## Kontextusok kezelése (váltás szerverek között)
+## Kontextusok kezelése (váltás a szerverek között)
 
-A **kontextus** egy elmentett szerver (baseUrl + hitelesítő adat + hatókör). Az `omniroute connect`
-létrehoz egyet és aktívvá teszi; ettől kezdve minden parancs azt célozza meg. Kezelje és
-váltson közöttük az `omniroute contexts` paranccsal:
+A** kontextus** egy mentett szerver (baseUrl + credential + hatókör). `omniroute connect` létrehoz egyet és aktiválja; onnantól kezdve parancsok célozzák meg. Kezelje és váltson közöttük `omniroute contexts` segítségével:
 
 ```bash
 omniroute contexts list            # all contexts; the active one is marked ●
@@ -302,17 +318,17 @@ omniroute contexts current         # the active server, auth status, scope
   | default | http://localhost:20128    | ✗     |       |
 ```
 
-**Szerverek váltása** — minden további parancs az aktív kontextust követi:
+**Szerver váltása** — parancsok az aktív környezetet követik, kivéve [azokat, amelyek a gépen maradnak](#commands-that-stay-on-your-machine) :
 
 ```bash
-omniroute contexts use vps         # → all commands now hit the remote VPS
+omniroute contexts use vps         # → commands now go to the remote VPS
 omniroute tokens list              #   (runs against the VPS)
 
 omniroute contexts use default     # → back to localhost
 omniroute tokens list              #   (runs against the local server)
 ```
 
-**Kontextus manuális hozzáadása** (a `connect` helyett), ellenőrzése vagy átnevezése:
+**Adjon hozzá kontextust manuálisan** ( `connect` helyett), ellenőrizze vagy nevezze át:
 
 ```bash
 omniroute contexts add staging --url https://staging.example.com:20128 \
@@ -321,16 +337,15 @@ omniroute contexts show staging    # full details for one context
 omniroute contexts rename staging stg
 ```
 
-**Kontextus eltávolítása** — megerősítést kér; a `--yes` paraméterrel kihagyható
-(szükséges scriptek / nem interaktív shell-ek esetén, amelyek egyébként biztonságosan elutasítják):
+**Kontextus eltávolítása** — megerősítést kér; adja át `--yes` a kihagyáshoz (szükséges a szkriptekhez / nem interaktív shellekhez, amelyek egyébként biztonságosan elutasíthatók):
 
 ```bash
 omniroute contexts remove stg --yes
 ```
 
-> A `default` (localhost) nem távolítható el. Az aktív kontextus eltávolítása esetén a rendszer visszavált a `default` kontextusra. Tipp: egy kontextus eltávolítása csak a **helyi** elmentett hitelesítő adatokat törli – a hozzáférés tényleges megszüntetéséhez vonja vissza a tokent a szerveren az `omniroute tokens revoke <id>` paranccsal.
+> `default` (localhost) nem távolítható el. Az aktív kontextus eltávolítása `default` esik vissza. Tipp: a kontextus eltávolítása csak a** helyi** mentett hitelesítő adatok — visszavonja a tokent a kiszolgálón `omniroute tokens revoke <id>` vel, hogy ténylegesen megszüntesse a hozzáférést.
 
-**Kontextusok exportálása / importálása** (pl. gépek közötti mozgatáshoz). Az exportálás alapértelmezetten kihagyja a hitelesítő adatokat, beleértve a fájl alapú tárolással mentett hitelesítő adatokat is. Használja az `--include-secrets` paramétert explicit módon, ha hordozható, hitelesítő adatokat tartalmazó biztonsági mentésre van szükség:
+**Export / import** összefüggések (pl. mozgatni őket a gépek között). Az exportálás alapértelmezés szerint kihagyja a hitelesítési adatokat, beleértve a tartalék fájl által tárolt hitelesítési adatokat is. Kifejezetten használja `--include-secrets` ha hordozható hitelesítő adatokkal rendelkező biztonsági másolatra van szükség:
 
 ```bash
 omniroute contexts export --out contexts.json     # redacted; default destination: stdout
@@ -339,7 +354,7 @@ omniroute contexts import contexts.json            # overwrite; --merge to keep 
 omniroute contexts migrate --yes                  # move legacy plaintext tokens to keychain
 ```
 
-Az `--include-secrets` feloldja a kulcstartó hivatkozásokat exportálás előtt, és hibát jelez, ha bármely hivatkozott hitelesítő adat nem olvasható. A `--no-secrets` mindig elsőbbséget élvez. Az exportált fájlok atomikusan, `0600` módban íródnak. Kezeljen minden explicit, titkos adatokat tartalmazó exportálást titkos anyagként. Fej nélküli rendszereken, használható OS kulcstartó nélkül, a CLI visszavált a `config.json` fájlra `0600` módban, és egyszeri figyelmeztetést nyomtat; az alapértelmezett exportálás ebben a módban is cenzúrázott marad.
+`--include-secrets` feloldja a kulcstartó hivatkozásokat az exportálás előtt, és meghiúsul, ha a hivatkozott hitelesítő adatok nem olvashatók. `--no-secrets` mindig elsőbbséget élvez. Az export fájlok atomszerűen vannak kiírva `0600` móddal. Az explicit, titkot hordozó exportot titkos anyagként kezelje. A használható OS kulcstartó nélküli fej nélküli rendszereken a CLI visszaesik `config.json` értékre `0600` móddal, és egyszeri figyelmeztetést nyomtat; az alapértelmezett exportálás ebben a módban szerkesztve marad.
 
 ---
 

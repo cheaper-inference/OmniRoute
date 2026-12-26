@@ -64,7 +64,7 @@ REDIS_KEY_PREFIX=omniroute:
 
 ## Urekebishaji wa Uzalishaji Unaopendekezwa
 
-### 1. Dimbwi la Kuunganisha/Chaguo za Mteja (kijenzi cha ioredis `Redis` )
+### 1. Dimbwi la Muunganisho / Chaguzi za Mteja (ioredis `Redis` kijenzi)
 
 Msimbo wa sasa huunda `new Redis(url)` moja bila chaguo maalum. Kwa uwekaji wa nakala nyingi za uzalishaji, pitisha kiwanda cha mteja kwenye msimbo au funga `getRedisClient()`:
 
@@ -84,7 +84,7 @@ const redis = new Redis(REDIS_URL, {
 
 **Mabadilishano muhimu:**
 
-- `maxRetriesPerRequest: null` + `retryStrategy` — inayopendelewa kwa uzalishaji kwa hivyo Redis ya muda inaanza tena isishindwe mara moja kila ombi. Njia mbadala ya kumbukumbu katika `checkRateLimit()` inachukua njia ya kutofaulu.
+- `maxRetriesPerRequest: null` + `retryStrategy` — inayopendelewa kwa ajili ya uzalishaji ili Redis ya muda inaanza upya isishindwe mara moja kila ombi. Njia mbadala ya kumbukumbu katika `checkRateLimit()` inachukua njia ya kutofaulu.
 - `lazyConnect: true` — huepuka utegemezi wa kuanza kwa Redis kuwa juu kabla ya seva kuanza kukubali miunganisho.
 - `enableAutoPipelining: true` — inapunguza safari za kwenda na kurudi kwa ukaguzi wa kikomo wa viwango; manufaa kwa > 50 RPS kwenye muunganisho mmoja.
 
@@ -110,15 +110,15 @@ hz 10                                # default; 100 for latency‑sensitive
 activedefrag yes                     # auto‑defragment when fragmentation >10%
 ```
 
-**Kubadilishana kwa `maxmemory-policy allkeys-lru`:** Maingizo ya akiba ya Auth yanaweza kuondolewa chini ya shinikizo la kumbukumbu. Hii ni salama — `setCachedApiKey` kila mara hujaa tena unapokosa, na njia mbadala SQLite ni halali. Hati ya Lua yenye kikomo cha viwango huunda vitufe vidogo ambavyo vinaishi kwa muda mfupi kulingana na muundo.
+**Kubadilishana kwa `maxmemory-policy allkeys-lru`:** Maingizo ya akiba ya Auth yanaweza kuondolewa chini ya shinikizo la kumbukumbu. Hii ni salama — `setCachedApiKey` kila mara hujaa tena unapokosa, na urejeshaji wa SQLite ni wa mamlaka. Hati ya Lua yenye kikomo cha viwango huunda vitufe vidogo ambavyo vinaishi kwa muda mfupi kulingana na muundo.
 
 ### 3. Docker Tunga Mipangilio
 
-Utungaji wa uzalishaji (`docker-compose.prod.yml`) hutumia `redis:8.8.5-alpine`. Ongeza:
+Utungaji wa uzalishaji (`docker-compose.prod.yml`) hutumia `redis:8.8.6-alpine`. Ongeza:
 
 ```yaml
 redis:
-  image: redis:8.8.5-alpine
+  image: redis:8.8.6-alpine
   command:
     [
       "redis-server",
@@ -141,7 +141,7 @@ redis:
 
 ### 4. Mazingatio ya Matukio mengi / Kuongeza
 
-**Redis moja kwa nakala zote** — hati ya Lua ya kikomo cha viwango inategemea nafasi moja ya ufunguo iliyoidhinishwa. Matukio mengi Redis nyuma ya nakala yanaweza kupoteza atomiki na bajeti mara mbili. Tumia Redis moja (au nguzo Redis Sentinel iliyo na failover) kwa nakala zote za programu.
+**Redis moja kwa nakala zote** — hati ya Lua ya kikomo cha kiwango inategemea nafasi moja ya ufunguo iliyoidhinishwa. Matukio mengi Redis nyuma ya nakala yanaweza kupoteza atomiki na bajeti mara mbili. Tumia Redis moja (au nguzo Redis Sentinel iliyo na failover) kwa nakala zote za programu.
 
 **Idadi ya muunganisho:** Kila nakala ya programu inafungua** 2 TCP viunganisho** hadi Redis (kiteja cha kikomo cha kikomo cha mteja wa duka la + ). Katika miunganisho 10 → 20, ndani ya dari ya unganisho ya Redis ya 10k ya mfano.
 
@@ -161,7 +161,7 @@ Fichua kupitia sehemu ya mwisho ya ukaguzi wa afya:
 Vipimo muhimu vya kutazama:
 
 - **Vifunguo vilivyoondolewa / sekunde** — ikiwa si sifuri kila mara, ongeza `maxmemory`
-- **Wateja waliozuiwa** — isiyo ya sifuri inapendekeza hati za Lua polepole au ubishi mkubwa
+- **Wateja waliozuiwa** — isiyo ya sifuri inapendekeza hati za polepole za Lua au ubishi mkubwa
 - **Miunganisho iliyokataliwa** kikomo cha uunganisho cha — ; nadra katika miunganisho 20
 
 ### 6. Seva zinazolingana na Redis
@@ -197,7 +197,7 @@ flowchart LR
 | `src/lib/db/apiKeys.ts`            | Akiba ya — Redis→SQLite mbadala                                                       |
 | `src/lib/quota/redisQuotaStore.ts` | Tenganisha mteja wa Redis kwa duka la hiari la upendeleo                              |
 | `src/lib/quota/storeFactory.ts`    | Hubadilisha kati ya viendeshi vya mgao wa `sqlite` na `redis`                         |
-| `docker-compose.prod.yml`          | Chombo cha Prod Redis (picha `redis:8.8.5-alpine`)                                    |
+| `docker-compose.prod.yml`          | Chombo cha Prod Redis (picha `redis:8.8.6-alpine`)                                    |
 | `.env.example`                     | Redis env vars nyaraka                                                                |
 | `src/app/api/local/redis/`         | API njia za ochestration ya chombo cha dev                                            |
 | `bin/cli/commands/redis.mjs`       | CLI amri za upangaji wa vyombo vya dev                                                |

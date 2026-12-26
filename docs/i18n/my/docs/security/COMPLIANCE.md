@@ -10,77 +10,59 @@ OmniRoute စီမံခန့်ခွဲရေးဆိုင်ရာ လု
 
 အကောင်အထည်ဖော်မှုသည် `src/lib/compliance/index.ts` (T-43 — "လိုက်နာမှုထိန်းချုပ်မှုများ") နှင့် `src/lib/compliance/providerAudit.ts` တွင်တည်ရှိသည်။ စာရင်းစစ်သည် ဘယ်သောအခါမှ ပစ်မချပါ- မည်သည့်ချို့ယွင်းချက်တွင်မဆို ခေါ်ဆိုမှုကို တိတ်တဆိတ် မျိုချမိသောကြောင့် စာရင်းစစ်မှတ်တမ်းရယူခြင်းသည် ပင်မတောင်းဆိုမှုစီးဆင်းမှုကို မချိုးဖျက်နိုင်ပါ။
 
-## မှတ်တမ်းတင်ထားသည့်အရာများ
+## မှတ်တမ်းရယူခြင်းဟူသည် အဘယ်နည်း
 
-### စီမံခန့်ခွဲရေး စစ်ဆေးမှတ်တမ်းဖြစ်ရပ်များ (`audit_log`)
+### အုပ်ချုပ်ရေးဆိုင်ရာ စာရင်းစစ်ပွဲများ (`audit_log`)
 
-`logAuditEvent({ action, actor, target, details, ... })` ကို ခေါ်ဆိုမှုတိုင်းသည်
-အတန်းတစ်ကြောင်းကို ထုတ်ပေးသည်။ လုပ်ဆောင်ချက်စာသားများသည်
-`domain.verb` (သို့မဟုတ် `domain.verb.outcome`) ပုံစံကို လိုက်နာသည်။
-ကုဒ်အတွင်း အတည်ပြုထားသော လုပ်ဆောင်ချက်အမျိုးအစားများမှာ-
+`logAuditEvent({ action, actor, target, details, ... })` သို့ ခေါ်ဆိုမှုတိုင်းသည် အတန်းတစ်တန်းကို ထုတ်ပေးသည်။ လုပ်ဆောင်ချက် စာကြောင်းများသည် `domain.verb` (သို့မဟုတ် `domain.verb.outcome`) ပုံစံအတိုင်း လိုက်နာသည်။ အတည်ပြုထားသော-သစ်ပင် လုပ်ဆောင်ချက်အမျိုးအစားများ ပါဝင်သည်-
 
-| လုပ်ဆောင်ချက်                        | ရင်းမြစ်                                 |
-| ------------------------------------ | ---------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
-| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
+| အက်ရှင်                                 | အရင်းအမြစ်                                                            |
+| ------------------------------------ | ------------------------------------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`                                   |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`                                  |
+| `auth.oidc.session_ended`            | `src/lib/auth/oidcSessionRevalidation.ts`, `src/lib/db/settings.ts` |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`                                    |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`                                    |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`                                  |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`                             |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`                                       |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts`                            |
 
-အကြောင်းအရာတစ်ခုစီတွင် `action`၊ `actor` (မသတ်မှတ်ထားပါက `"system"` ဖြစ်သည်)၊
-`target`၊ `details`/`metadata` (JSON)၊ `ip_address`၊ `resource_type`၊ `status`၊
-`request_id` နှင့် `timestamp` တို့ကို သိမ်းဆည်းထားသည်။ အရေးကြီးသော key များ
-(`apiKey`၊ `accessToken`၊ `refreshToken`၊ `password`၊ `*token`/`*secret`/`*apikey`
-နှင့် ကိုက်ညီသည့်အရာများ စသည်) ကို အတန်းမရေးသားမီ ထပ်ဆင့်၍ `"[redacted]"` ဖြင့်
-ဖုံးကွယ်ထားသည်။
+ထည့်သွင်းမှုတစ်ခုစီသည် `action`၊ `actor` ( `"system"` သို့ ပုံသေများ) ၊ `target`၊ `details`/`metadata` (JSON) ၊ `ip_address`၊ `resource_type`၊ `status`၊ `request_id` နှင့် `timestamp` တို့ကို ဖမ်းယူပါသည်။ ထိလွယ်ရှလွယ်သောသော့များ (`apiKey`၊ `accessToken`၊ `refreshToken`၊ `password`၊ `*token`/`*secret`/`*apikey` စသည်ဖြင့်) အားလုံးကို အတန်းမရေးမီ `"[redacted]"` သို့ ပြန်ပြင်ထားသည်။
 
-`api_key.auth.touch` အတန်းများသည် request log သို့ မရောက်ရှိသည့် အောင်မြင်သော
-API key metadata နှင့် ရှာဖွေဖတ်ရှုမှုများ (GET/HEAD) ကို မှတ်တမ်းတင်သည်။ မည်သည့်
-key ဖြစ်သည်၊ မည်သည့်အချိန်တွင် ဖြစ်သည်နှင့် ပုံမှန်ပြုလုပ်ထားသော လမ်းကြောင်းတို့ကို
-မှတ်တမ်းတင်ပြီး အတန်း ၁,၀၀၀ အထိသာ ပေါင်းစည်းကာ ကန့်သတ်ထားသည်။ `noLog` ပါသည့် key များနှင့်
-ပတ်ဝန်းကျင် key ကို ကျော်လွှားထားသည်။ ခေါ်ဆိုသူ၏ IP လိပ်စာနှင့် user-agent ကို
-`API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` feature flag ဖွင့်ထားသည့်အခါမှသာ
-ထည့်သွင်းသည် (မူလအတိုင်း ပိတ်ထားသည်)။
+`api_key.auth.touch` အတန်းများသည် တောင်းဆိုချက်မှတ်တမ်းသို့ မရောက်နိုင်သည့် အောင်မြင်သော API-ကီး မက်တာဒေတာနှင့် ရှာဖွေတွေ့ရှိမှု (GET/HEAD) ကို မှတ်တမ်းတင်သည်- ဘယ်သော့၊ ဘယ်အချိန်၊ နှင့် ပုံမှန်လမ်းကြောင်းကို ပေါင်းစပ်ပြီး အတန်း 1,000 တွင် ကန့်သတ်ထားသည်။ `noLog` ပါသောသော့များနှင့် ပတ်ဝန်းကျင်သော့များကို ကျော်သွားပါသည်။ ခေါ်ဆိုသူ၏ IP လိပ်စာနှင့် အသုံးပြုသူ-အေးဂျင့်ကို `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` အင်္ဂါရပ်အလံကို ဖွင့်ထားမှသာ (ပုံမှန်အားဖြင့် ပိတ်သည်)။
 
 ### MCP tool ခေါ်ဆိုမှုများ (`mcp_tool_audit`)
 
-MCP tool ကို ခေါ်ဆိုမှုတိုင်းသည်
-`open-sse/mcp-server/audit.ts` မှတစ်ဆင့် အတန်းတစ်ကြောင်းကို ရေးသားသည်။
-Schema ကို
-`src/lib/db/migrations/002_mcp_a2a_tables.sql` မှ ရယူထားသည်-
+MCP tool တိုင်းသည် `open-sse/mcp-server/audit.ts` မှတဆင့် အတန်းတစ်ခုရေးသည်။ အစီအစဉ် ( `src/lib/db/migrations/002_mcp_a2a_tables.sql` မှ) :
 
-| ကော်လံ           | မှတ်ချက်                                  |
-| ---------------- | ----------------------------------------- |
-| `id`             | အလိုအလျောက် တိုးပွားခြင်း                 |
-| `tool_name`      | MCP tool identifier                       |
-| `input_hash`     | input ၏ sha256 (payload ကို မသိမ်းဆည်းပါ) |
-| `output_summary` | တိုတောင်းပြီး ဖြတ်တောက်ထားသော အကျဉ်းချုပ် |
-| `duration_ms`    | စုစုပေါင်း ကြာချိန်                       |
-| `api_key_id`     | ခေါ်ဆိုသူ (nullable)                      |
-| `success`        | `1` / `0`                                 |
-| `error_code`     | မအောင်မြင်သည့်အခါ အဆုံးသတ် error code     |
-| `created_at`     | ISO timestamp                             |
+| ကော်လံ             | မှတ်စုများ                                 |
+| ---------------- | --------------------------------------- |
+| `id`             | အလိုအလျောက်တိုးခြင်း။                         |
+| `tool_name`      | MCP ကိရိယာ သတ်မှတ်ချက်                        |
+| `input_hash`     | ထည့်သွင်းမှု၏ sha256 ( payload သိမ်းဆည်းမထားပါ ) |
+| `output_summary` | တိုတို၊ ဖြတ်တောက်ထားသော အနှစ်ချုပ်                |
+| `duration_ms`    | နံရံအချိန်                                  |
+| `api_key_id`     | ခေါ်ဆိုသူ (ပယ်ဖျက်နိုင်သော)                      |
+| `success`        | `1` / `0`                               |
+| `error_code`     | ပျက်ကွက်ခြင်းတွင် terminal အမှားကုဒ်             |
+| `created_at`     | ISO အချိန်တံဆိပ်                             |
 
-### Request / အသုံးပြုမှု မှတ်တမ်းများ
+### တောင်းဆိုမှု / အသုံးပြုမှုမှတ်တမ်းများ
 
-ဤအရာများသည် စီမံခန့်ခွဲရေး စစ်ဆေးမှတ်တမ်းများကို တင်းကျပ်စွာ မဟုတ်သော်လည်း
-တူညီသော ထိန်းသိမ်းကာလ pipeline ကို မျှဝေသုံးစွဲသည့် လုပ်ငန်းဆိုင်ရာ telemetry
-များဖြစ်သည်-
+၎င်းတို့သည် လုပ်ငန်းလည်ပတ်သည့် တယ်လီမီတာ (တင်းကြပ်စွာ စီမံခန့်ခွဲသူ စာရင်းစစ်မဟုတ်ပါ) ဖြစ်သော်လည်း တူညီသော ထိန်းသိမ်းမှုပိုက်လိုင်းကို မျှဝေပါသည်-
 
-- `usage_history` — request တစ်ခုချင်းစီအလိုက် အသုံးပြုမှု စုစည်းမှတ်တမ်း
-- `call_logs` — request တစ်ခုချင်းစီအတွက် အပြည့်အစုံ မှတ်တမ်း (အောက်တွင် ဖော်ပြထားသည့် row-cap နှင့် သက်ဆိုင်သည်)
-- `proxy_logs` — proxy traffic မှတ်တမ်း (row-cap နှင့် သက်ဆိုင်သည်)
-- `request_detail_logs` — ယခင်အသေးစိတ် request မှတ်တမ်း (ရှိနေပါက pruned လုပ်ဆောင်ဆဲဖြစ်သည်)
+- `usage_history` — တစ်ကြိမ်တောင်းဆိုမှု အသုံးပြုမှု အကျဉ်းချုပ်
+- `call_logs` — တစ်ကြိမ် တောင်းဆိုချက် မှတ်တမ်း အပြည့်အစုံ (အတန်းအဖုံးကို အောက်တွင် ကြည့်ပါ)
+- `proxy_logs` — ပရောက်စီယာဉ်အသွားအလာမှတ်တမ်း (row-cap အရ)
+- `request_detail_logs` — အမွေအနှစ်အသေးစိတ် တောင်းဆိုချက်မှတ်တမ်း (ရှိနေပါက ဖြတ်တောက်ထားဆဲ)
 
 ## သိမ်းဆည်းမှု Schema
 
@@ -108,12 +90,12 @@ Index များကို `timestamp`, `action`, `actor`, `resource_type`, `st
 
 သီးခြားထိန်းသိမ်းထားသည့် ပြတင်းပေါက်နှစ်ခုအား ဂုဏ်ပြုပါသည်။
 
-| Env var                     | ပုံသေ    | တွေပေါ့။                                                          |
+| Env var                     | ပုံသေ      | တွေပေါ့။                                                            |
 | --------------------------- | -------- | ----------------------------------------------------------------- |
 | `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                                     |
 | `CALL_LOG_RETENTION_DAYS`   | `7`      | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | `call_logs` အတွက် အတန်း-ဦးထုပ်ဖြတ်တောက်မှု                        |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | `proxy_logs` အတွက် အတန်း-ဦးထုပ်ဖြတ်တောက်မှု                       |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | `call_logs` အတွက် အတန်း-ဦးထုပ်ဖြတ်တောက်မှု                                 |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | `proxy_logs` အတွက် အတန်း-ဦးထုပ်ဖြတ်တောက်မှု                                |
 
 `cleanupExpiredLogs()` retention pass ကိုလုပ်ဆောင်သည်။ စောင့်မနေဘဲ `src/instrumentation-node.ts` မှ ဆာဗာစတင်ဖွင့်ပြီးနောက်တွင် စီစဉ်ထားသည်၊ ထို့ကြောင့် စတင်ခြင်းတွင် သက်တမ်းကုန်ဆုံးသွားသော `usage_history` backlog ကြီးကို လှိမ့်ပြီး ဖျက်ပစ်ရန် မစောင့်ပါ။ လက်မှတ်သည် ထုတ်ပြန်ချက်တစ်ခုလျှင် တစ်ရက် UTC ၏ နောက်ခံတွင် အလုပ်လုပ်ပြီး ရက်များကြားတွင် အထွက်နှုန်းများ (နေ့ရက်တစ်ခုစီ၏ စုစည်းမှုနှင့် ဖျက်မှုတို့သည် SQLite တွင် တစ်ပြိုင်တည်းလုပ်ဆောင်ဆဲဖြစ်သည်)၊ နှင့် စီစဉ်ထားသော ထိန်းသိမ်းခွင့်သည် ထပ်နေမည့်အစား ၎င်းနောက်တွင် နံပါတ်စဉ်အတိုင်း လုပ်ဆောင်သည်။ လည်ပတ်မှုတစ်ခုစီသည် ဇယားတစ်ခုခြင်းစီကို ဖျက်ပစ်သည့်အရေအတွက်များဖြင့် `compliance.cleanup` စာရင်းစစ်ဖြစ်ရပ်ကို မှတ်တမ်းတင်ပြီး အသုံးပြုမှု-မှတ်တမ်းဖြတ်သန်းမှုသည် ဖျက်လိုက်သည့်နေ့တွင် တိုးတက်မှုမျဉ်းတစ်ကြောင်းကို မှတ်တမ်းတင်သည်။ ရှည်လျားသောရေးသောသော့ခလောက်များကိုရှောင်ရှားရန် ပရောက်စီမှတ်တမ်းကို ဖြတ်တောက်ခြင်း (`BATCH_SIZE = 5000`) သည် `call_logs` ထုပ်ပေါ်ရှိ သက်တမ်းကုန်ဆုံးနေသော အတန်းများနှင့် အတန်း `call_logs` တစ်ကြိမ်လျှင် 500 ဖျက်သည်။ ဤအစီအစဥ်တစ်ခုစီပြီးနောက်တွင် pass သည် အဖြစ်အပျက်ကွင်းဆက်သို့ အကျုံးဝင်သွားသောကြောင့် တောင်းဆိုချက်များကို ကြားတွင်ဆောင်ရွက်ပေးပါသည်။
 
@@ -151,11 +133,11 @@ curl -X POST http://localhost:20128/api/keys \
 
 ## REST API
 
-| Endpoint                    | Method | Description                                                                    | Auth           |
-| --------------------------- | ------ | ------------------------------------------------------------------------------ | -------------- |
-| `/api/compliance/audit-log` | `GET`  | စစ်ထုတ်မှုများပါဝင်သော စာမျက်နှာခွဲထားသည့် စီမံခန့်ခွဲသူ စာရင်းစစ်မှတ်တမ်းများ | စီမံခန့်ခွဲမှု |
-| `/api/mcp/audit`            | `GET`  | စာမျက်နှာခွဲထားသည့် MCP ကိရိယာ စာရင်းစစ်မှတ်တမ်းများ                           | (open-sse)     |
-| `/api/mcp/audit/stats`      | `GET`  | စုစည်းထားသည့် MCP စာရင်းစစ် ကိန်းဂဏန်းများ                                     | (open-sse)     |
+| Endpoint                    | Method | Description                                            | Auth       |
+| --------------------------- | ------ | ------------------------------------------------------ | ---------- |
+| `/api/compliance/audit-log` | `GET`  | စစ်ထုတ်မှုများပါဝင်သော စာမျက်နှာခွဲထားသည့် စီမံခန့်ခွဲသူ စာရင်းစစ်မှတ်တမ်းများ | စီမံခန့်ခွဲမှု     |
+| `/api/mcp/audit`            | `GET`  | စာမျက်နှာခွဲထားသည့် MCP ကိရိယာ စာရင်းစစ်မှတ်တမ်းများ                | (open-sse) |
+| `/api/mcp/audit/stats`      | `GET`  | စုစည်းထားသည့် MCP စာရင်းစစ် ကိန်းဂဏန်းများ                      | (open-sse) |
 
 လက်ရှိတွင် CSV ထုတ်ယူရန် endpoint မပါဝင်သေးပါ — dashboard မှ ထုတ်ယူပါ သို့မဟုတ်
 SQLite database ကို တိုက်ရိုက် query လုပ်ပါ။

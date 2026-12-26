@@ -30,15 +30,14 @@ Monitorinq       ← YENİDƏN TƏŞKİL EDİLİB (B Qrupu, plan 16)
 
 Yol prefiksi: `/dashboard/costs/`
 
-| Maddə                | URL                                  | Təsvir                                          |
-| -------------------- | ------------------------------------ | ----------------------------------------------- |
-| Ümumi baxış          | `/dashboard/costs`                   | Ümumi xərclər tablosu (Analytics-dən köçürülüb) |
-| Qiymətləndirmə       | `/dashboard/costs/pricing`           | Hər model üçün qiymət cədvəli                   |
-| Büdcə                | `/dashboard/costs/budget`            | Büdcə hədləri + xəbərdarlıqları                 |
-| Kvota Paylaşımı      | `/dashboard/costs/quota-share`       | Kvota Paylaşma hovuzları + istifadə             |
-| Plan Konfiqurasiyası | `/dashboard/costs/quota-share/plans` | Hər provayder planı ləğv edir                   |
+| Maddə           | URL                            | Təsvir                                               |
+| --------------- | ------------------------------ | ---------------------------------------------------- |
+| Ümumi baxış     | `/dashboard/costs`             | Ümumi xərclər tablosu (Analytics-dən köçürülüb)      |
+| Qiymətləndirmə  | `/dashboard/costs/pricing`     | Hər model üçün qiymət cədvəli                        |
+| Büdcə           | `/dashboard/costs/budget`      | Büdcə hədləri + xəbərdarlıqları                      |
+| Kvota Paylaşımı | `/dashboard/costs/quota-share` | Kvota Paylaş hovuzları, plan limitləri və istifadəsi |
 
-**Əsaslandırma** : Qiymətləndirmə, Büdcə və Kvota Paylaşımı əvvəllər `Monitoring > Costs Parameters` altında idi. Onları xüsusi yüksək səviyyəli bölməyə köçürmək onları müşahidə alətləri vasitəsilə naviqasiya etmədən aşkar etmək imkanı verir.
+**Əsaslandırma** : Qiymətləndirmə, Büdcə və Kvota Paylaşımı əvvəllər `Monitoring > Costs Parameters` altında idi. Onları xüsusi yüksək səviyyəli bölməyə köçürmək onları müşahidə alətləri vasitəsilə naviqasiya etmədən aşkar edir.
 
 ---
 

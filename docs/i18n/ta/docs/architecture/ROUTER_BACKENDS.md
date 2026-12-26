@@ -34,13 +34,13 @@
 
 `domain/routing/routerBackends.ts` ஒப்பந்தம் ( [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) உடன் குறியீடு நிலங்கள்) ஒவ்வொரு இயந்திரத்தையும் அதன் வாழ்க்கைச் சுழற்சி, திறன்கள், சேவை அடையாளம், இயல்புநிலை போர்ட், சுகாதார கட்டமைப்பு மற்றும் டெலிமெட்ரி ஆதரவு ஆகியவற்றுடன் ஒருமுறை அறிவிக்கிறது. ஒவ்வொரு பக்கவாட்டிலும் ஸ்பெஷல் கேசிங் செய்வதற்குப் பதிலாக `getRouterBackend(id)`, `listRouterBackends()`, மற்றும் `listRouterBackendsByCapability(cap)` வழியாக என்ஜின்களை நுகர்வோர் பார்க்கிறார்கள்.
 
-| பின்தளம்    | வாழ்க்கைச் சுழற்சி | சேவை (அச்சு A) | ரிலே பின்தளம் (அச்சு B) | ஆரோக்கியம்    | இயல்புநிலை போர்ட் |
-| ----------- | ------------------ | -------------- | ----------------------- | ------------- | ----------------- |
-| `ts`        | `in-process`       | —              | `ts` (பூர்வீகம்)        | —             | —                 |
-| `bifrost`   | `external`¹        | —¹             | `bifrost` / `auto`      | `/health`     | —                 |
-| `cliproxy`  | `supervised`       | `cliproxy`     | — (வழங்குபவர்)          | `/v1/models`  | 8317              |
-| `9router`   | `supervised`       | `9router`      | — (வழங்குபவர்)          | `/api/health` | 20130             |
-| `vibeproxy` | `external`         | —              | — (வழங்குபவர் அடாப்டர்) | `/v1/models`  | —                 |
+| பின்தளம்      | வாழ்க்கைச் சுழற்சி | சேவை (அச்சு A) | ரிலே பின்தளம் (அச்சு B) | ஆரோக்கியம்      | இயல்புநிலை போர்ட் |
+| ----------- | -------------- | ------------- | -------------------- | ------------- | -------------- |
+| `ts`        | `in-process`   | —             | `ts` (பூர்வீகம்)        | —             | —              |
+| `bifrost`   | `external`¹    | —¹            | `bifrost` / `auto`   | `/health`     | —              |
+| `cliproxy`  | `supervised`   | `cliproxy`    | — (வழங்குபவர்)         | `/v1/models`  | 8317           |
+| `9router`   | `supervised`   | `9router`     | — (வழங்குபவர்)         | `/api/health` | 20130          |
+| `vibeproxy` | `external`     | —             | — (வழங்குபவர் அடாப்டர்)  | `/v1/models`  | —              |
 
 ¹ `supervised` உட்பொதிக்கப்பட்ட சேவைக்கான Bifrost இன் பதவி உயர்வு ( `/api/services/bifrost/` இலிருந்துinstallable/startable ) [#5817](https://github.com/cheaper-inference/OmniRoute/pull/5817) இல் கண்காணிக்கப்படுகிறது; அது ஒன்றிணைக்கும் வரை, Bifrost `external` -only ( `BIFROST_BASE_URL` வழியாக மட்டுமே அடையக்கூடியது).
 
@@ -66,16 +66,16 @@
 நிலைக் குறியீடுகள் வடிவமைப்பின்படியே **நிலை/வினை/path-க்குக் குறிப்பானவை** — இது ஒப்பந்தம்,
 முரண்பாடு அல்ல:
 
-| அழைப்பு                        | நிபந்தனை                             | நிலை                                 |
-| ------------------------------ | ------------------------------------ | ------------------------------------ |
-| `POST .../start`               | சேவை `not_installed` நிலையில் உள்ளது | **409** (முன்நிபந்தனை)               |
-| `POST .../stop`                | ஏற்கனவே நிறுத்தப்பட்டுள்ளது          | **200** (idempotent no-op)           |
-| `GET .../status`               | சரி                                  | **200** (`live ?? row ?? "unknown"`) |
-| `POST .../start`               | spawn தோல்வி                         | **503** (தற்காலிகம்)                 |
-| `GET .../status`, `.../stop`   | கையாளப்படாத பிழை                     | **500**                              |
-| `GET /api/services/<x>/logs`   | அறியப்படாத கருவி `<x>`               | **404** `Service '<x>' not found`    |
-| `GET .../status?reveal=key`    | `X-Reveal-Confirm: yes` இல்லை        | **403** (9router மட்டும்)            |
-| **எந்தவொரு** `/api/services/*` | அழைப்பவர் loopback/private-LAN அல்ல  | **403 LOCAL_ONLY**                   |
+| அழைப்பு                        | நிபந்தனை                            | நிலை                                 |
+| ----------------------------- | ---------------------------------- | ------------------------------------ |
+| `POST .../start`              | சேவை `not_installed` நிலையில் உள்ளது | **409** (முன்நிபந்தனை)                 |
+| `POST .../stop`               | ஏற்கனவே நிறுத்தப்பட்டுள்ளது             | **200** (idempotent no-op)           |
+| `GET .../status`              | சரி                                | **200** (`live ?? row ?? "unknown"`) |
+| `POST .../start`              | spawn தோல்வி                        | **503** (தற்காலிகம்)                   |
+| `GET .../status`, `.../stop`  | கையாளப்படாத பிழை                    | **500**                              |
+| `GET /api/services/<x>/logs`  | அறியப்படாத கருவி `<x>`              | **404** `Service '<x>' not found`    |
+| `GET .../status?reveal=key`   | `X-Reveal-Confirm: yes` இல்லை       | **403** (9router மட்டும்)              |
+| **எந்தவொரு** `/api/services/*` | அழைப்பவர் loopback/private-LAN அல்ல   | **403 LOCAL_ONLY**                   |
 
 அனைத்து error body-களும் `createErrorResponse()` மூலம் →
 `{ error: { message, type }, requestId }` என்ற வடிவில் அமைக்கப்படுகின்றன; இதில் `type`, நிலைக்
@@ -91,7 +91,7 @@
 
 ## Axis B — ரிலே ரூட்டிங் பின்தளம் (அனுப்பும் பக்கம்)
 
-ரிலே ப்ராக்ஸி பாதை `/api/v1/relay/chat/completions` மட்டுமே அனுப்பும் பின்தளத்தைத் தேர்ந்தெடுக்கிறது; முக்கிய `/api/v1/chat/completions` மேற்பரப்பு ஒருபோதும் `routingBackend.ts` ஆலோசிப்பதில்லை.
+ரிலே ப்ராக்ஸி பாதை `/api/v1/relay/chat/completions` ஒரு டிஸ்பாட்ச் பின்தளத்தைத் தேர்ந்தெடுக்கிறது. `/v1/chat/completions` மற்றும் `/v1/messages` `src/shared/services/bifrost/bifrostRouting.ts` மூலம் ஒரே அமைப்பைப் படித்து சில கோரிக்கைகளை நேட்டிவ் பைப்லைனில் வைத்திருக்கின்றன: [Bifrost முடிவுப் புள்ளிகளைப்](../frameworks/EMBEDDED-SERVICES.md#44-bifrost-endpoints-8-routes) பார்க்கவும்.
 
 - **தேர்வு** (`resolveRelayRoutingBackend`): ஒரு உலகளாவிய env — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`} மாற்றும். அமைக்கப்படவில்லை எனில், Bifrost + செயல்படுத்தப்படும் போது `auto`, இல்லையெனில் `ts`.
 - **நடத்தை:**

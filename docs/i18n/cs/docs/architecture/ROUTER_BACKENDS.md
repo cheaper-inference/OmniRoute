@@ -67,7 +67,7 @@ Všechna chybová těla jsou tvarována `createErrorResponse()` → `{ error: { 
 
 ## Zadní část směrování relé — osy B (strana odeslání)
 
-Pouze přenosová proxy cesta `/api/v1/relay/chat/completions` vybírá backend odeslání; hlavní povrch `/api/v1/chat/completions` nikdy nekonzultuje `routingBackend.ts`.
+Cesta předávaného proxy `/api/v1/relay/chat/completions` vybírá backend pro odeslání. `/v1/chat/completions` a `/v1/messages` čtou stejné nastavení prostřednictvím `src/shared/services/bifrost/bifrostRouting.ts` a uchovávají některé požadavky v nativním kanálu: viz [Koncové body Bifrost](../frameworks/EMBEDDED-SERVICES.md#44-bifrost-endpoints-8-routes).
 
 - **Výběr** (`resolveRelayRoutingBackend`): jeden globální přepínač env — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. Pokud není nastaveno, `auto` když je nakonfigurován Bifrost + povoleno, jinak `ts`.
 - **Chování:**

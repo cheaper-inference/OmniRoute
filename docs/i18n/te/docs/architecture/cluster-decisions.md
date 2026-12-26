@@ -33,9 +33,9 @@ OmniRoute యొక్క ప్రస్తుత డిప్లాయ్మ�
 
 **ఇది ఏమి జోడిస్తుంది:**
 
-| సేవ      | చిత్రం                  | ఓడరేవులు    | గమనికలు                                             |
-| -------- | ----------------------- | ----------- | --------------------------------------------------- |
-| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | HNSW సూచిక; నిరంతర వాల్యూమ్ `omniroute_qdrant_data` |
+| సేవ       | చిత్రం                    | ఓడరేవులు     | గమనికలు                                         |
+| -------- | ----------------------- | ----------- | ---------------------------------------------- |
+| `qdrant` | `qdrant/qdrant:v1.20.4` | `6333` HTTP | HNSW సూచిక; నిరంతర వాల్యూమ్ `omniroute-qdrant-data` |
 
 **యాక్టివేషన్:** సెట్టింగ్ల UI లో `qdrantEnabled = true` తిప్పండి** లేదా** సెట్ `QDRANT_HOST=qdrant` env. ప్రాధాన్యత నియమాల కోసం [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) చూడండి (సెట్టింగ్ల పట్టిక → env var → డిఫాల్ట్).
 
@@ -51,9 +51,9 @@ OmniRoute యొక్క ప్రస్తుత డిప్లాయ్మ�
 
 **ఇది ఏమి జోడిస్తుంది:**
 
-| సేవ       | చిత్రం                            | ఓడరేవులు | గమనికలు                                                                |
-| --------- | --------------------------------- | -------- | ---------------------------------------------------------------------- |
-| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080`   | గో-ఆధారిత Tier-1 రూటర్; నిరంతర లాగ్ల వాల్యూమ్ `omniroute_bifrost_logs` |
+| సేవ        | చిత్రం                              | ఓడరేవులు | గమనికలు                                                       |
+| --------- | --------------------------------- | ------- | ------------------------------------------------------------ |
+| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080`  | గో-ఆధారిత Tier-1 రూటర్; నిరంతర లాగ్ల వాల్యూమ్ `omniroute_bifrost_logs` |
 
 **యాక్టివేషన్:** `.env.example` లో `BIFROST_BASE_URL=http://bifrost:8080` సెట్ చేయండి. [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) వద్ద ఇప్పటికే ఉన్న సైడ్కార్ ప్రాక్సీ మార్గం ( PR #4381 లో జోడించబడింది) ఇది స్వయంచాలకంగా తీయబడుతుంది.
 
@@ -63,15 +63,15 @@ OmniRoute యొక్క ప్రస్తుత డిప్లాయ్మ�
 
 అసలు issue థ్రెడ్లో మరింత విస్తృతమైన క్లస్టర్ పునర్నిర్మాణం ప్రతిపాదించబడింది. వాస్తవ workload స్వరూపాన్ని ఆడిట్ చేసిన తర్వాత, క్రిందివి పేర్కొన్న కారణాల వల్ల **తిరస్కరించబడ్డాయి**:
 
-| కాంపోనెంట్                           | నిర్ణయం      | కారణం                                                                                                                        |
-| ------------------------------------ | ------------ | ---------------------------------------------------------------------------------------------------------------------------- |
-| **Dragonfly**                        | **తొలగింపు** | ప్రొడక్షన్ స్థాయిలో rate-limit workload కోసం `redis:7-alpine` ఇప్పటికే సరిపోతుంది; అధిగమించాల్సిన పరిమితి ఏదీ లేదు.          |
-| **NATS**                             | **తొలగింపు** | ప్రతి `omniroute` replica ఒకే Node.js ప్రాసెస్; multi-process pub/sub workload లేదు.                                         |
+| కాంపోనెంట్                               | నిర్ణయం      | కారణం                                                                                                          |
+| ------------------------------------ | ---------- | ------------------------------------------------------------------------------------------------------------- |
+| **Dragonfly**                        | **తొలగింపు** | ప్రొడక్షన్ స్థాయిలో rate-limit workload కోసం `redis:7-alpine` ఇప్పటికే సరిపోతుంది; అధిగమించాల్సిన పరిమితి ఏదీ లేదు.                    |
+| **NATS**                             | **తొలగింపు** | ప్రతి `omniroute` replica ఒకే Node.js ప్రాసెస్; multi-process pub/sub workload లేదు.                                  |
 | **PostgreSQL**                       | **తొలగింపు** | SQLite + sqlite-vec + FTS5 మొత్తం 3 వినియోగ సందర్భాలను కవర్ చేస్తాయి; 97 migrations + Electron packaging వలసను అడ్డుకుంటాయి. |
-| **Neo4j**                            | **తొలగింపు** | Routing అనేది 5-table join; SQLiteలో recursive CTE సరిపోతుంది.                                                               |
-| **MinIO**                            | **తొలగింపు** | multi-MB blob workload లేదు; images/audio passthrough proxiesగా ఉంటాయి.                                                      |
-| **pgvector / pg_ai / pg_textsearch** | **తొలగింపు** | PostgreSQL విషయంలో ఉన్న అదే SQLite పరిమితి కారణం; pgvector ecosystem విభజితంగా ఉంది.                                         |
-| **HAProxy / Envoy**                  | **తొలగింపు** | Caddy ఇప్పటికే LB + TLS నిర్వహిస్తుంది; రెండూ Tier-1 routersగా స్పష్టంగా తిరస్కరించబడ్డాయి (`AGENTS.md` చూడండి).             |
+| **Neo4j**                            | **తొలగింపు** | Routing అనేది 5-table join; SQLiteలో recursive CTE సరిపోతుంది.                                                      |
+| **MinIO**                            | **తొలగింపు** | multi-MB blob workload లేదు; images/audio passthrough proxiesగా ఉంటాయి.                                           |
+| **pgvector / pg_ai / pg_textsearch** | **తొలగింపు** | PostgreSQL విషయంలో ఉన్న అదే SQLite పరిమితి కారణం; pgvector ecosystem విభజితంగా ఉంది.                                      |
+| **HAProxy / Envoy**                  | **తొలగింపు** | Caddy ఇప్పటికే LB + TLS నిర్వహిస్తుంది; రెండూ Tier-1 routersగా స్పష్టంగా తిరస్కరించబడ్డాయి (`AGENTS.md` చూడండి).                  |
 
 భవిష్యత్తులో ఏదైనా వినియోగ సందర్భం వీటిలో ఒకదాని అవసరాన్ని నిరూపిస్తే, సవరించాల్సిన పత్రం ఇదే.
 
@@ -84,14 +84,14 @@ OmniRoute యొక్క ప్రస్తుత డిప్లాయ్మ�
 
 ## ఈ PRలో మార్చిన ఫైళ్లు
 
-| ఫైల్                                              | మార్పు                                                                                                                                                                                                          |
-| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `docker-compose.yml`                              | +30 పంక్తులు: `memory` profile (Qdrant), `bifrost` profile (Bifrost), persistent volumes, healthchecks.                                                                                                         |
-| `.env.example`                                    | +24 పంక్తులు: `QDRANT_*` (6 vars), `BIFROST_*` (4 vars).                                                                                                                                                        |
-| `docs/reference/ENVIRONMENT.md`                   | `QDRANT_*` env vars కోసం section 25లో +6 వరుసలు.                                                                                                                                                                |
-| `src/lib/memory/qdrant.ts`                        | +33 పంక్తులు: `QDRANT_HOST`/`QDRANT_PORT`/`QDRANT_API_KEY`/`QDRANT_COLLECTION`/`QDRANT_VECTOR_SIZE`/`QDRANT_HNSW_EF_CONSTRUCT`/`QDRANT_EMBEDDING_MODEL` కోసం env-var fallback chain (settings → env → default). |
-| `src/lib/memory/__tests__/qdrant-wiring.test.ts`  | +88 పంక్తులు: env-var fallback precedenceను స్థిరపరిచే 9 కొత్త test cases.                                                                                                                                      |
-| `docs/architecture/cluster-decisions.md` (ఈ ఫైల్) | కొత్తది — opt-in profiles కోసం decision record.                                                                                                                                                                 |
-| `AGENTS.md`                                       | +1 పంక్తి: reference documentation tableలో ఈ పత్రానికి pointer.                                                                                                                                                 |
+| ఫైల్                                               | మార్పు                                                                                                                                                                                                          |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `docker-compose.yml`                             | +30 పంక్తులు: `memory` profile (Qdrant), `bifrost` profile (Bifrost), persistent volumes, healthchecks.                                                                                                        |
+| `.env.example`                                   | +24 పంక్తులు: `QDRANT_*` (6 vars), `BIFROST_*` (4 vars).                                                                                                                                                       |
+| `docs/reference/ENVIRONMENT.md`                  | `QDRANT_*` env vars కోసం section 25లో +6 వరుసలు.                                                                                                                                                                |
+| `src/lib/memory/qdrant.ts`                       | +33 పంక్తులు: `QDRANT_HOST`/`QDRANT_PORT`/`QDRANT_API_KEY`/`QDRANT_COLLECTION`/`QDRANT_VECTOR_SIZE`/`QDRANT_HNSW_EF_CONSTRUCT`/`QDRANT_EMBEDDING_MODEL` కోసం env-var fallback chain (settings → env → default). |
+| `src/lib/memory/__tests__/qdrant-wiring.test.ts` | +88 పంక్తులు: env-var fallback precedenceను స్థిరపరిచే 9 కొత్త test cases.                                                                                                                                           |
+| `docs/architecture/cluster-decisions.md` (ఈ ఫైల్)  | కొత్తది — opt-in profiles కోసం decision record.                                                                                                                                                                   |
+| `AGENTS.md`                                      | +1 పంక్తి: reference documentation tableలో ఈ పత్రానికి pointer.                                                                                                                                                      |
 
 **మొత్తంగా తాకిన code:** 4 production files (`docker-compose.yml`, `qdrant.ts`, `.env.example`, `ENVIRONMENT.md`), 1 test file (`qdrant-wiring.test.ts`), 2 doc files (`cluster-decisions.md`, `AGENTS.md`).

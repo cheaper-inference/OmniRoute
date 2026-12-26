@@ -30,13 +30,12 @@ Sa-ido           ← AN SAKE TSARAWA (Rukuni B, tsari na 16)
 
 Prefix ta hanya: `/dashboard/costs/`
 
-| Abu                 | URL                                  | Bayani                                                   |
-| ------------------- | ------------------------------------ | -------------------------------------------------------- |
-| Dubawa              | `/dashboard/costs`                   | Haɗaɗɗen dashboard ɗin farashi (an ƙaura daga Analytics) |
-| Farashi             | `/dashboard/costs/pricing`           | Teburin farashin kowane samfuri                          |
-| Kasafin kudi        | `/dashboard/costs/budget`            | Matsakaicin kasafin kuɗi faɗakarwar +                    |
-| Rarraba Ƙidaya      | `/dashboard/costs/quota-share`       | Quota Share wuraren waha + amfani                        |
-| Tsarin Tsare-tsaren | `/dashboard/costs/quota-share/plans` | Tsarin mai bayarwa ya soke                               |
+| Abu            | URL                            | Bayani                                                   |
+| -------------- | ------------------------------ | -------------------------------------------------------- |
+| Dubawa         | `/dashboard/costs`             | Haɗaɗɗen dashboard ɗin farashi (an ƙaura daga Analytics) |
+| Farashi        | `/dashboard/costs/pricing`     | Teburin farashin kowane samfuri                          |
+| Kasafin kudi   | `/dashboard/costs/budget`      | Matsakaicin kasafin kuɗi faɗakarwar +                    |
+| Rarraba Ƙidaya | `/dashboard/costs/quota-share` | Ƙimar Raba wuraren waha, iyakoki da amfani               |
 
 **Dalilin dalili** : Farashi, Budget, da Rarraba Ƙidaya a baya sun kasance ƙarƙashin `Monitoring > Costs Parameters`. Matsar da su zuwa wani sashe na saman matakin da aka keɓe yana sa a iya gano su ba tare da kewaya ta hanyar kayan aikin lura ba.
 

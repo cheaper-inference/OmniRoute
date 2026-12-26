@@ -437,17 +437,16 @@ Hình phạt được áp dụng sau tất cả các yếu tố ghi điểm khá
 
 Các thành phần (tất cả đều có trong `src/app/(dashboard)/dashboard/costs/quota-share/`):
 
-| Thành phần             | Mục đích                                                                |
-| ---------------------- | ----------------------------------------------------------------------- |
-| `QuotaConceptCard`     | Thẻ giới thiệu giải thích việc chia sẻ hạn ngạch cho người dùng mới     |
-| `CreatePoolModal`      | Tạo nhóm hạn ngạch mới (phân bổ ban đầu tên + kết nối + )               |
-| `PoolCard`             | Tóm tắt trên mỗi nhóm: tên, kết nối, số lượng phân bổ                   |
-| `DimensionBar`         | Thanh xếp chồng theo chiều: tỷ lệ sử dụng toàn cầu + của mỗi khóa       |
-| `AllocationTable`      | Bảng có tiêu thụ, chia sẻ công bằng, deficit/surplus, cờ mượn           |
-| `BurnRateChart`        | biểu đồ đường tốc độ ghi EMA (Recharts lười biếng qua `dynamic()`)      |
-| `EditAllocationsModal` | Chỉnh sửa trọng số phân bổ, giới hạn và chính sách cho một nhóm         |
-| `BorrowModeField`      | Bộ chọn chế độ mượn (`saturation` hoặc `consent`) trong trình hướng dẫn |
-| `LendingBadge`         | Huy hiệu chỉ đọc trên khóa cho vay, chỉ trong nhóm `consent`            |
+| Thành phần         | Mục đích                                                                |
+| ------------------ | ----------------------------------------------------------------------- |
+| `QuotaConceptCard` | Thẻ giới thiệu giải thích việc chia sẻ hạn ngạch cho người dùng mới     |
+| `PoolWizard`       | Tạo hoặc chỉnh sửa nhóm: tài khoản, giới hạn kế hoạch, khóa và phân bổ  |
+| `PoolCard`         | Tóm tắt trên mỗi nhóm: tên, kết nối, số lượng phân bổ                   |
+| `DimensionBar`     | Thanh xếp chồng theo chiều: tỷ lệ sử dụng toàn cầu + của mỗi khóa       |
+| `AllocationTable`  | Bảng có tiêu thụ, chia sẻ công bằng, deficit/surplus, cờ mượn           |
+| `BurnRateChart`    | biểu đồ đường tốc độ ghi EMA (Recharts lười biếng qua `dynamic()`)      |
+| `BorrowModeField`  | Bộ chọn chế độ mượn (`saturation` hoặc `consent`) trong trình hướng dẫn |
+| `LendingBadge`     | Huy hiệu chỉ đọc trên khóa cho vay, chỉ trong nhóm `consent`            |
 
 Huy hiệu cho vay hiển thị tỷ lệ phần trăm và khi được đặt, thời hạn tính bằng UTC với vùng được đặt tên. Nó đánh giá thời hạn tại thời điểm chụp nhanh mức sử dụng. Thời hạn đã hết hạn hoặc không thể đọc được hiển thị dưới dạng `lending expired`.
 
@@ -459,11 +458,11 @@ Các trang móc:
 
 Bước phím của trình hướng dẫn nhóm có hộp `Show usage by member to key holders`. Nó đặt tùy chọn `memberBreakdown` của nhóm (xem [Cách sử dụng của Thành viên](#member-usage) ). Bên dưới nó, trình hướng dẫn cảnh báo rằng ai đó biết một phím nào được sử dụng có thể khớp một ô nhịp với phím đó. Với hộp được đánh dấu, nó sẽ hiển thị như vậy khi bước liệt kê ít hơn ba hoặc nhiều hơn 20 phím, vì các thanh sẽ được ẩn. Nó đếm các khóa trong bước và không thể biết khóa nào trong số chúng có thể đưa ra yêu cầu.
 
-### `/dashboard/costs/quota-share/plans` — Cấu hình gói nhà cung cấp
+### Cấu hình gói nhà cung cấp
 
-- `ProviderPlanConfigClient.tsx`: thả xuống để chọn nhà cung cấp, xem gói đã giải quyết (tự động từ danh mục hoặc ghi đè thủ công) và chỉnh sửa thứ nguyên.
+- Bước thứ hai của trình hướng dẫn nhóm sẽ chỉnh sửa kích thước sơ đồ của kết nối đầu tiên của nhóm.
 - Các thay đổi ghi vào `PUT /api/quota/plans/[connectionId]`.
-- Việc xóa sẽ hoàn nguyên về danh mục hoặc gói trống.
+- `DELETE` trên cùng một đường dẫn sẽ quay lại danh mục hoặc gói trống.
 
 ---
 

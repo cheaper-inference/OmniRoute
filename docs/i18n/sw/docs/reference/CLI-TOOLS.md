@@ -655,7 +655,7 @@ Kwa ajili ya**Kiro IDE** programu ya desktop, tumia mwisho wa MITM uliofunuliwa 
 
 ## 10. OmniRoute CLI ya ndani
 
-`omniroute` binary hutoa amri kwa mzunguko wa maisha ya seva, usanidi, uchunguzi, na usimamizi wa mtoaji. Mahali pa kuingia: `bin/omniroute.mjs`.
+`omniroute` binary hutoa amri kwa mzunguko wa maisha ya seva, usanidi, uchunguzi, na usimamizi wa mtoaji. Mahali pa kuingilia: `bin/omniroute.mjs`.
 
 ```bash
 omniroute                              # Start server (default port 20128)
@@ -724,7 +724,7 @@ omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` ni API-kwanza na kwa hivyo hufanya kazi dhidi ya muktadha amilifu wa ndani au wa mbali. Ingizo la kitambulisho linapaswa kutumia `--credential-stdin` au `--credential-env`; `--dry-run --json` inaripoti tu presence/shape. `providers available` inasoma katalogi ya OmniRoute ; `providers list/test/test-all/validate` huhifadhi tabia zao SQLite za ndani na hazihitaji seva kufanya kazi.
+`providers add/import/auth/edit/remove` ni API-kwanza na kwa hivyo hufanya kazi dhidi ya muktadha amilifu wa ndani au wa mbali. Ingizo la kitambulisho linapaswa kutumia `--credential-stdin` au `--credential-env`; `--dry-run --json` inaripoti tu presence/shape. `providers available` inasoma katalogi ya OmniRoute ; `providers list/test/test-all/validate` soma hifadhidata ya mashine hii na hauhitaji seva kufanya kazi. Kwa seva ya mbali, angalia [Amri ambazo hukaa kwenye mashine yako](../guides/REMOTE-MODE.md#commands-that-stay-on-your-machine).
 
 Kwa nodi maalum inayoendana na OpenAI au Anthropic, ambatisha vitambulisho kwenye nodi ID iliyorejeshwa na `omniroute nodes add`, kwa kutumia `omniroute keys add "$NODE_ID" --stdin`. Hii inahitaji seva inayoendesha na uthibitishaji wa usimamizi kwa muktadha amilifu. CLI hutumia `POST /api/providers`, ambayo inathibitisha nodi na kunakili mipangilio yake ya mwisho kwenye muunganisho. Nodi inayokosekana, kutofaulu kwa uidhinishaji, au seva isiyopatikana hurejesha hitilafu bila kuunda kitambulisho mbadala cha ndani.
 
@@ -748,11 +748,11 @@ omniroute auth export --force --format env               # Emit OMNIROUTE_<PROVI
 omniroute auth export --force --out creds.json           # Write to a file (created with 0600 permissions)
 ```
 
-`auth export` ni** ndani-pekee** (kusoma SQLite moja kwa moja, hakuna njia ya HTTP ) na kwa makusudi prints/writes** maandishi wazi** `apiKey`/`accessToken`/`refreshToken`/`idToken` thamani — ambacho ndicho kipengele, si mdudu. Hakuna kitu kinachosomwa kutoka kwa hifadhidata, na hakuna kitu kilichosimbwa, bila `--force`. Bango la onyo la stderr kila mara huchapishwa kabla ya maandishi yoyote kuchapishwa. Inahitaji `STORAGE_ENCRYPTION_KEY` kuwekwa. Sehemu ambayo inashindwa kusimbua (ufunguo wa stale, maandishi ya siri yaliyoharibika) inaripotiwa kama `<field>DecryptFailed: true` badala ya kukomesha uhamishaji wote au kuvuja hitilafu ya msingi.
+`auth export` ni** ndani-pekee** (kusoma SQLite moja kwa moja, hakuna njia ya HTTP ) na kwa makusudi prints/writes** maandishi wazi** `apiKey`/`accessToken`/`refreshToken`/`idToken` thamani — ambacho ndicho kipengele, si mdudu. Hakuna kitu kinachosomwa kutoka kwa hifadhidata, na hakuna kitu kilichosimbwa, bila `--force`. Bango la onyo la stderr kila mara huchapishwa kabla ya maandishi yoyote kuchapishwa. Inahitaji `STORAGE_ENCRYPTION_KEY` kuwekwa. Sehemu ambayo inashindwa kusimbua (ufunguo wa stale, maandishi ya siri yaliyoharibika) inaripotiwa kama `<field>DecryptFailed: true` badala ya kubatilisha uhamishaji wote au kuvuja hitilafu ya msingi.
 
 ### Amri ndogo zingine
 
-Hizi huchukua seva OmniRoute inayoendesha, isipokuwa imebainishwa vinginevyo:
+Hizi huchukulia seva OmniRoute inayoendesha, isipokuwa imebainishwa vinginevyo:
 
 ```bash
 omniroute status                       # Comprehensive runtime status

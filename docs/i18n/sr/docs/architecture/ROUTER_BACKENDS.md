@@ -86,7 +86,7 @@ private-LAN мреже **пре аутентификације**, јер ове 
 
 ## Осовина Б — позадинско рутирање релеја (отпремна страна)
 
-Само релејна проки путања `/api/v1/relay/chat/completions` бира позадину за отпрему; главна `/api/v1/chat/completions` површина никада не консултује `routingBackend.ts`.
+Релејни прокси пут `/api/v1/relay/chat/completions` бира позадину за отпрему. `/v1/chat/completions` и `/v1/messages` читају исту поставку кроз `src/shared/services/bifrost/bifrostRouting.ts` и задржавају неке захтеве на изворном цевоводу: погледајте [Бифрост крајње тачке](../frameworks/EMBEDDED-SERVICES.md#44-bifrost-endpoints-8-routes).
 
 - **Избор** (`resolveRelayRoutingBackend`): један глобални енв прекидач — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. Ако није подешено, `auto` када је Бифрост конфигурисан + омогућен, иначе `ts`.
 - **понашање:**

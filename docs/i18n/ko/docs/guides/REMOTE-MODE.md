@@ -4,18 +4,15 @@
 
 ---
 
-OmniRoute 자체는 다른 곳(VPS, 홈 서버, Tailnet의 다른 머신)에서 실행하면서 노트북에서는 `omniroute` CLI를 실행할 수 있습니다.
-`omniroute connect`로 한 번 로그인하면 그 이후부터는 **모든** CLI 명령이 해당 원격
-서버를 대상으로 실행됩니다. 명령과 출력은 동일하며, 실행 대상만 원격 서버입니다.
+OmniRoute 자체가 다른 곳( VPS, 홈 서버, Tailnet의 다른 시스템)에서 실행되는 동안 노트북에서 `omniroute` CLI 실행하세요. `omniroute connect` 로 한 번 로그인하면 CLI 명령은 해당 원격 서버를 대상으로 합니다. — 동일한 명령, 동일한 출력이 원격에 대해 방금 실행되었습니다. 일부는 자신이 실행되는 시스템에서만 작동할 수 있습니다. [시스템에 유지되는 명령을](#commands-that-stay-on-your-machine) 참조하세요.
 
-별도의 도구를 설치할 필요가 없습니다. 원격 모드는 일반 `omniroute` CLI와 범위가 지정된
-**액세스 토큰**을 사용합니다.
+설치할 두 번째 도구는 없습니다. 원격 모드는 일반 `omniroute` CLI plus 범위 지정 도구입니다.** 액세스 토큰** .
 
 ```bash
-npm install -g omniroute                 # 일반 CLI
-omniroute connect 192.168.0.15           # 로그인(비밀번호 → 범위가 지정된 토큰)
-omniroute models list                    # ← 이제 원격 서버의 모델을 나열합니다
-omniroute configure codex                # ← 원격 카탈로그를 바탕으로 로컬 Codex 프로필을 작성합니다
+npm install -g omniroute                 # the normal CLI
+omniroute connect 192.168.0.15           # log in (password → scoped token)
+omniroute models list                    # ← now lists the REMOTE server's models
+omniroute configure codex                # ← writes a local Codex profile from the remote catalog
 ```
 
 ---
@@ -79,22 +76,43 @@ CLI `GET /api/cli/whoami` 통해 이를 검증하고 활성 컨텍스트로 저�
 
 ## 범위
 
-세 가지 계층적 수준이 있습니다(`admin ⊃ write ⊃ read`).
+세 가지 수준, 계층적(`admin ⊃ write ⊃ read`):
 
-| 범위    | 가능한 작업                                                            |
-| ------- | ---------------------------------------------------------------------- |
-| `read`  | 목록/조회 — `models list`, `providers status`, `logs`, `usage`, `cost` |
-| `write` | read **+** 구성/적용 — `setup-codex`, `keys add`, `config set`, combos |
-| `admin` | write **+** 관리 — `tokens` CRUD, 공급자 추가, 서비스, 정책, oauth     |
+| 범위    | 할 수 있다                                                                |
+| ------- | ------------------------------------------------------------------------- |
+| `read`  | list/inspect — `models list`, `providers status`, `logs`, `usage`, `cost` |
+| `write` | 읽다**+** configure/apply — `setup-codex`, `config set`, 콤보             |
+| `admin` | 쓰다**+** — `tokens` CRUD 관리, 공급자, 서비스, 정책, oauth 추가          |
 
-서버는 HTTP 메서드(`GET`→read, 변경 작업→write)와 민감한 영역에 대한 admin 허용 목록
-(`/api/cli/tokens`, `/api/providers` 변경 작업, `/api/oauth`, `/api/services`, …)을
-기준으로 각 경로에 필요한 범위를 추론합니다. 범위가 부족한 토큰을 사용하면 명확한 메시지와
-함께 `403` 응답을 받습니다.
+서버는 HTTP 방법(`GET` → 읽기, 변형 → 쓰기)과 민감한 표면에 대한 관리자 허용 목록(`/api/cli/tokens`, `/api/providers` 변형, `/api/oauth`, `/api/services`, …)에서 각 경로에 필요한 범위를 추론합니다. 범위가 부족한 토큰은 명확한 메시지와 함께 `403` 얻습니다.
 
-> 프로세스를 생성하는 경로(`/api/services/*`, `/api/mcp/*`, …)는
-> **루프백 전용**으로 유지됩니다. 원격 토큰은 범위와 관계없이 이러한 경로에 절대
-> 접근할 수 없습니다.
+> 프로세스(`/api/services/*`, `/api/mcp/*`, …)를 생성하는 경로는 그대로 유지됩니다.** 루프백 전용** — 는 범위에 관계없이 원격 토큰에 도달할 수 없습니다.
+
+---
+
+## 컴퓨터에 유지되는 명령
+
+이러한 명령은 실행되는 머신의 데이터베이스, 파일 또는 프로세스에서 작동합니다.
+
+| 명령                                                                                                                                                     | 원격 서버의 경우 다음을 사용하십시오.                                 |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `keys add`, `setup`                                                                                                                                      | `providers add <provider>` (`keys add` 호환 가능한 노드에 도달합니다) |
+| `keys list`, `providers list`                                                                                                                            | `providers status`                                                    |
+| `keys remove`                                                                                                                                            | `providers remove <connection>`                                       |
+| `providers rotate`                                                                                                                                       | `providers edit <connection> --credential-stdin`                      |
+| `providers test`, `providers test-all`                                                                                                                   | `test <connection>`, `test --all-providers`                           |
+| `serve`, `stop`, `restart`, `update`, `uninstall`, `backup`, `restore`, `providers validate`, `auth export`, `reset-password`, `reset-encrypted-columns` | 해당 머신에서 동일한 명령                                             |
+
+`--context` 또는 `--base-url` 로 원격 서버의 이름을 지정하면 중지되고 아무것도 변경되지 않으며 대신 사용할 명령이 인쇄됩니다. 활성 컨텍스트 또는 환경에서만 발생하는 경우 `keys add`, `keys list`, `keys remove` 및 `providers rotate` 도 중지됩니다. 다른 사람들은 당신의 컴퓨터에서 행동하고 그렇게 말합니다.
+
+`keys add`, `keys list`, `keys remove`, `providers rotate` 및 `combo` 명령은 대상이 시스템의 자체 서버이고 해당 서버가 꺼져 있는 경우에만 시스템의 데이터베이스로 전환합니다. 세 가지 `keys` 명령은 해당 서버에 필요한 경로가 없을 때도 이 작업을 수행합니다. 귀하의 컴퓨터 자체 서버는 `PORT` (기본값 `20128`), `DASHBOARD_PORT` 또는 `API_PORT` 의 루프백 주소를 의미합니다. 다른 루프백 포트는 원격 서버에 대한 터널일 수 있으므로 하나로 계산됩니다. 머신의 자체 포트 중 하나에 있는 터널은 구분할 수 없습니다. 이 명령을 실행하기 전에 터널을 닫으십시오.
+
+컨텍스트를 저장한 후 `PORT` 변경하면 `default` 컨텍스트는 이전 포트를 유지하고 원격 서버로도 간주됩니다. 새 포트로 컨텍스트를 저장하고 해당 포트로 전환합니다.
+
+```bash
+omniroute contexts add local --url http://localhost:3000
+omniroute contexts use local
+```
 
 ---
 
@@ -285,15 +303,13 @@ opencode -m omniroute/glm/glm-5.2 "..."          # 먼저 OMNIROUTE_API_KEY를 �
 
 ---
 
-## 컨텍스트 관리 (서버 간 전환)
+## 컨텍스트 관리(서버 간 전환)
 
-**컨텍스트**는 저장된 서버(baseUrl + 자격 증명 + 범위)입니다. `omniroute connect`는
-하나를 생성하고 활성화하며, 그 이후의 모든 명령은 해당 컨텍스트를 대상으로 합니다.
-`omniroute contexts`를 사용하여 컨텍스트를 관리하고 전환할 수 있습니다.
+에이** 문맥** 저장된 서버(baseUrl + 자격 증명 + 범위)입니다. `omniroute connect` 하나를 생성하고 활성화합니다. 그때부터 명령이 그것을 목표로 삼습니다. `omniroute contexts` 사용하여 관리하고 전환합니다.
 
 ```bash
-omniroute contexts list            # 모든 컨텍스트; 활성 컨텍스트는 ●로 표시됩니다.
-omniroute contexts current         # 활성 서버, 인증 상태, 범위
+omniroute contexts list            # all contexts; the active one is marked ●
+omniroute contexts current         # the active server, auth status, scope
 ```
 
 ```text
@@ -302,53 +318,43 @@ omniroute contexts current         # 활성 서버, 인증 상태, 범위
   | default | http://localhost:20128    | ✗     |       |
 ```
 
-**서버 전환** — 모든 후속 명령은 활성 컨텍스트를 따릅니다.
+**서버 전환** — 명령은 [컴퓨터에 있는 명령을](#commands-that-stay-on-your-machine) 제외하고 활성 컨텍스트를 따릅니다.
 
 ```bash
-omniroute contexts use vps         # → 이제 모든 명령이 원격 VPS를 대상으로 합니다.
-omniroute tokens list              #   (VPS에 대해 실행됩니다.)
+omniroute contexts use vps         # → commands now go to the remote VPS
+omniroute tokens list              #   (runs against the VPS)
 
-omniroute contexts use default     # → localhost로 돌아갑니다.
-omniroute tokens list              #   (로컬 서버에 대해 실행됩니다.)
+omniroute contexts use default     # → back to localhost
+omniroute tokens list              #   (runs against the local server)
 ```
 
-**수동으로 컨텍스트 추가** (`connect` 대신), 검사 또는 이름 변경:
+**수동으로 컨텍스트 추가** ( `connect` 대신 ) 검사하거나 이름을 바꿉니다.
 
 ```bash
 omniroute contexts add staging --url https://staging.example.com:20128 \
   --access-token oma_live_xxxx --scope write --description "staging box"
-omniroute contexts show staging    # 단일 컨텍스트에 대한 전체 세부 정보
+omniroute contexts show staging    # full details for one context
 omniroute contexts rename staging stg
 ```
 
-**컨텍스트 제거** — 확인 메시지가 표시됩니다. 건너뛰려면 `--yes`를 전달합니다.
-(스크립트/비대화형 셸의 경우 필요하며, 그렇지 않으면 안전하게 거부됩니다.)
+**컨텍스트 제거** — 에서 확인 메시지를 표시합니다. 건너뛰려면 `--yes` 전달합니다(스크립트/비대화형 쉘에 필요하며 그렇지 않으면 안전하게 거부됩니다).
 
 ```bash
 omniroute contexts remove stg --yes
 ```
 
-> `default` (localhost)는 제거할 수 없습니다. 활성 컨텍스트를 제거하면
-> `default`로 폴백됩니다. 팁: 컨텍스트를 제거하는 것은 **로컬**에 저장된 자격 증명만
-> 삭제하는 것입니다. 실제로 액세스를 종료하려면 `omniroute tokens revoke <id>`로
-> 서버에서 토큰을 취소해야 합니다.
+> `default` (localhost)는 제거할 수 없습니다. 활성 컨텍스트를 제거하면 `default` 로 대체됩니다. 팁: 컨텍스트를 제거하면** 현지의** 저장된 자격 증명 — 실제로 액세스를 종료하기 위해 `omniroute tokens revoke <id>` 사용하여 서버의 토큰을 취소합니다.
 
-컨텍스트 **내보내기/가져오기** (예: 컴퓨터 간 이동). 내보내기는 기본적으로 자격 증명을
-생략하며, 파일 폴백으로 저장된 자격 증명도 포함합니다. 휴대 가능한 자격 증명 포함 백업이
-필요한 경우 `--include-secrets`를 명시적으로 사용하십시오.
+**내보내기/가져오기** 컨텍스트(예: 머신 간에 이동). 내보내기에서는 파일 대체에 의해 저장된 자격 증명을 포함하여 기본적으로 자격 증명을 생략합니다. 휴대용 자격 증명 백업이 필요할 때 명시적으로 `--include-secrets` 사용하십시오.
 
 ```bash
-omniroute contexts export --out contexts.json     # 수정됨; 기본 대상: stdout
+omniroute contexts export --out contexts.json     # redacted; default destination: stdout
 omniroute contexts export --include-secrets --out private-contexts.json
-omniroute contexts import contexts.json            # 덮어쓰기; 기존 항목을 유지하려면 --merge
-omniroute contexts migrate --yes                  # 레거시 일반 텍스트 토큰을 키체인으로 이동
+omniroute contexts import contexts.json            # overwrite; --merge to keep existing
+omniroute contexts migrate --yes                  # move legacy plaintext tokens to keychain
 ```
 
-`--include-secrets`는 내보내기 전에 키체인 참조를 확인하고, 참조된 자격 증명을 읽을 수
-없는 경우 실패합니다. `--no-secrets`는 항상 우선합니다. 내보내기 파일은 모드 `0600`으로
-원자적으로 작성됩니다. 명시적인 비밀 정보가 포함된 내보내기는 비밀 자료로 취급하십시오.
-사용 가능한 OS 키체인이 없는 헤드리스 시스템에서는 CLI가 모드 `0600`으로 `config.json`으로
-폴백하고 일회성 경고를 출력합니다. 이 모드에서는 기본 내보내기가 수정된 상태로 유지됩니다.
+`--include-secrets` 내보내기 전에 키체인 참조를 확인하고 참조된 자격 증명을 읽을 수 없으면 실패합니다. `--no-secrets` 항상 우선합니다. 내보내기 파일은 `0600` 모드를 사용하여 원자적으로 작성됩니다. 명시적인 비밀이 포함된 내보내기를 비밀 자료로 취급합니다. 사용 가능한 OS 키체인이 없는 헤드리스 시스템에서 CLI 는 `0600` 모드를 사용하여 `config.json` 로 돌아가고 일회성 경고를 인쇄합니다. 이 모드에서는 기본 내보내기가 수정된 상태로 유지됩니다.
 
 ---
 

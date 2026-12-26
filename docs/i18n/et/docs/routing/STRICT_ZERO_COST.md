@@ -60,98 +60,51 @@ kohe pärast `filterPaidOnlyCandidates`-i):
      arv) ning teatatud `remainingFreeAllowance` ületab väikest ohutusvaru.
 4. **`freeType: "discontinued"`** → välistatakse alati.
 
-## Ühenduse ohutus (kontroll ühenduse, mitte kunagi kandidaadi kaupa)
+## Ühenduse ohutus (ühendusepõhine kontroll, mitte kunagi kandidaadi kohta)
 
-Automaatselt kombineeritavas kandidaatide kogumis olev kandidaat ei ole alati seotud ühe ühendusega. „Loogilisel“ kandidaadil
-(`connectionId: null`) on lubatud ühenduste loend `allowedConnectionIds` — üks või mitu tegelikku
-teenusepakkuja ühendust/kontot, millest ükskõik milline võib päringut teenindada — ning tegelikult
-kasutatav konto otsustatakse hiljem, edastamise ajal, failis `open-sse/services/combo/autoStrategy.ts`
-(lõigates `allowedConnectionIds` loendi läbi oma ühenduse valimise loogikaga, umbes ridadel 315–331).
+Automaatse kombineeritud kogumi kandidaat ei ole alati seotud ühe ühendusega. "Loogiline" kandidaat (`connectionId: null`) kannab `allowedConnectionIds` lubamisloendit — üks või mitu tegelikku pakkujat connections/accounts millest igaüks võib taotlust — teenindada, ja tegelikult kasutatud konto otsustab hiljem, väljasaatmise ajal, `open-sse/services/combo/autoStrategy.ts` (lõikub `allowedConnectionIds` oma ühenduse valimise loogikaga, ~ rida 315-331).
 
-STRICT_ZERO_COST kontrollib **iga selles lubatud ühenduste loendis olevat ühendust eraldi**
-(`evaluateCandidateConnections()` failis `strictZeroCostFilter.ts`) ja kirjutab
-`allowedConnectionIds` ümber nii, et see sisaldaks täpselt `SAFE` vastuse saanud alamhulka — mitte
-kunagi täielikku algset loendit ega üht suvaliselt valitud liiget. Täpsemalt:
+STRICT_ZERO_COST kontrollib vaba juurdepääsu olekut** iga ühendus selles lubatud loendis eraldi** (`evaluateCandidateConnections()` in `strictZeroCostFilter.ts`) ja kirjutab `allowedConnectionIds` ümber täpselt tagasi tulnud alamhulgaks `SAFE` — mitte kunagi täielikku algset loendit ega mitte kunagi ühtegi suvaliselt valitud liiget. Konkreetselt:
 
-- Konto A on `SAFE`, konto B on `UNKNOWN` / ammendatud / tasuline → valitavaks jääb ainult A.
-- Kõik kontod on `UNKNOWN` → kandidaat eemaldatakse täielikult (ohutute ühenduste hulk on tühi).
-- Ühe ühendusega kandidaat (`connectionId` on määratud otse, lubatud ühenduste loend puudub), mis kontrolli ei läbi,
-  eemaldatakse täielikult; seda ei tagastata kunagi tühja `allowedConnectionIds` loendiga.
+- Konto A `SAFE`, konto B `UNKNOWN`/ammendatud/arveldatav → Ainult A jääb valitavaks.
+- Kõik kontod `UNKNOWN` → kandidaadist loobutakse täielikult (tühi seifikomplekt).
+- Ebaõnnestunud ühe ühenduse kandidaat (`connectionId` seatud otse, lubatud loend puudub), jäetakse otse välja ja seda ei tagastata kunagi tühja `allowedConnectionIds`.
 
-Kuna `autoStrategy.ts` jõustab juba enne edastamiseks kasutatava ühenduse valimist
-`allowedConnectionIds` väärtuse range lubatud ühenduste loendina, piisab selle ümberkirjutamisest
-kontrollitud `SAFE` alamhulgaks, et tagada, et edastamisel tegelikult kasutatav ühendus on alati selline,
-mida see filter ise kontrollis — mitte kunagi sama kandidaadi mõni muu kontrollimata konto. Regressioonitõendi
-leiate failist `tests/unit/autoCombo/strict-zero-cost-connection-safety.test.ts`
-(võtmeta möödapääsu juhud A/B/C, mitme konto juhud 1–5).
+Kuna `autoStrategy.ts` rakendab `allowedConnectionIds` juba enne saatmiseks ühenduse valimist kõva lubamisloendina, piisab selle ümberkirjutamisest kontrollitud-SAFE-i alamhulka, et tagada, et lähetamisel tegelikult kasutatud ühendus oleks alati selline, see filter ise kontrollib — mitte kunagi teist, kinnitamata kontot samal kandidaadil. Regressioonitõestust vaadake jaotisest `tests/unit/autoCombo/strict-zero-cost-connection-safety.test.ts` (võtmeta möödaviigujuhtumid A/B/C, mitme konto juhtumid 1–5).
 
-`automaatselt avastatud`: homme lisatav teenusepakkuja/mudel, millel on õiged metaandmed
-(kataloogis olemas, kasutusadapteriga, `hardStopGuaranteed: true`), on kasutatav kohe, kui OmniRoute
-sellest teada saab — koodi pole vaja muuta, lubatud loendisse pole vaja kirjet lisada ega selles moodulis
-midagi redigeerida. Kataloogist eemaldatud teenusepakkuja või mudel kaob samal viisil. Regressioonitõendi
-leiate failist `tests/unit/autoCombo/strict-zero-cost-autodiscovery.test.ts` (sisestatavate
-testandmete kaudu, tegelikku kataloogi muutmata).
+`discovered automatically`: homme tarnitud provider/model õigete metaandmetega (kataloogis, kasutusadapteriga, `hardStopGuaranteed: true`) on kasutatav hetkel, kui OmniRoute sellest teada saab. — koodi ei muudeta, valgesse nimekirja ei lisata, selles moodulis pole midagi muuta. Kataloogist eemaldatud kaob samamoodi. Regressioonitõendite saamiseks vaadake `tests/unit/autoCombo/strict-zero-cost-autodiscovery.test.ts` (süstitavate kinnitusdetailide kaudu, mitte tegeliku kataloogi muteerimisega).
 
 ## Kvoodi vahemällu salvestamine (`open-sse/services/autoCombo/freeAccessQuota.ts`)
 
-Taaskasutab funktsiooni `getUsageForProvider()` — teist kvoodisüsteemi ei ole. Selle ees asub
-lühiajaline, mälus hoitav ja protsessi elueaga piiratud vahemälu (TTL võrdub vaikeväärtusega
-`autoRefreshProviderQuotaInterval`), et Telegrami mastaabis päringusagedus ei käivitaks iga kandidaadi
-ja iga päringu kohta reaalajas arveldus-API kutset. Lugemine on sünkroonne: vahemälu puudujääk tagastab
-`undefined` (→ välistatakse, tõrke korral keelatakse) ja käivitab taustal värskendamise _järgmise_
-lugemise jaoks — kandidaatide kogumi koostamise teel ei oodata kunagi võrgukutse lõppemist.
+Taaskasutab `getUsageForProvider()` — teist kvoodisüsteemi. Selle ees on lühike, mälus olev protsessi eluaegne vahemälu (TTL võrdub vaikeväärtusega `autoRefreshProviderQuotaInterval`), nii et Telegrami skaala päringumäär ei käivita kunagi reaalajas arveldus-API kõnet kandidaadi ja päringu kohta. Lugemised on sünkroonsed: vahemälu puudujääk tagastab `undefined` (välja arvatud →, tõrkesuletud) ja käivitab _järgmise_ lugemise — taustavärskenduse. Miski kandidaadikogumi ehitusteel ei oota kunagi võrgukõnet. Taotlus ise ootab üks kord: kui puuduv näit on kõik, mis jätab suletud marsruudi tühjaks, loeb `buildAutoRoute()` (`src/sse/handlers/autoRouting.ts`) seda kuni 2,5 sekundiks ja koostab basseini uuesti, enne kui marsruudist [keeldutakse](./AUTO-COMBO.md#when-an-auto-route-is-refused-http-503). See lugemine uuendab kõigepealt aegunud OAuth märki; taustal olevad ei tee seda kunagi.
 
-`invalidateFreeAccessState(provider, connectionId)` kutsutakse funktsioonist
-`src/sse/services/auth.ts::markAccountUnavailable()` kohe, kui ühendus mis tahes põhjusel ebaõnnestub,
-et juba järgmine kogumi koostamine leiaks puhta vahemälu puudujäägi, mitte aegunud `SAFE` kirje —
-pärast vastust 402/403 või kvoodi ammendumist ei ole vaja TTL-i lõppemist oodata.
+`invalidateFreeAccessState(provider, connectionId)` kutsutakse `src/sse/services/auth.ts::markAccountUnavailable()` hetkel, kui ühendus mingil põhjusel ebaõnnestub, nii et juba järgmine basseini ehitamine loeb aegunud `SAFE` -kirje asemel puhta vahemälu missi — ei oota TTL pärast 402/403/quota-exhausted vastust.
 
-## ToS-i kaitse (majanduslikust ohutusest sõltumatu)
+## ToS valvur (sõltumatu majanduslikust ohutusest)
 
-`excludeTosAvoid` (vaikimisi `false`) eemaldab kõik kandidaadid, mille kureeritud `tos`-i otsus
-(`FreeModelBudget.tos`) on `"avoid"` — see kasutab sama välja, mida `hidePaidModels`-i sõsardokumendid
-(`docs/reference/FREE_TIERS.md`) juba täidavad. See on teadlikult eraldatud
-`freeAccessPolicy`-st: kandidaat võib olla majanduslikult `SAFE`, kuid siinkohal siiski
-lepingulistel põhjustel välistatud, või jääda alles, kui see kaitse on välja lülitatud, isegi kui
-`freeAccessPolicy: "strict"` on sisse lülitatud.
+`excludeTosAvoid` (vaikimisi `true`) tühistab kõik kandidaadid, kelle kureeritud `tos` otsus (`FreeModelBudget.tos`) on `"avoid"` — kasutab sama välja uuesti `hidePaidModels`-i sõsardokumendid (`docs/reference/FREE_TIERS.md`), mis on juba asustatud. Eraldage teadlikult `freeAccessPolicy`: kandidaadi võib majanduslikult `SAFE` olla ja ikkagi lepingulistel põhjustel välistada või jätta sisse, kui see valvur on välja lülitatud, isegi kui `freeAccessPolicy: "strict"` on sisse lülitatud.
 
-## Kuidas näha, mida kaitse välistab
+## Vaadates, mida valvur välistab
 
-`GET /v1/auto-combo/{channel}/candidates` loetleb kõik kandidaadid, sealhulgas need, mille see kaitse
-väljasaatmisest kõrvale jätaks, ning igaühel on `freeAccessExclusion` — `null`, kui kaitse tingimus on
-täidetud, vastasel juhul põhjus. Loend annab teavet, kuid ei jõusta kunagi midagi. Reegli väljalülitamisel
-jääb väli kõikjal väärtusele `null` ega põhjusta lisakulu.
+`GET /v1/auto-combo/{channel}/candidates` loetleb kõik kandidaadid, sealhulgas need, keda see valvur ei läheks, ja igaüks kannab `freeAccessExclusion` — `null` kui valvur on rahul, vastasel juhul põhjus. noteerimisaruanded; see ei kehti kunagi. Poliitika väljalülitamine jätab kõikjal `null` ja ei maksa midagi.
 
-| `freeAccessExclusion`  | Mida see tähendab                                                                                                            | Mida sellega ette võtta                                                                                               |
-| :--------------------- | :--------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------- |
-| `not-in-catalog`       | Pakkuja/mudeli paar puudub loendist `FREE_MODEL_BUDGETS`.                                                                    | Lisa kureeritud kirje või lepi sellega, et uued paarid on algselt välistatud — nii on see kavandatud.                 |
-| `regime-not-free`      | Kirje on kataloogis, kuid selle `freeType` ei anna tasuta juurdepääsu (näiteks lõpetatud tasand).                            | Midagi pole parandada. Mudel maksab raha.                                                                             |
-| `no-hard-stop`         | Tasuta režiim, kuid `hardStopGuaranteed` ei ole `true`, mistõttu võib piirmäära ületamine märkamatult arveldamise käivitada. | Kontrolli pakkuja tingimusi ja määra lipp, lisades allika kommentaari — mitte kunagi pelgalt kataloogi kasvatamiseks. |
-| `contradictory-noauth` | Autentimiseta kandidaat, mille kataloogikirje ei ole `keyless`. Vastuoluliste metaandmete korral tõrkub suletult.            | Paranda kataloogikirje; need kaks fakti on vastuolus.                                                                 |
-| `exhausted`            | Värske näit ütleb, et piirmäär on ära kasutatud.                                                                             | Oota lähtestamist. See laheneb iseenesest.                                                                            |
-| `state-unknown`        | Kvoodi näit puudub või on usaldamiseks liiga vana.                                                                           | Uuri olukorda: pakkujal ei pruugi olla registreeritud kasutusadapterit või kvoodi päring nurjub.                      |
-| `no-connection`        | Kandidaadil pole kontrollimiseks üldse kontot.                                                                               | See pole kvoodiprobleem: kandidaat loodi ilma ühenduseta, seega ei otsitud midagi. Kontrolli, kuidas kogum koostati.  |
+| `freeAccessExclusion`  | Mida see tähendab                                                                                                   | Mida sellega teha                                                                                                                     |
+| :--------------------- | :------------------------------------------------------------------------------------------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------ |
+| `not-in-catalog`       | provider/model paar `FREE_MODEL_BUDGETS` st puudub.                                                                 | Lisage kureeritud kirje või nõustuge, et uued paarid algavad välistatud — mis on kujundus.                                            |
+| `regime-not-free`      | Kataloogis, kuid selle `freeType` ei anna tasuta juurdepääsu (näiteks katkestatud tase).                            | Pole midagi parandada. Mudel maksab raha.                                                                                             |
+| `no-hard-stop`         | Vaba režiim, kuid `hardStopGuaranteed` ei ole `true`, nii et piirmäära ületamine võib vaikselt hakata arveldama.    | Kontrollige teenusepakkuja tingimusi ja määrake kommentaaris lipp koos allikaga — et mitte kunagi kataloogi kasvatada.                |
+| `contradictory-noauth` | Autentimata kandidaat, kelle kataloogikirje ei ole `keyless`. Ebajärjekindlate metaandmete korral sulgemine nurjus. | Parandage kataloogi kirje; need kaks fakti ei nõustu.                                                                                 |
+| `exhausted`            | Värske lugemine ütleb, et toetus on ära kasutatud.                                                                  | Oodake lähtestamist. See laheneb iseenesest.                                                                                          |
+| `state-unknown`        | Kvoodi lugemist pole või see on usaldamiseks liiga vana.                                                            | Vaadake: pakkujal ei pruugi olla registreeritud kasutusadapterit või kvoodi toomine ebaõnnestub.                                      |
+| `no-connection`        | Kandidaadil pole üldse kontot, mida kontrollida.                                                                    | Pole kvoodiprobleem: kandidaat ehitati ilma ühenduseta, nii et midagi ei otsitud kunagi. Kontrollige, kuidas bassein on kokku pandud. |
 
-Kaks viimast tasub teineteisest eristada. Ammendatud piirmäär lähtestub iseenesest; näit, mis
-kunagi ei saabu, tähendab, et päring ise on katki, ning seni paistsid mõlemad väljastpoolt
-ühesugused — kandidaat lihtsalt kadus.
+Kaks viimast on paar, mida tasub eraldada. Ammendatud toetus lähtestatakse iseenesest; näit, mis ei jõua kunagi kohale, tähendab, et otsing ise on katki ja siiani paistsid mõlemad väljastpoolt identsed — kandidaat lihtsalt kadus.
 
-**Üks lünk on alles ja see on tahtlik.** `excludeTosAvoid` eemaldab kandidaadid endiselt enne
-loendi koostamist, seega puudub kureeritud väärtusega `tos: "avoid"` mudel ilma põhjenduseta — sama
-nähtamatus, mille see jaotis just nullkulukaitse puhul kõrvaldas. Ka selle lünga sulgemine eeldab
-otsustamist, mida peaks ToS-i alusel välistamise kohta teatama, mis on majanduslikust ohutusest
-eraldi küsimus; see leht nimetab lünga, mitte ei teeskle, et seda pole.
+**Üks lünk jääb ja see on tahtlik.** `excludeTosAvoid` eemaldab kandidaadid ikka veel enne kirje koostamist, seega puudub `tos: "avoid"` kureeritud mudel ilma põhjuseta — sama nähtamatus on see jaotis just nullkuluvalve jaoks suletud. Ka selle sulgemine tähendab otsustamist, mida ToS välistamine peaks kajastama, mis on majandusohutusest eraldiseisev küsimus; see leht pigem nimetab tühimikku kui teeskleb, et seda seal pole.
 
-Võrguühenduseta enne/pärast-võrdluseks töötab `npx tsx scripts/ad-hoc/dry-run-strict-zero-cost.ts`
-endiselt aktiivse eksemplari kandidaatide väljundiga; see loeb iga kandidaadi tegelikku
-`connectionId`-d, seega kontrollib ka ühenduse ohutuse teed. Võtmeta kandidaadid peavad saabuma
-sünteetilise autentimiseta `connectionId`-ga, mitte kunagi tegeliku ühendusega. kandidaatide täpne arv sõltub endiselt reaalajas mudelite
-avastamisest ning seda tuleks vanemast käivitusest kopeerimise asemel mõõta sihtjuurutuses.
-`recurring-*` kandidaat pääseb läbi ainult siis, kui tal on nii registreeritud kasutusadapter kui ka
-`hardStopGuaranteed: true`; puudulike metaandmete korral tõrgub süsteem endiselt suletult.
+Võrguühenduseta before/after puhul töötab `npx tsx scripts/ad-hoc/dry-run-strict-zero-cost.ts` endiselt reaalajas eksemplari kandidaatide väljundi vastu; see loeb iga kandidaadi tegelikku `connectionId`, seega kasutab see ka ühenduse turvateed. Võtmeta kandidaadid peavad saabuma sünteetilise autentimata `connectionId`, mitte kunagi tõelise ühendusega. Täpne kandidaatide arv sõltub endiselt reaalajas mudeli avastamisest ja seda tuleks mõõta sihtkasutusel, mitte kopeerida vanemast katsest. `recurring-*` kandidaat läheb läbi ainult siis, kui sellel on nii registreeritud kasutusadapter kui ka `hardStopGuaranteed: true`; mittetäielikud metaandmed jäävad suletuks.
 
-Kui `excludeTosAvoid: true`, eemaldatakse iga kandidaat, mille kureeritud väärtus on `tos: "avoid"`. See on ToS-i kaitse sisselülitamise eeldatav kompromiss,
-mitte viga: just sel põhjusel on kaitse vaikimisi `false` (vt eespool jaotist „ToS-i kaitse”).
+Vaikimisi `excludeTosAvoid: true` puhul eemaldatakse kõik `tos: "avoid"` -na kureeritud kandidaadid, mis võib tühjendada juurutuse ülejäänud võtmeta kogumi. See on ToS valvuri eeldatav kompromiss, mitte viga. Nende pakkujate `auto` -marsruutidel aktsepteerimiseks lülitage kombinatsioonide lehel sisse käsk „Kaasa teenusepakkujad, mis on märgitud ToS: väldi automaatrežiimis” või salvestage `excludeTosAvoid: false`.
 
 ## Lubamine
 
@@ -160,4 +113,4 @@ PUT /api/settings
 { "freeAccessPolicy": "strict", "excludeTosAvoid": false }
 ```
 
-Mõlema uue sätte vaikeväärtused on funktsioonieelsed väärtused (`"off"` / `false`) — kummagi lubamine ei muuda olemasolevat `auto/*` marsruutimise käitumist.
+`freeAccessPolicy` vaikimisi on `"off"`, mis ei muuda `auto/*` marsruutimises midagi. `excludeTosAvoid` vaikimisi on `true`; ülaltoodud näide lülitab selle välja.

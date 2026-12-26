@@ -1694,63 +1694,39 @@ Authorization: Bearer your-api-key
 Content-Type: multipart/form-data
 ```
 
-設定されている任意の STT プロバイダーを使用して音声ファイルを文字起こしします。パスの最初の
-セグメントでネイティブプロバイダーを選択します（`openai/…`、`deepgram/…`）。別のベンダーのモデルを
-再エクスポートするゲートウェイでは、修飾済み ID を使用します
-（`openrouter/deepgram/nova-3`）。
+構成されたSTTプロバイダーを使用して音声ファイルを文字起こしします。最初のパス セグメントでは、ネイティブ プロバイダー (`openai/…`、 `deepgram/…`) が選択されます。別のベンダーのモデルを再エクスポートするゲートウェイは、修飾 ID (`openrouter/deepgram/nova-3`) を使用します。
 
-**Speech to Text** タブで **Codex Transcribe (OAuth)** を選択するか、
-`model=cx/transcribe`（`codex/transcribe` も使用可能）を送信します。OmniRoute は既存の Codex OAuth
-接続を再利用し、録音を ChatGPT の内部文字起こしエンドポイントに送信します。
+選択**Codex転記 (OAuth)**で**音声からテキストへ**タブをクリックするか、 `model=cx/transcribe`を送信します (`codex/transcribe`も機能します)。 OmniRoute既存のCodex OAuth接続を再利用し、録音をChatGPTの内部転写エンドポイントに送信します。
 
-> **非公式のエンドポイントです。** これは OpenAI の文書化された API ではありません。音声は
-> 接続に設定されたプロキシを経由し、Codex OAuth アカウントで OpenAI に送信されます。また、
-> エンドポイントは予告なく変更されたり、動作しなくなったりする可能性があります。これはモデルによる
-> オプトイン方式のみで、`cx/transcribe` が自動選択されることはありません。OpenAI への送信が許可されている
-> 音声に対してのみ使用してください。
+> **Unofficial endpoint.** This is not a documented OpenAI API. The audio is sent to OpenAI under the Codex OAuth account (through the connection's configured proxy), and the endpoint can change or stop working without notice. It is opt-in by model only: `cx/transcribe` is never auto-selected. Use it only for audio you are authorized to send to OpenAI.
 
-このモデルは、最大 25 MiB、120 秒の multipart `file` を受け付けます。オプションの
-`response_format` は `json`（デフォルト。`text` フィールドを含む）または `text` です。言語、
-プロンプト、タイムスタンプ、字幕形式はサポートされていません。FFmpeg は音声をローカルで
-モノラル 16 kHz PCM16 WAV に変換します。FFmpeg は `PATH` 上に存在する必要があります。デフォルトの Docker
-イメージには含まれていないため、`--build-arg OMNIROUTE_INSTALL_FFMPEG=1` を指定してビルドしてください。
-FFmpeg がない場合、リクエストは 503 で失敗します。
+このモデルは、最大 25 MiBおよび 120 秒のマルチパート`file`を受け入れます。オプションの`response_format`は、 `json` (デフォルト、 `text`フィールド付き) または`text`です。言語、プロンプト、タイムスタンプ、および字幕の形式はサポートされていません。 FFmpegオーディオをローカルでモノラル 16 kHz PCM16 WAVに変換します。 FFmpeg `PATH`上に存在する必要があります。デフォルトのDockerイメージにはこれが含まれていないため、 `--build-arg OMNIROUTE_INSTALL_FFMPEG=1`を使用してビルドします。 FFmpegがないと、リクエストは 503 で失敗します。
 
-**リクエスト:**
+**リクエスト：**
 
 ```bash
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@recording.mp3" \
-  -F "model=openai/whisper-1"
+  -F "model=openai/gpt-transcribe"
 ```
 
-**レスポンス:**
+**応答：**
 
 ```json
 {
   "text": "Hello, this is the transcribed audio content.",
-  "task": "transcribe",
-  "language": "en",
-  "duration": 12.5
+  "languages": [{ "code": "en" }]
 }
 ```
 
-**モデル ID の例:** `openai/whisper-1`（OpenAI キーが必要）、
-`openrouter/deepgram/nova-3`（OpenRouter キーが必要）、
-`deepgram/nova-3`（ネイティブの Deepgram キーが必要）。単独の
-`deepgram/nova-3` リクエストでは、OpenRouter は使用されません。
+**モデル ID の例:** `openai/gpt-transcribe`、 `deepgram/nova-3`、 `openrouter/deepgram/nova-3`。プレフィックスによってプロバイダーが選択されます。そのプロバイダーにキーがない場合、リクエストは同じモデルをリストし、 APIキーがブロックしない最初に接続されたプロバイダーに送信されます。そのため、 OpenRouterのみにキーがある場合、 `deepgram/nova-3`はOpenRouterを経由します。カスタム プロバイダーの音声はそのプロバイダーに残ります。
 
-**サポートされている形式:** `mp3`、`wav`、`m4a`、`flac`、`ogg`、`webm`。
+**サポートされている形式:** `mp3`、 `wav`、 `m4a`、 `flac`、 `ogg`、 `webm`。
 
-**Gemini Live (`gemini/gemini-3.5-transcribe-live`):** Gemini Live
-WebSocket 経由のファイルモード文字起こし（Gemini API キーが必要）です。アップロードされたファイルは
-`ffmpeg` で 16 kHz モノラル PCM に変換され（ファイルがすでに 16 kHz モノラル PCM WAV の場合を除き、
-`PATH` 上に存在する必要があります）、セッションにストリーミングされ、確定したテキストが
-`{ "text": "..." }` として返されます。オプションの `language` および `prompt` フォームフィールドは転送されます。
-制限事項: 25 MiB を超えるアップロード、またはデコード後の音声が 10 分を超える場合は
-`413` が返されます。変換に 60 秒を超えてかかる場合は強制終了され、`504` が返されます。API キーは
-`x-goog-api-key` ヘッダーでのみ送信され、WebSocket URL に含まれることはありません。
+**OpenAI (`openai/gpt-transcribe`、 `openai/whisper-1`):** `gpt-transcribe`では`json`形式を使用します。 `languages[]`および`keywords[]`フォーム フィールドを繰り返し使用します。単一の`language`は`languages[]`として転送されます。タイムスタンプ`verbose_json`、 `srt`または`vtt`には、 `whisper-1`使用します。これは、 OpenAI `/v1/audio/translations`とともに 2027-02-26 にシャットダウンします。
+
+**Geminiライブ (`gemini/gemini-3.5-transcribe-live`):** Gemini Live WebSocketを介したファイルモードの転写 ( Gemini APIキーが必要)。アップロードは`ffmpeg`を使用して 16 kHzモノラルPCMに変換され (ファイルが既に 16 kHzモノラルPCM WAVでない限り、 `PATH`上にある必要があります)、セッションにストリーミングされ、最終的なテキストが`{ "text": "..." }`として返されます。オプションの`language`および`prompt`フォーム フィールドが転送されます。制限: 25 MiBを超えるアップロード、または 10 分を超えるデコードされた音声は`413`応答します。 60 秒を超えて実行される変換は強制終了され、 `504`と応答します。 APIキーは`x-goog-api-key`ヘッダーでのみ送信され、 WebSocket URLでは送信されません。
 
 ---
 

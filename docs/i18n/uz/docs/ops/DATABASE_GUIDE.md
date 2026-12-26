@@ -576,18 +576,18 @@ Agar u `ok` dan boshqa natija qaytarsa, **maʼlumotlar bazasidan foydalanishni d
 
 ---
 
-## Favqulodda holatdan tiklash
+## Falokatni tiklash
 
-### 1-holat: WAL fayli yoʻqolgan
+### 1-stsenariy: WAL fayl yo‘qolgan
 
-`-wal` fayli yoʻq, ammo `-shm` va asosiy maʼlumotlar bazasi shikastlanmagan:
+`-wal` fayli yoʻq, lekin `-shm` va asosiy DB buzilmagan:
 
 ```bash
-# Keyingi ochishda avtomatik ravishda tiklanadi
+# Recovers automatically on next open
 omniroute
 ```
 
-Agar SQLite avtomatik ravishda tiklay olmasa:
+Agar SQLite avtomatik tiklana olmasa:
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite ".recover" > recovered.sql
@@ -595,29 +595,28 @@ sqlite3 recovered.db < recovered.sql
 mv recovered.db ~/.omniroute/storage.sqlite
 ```
 
-### 2-holat: Asosiy maʼlumotlar bazasi fayli buzilgan
+### 2-stsenariy: Asosiy DB fayli buzilgan
 
-Zaxira nusxasidan tiklang:
+Zaxiradan tiklash:
 
 ```bash
-omniroute backup restore <backup-id>
+omniroute restore <backup-id>
 ```
 
-`omniroute sync pull [outPath]` faqat ishlab turgan serverdan toʻliq `.tar.gz` arxivini yuklab oladi
-(`GET /api/db-backups/exportAll`, operator hisob maʼlumotlari talab qilinadi); u hech narsani tiklamaydi.
+`omniroute sync pull [outPath]` faqat ishlaydigan serverdan to'liq `.tar.gz` arxivini yuklab oladi (`GET /api/db-backups/exportAll`, operator hisob ma'lumotlari talab qilinadi); hech narsani tiklamaydi.
 
-### 3-holat: Shifrlash kaliti yoʻqolgan
+### Stsenariy 3: Shifrlash kaliti yo'qolgan
 
-Kalitsiz **tiklashning iloji yoʻq**. Shifrlangan maydonlarni oʻqib boʻlmaydi. Barcha provayderlarni yangi hisob maʼlumotlari bilan qoʻlda qayta qoʻshing.
+**Qayta tiklash mumkin emas** kalitsiz. Shifrlangan maydonlarni o'qib bo'lmaydi. Barcha provayderlarni yangi hisobga olish ma'lumotlari bilan qo'lda qayta qo'shing.
 
-> **Oldini olish chorasi**: Shifrlash kalitining zaxira nusxasini har doim alohida, yaxshisi parollar menejeri yoki KMS tizimida saqlang.
+> **Yumshatish** : Shifrlash kalitini har doim alohida-alohida, ideal holda parol menejerida yoki KMS da zaxiralang.
 
-### 4-holat: Disk toʻlgan
+### Stsenariy 4: Disk to'la
 
-SQLite `SQLITE_FULL` xatolarini qaytaradi. Diskda joy boʻshating, soʻng quyidagini bajaring:
+SQLite `SQLITE_FULL` xatolarini qaytaradi. Bo'sh disk maydoni, keyin:
 
 ```bash
-# Joy bo'shatish uchun WAL nazorat nuqtasini yarating
+# Checkpoint WAL to free up space
 sqlite3 ~/.omniroute/storage.sqlite "PRAGMA wal_checkpoint(TRUNCATE);"
 ```
 

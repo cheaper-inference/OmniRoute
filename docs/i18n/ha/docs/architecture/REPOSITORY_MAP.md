@@ -75,7 +75,7 @@ Duk fayilolin da aka bibiya a tushen ma'ajiya (`git ls-files | grep -v /`), an h
 | Fayil       | Manufar                                                                                            |
 | ----------- | -------------------------------------------------------------------------------------------------- |
 | `AGENTS.md` | Tushen gaskiya guda ɗaya ga kowane mataimaki AI : tarurruka, ƙofofi masu inganci, Dokoki masu wuya |
-| `CLAUDE.md` | Claude Code – takamaiman deltas; shigo da `AGENTS.md`                                              |
+| `CLAUDE.md` | Claude Code– takamaiman deltas; shigo da `AGENTS.md`                                               |
 | `GEMINI.md` | Gemini-takamaiman deltas; ya koma `AGENTS.md`                                                      |
 
 Jagororin jagororin kuma suna nan kusa da lambar da suka bayyana: `open-sse/services/AGENTS.md` da `src/lib/db/AGENTS.md`.
@@ -116,7 +116,7 @@ Jagororin jagororin kuma suna nan kusa da lambar da suka bayyana: `open-sse/serv
 | `eslint.complexity.config.mjs`            | Saitin tsaye tare da ainihin `complexity` + `max-lines-per-function` kawai (an yi amfani da gwaje-gwaje)  |
 | `prettier.config.mjs` / `.prettierignore` | dokokin Prettier da keɓewa                                                                                |
 | `.editorconfig`                           | Matsalolin edita (shiga cikin sarari 2)                                                                   |
-| `.markdownlint.json`                      | Shawarwari markdown lint (`npm run lint:md`)                                                              |
+| `.markdownlint.json`                      | Shawarwari markdown lint (`npm run lint:md`), fayilolin da ya tsallake cikin `.markdownlint-cli2.jsonc`   |
 | `.vale.ini`                               | Nasiha prose lint (`npm run lint:prose`), ƙamus a cikin `.vale/`                                          |
 
 ### Gwaje-gwaje, kimantawa da ɗaukar hoto
@@ -221,7 +221,7 @@ src/
 | `app/(dashboard)/home/`                                             | Fuskar allo da widget din sa                                                                                                                                                                         |
 | `app/docs/`                                                         | Docs Viewer yana fassara sassan Fumadocs da aka jera a cikin `source.config.ts`                                                                                                                      |
 | `app/layout.tsx`, `page.tsx`, `manifest.ts`, `globals.css`          | Tushen tushen, shigarwar tushen (juyawa), bayyana PWA, CSS na duniya                                                                                                                                 |
-| `app/error.tsx`, `global-error.tsx`, `not-found.tsx`, `loading.tsx` | Kuskuren iyakoki da koma baya                                                                                                                                                                        |
+| `app/error.tsx`, `global-error.tsx`, `not-found.tsx`, `loading.tsx` | Iyakoki na kuskure da koma baya                                                                                                                                                                      |
 
 hanyoyin API suna bin `Route → CORS → Zod validation → optional auth → policy → handler`; duba [ARCHITECTURE.md](ARCHITECTURE.md) da [API_REFERENCE.md](../reference/API_REFERENCE.md).
 
@@ -236,7 +236,7 @@ Kusan manyan manyan fayiloli 90 da kusan manyan manyan kayayyaki 90. Manyan kung
 | Database                     | `db/` — module modules, `migrations/`, `adapters/`, `repositories/`, `migrationRunner/`                             | [`src/lib/db/AGENTS.md`](../../src/lib/db/AGENTS.md), [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md)                                            |
 | Amfani, ƙididdiga da ciyarwa | `usage/`, `quota/`, `spend/`                                                                                        | [QUOTA_SHARE.md](../routing/QUOTA_SHARE.md), [COST_TRACKING.md](../guides/COST_TRACKING.md)                                                    |
 | Masu bayarwa da samfuri      | `providers/`, `providerModels/`, `modelValidation/`, `catalog/`, `radar/`, `freeProxyProviders/`                    | [RADAR.md](../frameworks/RADAR.md), [MODEL-VALIDATION.md](../guides/MODEL-VALIDATION.md)                                                       |
-| OAuth and credentials        | `oauth/` (masu bayarwa/, ayyuka/, kayan aiki/), `zed-oauth/`, `copilot/`, `cursor/`, `credentialHealth/`            | `resolvePublicCred()` (doctar mai aiki, ba a yi aiki da jama'a ba)                                                                             |
+| OAuth and credentials        | `oauth/` (masu samarwa/, ayyuka/, kayan aiki/), `zed-oauth/`, `copilot/`, `cursor/`, `credentialHealth/`            | `resolvePublicCred()` (doctar mai aiki, ba a yi aiki da jama'a ba)                                                                             |
 | Tsaro da mulki               | `guardrails/`, `compliance/`, `pii/`, `security/`                                                                   | [GUARDRAILS.md](../security/GUARDRAILS.md), [COMPLIANCE.md](../security/COMPLIANCE.md)                                                         |
 | Siffofin wakili              | `a2a/`, `acp/`, `cloudAgent/`, `memory/`, `skills/`, `agentSkills/`                                                 | [AGENT_PROTOCOLS_GUIDE.md](../frameworks/AGENT_PROTOCOLS_GUIDE.md), [MEMORY.md](../frameworks/MEMORY.md), [SKILLS.md](../frameworks/SKILLS.md) |
 | Plugins da ayyuka            | `plugins/`, `services/` (masu shigar da sabis da mai kulawa)                                                        | [PLUGINS.md](../frameworks/PLUGINS.md), [EMBEDDED-SERVICES.md](../frameworks/EMBEDDED-SERVICES.md)                                             |
@@ -262,14 +262,14 @@ Manyan kayayyaki masu daraja da ya kamata a sani:
 
 ### `src/lib/db/` — database
 
-| Hanya                 | Manufar                                                                                                                        |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `db/core.ts`          | `getDbInstance()` singleton (WAL journaling)                                                                                   |
-| `db/migrations/`      | An ƙidaya, ƙauran `.sql` masu ƙarfi (fayilolin 236 a lokacin rubutawa; lambar masu gadin `check-migration-numbering.mjs` )     |
-| `db/migrationRunner/` | Mai gudun hijira                                                                                                               |
-| `db/adapters/`        | adaftar direban SQLite (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                       |
-| `db/repositories/`    | aiwatar da ma'ajiyar SQLite (combos, saitattun filin wasa, saiti na hanya)                                                     |
-| `db/<domain>.ts`      | Kimanin nau'ikan yanki guda 213 (masu samarwa, combos, apiKeys, saituna, amfani,…) — koyaushe suna shigo da waɗannan kai tsaye |
+| Hanya                 | Manufar                                                                                                                         |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `db/core.ts`          | `getDbInstance()` singleton (WAL journaling)                                                                                    |
+| `db/migrations/`      | An ƙidaya, ƙauran `.sql` masu ƙarfi (fayilolin 236 a lokacin rubutawa; lambar masu gadin `check-migration-numbering.mjs` )      |
+| `db/migrationRunner/` | Mai gudun hijira                                                                                                                |
+| `db/adapters/`        | adaftar direban SQLite (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                        |
+| `db/repositories/`    | aiwatar da ma'ajiyar SQLite (combos, saitattun filin wasa, saiti na hanya)                                                      |
+| `db/<domain>.ts`      | Kimanin nau'ikan yanki guda 213 (masu samarwa, combos, apiKeys, saituna, amfani,…) — koyaushe suna shigo da waɗannan kai tsaye. |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 

@@ -16,15 +16,15 @@ OmniRoute חושפת מסגרת מיומנויות הניתנת להרחבה ה�
 
 OmniRoute יש שתי מערכות מיומנות נפרדות אך משלימות:
 
-| מֵמַד        | **Omni Skills** (המסמך הזה)                     | **כישורי סוכן**                                                                       |
+| מֵמַד          | **Omni Skills** (המסמך הזה)                     | **כישורי סוכן**                                                                       |
 | :----------- | :---------------------------------------------- | :------------------------------------------------------------------------------------ |
-| מַטָרָה      | LLM tool injection + sandboxed ביצוע            | קטלוג SKILL.md לסוכנים חיצוניים לגלות ולצרוך                                          |
+| מַטָרָה         | LLM tool injection + sandboxed ביצוע            | קטלוג SKILL.md לסוכנים חיצוניים לגלות ולצרוך                                          |
 | מקור האמת    | שוק `src/lib/skills/` +                         | `src/lib/agentSkills/` + `skills/`                                                    |
 | מצב זמן ריצה | מוזרק לבקשות יוצאות, מבוצע באירועי קריאת כלי    | קטלוג סימון סטטי נקודות קצה לגילוי + REST/MCP/A2A                                     |
 | מי משתמש בזה | OmniRoute עצמו (ניתוב משולב, שיחות LLM נכנסות)  | סוכנים חיצוניים, לקוחות MCP, מתזמרים A2A                                              |
-| לִסְפּוֹר    | משתנה (מונחי שוק)                               | 45 ערכי קטלוג (23 API + 21 CLI + 1 config)                                            |
-| פוּרמָט      | `SkillDefinition` עם סכימת הכלים מטפל +         | `SKILL.md` frontmatter + markdown body                                                |
-| תַגלִית      | `/api/skills/*` REST + `omniroute_skills_*` MCP | `/api/agent-skills/*` REST + `omniroute_agent_skills_*` MCP + A2A `list-capabilities` |
+| לִסְפּוֹר        | משתנה (מונחי שוק)                               | 45 ערכי קטלוג (23 API + 21 CLI + 1 config)                                            |
+| פוּרמָט        | `SkillDefinition` עם סכימת הכלים מטפל +         | `SKILL.md` frontmatter + markdown body                                                |
+| תַגלִית        | `/api/skills/*` REST + `omniroute_skills_*` MCP | `/api/agent-skills/*` REST + `omniroute_agent_skills_*` MCP + A2A `list-capabilities` |
 
 **Omni Skills** הם מנוע הביצוע — הם מגדירים מה OmniRoute _יכול לעשות_ כאשר LLM מפעיל כלי.
 
@@ -59,7 +59,7 @@ OmniRoute יש שתי מערכות מיומנות נפרדות אך משלימו
 
 לכל מיומנות יש מצב זמן ריצה השולט מתי היא מוזרקת:
 
-| מצב    | הִתְנַהֲגוּת                                                                |
+| מצב    | הִתְנַהֲגוּת                                                                     |
 | ------ | --------------------------------------------------------------------------- |
 | `on`   | מוזרק תמיד כהגדרת כלי                                                       |
 | `off`  | אף פעם לא הוזרק, אף פעם לא ניתן להפעלה                                      |
@@ -101,7 +101,7 @@ enum SkillStatus {
 
 כאשר `mode="auto"`, כל מיומנות מועמד מקבלת ניקוד בהקשר של הבקשה (`scoreAutoSkill()` in `injection.ts`):
 
-| אוֹת                               | נקודות         |
+| אוֹת                                | נקודות         |
 | ---------------------------------- | -------------- |
 | שם המיומנות מופיע מילה במילה בהקשר | +6             |
 | כל אסימון שם תואם אסימון הקשר      | +2             |
@@ -288,12 +288,12 @@ curl -X POST http://localhost:20128/api/skills/install \
 
 ## טיפים תפעוליים
 
-- **מתג ראשי:** `settings.skillsEnabled = false` חוסם את כל ההפעלות ומחזיר HTTP `503` ב-`/api/skills/executions`. הרישום ממשיך להיטען.
-- **הגבילו תעבורה יוצאת:** השאירו את `SKILLS_SANDBOX_NETWORK_ENABLED` לא מוגדר (ברירת המחדל) כדי לשמור על ארגז חול מבודד לחלוטין מהרשת. הגדרה של `networkEnabled: true` בכל קריאה עדיין מחייבת את אישור המתג הראשי.
-- **התירו תמונות מסוימות:** הגדירו `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"` כדי להרחיב את רשימת ההיתרים.
-- **בקרו הפעלות:** גם `/dashboard/skills/executions` וגם `omniroute_skills_executions` מבצעים שאילתה על `skill_executions`. הפעלות מוצלחות כוללות `durationMs`; הפעלות שנכשלו כוללות `errorMessage`.
-- **ביטול תוקף המטמון:** קראו ל-`skillRegistry.invalidateCache()` לאחר עריכות ידניות במסד הנתונים; אחרת, המתינו 60 שניות.
-- **סביבת עבודה אנונימית:** כאשר `apiKeyId` ריק, כל הקריאות מגובבות לאותה סביבת עבודה `"anonymous"` — קוד המודע לשיתוף צריך תמיד להעביר מפתח אמיתי.
+- **מתג ראשי:** `settings.skillsEnabled = false` חוסם את כל הביצוע ומחזיר HTTP `503` ב- `/api/skills/executions`. הרישום ממשיך להיטען.
+- **נעילת יציאה:** השאר `SKILLS_SANDBOX_NETWORK_ENABLED` לא מוגדר (ברירת מחדל) עבור ארגז חול מלא באוויר. Per-call `networkEnabled: true` עדיין דורש את השער הראשי.
+- **אפשר תמונות ספציפיות:** הגדר `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"` כדי להרחיב את רשימת ההיתרים.
+- **ביצוע ביקורת:** הכרטיסייה ביצועים של `/dashboard/omni-skills` וכלי `omniroute_skills_executions` MCP מבצעים שאילתות `skill_executions`. ריצות מוצלחות כוללות `durationMs`; כשלים כוללים `errorMessage`.
+- **אי תוקף מטמון:** קרא ל- `skillRegistry.invalidateCache()` לאחר עריכות ידניות DB ; אחרת המתן 60 שניות.
+- **סביבת עבודה אנונימית:** כאשר `apiKeyId` ריק, כל השיחות hash לאותו סביבת עבודה `"anonymous"` קוד שיתוף — צריך תמיד להעביר מפתח אמיתי.
 
 ---
 
@@ -329,7 +329,7 @@ curl -X POST http://localhost:20128/api/skills/install \
 
 ### תצורת ברירת מחדל
 
-| סְבִיבָה  | בְּרִירַת מֶחדָל    | ניתן להגדרה באמצעות            |
+| סְבִיבָה     | בְּרִירַת מֶחדָל          | ניתן להגדרה באמצעות            |
 | --------- | ------------------- | ------------------------------ |
 | `timeout` | `30000` (שנות ה-30) | `skillExecutor.setTimeout(ms)` |
 
@@ -441,13 +441,13 @@ OmniRoute נשלח עם סט מיומנויות מובנות (`src/lib/skills/bu
 
 ### קטגוריות מובנות אחרות
 
-| קָטֵגוֹרִיָה | מיומנויות                               | מצב    |
-| ------------ | --------------------------------------- | ------ |
-| קובץ I/O     | `file_read`, `file_write`               | AUTO   |
-| HTTP         | `http_request`                          | AUTO   |
-| לְחַפֵּשׂ    | `web_search`                            | AUTO   |
-| Code Exec    | `eval_code` (ארגז JavaScript/Python)    | HYBRID |
-| מַעֲרֶכֶת    | `execute_command` (ביצוע CLI בארגז חול) | MANUAL |
+| קָטֵגוֹרִיָה   | מיומנויות                               | מצב    |
+| --------- | --------------------------------------- | ------ |
+| קובץ I/O  | `file_read`, `file_write`               | AUTO   |
+| HTTP      | `http_request`                          | AUTO   |
+| לְחַפֵּשׂ      | `web_search`                            | AUTO   |
+| Code Exec | `eval_code` (ארגז JavaScript/Python)    | HYBRID |
+| מַעֲרֶכֶת     | `execute_command` (ביצוע CLI בארגז חול) | MANUAL |
 
 ### הוספת מיומנות מותאמת אישית
 

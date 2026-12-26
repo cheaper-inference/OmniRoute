@@ -281,7 +281,7 @@ Setiap kad ejen juga mempunyai kadnya sendiri** Pulihkan lalai** butang (`POST /
 
 | Semak nama         | Perkara yang disahkan                                     | Petunjuk tentang kegagalan                                                                                                                  |
 | ------------------ | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `server-running`   | Proses pelayan MITM sedang aktif                          | "Pelayan MITM tidak berjalan. Mulakannya dari tab AgentBridge."                                                                             |
+| `server-running`   | Proses pelayan MITM aktif                                 | "Pelayan MITM tidak berjalan. Mulakannya dari tab AgentBridge."                                                                             |
 | `server-reachable` | Pelayan MITM menerima sambungan pada portnya ( kuar TCP ) | "Pelayan MITM tidak menerima sambungan pada portnya. Semak sama ada port itu percuma dan anda mempunyai keistimewaan untuk mengikatnya."    |
 | `cert-exists`      | Sijil MITM telah dijana pada cakera                       | "Belum ada sijil MITM dijana. Hasilkan satu daripada tab AgentBridge."                                                                      |
 | `cert-trusted`     | MITM root CA berada di kedai amanah OS                    | "Akar MITM CA tidak dipercayai oleh kedai OS, jadi pemintasan TLS akan gagal. Percayai sijil daripada tab AgentBridge."                     |
@@ -289,7 +289,7 @@ Setiap kad ejen juga mempunyai kadnya sendiri** Pulihkan lalai** butang (`POST /
 
 **Sepanduk negara yatim piatu:** apabila halaman mengesan keadaan tertinggal akibat ranap sistem (DNS spoof / CA / proksi sistem), kad menunjukkan sepanduk ambar — _"Sesi sebelumnya meninggalkan keadaan sistem di belakang (DNS spoof, CA, atau proksi sistem). Jalankan Pembaikan untuk membersihkannya."_ — dan menyerlahkan** baiki** butang. `Repair` ialah analog lapisan aplikasi bagi bendera `--cleanup` ProxyBridge(ia mewakilkan kepada `repairMitm()` dalam `src/mitm/manager.ts`).
 
-> Akar MITM CA disimpan dipasang merentas stop/start untuk mengelakkan gesaan sudo berulang (tingkah laku yang sama seperti mitmproxy/Charles), jadi mengalih keluarnya adalah satu tindakan yang jelas.** Keluarkan CA** tindakan dan bukannya sesuatu yang berlaku secara automatik semasa berhenti.
+> Akar MITM CA disimpan dipasang merentas stop/start untuk mengelakkan gesaan sudo berulang (tingkah laku yang sama seperti mitmproxy/Charles), jadi mengalih keluarnya adalah tindakan yang jelas** Keluarkan CA** tindakan dan bukannya sesuatu yang berlaku secara automatik semasa berhenti.
 
 ### 3.7 import/export konfigurasi mudah alih
 
@@ -313,7 +313,7 @@ Eksport termasuk tepat tiga keping (lalai terbina dalam sengaja**NOT** dieksport
 }
 ```
 
-**Tingkah laku import** (`POST /api/tools/agent-bridge/config`): pintasan corak dan pemetaan setiap ejen** ganti borong** ; hos tersuai ditambah** secara idempoten** (`INSERT OR IGNORE`). Respons melaporkan bilangan setiap satu telah digunakan:
+**Tingkah laku import** (`POST /api/tools/agent-bridge/config`): pintasan corak dan pemetaan setiap ejen** ganti borong** ; hos tersuai ditambah** secara idempoten** (`INSERT OR IGNORE`). Fail yang memetakan model yang sama lebih daripada sekali untuk satu ejen ditolak dengan `400`, dan tiada apa yang disimpan. Respons melaporkan bilangan setiap satu yang digunakan:
 
 ```jsonc
 { "ok": true, "bypassPatterns": 1, "customHosts": 1, "agents": 1 }
@@ -472,40 +472,40 @@ Jika AgentBridge memintas tetapi semua permintaan gagal:
 
 ---
 
-## §7 Rujukan API
+## §7 rujukan API
 
-Semua laluan ialah `LOCAL_ONLY` (gelung balik sahaja, dikuatkuasakan sebelum pengesahan) dan `SPAWN_CAPABLE`. Lihat `src/server/authz/routeGuard.ts`.
+Semua laluan adalah `LOCAL_ONLY` (gelung belakang sahaja, dikuatkuasakan sebelum auth) dan `SPAWN_CAPABLE`. Lihat `src/server/authz/routeGuard.ts`.
 
 Laluan asas: `/api/tools/agent-bridge/`
 
-| Kaedah              | Laluan                                         | Penerangan                                                                                                                 |
-| ------------------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| GET                 | `/api/tools/agent-bridge/state`                | Keadaan pelayan global + pengesanan/status bagi setiap ejen                                                                |
-| GET                 | `/api/tools/agent-bridge/agents`               | Senaraikan ejen berdaftar (id, nama, hos, kebolehgunaan, keadaan)                                                          |
-| GET                 | `/api/tools/agent-bridge/agents/{id}`          | Keadaan satu ejen (konfigurasi sasaran + pengesanan + keadaan tersimpan)                                                   |
-| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | Kemas kini `setup_completed` untuk ejen                                                                                    |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | Jalankan prob pengesanan untuk ejen (`installed`, `version?`, `path?`)                                                     |
-| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | Dayakan/nyahdayakan DNS untuk ejen (`{enabled: boolean}`)                                                                  |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Pemetaan model untuk ejen                                                                                                  |
-| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Gantikan pemetaan model                                                                                                    |
-| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | Pulihkan lalai: batalkan penyamaran DNS ejen ini, kosongkan pemetaannya dan tetapkan semula keadaannya (lihat §3.6)        |
-| POST                | `/api/tools/agent-bridge/server`               | Mulakan/hentikan/mulakan semula pelayan (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)            |
-| GET                 | `/api/tools/agent-bridge/cert`                 | Status sijil (`exists`, `trusted`, `path`)                                                                                 |
-| POST                | `/api/tools/agent-bridge/cert`                 | Percayai (pasang) CA akar MITM                                                                                             |
-| DELETE              | `/api/tools/agent-bridge/cert`                 | Batalkan kepercayaan (alih keluar) CA akar MITM — idempoten (lihat §3.6)                                                   |
-| POST                | `/api/tools/agent-bridge/cert/regenerate`      | Jana semula sijil aktif tanpa mengubah model sijil (daun legasi atau putaran CA akar — lihat §3.1)                         |
-| GET                 | `/api/tools/agent-bridge/cert/download`        | Strim sijil PEM aktif untuk dimuat turun (`ca.crt` bagi model CA akar, `server.crt` pada pemasangan daun legasi)           |
-| GET                 | `/api/tools/agent-bridge/bypass`               | Senaraikan corak pintasan (`default` + `user`)                                                                             |
-| POST                | `/api/tools/agent-bridge/bypass`               | Gantikan semua corak pintasan yang ditakrifkan pengguna                                                                    |
-| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | Alih keluar satu corak pintasan yang ditakrifkan pengguna                                                                  |
-| GET                 | `/api/tools/agent-bridge/diagnose`             | Ujian kendiri saluran paip tangkapan (lihat §3.6)                                                                          |
-| POST                | `/api/tools/agent-bridge/repair`               | Batalkan keadaan sistem MITM yatim (lihat §3.6)                                                                            |
-| GET                 | `/api/tools/agent-bridge/config`               | Eksport konfigurasi JSON mudah alih (lihat §3.7)                                                                           |
-| POST                | `/api/tools/agent-bridge/config`               | Import konfigurasi JSON mudah alih (lihat §3.7)                                                                            |
-| GET                 | `/api/tools/agent-bridge/upstream-ca`          | Dapatkan laluan CA huluan yang dikonfigurasikan                                                                            |
-| POST                | `/api/tools/agent-bridge/upstream-ca`          | Sahkan + kekalkan laluan CA huluan                                                                                         |
-| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | Sahkan sahaja (larian kering) laluan CA huluan — tidak dikekalkan                                                          |
-| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | Mod tangkapan nyahsulit telus TPROXY — lihat `docs/security/MITM-TPROXY-DECRYPT.md` (git; tidak dikompil ke dalam `/docs`) |
+| Kaedah              | Laluan                                         | Penerangan                                                                                                                |
+| ------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| GET                 | `/api/tools/agent-bridge/state`                | Keadaan pelayan global + setiap ejen detection/status                                                                     |
+| GET                 | `/api/tools/agent-bridge/agents`               | Senaraikan ejen berdaftar (id, nama, hos, daya maju, negeri)                                                              |
+| GET                 | `/api/tools/agent-bridge/agents/{id}`          | Keadaan satu ejen (konfigurasi sasaran pengesanan + keadaan disimpan + )                                                  |
+| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | Update `setup_completed` untuk ejen                                                                                       |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | Jalankan probe pengesanan untuk ejen (`installed`, `version?`, `path?`)                                                   |
+| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | Enable/disable DNS untuk ejen (`{enabled: boolean}`)                                                                      |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Pemetaan model untuk ejen                                                                                                 |
+| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Gantikan pemetaan model                                                                                                   |
+| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | Pulihkan lalai: nyahspoof DNS ejen ini , kosongkan pemetaannya, tetapkan semula keadaannya (lihat §3.6)                   |
+| POST                | `/api/tools/agent-bridge/server`               | pelayan Start/stop/restart (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)                        |
+| GET                 | `/api/tools/agent-bridge/cert`                 | Status sijil (`exists`, `trusted`, `path`)                                                                                |
+| POST                | `/api/tools/agent-bridge/cert`                 | Percayai (pasang) MITM root CA                                                                                            |
+| DELETE              | `/api/tools/agent-bridge/cert`                 | Tidak percaya (buang) akar MITM CA — idempoten (lihat §3.6)                                                               |
+| POST                | `/api/tools/agent-bridge/cert/regenerate`      | Jana semula sijil aktif tanpa menukar model pensijilan (daun warisan, atau — putaran akar-CA lihat §3.1)                  |
+| GET                 | `/api/tools/agent-bridge/cert/download`        | Strim sijil PEM aktif untuk dimuat turun (`ca.crt` di bawah model root-CA, `server.crt` pada pemasangan legasi)           |
+| GET                 | `/api/tools/agent-bridge/bypass`               | Senaraikan corak pintasan (`default` + `user`)                                                                            |
+| PUT / POST          | `/api/tools/agent-bridge/bypass`               | Gantikan corak pintasan yang ditentukan pengguna secara borong; pelayan membacanya apabila ia bermula                     |
+| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | Alih keluar satu corak pintasan yang ditentukan pengguna                                                                  |
+| GET                 | `/api/tools/agent-bridge/diagnose`             | Ujian kendiri saluran paip tangkap (lihat §3.6)                                                                           |
+| POST                | `/api/tools/agent-bridge/repair`               | Buat asal keadaan sistem MITM yatim (lihat §3.6)                                                                          |
+| GET                 | `/api/tools/agent-bridge/config`               | Eksport JSON konfigurasi mudah alih (lihat §3.7)                                                                          |
+| POST                | `/api/tools/agent-bridge/config`               | Import JSON konfigurasi mudah alih (lihat §3.7)                                                                           |
+| GET                 | `/api/tools/agent-bridge/upstream-ca`          | Dapatkan konfigurasi laluan CA huluan                                                                                     |
+| POST                | `/api/tools/agent-bridge/upstream-ca`          | Sahkan laluan CA hulu + berterusan                                                                                        |
+| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | Sahkan sahaja (lari kering) laluan CA hulu — tidak berterusan                                                             |
+| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | TPROXY mod tangkapan telus-nyahsulit — lihat `docs/security/MITM-TPROXY-DECRYPT.md` (git; tidak disusun ke dalam `/docs`) |
 
 Skema OpenAPI penuh: `docs/openapi.yaml` → tag `AgentBridge`.
 

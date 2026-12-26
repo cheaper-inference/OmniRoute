@@ -91,72 +91,43 @@ den chatalóg, imíonn sé ar an mbealach céanna. Féach
 `tests/unit/autoCombo/strict-zero-cost-autodiscovery.test.ts` le haghaidh chruthúnas an aischéimnithe (trí
 dhaingneáin in-insteallta, seachas an fhíorchatalóg a athrú).
 
-## Taisceadh cuóta (`open-sse/services/autoCombo/freeAccessQuota.ts`)
+## Cuóta taisce (`open-sse/services/autoCombo/freeAccessQuota.ts`)
 
-Athúsáideann sé `getUsageForProvider()` — níl aon dara córas cuóta ann. Tá taisce ghearr, sa chuimhne,
-a mhaireann ar feadh shaolré an phróisis, suite os a chomhair (TTL cothrom leis an
-`autoRefreshProviderQuotaInterval` réamhshocraithe), ionas nach spreagfaidh ráta iarratas ar scála Telegram
-glao beo ar an API billeála le haghaidh gach iarrthóra i ngach iarratas. Tá léamha sioncronach: tugann easnamh taisce
-`undefined` ar ais (→ eisiata, teip-dhúnta) agus cuireann sé athnuachan cúlra ar bun don _chéad_ léamh eile —
-ní fhanann aon rud i gconair tógála chomhthiomsú na n-iarrthóirí le glao líonra riamh.
+Athúsáidí `getUsageForProvider()` — gan an dara córas cuóta. Suíonn taisce próiseas-saoil gearr, i gcuimhne, os a chomhair (TTL comhionann leis an `autoRefreshProviderQuotaInterval` réamhshocraithe ) mar sin ní spreagann ráta iarratais ar scála Telegram glao beo billeála-API in aghaidh an iarrthóra in aghaidh an iarratais. Tá na léamha sioncrónach: filleann taisce a chailleann `undefined` (→ eisiata, teip-dúnta) agus cuireann sé tús le hathnuachan cúlra don _next_ read — níl aon rud sa chonair tógála iarrthóra-linn ag fanacht le glao líonra. Fanann an t-iarratas féin uair amháin: nuair a bhíonn léamh in easnamh ar fad a fhágann bealach dúnta folamh, léann `buildAutoRoute()` (`src/sse/handlers/autoRouting.ts`) é, ar feadh suas le 2.5 soicind, agus tógann sé an linn arís sula [ndiúltaítear](./AUTO-COMBO.md#when-an-auto-route-is-refused-http-503) an bealach. Déanann an léamh sin chomhartha OAuth atá imithe in éag a athnuachan ar dtús; ní dhéanann na cinn chúlra riamh.
 
-Glaoitear ar `invalidateFreeAccessState(provider, connectionId)` ó
-`src/sse/services/auth.ts::markAccountUnavailable()` a luaithe a theipeann ar nasc ar chúis ar bith,
-ionas go léifidh an chéad tógáil chomhthiomsaithe eile easnamh glan taisce in ionad iontráil `SAFE` atá as dáta —
-ní gá fanacht go rachaidh an TTL in éag tar éis freagra 402/403/cuóta-ídithe.
+glaoitear `invalidateFreeAccessState(provider, connectionId)` ó `src/sse/services/auth.ts::markAccountUnavailable()` an nóiméad a theipeann ar nasc ar chúis ar bith, mar sin léann an chéad tógáil linne eile chailleann taisce glan in ionad iontráil sean `SAFE` — gan fanacht amach ar an TTL tar éis freagra 402/403/quota-exhausted.
 
-## Cosaint ToS (neamhspleách ar shábháilteacht eacnamaíoch)
+## garda ToS (neamhspleách ar shábháilteacht eacnamaíoch)
 
-Cuireann `excludeTosAvoid` (`false` de réir réamhshocraithe) aon iarrthóir ar leataobh a bhfuil an breithiúnas coimeádta `tos`
-(`FreeModelBudget.tos`) aige arb ionann é agus `"avoid"` — athúsáideann sé an réimse céanna atá líonta cheana féin ag na doiciméid ghaolmhara le `hidePaidModels`
-(`docs/reference/FREE_TIERS.md`). Coinnítear é scartha d'aon ghnó ó
-`freeAccessPolicy`: féadfaidh iarrthóir a bheith `SAFE` ó thaobh na heacnamaíochta de agus fós a bheith eisiata anseo ar
-chúiseanna conarthacha, nó féadfar é a choinneáil istigh nuair atá an chosaint seo múchta fiú agus `freeAccessPolicy: "strict"` ar siúl.
+titeann `excludeTosAvoid` ( réamhshocraithe `true`) ar aon iarrthóir a bhfuil a fhíorasc coimeádaithe `tos` (`FreeModelBudget.tos`) is `"avoid"` — ag athúsáid an réimse céanna atá i ndoiciméid siblíní `hidePaidModels`(`docs/reference/FREE_TIERS.md`) cheana féin. Scaradh ó `freeAccessPolicy` d’aon ghnó : is féidir iarrthóir a bheith `SAFE` go heacnamaíoch agus fós eisiata anseo ar chúiseanna conarthacha, nó fágtar isteach é nuair a bhíonn an garda seo múchta fiú agus `freeAccessPolicy: "strict"` air.
 
-## A bhfuil á eisiamh ag an gcosaint a fheiceáil
+## Féachaint ar cad a eisiamh an garda
 
-Liostaíonn `GET /v1/auto-combo/{channel}/candidates` gach iarrthóir, lena n-áirítear na cinn a choinneodh an chosaint seo
-amach as an seoladh, agus bíonn `freeAccessExclusion` ag gach ceann acu — `null` nuair a chomhlíontar an chosaint,
-agus an chúis murach sin. Tuairiscíonn an liostú; ní chuireann sé i bhfeidhm riamh. Má mhúchtar an beartas,
-fágtar an réimse mar `null` i ngach áit agus ní chosnaíonn sé tada.
+Déanann `GET /v1/auto-combo/{channel}/candidates` liosta de gach iarrthóir, lena n-áirítear na cinn a choinneodh an garda seo amach as seolta, agus iompraíonn gach ceann díobh `freeAccessExclusion` — `null` nuair a bhíonn an garda sásta, murach é an fáth. na tuairiscí liostála; ní fhorfheidhmíonn sé riamh. Má mhúchadh an polasaí fágtar an réimse `null` i ngach áit agus ní chosnaíonn sé rud ar bith.
 
-| `freeAccessExclusion`  | An bhrí atá leis                                                                                                                                  | Cad atá le déanamh faoi                                                                                                                            |
-| :--------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `not-in-catalog`       | Níl an phéire soláthraí/samhla in `FREE_MODEL_BUDGETS`.                                                                                           | Cuir iontráil choimeádta leis, nó glac leis go dtosaíonn péirí nua eisiata — sin é an dearadh.                                                     |
-| `regime-not-free`      | Tá sé sa chatalóg, ach ní cineál é a `freeType` a dheonaíonn rochtain saor in aisce (sraith scortha, mar shampla).                                | Níl aon rud le deisiú. Cosnaíonn an tsamhail airgead.                                                                                              |
-| `no-hard-stop`         | Córas saor in aisce atá ann, ach ní `true` é `hardStopGuaranteed`, mar sin d'fhéadfadh billeáil tosú go ciúin má sháraítear an lamháltas.         | Fíoraigh téarmaí an tsoláthraí agus socraigh an bhratach agus an fhoinse i nóta tráchta — ná déan é chun an chatalóg a mhéadú choíche.             |
-| `contradictory-noauth` | Iarrthóir gan fíordheimhniú nach bhfuil a iontráil chatalóige `keyless`. Diúltaítear de réir réamhshocraithe i gcás meiteashonraí neamhréireacha. | Ceartaigh iontráil na catalóige; ní réitíonn an dá fhíric lena chéile.                                                                             |
-| `exhausted`            | Léiríonn léamh úr go bhfuil an lamháltas ídithe.                                                                                                  | Fan go dtí an t-athshocrú. Réitíonn an ceann seo é féin.                                                                                           |
-| `state-unknown`        | Níl aon léamh cuóta ann, nó tá sé ró-shean le muinín a bheith as.                                                                                 | Fiosraigh é: seans nach bhfuil cuibheoir úsáide cláraithe ag an soláthraí, nó go bhfuil teip ar aisghabháil an chuóta.                             |
-| `no-connection`        | Níl aon chuntas ag an iarrthóir lena sheiceáil ar chor ar bith.                                                                                   | Ní fadhb chuóta í seo: cruthaíodh an t-iarrthóir gan nasc, mar sin níor deineadh aon chuardach riamh. Seiceáil conas a cuireadh an linn le chéile. |
+| `freeAccessExclusion`  | Cad a chiallaíonn sé                                                                                                                        | Cad atá le déanamh faoi                                                                                                                   |
+| :--------------------- | :------------------------------------------------------------------------------------------------------------------------------------------ | :---------------------------------------------------------------------------------------------------------------------------------------- |
+| `not-in-catalog`       | Níl an péire provider/model as láthair ó `FREE_MODEL_BUDGETS`.                                                                              | Cuir iontráil coimeádta leis, nó glac leis go dtosaíonn péirí nua — eisiata is é sin an dearadh.                                          |
+| `regime-not-free`      | Catalógaithe, ach ní hé a `freeType` ceann a thugann rochtain in aisce (sraith scortha, mar shampla).                                       | Ní dhéanfaidh aon ní a shocrú. Cosnaíonn an tsamhail airgead.                                                                             |
+| `no-hard-stop`         | Córas saor in aisce, ach níl `hardStopGuaranteed` `true`, mar sin d'fhéadfadh go gcuirfí tús le billeáil go ciúin má sháraítear an liúntas. | Fíoraigh téarmaí an tsoláthraí agus socraigh an bhratach leis an bhfoinse i dtrácht — nach bhfásfaidh an chatalóg riamh.                  |
+| `contradictory-noauth` | Iarrthóir gan údarás nach bhfuil `keyless` mar iontráil aige sa chatalóg . Teip-dúnta ar mheiteashonraí neamh-chomhsheasmhacha.             | Deisigh an iontráil catalóige; easaontaíonn an dá fhíric.                                                                                 |
+| `exhausted`            | Deir léamh úr go bhfuil an liúntas ídithe.                                                                                                  | Fan leis an athshocrú. Réitíonn an ceann seo é féin.                                                                                      |
+| `state-unknown`        | Gan léamh cuóta, nó duine ró-shean le muinín a dhéanamh.                                                                                    | Féach: seans nach bhfuil aon adapter úsáide cláraithe ag an soláthraí, nó go bhfuil ag teip ar an gcuóta a fháil.                         |
+| `no-connection`        | Níl aon chuntas ag an iarrthóir lena sheiceáil ar chor ar bith.                                                                             | Ní fadhb chuóta í: tógadh an t-iarrthóir gan nasc, mar sin níor breathnaíodh ar rud ar bith. Seiceáil conas a cuireadh an linn le chéile. |
 
-Is fiú an dá cheann deiridh a dhealú óna chéile. Athshocraíonn lamháltas ídithe é féin; má bhíonn léamh
-nach dtagann riamh ann, ciallaíonn sé go bhfuil an cuardach féin briste, agus go dtí seo bhí an chuma chéanna ar
-an dá chás ón taobh amuigh — d'imigh an t-iarrthóir gan tásc.
+Is fiú an péire deiridh a scaradh. Athshocraíonn liúntas ídithe leis féin; ciallaíonn léamh nach dtagann go brách leis go bhfuil an cuardach féin briste, agus go dtí seo bhí an chuma ar an mbeirt mar a chéile ón taobh amuigh — go simplí imithe an t-iarrthóir.
 
-**Tá bearna amháin fós ann, agus tá sí ann d'aon ghnó.** Baineann `excludeTosAvoid` iarrthóirí fós sula
-gcruthaítear an liostú, mar sin bíonn samhail ar a bhfuil `tos: "avoid"` coimeádta as láthair gan aon chúis tugtha — an
-dofheictheacht chéanna a réitigh an rannán seo díreach don chosaint saor ó chostas. Chun í sin a réiteach freisin, caithfear cinneadh a dhéanamh faoin méid
-ba cheart d'eisiamh ToS a thuairisciú, agus is ceist ar leith í sin ó shábháilteacht eacnamaíoch; ainmníonn an leathanach seo
-an bhearna seachas ligean air nach bhfuil sí ann.
+**Tá bearna amháin fágtha, agus tá sé d'aon ghnó.** Baineann `excludeTosAvoid` iarrthóirí fós sula dtógtar an liostú, mar sin níl múnla coimeádta `tos: "avoid"` as láthair agus níl aon chúis tugtha — an dofheictheacht chéanna tá an chuid seo díreach dúnta don gharda nialasach. Ciallaíonn sé a dhúnadh freisin cinneadh a dhéanamh ar cad ba cheart d'eisiamh ToS a thuairisciú, rud atá ar leithligh ó shábháilteacht eacnamaíoch; ainmníonn an leathanach seo an bhearna seachas ligean air nach bhfuil sí ann.
 
-Le haghaidh comparáid as líne roimh agus i ndiaidh, oibríonn `npx tsx scripts/ad-hoc/dry-run-strict-zero-cost.ts` fós
-le haschur iarrthóirí ó ásc beo; léann sé fíor-`connectionId` gach iarrthóra, mar sin
-déanann sé an chonair sábháilteachta naisc a thástáil freisin. Ní mór d'iarrthóirí `keyless` teacht leis an
-`connectionId` sintéiseach gan fíordheimhniú, agus ní le fíornasc riamh. braitheann líon beacht na n-iarrthóirí
-fós ar aimsiú beo samhlacha agus ba cheart é a thomhas ar an imscaradh sprice seachas é a
-chóipeáil ó rith níos sine. Ní éiríonn le hiarrthóir `recurring-*` ach amháin nuair atá cuibheoir
-úsáide cláraithe aige agus `hardStopGuaranteed: true`; diúltaítear do mheiteashonraí neamhiomlána de réir réamhshocraithe fós.
+I gcás before/after as líne, oibríonn `npx tsx scripts/ad-hoc/dry-run-strict-zero-cost.ts` i gcoinne aschur iarrthóirí ásc beo; léann sé fíor- `connectionId` gach iarrthóra, mar sin cleachtaíonn sé an cosán um cheangail-sábháilteacht freisin. Ní mór d'iarrthóirí gan eochair teacht leis an sintéiseacha no-auth `connectionId`, gan nasc fíor riamh. Braitheann comhaireamh beachta na n-iarrthóirí fós ar fhionnachtain eiseamláireach beo agus ba chóir é a thomhas ar an sprioc-imscaradh in ionad é a chóipeáil ó rith níos sine. Ní éiríonn le hiarrthóir `recurring-*` pas a fháil ach amháin nuair a bhíonn cuibheoir úsáide cláraithe agus `hardStopGuaranteed: true` aige; meiteashonraí neamhiomlána fós teip-dúnta.
 
-Le `excludeTosAvoid: true`, baintear gach iarrthóir a bhfuil `tos: "avoid"` coimeádta aige. Is comhréiteach ionchais é seo a bhaineann le cosaint ToS a chasadh air, agus ní fabht é: tá an chosaint socraithe mar `false`
-de réir réamhshocraithe ar an gcúis sin go díreach (féach "Cosaint ToS" thuas).
+Le `excludeTosAvoid: true`, an réamhshocrú, baintear gach iarrthóir atá coimeádta mar `tos: "avoid"`, ar féidir leis an linn imscaradh gan eochair a fholmhú. Is é seo an comhbhabhtáil ionchais ón ngarda ToS, ní fabht. Chun glacadh leis na soláthraithe sin ar bhealaí `auto`, cuir "Cuir san áireamh soláthraithe marcáilte ToS: seachain i gcarr" ar an leathanach Combos, nó sábháil `excludeTosAvoid: false`.
 
-## Cumasú
+## Á chumasú
 
 ```json
 PUT /api/settings
 { "freeAccessPolicy": "strict", "excludeTosAvoid": false }
 ```
 
-Úsáideann an dá shocrú nua a luachanna réamhghné de réir réamhshocraithe (`"off"` / `false`) — mura gcumasaítear ceachtar acu,
-ní athraítear aon iompar ródúcháin `auto/*` atá ann cheana.
+Réamhshocrú `freeAccessPolicy` go `"off"`, rud nach n-athraíonn aon rud i ródú `auto/*`. mainneachtainí `excludeTosAvoid` go `true`; cuireann an sampla thuas as é.

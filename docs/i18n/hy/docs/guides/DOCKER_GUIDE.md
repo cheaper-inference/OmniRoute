@@ -15,6 +15,7 @@
 - [Բեռնարկղերի կարծրացում](#container-hardening)
 - [Հյուրընկալող CLI գործիքների կարգավորում, երբ OmniRoute աշխատում է Docker ում](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
 - [Redis Sidecar](#redis-sidecar)
+- [Qdrant Sidecar](#qdrant-sidecar)
 - [Արտադրություն Կազմել](#production-compose)
 - [Dockerfile փուլերը](#dockerfile-stages)
 - [Կրիտիկական միջավայրի փոփոխականներ](#critical-environment-variables)
@@ -229,6 +230,49 @@ OmniRoute-ն օգտագործում է Redis-ը՝ բաշխված հարցում�
 docker compose up -d --scale redis=0
 ```
 
+## Qdrant Sidecar
+
+`memory` պրոֆիլն աշխատում է Qdrant որպես կամընտիր վեկտորային պահեստ: Տե՛ս [«Հիշողության համակարգ»](../frameworks/MEMORY.md), երբ այն օգտագործել:
+
+Նոր տեղադրումը լրացուցիչ քայլի կարիք չունի. `docker compose --profile memory up -d` ստեղծում է դատարկ ծավալ:
+
+### Գոյություն ունեցող Qdrant ծավալի թարմացում
+
+Qdrant չի աջակցում մեկ հանգույցի վրա բաց թողնել փոքր տարբերակները. յուրաքանչյուր մեկնարկը տեղափոխում է պահեստը նախորդ փոքրից: Ընթացիկ պատկերը ավելի հին ծավալով սկսելը կարող է դադարեցվել `Failed to read segment state` ով գործարկվելիս: Նախքան նոր շարադրման ֆայլը սկսելը, անցեք `omniroute-qdrant-data` ծավալը յուրաքանչյուր անչափահասի վերջին կարկատի միջով:
+
+1. Դադարեցրեք կողային սայլը և պահեք ծավալի պատճենը ընթացիկ գրացուցակում.
+
+   ```bash
+   docker compose --profile memory rm --stop --force qdrant
+   docker run --rm --entrypoint tar \
+     -v omniroute-qdrant-data:/qdrant/storage:ro -v "$PWD:/backup" \
+     docker.io/qdrant/qdrant:v1.17.1 czf /backup/qdrant-storage.tgz -C /qdrant/storage .
+   ```
+
+2. Սկսեք յուրաքանչյուր տարբերակ մեկ անգամ՝ հերթականությամբ: Օղակը կանգ է առնում առաջին տարբերակի վրա, որը չի սկսվում կամ պատրաստ չի դառնում.
+
+   ```bash
+   for version in v1.17.1 v1.18.3 v1.19.2 v1.20.4; do
+     if ! docker run -d --name qdrant-upgrade -p 127.0.0.1:6333:6333 \
+       -v omniroute-qdrant-data:/qdrant/storage "docker.io/qdrant/qdrant:$version"; then
+       echo "Qdrant $version did not start. Free port 6333 and remove any leftover qdrant-upgrade container."
+       break
+     fi
+     if ! timeout 300 bash -c 'until curl -fs -o /dev/null http://127.0.0.1:6333/readyz; do sleep 2; done'; then
+       docker logs --tail 50 qdrant-upgrade
+       echo "Qdrant $version did not become ready"
+       break
+     fi
+     docker stop qdrant-upgrade && docker rm qdrant-upgrade
+   done
+   ```
+
+3. Նորից միացրեք կողային սայլը. `docker compose --profile memory up -d`.
+
+Բաց թողեք այն տարբերակները, որոնց վրա ձեր ծավալն արդեն գործարկվել է: OmniRoute v3.8.55 և ավելի վաղ առաքվել Qdrant v1.12.4 և v3.8.56 առաքվել v1.17.1; հանգույցը սկսվում է v1.17.1-ից, քանի որ այն բացում է v1.12.4-ի կողմից գրված պահեստը:
+
+Եթե որևէ քայլ ձախողվի, հեռացրեք `qdrant-upgrade` կոնտեյները և վերականգնեք `qdrant-storage.tgz` ձայնի մեջ, նախքան նորից փորձեք: OmniRoute շարունակում է աշխատել միևնույն ժամանակ. առբերումը վերադառնում է տեղական խանութին, երբ Qdrant անհասանելի է:
+
 ## Արտադրություն Կազմել
 
 Dev-ի կողքին աշխատող մեկուսացված արտադրական նկարի համար օգտագործեք `docker-compose.prod.yml`:
@@ -239,7 +283,7 @@ Dev-ի կողքին աշխատող մեկուսացված արտադրական �
 | Վահանակի կանխադրված միացք  | `PROD_DASHBOARD_PORT=20130` (քարտեզագրված ներքին `${DASHBOARD_PORT:-20128}` ին) |
 | Կանխադրված API նավահանգիստ | `PROD_API_PORT=20131`                                                           |
 | Պատկեր                     | `omniroute:prod` (կառուցված `runner-cli` թիրախից)                               |
-| Redis կոնտեյներ            | `omniroute-redis-prod` (`redis:8.8.5`, նվիրված `redis-prod-data` հատոր)         |
+| Redis կոնտեյներ            | `omniroute-redis-prod` (`redis:8.8.6`, նվիրված `redis-prod-data` հատոր)         |
 | Տվյալների ծավալը           | `omniroute-prod-data` (անվանված, պահպանվել է վերակառուցման ընթացքում)           |
 | Առողջության ստուգումներ    | `node healthcheck.mjs` + `redis-cli ping`, `depends_on` gated on Redis health   |
 

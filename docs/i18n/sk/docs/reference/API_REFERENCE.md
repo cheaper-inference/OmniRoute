@@ -1606,7 +1606,7 @@ Model kanála (`latest` = v3 až do zostavenia 4,0 GA, `next` = rc, `nightly` = 
 
 ---
 
-## Prepis zvuku
+## Zvukový prepis
 
 ```bash
 POST /v1/audio/transcriptions
@@ -1614,64 +1614,39 @@ Authorization: Bearer your-api-key
 Content-Type: multipart/form-data
 ```
 
-Prepisujte zvukové súbory pomocou ľubovoľného nakonfigurovaného poskytovateľa STT. Prvý segment
-cesty vyberá natívneho poskytovateľa (`openai/…`, `deepgram/…`). Brány, ktoré
-znovu exportujú model iného dodávateľa, používajú kvalifikované ID
-(`openrouter/deepgram/nova-3`).
+Prepisujte zvukové súbory pomocou ľubovoľného nakonfigurovaného poskytovateľa STT. Prvý segment cesty vyberá natívneho poskytovateľa (`openai/…`, `deepgram/…`). Brány, ktoré reexportujú model iného dodávateľa, používajú kvalifikované id (`openrouter/deepgram/nova-3`).
 
-Na karte **Prevod reči na text** vyberte **Codex Transcribe (OAuth)** alebo odošlite
-`model=cx/transcribe` (funguje aj `codex/transcribe`). OmniRoute znova použije
-existujúce pripojenie Codex OAuth a odošle nahrávku na interný prepisovací endpoint
-služby ChatGPT.
+Vyberte**Codex Prepis (OAuth)** v** Reč na text** tab alebo odošlite `model=cx/transcribe` (funguje aj `codex/transcribe` ). OmniRoute opätovne používa existujúce pripojenie Codex OAuth a odošle nahrávku do interného koncového bodu prepisu ChatGPT.
 
-> **Neoficiálny endpoint.** Toto nie je zdokumentované API OpenAI. Zvuk sa odosiela do
-> OpenAI v rámci účtu Codex OAuth (prostredníctvom nakonfigurovaného proxy servera pripojenia)
-> a endpoint sa môže bez upozornenia zmeniť alebo prestať fungovať. Je voliteľný iba podľa modelu:
-> `cx/transcribe` sa nikdy nevyberá automaticky. Používajte ho iba v prípade zvuku, ktorého
-> odoslanie do OpenAI máte oprávnenie vykonať.
+> **Neoficiálny koncový bod.** Toto nie je zdokumentovaný OpenAI API. Zvuk sa odosiela do OpenAI pod účtom Codex OAuth (prostredníctvom nakonfigurovaného proxy pripojenia) a koncový bod sa môže zmeniť alebo prestať fungovať bez upozornenia. Aktivuje sa iba podľa modelu: `cx/transcribe` sa nikdy nevyberie automaticky. Použite ho iba pre zvuk, ktorý máte oprávnenie posielať do OpenAI.
 
-Tento model prijíma multipart `file` s veľkosťou do 25 MiB a dĺžkou do 120 sekúnd. Voliteľný
-`response_format` môže byť `json` (predvolené, s poľom `text`) alebo `text`. Jazyk,
-výzvy, časové pečiatky a formáty titulkov nie sú podporované. FFmpeg konvertuje
-zvuk lokálne na mono 16 kHz PCM16 WAV. FFmpeg musí byť v premennej `PATH`: predvolený obraz Docker
-ho neobsahuje, preto ho zostavte s parametrom `--build-arg OMNIROUTE_INSTALL_FFMPEG=1`.
-Bez FFmpeg požiadavka zlyhá s kódom 503.
+Tento model akceptuje viacdielny `file` až do 25 MiB a 120 sekúnd. Voliteľné `response_format` je `json` (predvolené s poľom `text` ) alebo `text`. Jazyk, výzvy, časové pečiatky a formáty titulkov nie sú podporované. FFmpeg konvertuje zvuk lokálne na mono 16 kHz PCM16 WAV. FFmpeg musí byť na `PATH`: predvolený obrázok Docker ho neobsahuje, takže vytvorte `--build-arg OMNIROUTE_INSTALL_FFMPEG=1`. Bez FFmpeg požiadavka zlyhá s 503.
 
-**Požiadavka:**
+**Žiadosť:**
 
 ```bash
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@recording.mp3" \
-  -F "model=openai/whisper-1"
+  -F "model=openai/gpt-transcribe"
 ```
 
-**Odpoveď:**
+**odpoveď:**
 
 ```json
 {
   "text": "Hello, this is the transcribed audio content.",
-  "task": "transcribe",
-  "language": "en",
-  "duration": 12.5
+  "languages": [{ "code": "en" }]
 }
 ```
 
-**Príklady ID modelov:** `openai/whisper-1` (vyžaduje kľúč OpenAI),
-`openrouter/deepgram/nova-3` (vyžaduje kľúč OpenRouter),
-`deepgram/nova-3` (vyžaduje natívny kľúč Deepgram). Samostatná
-požiadavka `deepgram/nova-3` nepoužíva OpenRouter.
+**Príklady ID modelov:** `openai/gpt-transcribe`, `deepgram/nova-3`, `openrouter/deepgram/nova-3`. Predpona vyberie poskytovateľa. Keď tento poskytovateľ nemá žiadny kľúč, požiadavka sa odošle prvému pripojenému poskytovateľovi, ktorý uvádza rovnaký model a ktorý váš kľúč API neblokuje, takže `deepgram/nova-3` prechádza cez OpenRouter ak má kľúč iba OpenRouter. Zvuk pre vlastného poskytovateľa zostáva u tohto poskytovateľa.
 
 **Podporované formáty:** `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`.
 
-**Gemini Live (`gemini/gemini-3.5-transcribe-live`):** prepis v režime súboru cez WebSocket
-služby Gemini Live (vyžaduje kľúč API Gemini). Nahrávka sa pomocou `ffmpeg` konvertuje
-na 16 kHz mono PCM (`ffmpeg` musí byť v `PATH`, pokiaľ súbor už nie je 16 kHz mono PCM WAV),
-streamuje sa do relácie a dokončený text sa vráti ako `{ "text": "..." }`. Voliteľné polia
-formulára `language` a `prompt` sa preposielajú. Limity: pri nahrávkach väčších než 25 MiB alebo
-dekódovanom zvuku dlhšom než 10 minút sa vráti odpoveď `413`; konverzia, ktorá trvá dlhšie
-než 60 s, sa ukončí a vráti odpoveď `504`. Kľúč API sa odosiela iba v hlavičke
-`x-goog-api-key`, nikdy nie v URL WebSocketu.
+**OpenAI (`openai/gpt-transcribe`, `openai/whisper-1`):** použite formát `json` s `gpt-transcribe`. Vyžaduje opakované polia `languages[]` a `keywords[]` ; jeden `language` sa prepošle ako `languages[]`. Pre časové pečiatky, `verbose_json`, `srt` alebo `vtt`, použite `whisper-1`, ktoré sa OpenAI vypne 2027-02-26 spolu s `/v1/audio/translations`.
+
+**Gemini Live (`gemini/gemini-3.5-transcribe-live`):** prepis v režime súboru cez Gemini Live WebSocket (vyžaduje kľúč Gemini API ). Odovzdanie sa skonvertuje na 16 kHz mono PCM s `ffmpeg` (musí byť na `PATH`, pokiaľ súbor už nie je 16 kHz mono PCM WAV), streamuje sa do relácie a dokončený text sa vráti ako `{ "text": "..." }`. Voliteľné polia formulára `language` a `prompt` sa posielajú ďalej. Obmedzenia: nahrávanie nad 25 MiB alebo dekódovaný zvuk dlhší ako 10 minút odpoveď `413`; konverzia, ktorá trvá dlhšie ako 60 s, je zabitá a odpovedá `504`. Kľúč API sa odosiela iba v hlavičke `x-goog-api-key`, nikdy nie v WebSocket URL.
 
 ---
 

@@ -47,8 +47,8 @@ Poniższe polecenia dotyczą minimalnych kontroli, a nie pozwolenia na pominięc
 ```bash
 npm run check:provider-consistency
 npm run check:provider-assets
-node --import tsx/esm --test tests/unit/provider-translate-path-golden.test.ts
-node --import tsx/esm --test tests/unit/<provider-or-executor>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/provider-translate-path-golden.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<provider-or-executor>.test.ts
 npm run gen:provider-reference   # preview the generated reference; do not commit it
 npm run lint
 ```
@@ -67,7 +67,7 @@ Przetestuj także każdą rodzinę żądań, której dotyczy problem: czat, odpo
 **Skoncentrowana pętla**
 
 ```bash
-node --import tsx/esm --test tests/unit/combo-<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/combo-<behavior>.test.ts
 npm run test:combo:matrix        # strategy or dispatch changes
 npm run check:known-symbols      # strategy registration changes
 npm run lint
@@ -86,7 +86,7 @@ Lokalnie używaj deterministycznych próbnych testów źródłowych. Kombinacje 
 **Skoncentrowana pętla**
 
 ```bash
-node --import tsx --test tests/unit/dashboard/<feature>.test.ts
+node --import tsx --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/dashboard/<feature>.test.ts
 npx vitest run --config vitest.config.ts tests/unit/ui/<component>.test.tsx
 npm run check:dashboard-typecheck
 npm run lint
@@ -125,20 +125,20 @@ Są to wytyczne dotyczące istniejącego systemu, a nie zaproszenie do rozbudowy
 **Umowy**
 
 - Polecenia publiczne i flagi w `bin/cli/`, wygenerowane polecenia API, kody wyjścia, kształty wyjściowe stdout/stderr i JSON, zachowanie config/environment i spakowane pliki.
-- Ciągi znaków CLI skierowane do użytkownika muszą używać warstwy CLI i18n (klucze `t()`, które istnieją w `bin/cli/locales/en.json`). Funkcja PR edytuje tylko `en.json`; `pt-BR` i inne ustawienia regionalne są ukończone w momencie wydania.
+- Ciągi znaków CLI skierowane do użytkownika muszą używać warstwy CLI i18n (klucze `t()`, które istnieją w `bin/cli/locales/en.json`). Funkcja PR edytuje tylko `en.json`; `pt-BR` i inne ustawienia regionalne są gotowe w momencie wydania.
 - Zachowaj węzeł jako obsługiwane środowisko wykonawcze i opublikowany kontrakt binarny.
 
 **Skoncentrowana pętla**
 
 ```bash
-node --import tsx/esm --test tests/unit/cli/<command>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/cli/<command>.test.ts
 node scripts/check/check-cli-i18n.mjs --mode=pr
 npm run build:cli             # generated/bundled CLI changes
 npm run check:pack-policy     # package-surface changes
 npm run lint
 ```
 
-Użyj dokładnego polecenia w tymczasowym katalogu danych, gdy zachowanie zależy od analizy, plików lub statusu wyjścia. CI przeprowadza szerszą kontrolę artefaktów pakietu i ekosystemu.
+Użyj polecenia dokładnego w tymczasowym katalogu danych, gdy zachowanie zależy od analizy, plików lub statusu wyjścia. CI przeprowadza szerszą kontrolę artefaktów pakietu i ekosystemu.
 
 ### Baza danych
 
@@ -153,8 +153,8 @@ Użyj dokładnego polecenia w tymczasowym katalogu danych, gdy zachowanie zależ
 ```bash
 npm run check:migration-numbering
 npm run check:db-rules
-node --import tsx/esm --test tests/unit/db/<domain>.test.ts
-node --import tsx/esm --test tests/unit/db/migration-<number>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/<domain>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/migration-<number>.test.ts
 npm run lint
 ```
 
@@ -171,7 +171,7 @@ Podczas dodawania migracji przetestuj zarówno nową bazę danych, jak i aktuali
 **Skoncentrowana pętla**
 
 ```bash
-node --import tsx/esm --test tests/unit/build/<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/build/<behavior>.test.ts
 npm run check:build-scope
 npm run check:lockfile         # dependency or lockfile changes
 npm run check:pack-policy      # published package surface changes

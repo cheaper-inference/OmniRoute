@@ -437,17 +437,16 @@ A lo ijiya naa lẹhin gbogbo awọn ifosiwewe igbelewọn miiran. O dinku iṣe
 
 Awọn eroja (gbogbo ni `src/app/(dashboard)/dashboard/costs/quota-share/`):
 
-| Ẹya ara ẹrọ            | Idi                                                                        |
-| ---------------------- | -------------------------------------------------------------------------- |
-| `QuotaConceptCard`     | Kaadi iṣafihan ti n ṣalaye pinpin ipin si awọn olumulo tuntun              |
-| `CreatePoolModal`      | Ṣẹda adagun ipin tuntun (asopọ + orukọ + awọn ipin akọkọ)                  |
-| `PoolCard`             | Lakotan Per-pool: orukọ, asopọ, ipin ipin                                  |
-| `DimensionBar`         | Pẹpẹ tolera-kọọkan: ipin kọọkan bọtini + lilo agbaye                       |
-| `AllocationTable`      | Tabili pẹlu run, itẹ pin, deficit/surplus, yiya asia                       |
-| `BurnRateChart`        | EMA iná-oṣuwọn iwe apẹrẹ laini (Awọn atunṣe ọlẹ nipasẹ `dynamic()`)        |
-| `EditAllocationsModal` | Ṣatunkọ awọn òṣuwọn ipin, awọn fila, ati awọn eto imulo fun adagun-odo kan |
-| `BorrowModeField`      | Yiya ipo yiyan (`saturation` tabi `consent`) ninu oluṣeto                  |
-| `LendingBadge`         | Baaji kika-nikan lori bọtini ti o yani, ni awọn adagun `consent` nikan     |
+| Ẹya ara ẹrọ        | Idi                                                                            |
+| ------------------ | ------------------------------------------------------------------------------ |
+| `QuotaConceptCard` | Kaadi iṣafihan ti n ṣalaye pinpin ipin si awọn olumulo tuntun                  |
+| `PoolWizard`       | Ṣẹda tabi ṣatunkọ adagun-odo: akọọlẹ, awọn opin ero, awọn bọtini ati awọn ipin |
+| `PoolCard`         | Lakotan Per-pool: orukọ, asopọ, ipin ipin                                      |
+| `DimensionBar`     | Pẹpẹ tolera-kọọkan: ipin kọọkan bọtini + lilo agbaye                           |
+| `AllocationTable`  | Tabili pẹlu run, itẹ pin, deficit/surplus, yiya asia                           |
+| `BurnRateChart`    | EMA iná-oṣuwọn iwe apẹrẹ laini (Awọn atunṣe ọlẹ nipasẹ `dynamic()`)            |
+| `BorrowModeField`  | Yiya ipo yiyan (`saturation` tabi `consent`) ninu oluṣeto                      |
+| `LendingBadge`     | Baaji kika-nikan lori bọtini ti o yani, ni awọn adagun `consent` nikan         |
 
 Baaji yiya fihan ipin ogorun ati, nigba ti ṣeto, akoko ipari ni UTC pẹlu agbegbe ti a darukọ. O ṣe idajọ akoko ipari ni akoko aworan ti lilo. Ipari tabi akoko ipari ti a ko le ka fihan bi `lending expired`.
 
@@ -457,13 +456,13 @@ Awọn idii oju-iwe naa:
 - `usePoolUsage` — fetches `GET /api/quota/pools/[id]/usage` lori eletan.
 - `useLocalStoragePoolMigration` — nṣiṣẹ ni ẹẹkan lori oke lati jade lọ si data LS julọ.
 
-Igbesẹ awọn bọtini ti oluṣeto adagun ni apoti `Show usage by member to key holders` kan. O ṣeto aṣayan `memberBreakdown` adagun (wo [lilo ọmọ ẹgbẹ](#member-usage) ). Ni isalẹ rẹ, oluṣeto naa kilọ pe ẹnikan ti o mọ kini bọtini kan ti a lo le baamu igi kan si bọtini yẹn. Pẹlu ami ti apoti, o sọ bẹ nigbati igbesẹ ṣe atokọ ti o kere ju mẹta tabi diẹ sii ju awọn bọtini 20, bi awọn ifi lẹhinna wa ni pamọ. O ka awọn bọtini ni igbese ati pe ko le sọ eyi ti wọn le ṣe awọn ibeere.
+Igbesẹ awọn bọtini ti oluṣeto adagun ni apoti `Show usage by member to key holders` kan. O ṣeto aṣayan `memberBreakdown` adagun (wo [lilo ọmọ ẹgbẹ](#member-usage) ). Ni isalẹ rẹ, oluṣeto naa kilọ pe ẹnikan ti o mọ kini bọtini kan ti a lo le baamu igi kan si bọtini yẹn. Pẹlu apoti ti o samisi, o sọ bẹ nigbati igbesẹ ṣe atokọ diẹ sii ju mẹta tabi diẹ sii ju awọn bọtini 20, bi awọn ifi lẹhinna wa ni pamọ. O ka awọn bọtini ni igbese ati pe ko le sọ eyi ti wọn le ṣe awọn ibeere.
 
-### `/dashboard/costs/quota-share/plans` — Olupese ètò konfigi
+### Olupese ètò konfigi
 
-- `ProviderPlanConfigClient.tsx`: silẹ lati yan olupese kan, wo ero ipinnu (laifọwọyi lati katalogi tabi ifasilẹ afọwọṣe), ati ṣatunkọ awọn iwọn.
+- Igbesẹ keji ti oluṣeto adagun n ṣatunṣe awọn iwọn ero ti asopọ akọkọ ti adagun-odo naa.
 - Awọn iyipada kọ si `PUT /api/quota/plans/[connectionId]`.
-- Iparẹ pada si katalogi tabi ero ofo.
+- `DELETE` lori ọna kanna tun pada si katalogi tabi si ero ṣofo.
 
 ---
 

@@ -238,7 +238,7 @@ Hatua ya OS-trust + NSS hapo juu inasalia kuwa muhimu (bunda la mtandao wa Chrom
 
 ### 3.3 DNS uelekezaji
 
-Kwa kila wakala unayetaka kukatiza, mwenyeji/wapangishi wake wa API lazima asuluhishe `127.0.0.1`. AgentBridge hudhibiti maingizo ya `/etc/hosts` kiotomatiki unapogeuza DNS kwa wakala katika Mchawi wa Kuweka.
+Kwa kila wakala unayetaka kukatiza, mwenyeji/wapangishi wake wa API lazima asuluhishe `127.0.0.1`. AgentBridge hudhibiti maingizo ya `/etc/hosts` kiotomatiki unapogeuza DNS kwa wakala katika Mchawi wa Kuweka Mipangilio.
 
 Mfano maingizo ya `/etc/hosts` ya GitHub Copilot:
 
@@ -294,9 +294,9 @@ Kila kadi ya wakala pia ina yake** Rejesha chaguomsingi** kitufe (`POST /api/too
 
 ### 3.7 Usanidi unaobebeka import/export
 
-AgentBridge inaweza kusasisha** mwendeshaji-uwezekano** weka toleo la JSON blob ili usanidi unaweza kuigwa kwenye mashine zote. Kisakinishi ni `src/lib/inspector/configPortability.ts` (`exportConfig()` / `importConfig()`), kilichothibitishwa na `AgentBridgeConfigSchema`.
+AgentBridge inaweza kusasisha** mwendeshaji-uwezekano** weka toleo la JSON blob ili usanidi unaweza kuigwa kwenye mashine zote. Kiboreshaji ni `src/lib/inspector/configPortability.ts` (`exportConfig()` / `importConfig()`), kilichothibitishwa na `AgentBridgeConfigSchema`.
 
-Uhamishaji unajumuisha vipande vitatu haswa (chaguo-msingi zilizojengwa ni za kukusudia**NOT** inasafirishwa nje, kwa hivyo kuagiza kamwe hakuna nakala au kupigana nazo):
+Uhamishaji ni pamoja na vipande vitatu haswa (chaguo-msingi zilizojengwa ni kwa makusudi**NOT** inasafirishwa nje, kwa hivyo kuagiza kamwe hakuna nakala au kupigana nazo):
 
 | Shamba           | Chanzo                                                               | Vidokezo                                                               |
 | ---------------- | -------------------------------------------------------------------- | ---------------------------------------------------------------------- |
@@ -314,7 +314,7 @@ Uhamishaji unajumuisha vipande vitatu haswa (chaguo-msingi zilizojengwa ni za ku
 }
 ```
 
-**Ingiza tabia** (`POST /api/tools/agent-bridge/config`): ruwaza za kukwepa na ramani za kila wakala** badala ya jumla** ; wapangishi maalum huongezwa** bila kujua** (`INSERT OR IGNORE`). Majibu yanaripoti ni ngapi kati ya hizo zilitumika:
+**Ingiza tabia** (`POST /api/tools/agent-bridge/config`): mifumo ya kukwepa na ramani za kila wakala** badala ya jumla** ; wapangishi maalum huongezwa** bila kujua** (`INSERT OR IGNORE`). Faili inayoweka muundo sawa zaidi ya mara moja kwa wakala mmoja imekataliwa na `400`, na hakuna kitu kinachohifadhiwa. Majibu yanaripoti ni ngapi kati ya hizo zilitumika:
 
 ```jsonc
 { "ok": true, "bypassPatterns": 1, "customHosts": 1, "agents": 1 }
@@ -473,42 +473,42 @@ Ikiwa AgentBridge itakata lakini maombi yote yatashindwa:
 
 ---
 
-## §7 Rejea ya API
+## §7 API rejeleo
 
-Njia zote ni `LOCAL_ONLY` (loopback pekee, inatekelezwa kabla ya uthibitishaji) na `SPAWN_CAPABLE`. Tazama `src/server/authz/routeGuard.ts`.
+Njia zote ni `LOCAL_ONLY` (loopback-pekee, zimetekelezwa kabla ya auth) na `SPAWN_CAPABLE`. Angalia `src/server/authz/routeGuard.ts`.
 
-Njia msingi: `/api/tools/agent-bridge/`
+Njia ya msingi: `/api/tools/agent-bridge/`
 
-| Mbinu               | Njia                                           | Maelezo                                                                                                                                     |
-| ------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET                 | `/api/tools/agent-bridge/state`                | Hali ya jumla ya seva + ugunduzi/hali ya kila ajenti                                                                                        |
-| GET                 | `/api/tools/agent-bridge/agents`               | Orodhesha ajenti waliosajiliwa (id, jina, seva mwenyeji, uwezekano wa kufanya kazi, hali)                                                   |
-| GET                 | `/api/tools/agent-bridge/agents/{id}`          | Hali ya ajenti mmoja (usanidi lengwa + ugunduzi + hali iliyohifadhiwa)                                                                      |
-| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | Sasisha `setup_completed` kwa ajenti                                                                                                        |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | Tekeleza jaribio la ugunduzi kwa ajenti (`installed`, `version?`, `path?`)                                                                  |
-| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | Washa/zima DNS kwa ajenti (`{enabled: boolean}`)                                                                                            |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Ulinganishaji wa modeli kwa ajenti                                                                                                          |
-| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Badilisha ulinganishaji wa modeli                                                                                                           |
-| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | Rejesha chaguo-msingi: ondoa uigaji wa DNS wa ajenti huyu, futa ulinganishaji wake, weka upya hali yake (tazama §3.6)                       |
-| POST                | `/api/tools/agent-bridge/server`               | Anzisha/simamisha/anzisha upya seva (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)                                 |
-| GET                 | `/api/tools/agent-bridge/cert`                 | Hali ya cheti (`exists`, `trusted`, `path`)                                                                                                 |
-| POST                | `/api/tools/agent-bridge/cert`                 | Amini (sakinisha) CA msingi ya MITM                                                                                                         |
-| DELETE              | `/api/tools/agent-bridge/cert`                 | Ondoa uaminifu (ondoa) wa CA msingi ya MITM — operesheni inayoweza kurudiwa bila athari ya ziada (tazama §3.6)                              |
-| POST                | `/api/tools/agent-bridge/cert/regenerate`      | Tengeneza upya cheti kinachotumika bila kubadilisha modeli ya cheti (leaf ya zamani, au mzunguko wa root-CA — tazama §3.1)                  |
-| GET                 | `/api/tools/agent-bridge/cert/download`        | Tiririsha cheti cha PEM kinachotumika ili kipakuliwe (`ca.crt` chini ya modeli ya root-CA, `server.crt` kwenye usakinishaji wa legacy-leaf) |
-| GET                 | `/api/tools/agent-bridge/bypass`               | Orodhesha ruwaza za kupita (`default` + `user`)                                                                                             |
-| POST                | `/api/tools/agent-bridge/bypass`               | Badilisha kwa pamoja ruwaza za kupita zilizofafanuliwa na mtumiaji                                                                          |
-| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | Ondoa ruwaza moja ya kupita iliyofafanuliwa na mtumiaji                                                                                     |
-| GET                 | `/api/tools/agent-bridge/diagnose`             | Jaribio binafsi la mfululizo wa kunasa (tazama §3.6)                                                                                        |
-| POST                | `/api/tools/agent-bridge/repair`               | Tendua hali ya mfumo wa MITM iliyoachwa bila usimamizi (tazama §3.6)                                                                        |
-| GET                 | `/api/tools/agent-bridge/config`               | Hamisha usanidi unaohamishika wa JSON (tazama §3.7)                                                                                         |
-| POST                | `/api/tools/agent-bridge/config`               | Ingiza usanidi unaohamishika wa JSON (tazama §3.7)                                                                                          |
-| GET                 | `/api/tools/agent-bridge/upstream-ca`          | Pata njia iliyosanidiwa ya CA ya upstream                                                                                                   |
-| POST                | `/api/tools/agent-bridge/upstream-ca`          | Thibitisha + hifadhi njia ya CA ya upstream                                                                                                 |
-| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | Thibitisha pekee (dry-run) njia ya CA ya upstream — haihifadhi                                                                              |
-| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | Modi ya kunasa na kusimbua kwa uwazi ya TPROXY — tazama `docs/security/MITM-TPROXY-DECRYPT.md` (git; haijakusanywa ndani ya `/docs`)        |
+| Mbinu               | Njia                                           | Maelezo                                                                                                                             |
+| ------------------- | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| GET                 | `/api/tools/agent-bridge/state`                | Hali ya seva ya kimataifa + kwa kila wakala detection/status                                                                        |
+| GET                 | `/api/tools/agent-bridge/agents`               | Orodhesha mawakala waliosajiliwa (kitambulisho, jina, wenyeji, uwezekano, jimbo)                                                    |
+| GET                 | `/api/tools/agent-bridge/agents/{id}`          | Hali ya wakala mmoja (lengo la usanidi wa + kugundua hali iliyohifadhiwa ya + )                                                     |
+| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | Sasisha `setup_completed` kwa wakala                                                                                                |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | Endesha uchunguzi wa kugundua wakala (`installed`, `version?`, `path?`)                                                             |
+| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | Enable/disable DNS kwa wakala (`{enabled: boolean}`)                                                                                |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Muundo wa ramani kwa wakala                                                                                                         |
+| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Badilisha muundo wa ramani                                                                                                          |
+| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | Rejesha chaguomsingi: un-spoof DNS ya wakala huyu, futa mipangilio yake, weka upya hali yake (ona §3.6)                             |
+| POST                | `/api/tools/agent-bridge/server`               | seva ya Start/stop/restart (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)                                  |
+| GET                 | `/api/tools/agent-bridge/cert`                 | Hali ya cheti (`exists`, `trusted`, `path`)                                                                                         |
+| POST                | `/api/tools/agent-bridge/cert`                 | Amini (sakinisha) mzizi wa MITM CA                                                                                                  |
+| DELETE              | `/api/tools/agent-bridge/cert`                 | Kutokuamini (ondoa) mzizi wa MITM CA — asiye na uwezo (ona §3.6)                                                                    |
+| POST                | `/api/tools/agent-bridge/cert/regenerate`      | Tengeneza cheti amilifu bila kubadilisha muundo wa cert (jani la urithi, au mzunguko wa mizizi-CA — tazama §3.1)                    |
+| GET                 | `/api/tools/agent-bridge/cert/download`        | Tiririsha PEM cert amilifu kwa upakuaji (`ca.crt` chini ya modeli ya mizizi-CA, `server.crt` kwenye usakinishaji wa jani la urithi) |
+| GET                 | `/api/tools/agent-bridge/bypass`               | Orodhesha mifumo ya kupita (`default` + `user`)                                                                                     |
+| PUT / POST          | `/api/tools/agent-bridge/bypass`               | Badilisha muundo wa bypass uliofafanuliwa na mtumiaji kwa jumla; seva inazisoma inapoanza                                           |
+| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | Ondoa muundo wa bypass uliobainishwa na mtumiaji                                                                                    |
+| GET                 | `/api/tools/agent-bridge/diagnose`             | Jaribio la binafsi la kunasa bomba (ona §3.6)                                                                                       |
+| POST                | `/api/tools/agent-bridge/repair`               | Tendua hali ya mfumo wa MITM yatima (ona §3.6)                                                                                      |
+| GET                 | `/api/tools/agent-bridge/config`               | Hamisha usanidi JSON unaobebeka (ona §3.7)                                                                                          |
+| POST                | `/api/tools/agent-bridge/config`               | Leta usanidi unaobebeka JSON (ona §3.7)                                                                                             |
+| GET                 | `/api/tools/agent-bridge/upstream-ca`          | Pata njia ya juu ya mkondo CA                                                                                                       |
+| POST                | `/api/tools/agent-bridge/upstream-ca`          | Thibitisha + endelea njia ya CA ya juu                                                                                              |
+| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | Thibitisha-pekee (kavu-endesha) njia ya CA ya juu — haiendelei                                                                      |
+| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | TPROXY uwazi-decrypt hali ya kukamata — tazama `docs/security/MITM-TPROXY-DECRYPT.md` (git; haijajumuishwa katika `/docs`)          |
 
-Skimu kamili za OpenAPI: `docs/openapi.yaml` → lebo `AgentBridge`.
+Miradi kamili OpenAPI : `docs/openapi.yaml` → tag `AgentBridge`.
 
 ---
 

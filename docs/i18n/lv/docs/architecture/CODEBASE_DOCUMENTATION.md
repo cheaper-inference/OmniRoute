@@ -532,28 +532,28 @@ Sadaļā `package.json` → `bin` ir pieejami divi izpildāmie faili:
 
 ## 7. `tests/`
 
-| Direktorijs                                          | Veids                                                                                                                   |
-| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `tests/unit/`                                        | Vienībtesti, izmantojot Node iebūvēto testu izpildītāju (1821 fails, kā arī `api/`, `auth/`, `authz/` apakšdirektoriji) |
-| `tests/integration/`                                 | Starpmoduļu un DB stāvokļa testi                                                                                        |
-| `tests/e2e/`                                         | Playwright lietotāja saskarnes testi                                                                                    |
-| `tests/e2e/protocol-clients.test.ts`                 | MCP/A2A protokolu e2e testi                                                                                             |
-| `tests/translator/`                                  | Tulkotājam specifiski testi                                                                                             |
-| `tests/security/`                                    | Drošības regresiju testi                                                                                                |
-| `tests/load/`                                        | Slodzes/stresa testi                                                                                                    |
-| `tests/golden-set/`                                  | Atsauces izvades tulkotāja regresiju testiem                                                                            |
-| `tests/helpers/`, `tests/fixtures/`, `tests/manual/` | Atbalsta faili                                                                                                          |
+| Direktorija                                          | Tips                                                                                                                 |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `tests/unit/`                                        | Vienību testi, izmantojot Node vietējo testa palaidēju (1821 fails, kā arī `api/`, `auth/`, `authz/` apakšdirektori) |
+| `tests/integration/`                                 | Vairāku moduļu + DB stāvokļa testi                                                                                   |
+| `tests/e2e/`                                         | Playwright UI testi                                                                                                  |
+| `tests/e2e/protocol-clients.test.ts`                 | MCP/A2A protokols e2e                                                                                                |
+| `tests/translator/`                                  | Tulkotāja specifiskie testi                                                                                          |
+| `tests/security/`                                    | Drošības regresijas                                                                                                  |
+| `tests/load/`                                        | Slodzes / stresa testi                                                                                               |
+| `tests/golden-set/`                                  | Atsauces izejas tulkotāju regresijas                                                                                 |
+| `tests/helpers/`, `tests/fixtures/`, `tests/manual/` | Atbalsts                                                                                                             |
 
-Biežāk lietotās komandas:
+Izplatītas komandas:
 
-| Komanda                                                  | Ko tā izpilda                                                                           |
-| -------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `npm run test:unit`                                      | Visus `tests/unit/*.test.ts` testus, izmantojot Node testu izpildītāju (paralēlisms 10) |
-| `npm run test:vitest`                                    | Vitest testu komplektu (MCP, autoCombo, cache)                                          |
-| `npm run test:e2e`                                       | Playwright lietotāja saskarnes testu komplektu                                          |
-| `npm run test:protocols:e2e`                             | MCP un A2A protokolu e2e testus                                                         |
-| `npm run test:coverage`                                  | Pārklājuma slieksni (≥60% rindu/priekšrakstu/funkciju/zaru)                             |
-| `node --import tsx/esm --test tests/unit/<file>.test.ts` | Viena faila izpildi                                                                     |
+| Komanda                                                                                                                                       | Ko tas vada                                                                   |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `npm run test:unit`                                                                                                                           | Visas `tests/unit/*.test.ts`, izmantojot Node testa palaitāju (vienlaikus 10) |
+| `npm run test:vitest`                                                                                                                         | Vitest komplekts (MCP, autoCombo, kešatmiņa)                                  |
+| `npm run test:e2e`                                                                                                                            | Playwright UI komplekts                                                       |
+| `npm run test:protocols:e2e`                                                                                                                  | MCP + A2A protokols e2e                                                       |
+| `npm run test:coverage`                                                                                                                       | Pārklājuma vārti (≥ 60% lines/statements/functions/branches)                  |
+| `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts` | Viena faila palaišana                                                         |
 
 ---
 

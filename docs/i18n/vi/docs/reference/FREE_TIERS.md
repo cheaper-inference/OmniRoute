@@ -218,7 +218,7 @@ Hầu hết số liệu "mã thông báo miễn phí mỗi tháng" trong không 
 
 ## bảng chú ý ToS
 
-> **Cờ ToS mang tính chất tư vấn, không phải cổng định tuyến.** Các nhà cung cấp được đánh dấu `tos` vẫn được bao gồm trong định tuyến và combo/fallback theo mặc định; cờ chỉ xuất hiện trên `/dashboard/free-tiers` và `/api/free-tier/summary`. Tham số truy vấn `excludeTosAvoid` chỉ ảnh hưởng đến chế độ xem tóm tắt chứ không ảnh hưởng đến định tuyến chung. Phán quyết tồn tại dưới dạng `open-sse/config/freeTierCatalog.ts` (thông tin, không được đọc bởi các công cụ định tuyến).
+> **`avoid` cũng giữ nhà cung cấp tránh xa các tuyến `auto`.** Theo mặc định (`excludeTosAvoid`), định tuyến tự động bỏ qua các nhà cung cấp được đánh dấu `avoid`, ngay cả khi tài khoản được kết nối; yêu cầu mô hình trực tiếp vẫn hoạt động. Để bao gồm chúng, hãy bật "Bao gồm các nhà cung cấp được đánh dấu ToS: tránh tự động" trên trang Combo. Các phán quyết khác mang tính chất tư vấn và chỉ hiển thị trên `/dashboard/free-tiers` và `/api/free-tier/summary`. Tham số truy vấn `excludeTosAvoid` của điểm cuối đó chỉ lọc bản tóm tắt chứ không lọc định tuyến. Bản án tồn tại trong `open-sse/config/freeTierCatalog.ts`.
 
 > Đọc nhanh các điều khoản của từng nhà cung cấp dành cho proxy cá nhân dành cho một người dùng, tự lưu trữ. `caution` = một điều khoản sử dụng cá nhân hoặc proxy đáng để kiểm tra; `ambiguous` = không rõ ràng; `ok` = được cho phép rõ ràng. Thông tin, không phải lời khuyên pháp lý — bạn quyết định.
 
@@ -226,23 +226,23 @@ Hầu hết số liệu "mã thông báo miễn phí mỗi tháng" trong không 
 
 > Quyền truy cập miễn phí của họ là có thật và OmniRoute có thể định tuyến tới họ; các điều khoản dưới đây chỉ đáng biết. Các OAuth/keyless không thể định lượng được bằng token nên chúng không nằm trong số tiêu đề (không phải vì chúng không sử dụng được).
 
-| nhà cung cấp     | Ghi chú                                                                                                                                                                       |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `agy`            | Google Antigravity ToS nghiêm cấm rõ ràng việc sử dụng phần mềm, công cụ hoặc dịch vụ của bên thứ ba (bao gồm cả proxy) để truy cập dịch vụ qua OAuth; đang làm…              |
-| `ai21`           | ToS §4.2/§8.2 cấm cấp phép lại hoặc phân phối quyền truy cập API cho bên thứ ba; §3.3 hạn chế các sản phẩm trial/evaluation ở mức "đánh giá nội bộ về…                        |
-| `amazon-q`       | Sản phẩm bị ngừng cho những người đăng ký mới; người dùng hiện tại phải tuân theo Thỏa thuận khách hàng AWS chi phối việc sử dụng các dịch vụ được quản lý — self-hosted pro… |
-| `blackbox`       | ToS nghiêm cấm việc cấp phép lại, bán lại, cung cấp dịch vụ cho bên thứ ba và xây dựng các dịch vụ phái sinh — tự lưu trữ trên…                                               |
-| `coze`           | Coze ToS hạn chế rõ ràng việc sử dụng ở "mục đích sử dụng cá nhân và phi thương mại" đồng thời cấm cho thuê, phân phối, cấp phép lại hoặc bán lại dịch vụ; Một…               |
-| `duckduckgo-web` | Duck.ai ToS (duckduckgo.com/duckai/privacy-terms) nghiêm cấm "truy vấn tự động và phát triển hoặc cung cấp dịch vụ AI " và phá hoại…                                          |
-| `featherless-ai` | Các gói riêng lẻ bị hạn chế rõ ràng đối với "việc sử dụng tương tác hoặc gõ nguyên mẫu và thử nghiệm của người mua" yêu cầu bán lại suy luận — và sử dụng proxy…              |
-| `fireworks`      | ToS nghiêm cấm rõ ràng việc sử dụng proxy/intermediary, chuyển khóa API và cấp phép lại (Mục 2.1 và 2.2(i)(j)); proxy cá nhân tự lưu trữ là n…                                |
-| `friendliai`     | ToS Mục 8(e) và 8(f) nghiêm cấm rõ ràng việc sử dụng FriendliAI làm proxy hoặc cho phép bên thứ ba truy cập trên cơ sở độc lập và cấm bán lại/…                               |
-| `iflytek`        | Mục 2.4(3) của Thỏa thuận dịch vụ iFlytek Spark LLM nghiêm cấm rõ ràng "sử dụng bất kỳ phương pháp tự động hoặc lập trình nào để trích xuất dữ liệu hoặc đầu ra...            |
-| `kiro`           | Kiro FAQ rõ ràng nghiêm cấm sử dụng với "OpenClaw và các công cụ tương tự tận dụng khả năng khai thác của bên thứ ba" — proxy AI tự lưu trữ (như OmniRoute) rou…              |
-| `modal`          | ToS Mục 1.3 nghiêm cấm rõ ràng "thuê, bán lại hoặc cho phép bất kỳ bên thứ ba nào truy cập trực tiếp hoặc sử dụng Dịch vụ" — xây dựng một máy chủ tự lưu trữ…                 |
-| `muse-spark-web` | Meta ToS nghiêm cấm truy cập tự động mà không có sự cho phép trước, kỹ thuật đảo ngược mà không có sự cho phép bằng văn bản và phá vỡ các công nghệ…                          |
-| `nlpcloud`       | ToS nghiêm cấm rõ ràng việc "thiết lập proxy hoặc thiết bị khác cho phép người khác truy cập Dịch vụ thông qua nó" và chỉ cấp quyền không thể chuyển nhượng,...               |
-| `t3-web`         | ToS hạn chế rõ ràng các tài khoản chỉ được sử dụng cho mục đích cá nhân, cấm chia sẻ thông tin xác thực với bên thứ ba và cấm automated/bot/scraping truy cập — vì…           |
+| nhà cung cấp     | Ghi chú                                                                                                                                                                                |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `agy`            | Google Antigravity ToS nghiêm cấm rõ ràng việc sử dụng phần mềm, công cụ hoặc dịch vụ của bên thứ ba (bao gồm cả proxy) để truy cập dịch vụ qua OAuth; đang làm…                       |
+| `ai21`           | ToS §4.2/§8.2 cấm cấp phép lại hoặc phân phối quyền truy cập API cho bên thứ ba; §3.3 hạn chế các sản phẩm trial/evaluation ở mức "đánh giá nội bộ về…                                 |
+| `amazon-q`       | Sản phẩm bị ngừng cung cấp cho những người đăng ký mới; người dùng hiện tại phải tuân theo Thỏa thuận khách hàng AWS chi phối việc sử dụng các dịch vụ được quản lý — self-hosted pro… |
+| `blackbox`       | ToS nghiêm cấm việc cấp phép lại, bán lại, cung cấp dịch vụ cho bên thứ ba và xây dựng các dịch vụ phái sinh — tự lưu trữ trên…                                                        |
+| `coze`           | Coze ToS hạn chế rõ ràng việc sử dụng ở "mục đích sử dụng cá nhân và phi thương mại" đồng thời cấm cho thuê, phân phối, cấp phép lại hoặc bán lại dịch vụ; Một…                        |
+| `duckduckgo-web` | Duck.ai ToS (duckduckgo.com/duckai/privacy-terms) nghiêm cấm "truy vấn tự động và phát triển hoặc cung cấp dịch vụ AI " và phá hoại…                                                   |
+| `featherless-ai` | Các gói riêng lẻ bị hạn chế rõ ràng đối với "việc sử dụng tương tác hoặc gõ nguyên mẫu và thử nghiệm của người mua" yêu cầu bán lại suy luận — và sử dụng proxy…                       |
+| `fireworks`      | ToS nghiêm cấm rõ ràng việc sử dụng proxy/intermediary, chuyển khóa API và cấp phép lại (Mục 2.1 và 2.2(i)(j)); proxy cá nhân tự lưu trữ là n…                                         |
+| `friendliai`     | ToS Mục 8(e) và 8(f) nghiêm cấm rõ ràng việc sử dụng FriendliAI làm proxy hoặc cho phép bên thứ ba truy cập trên cơ sở độc lập và cấm bán lại/…                                        |
+| `iflytek`        | Mục 2.4(3) của Thỏa thuận dịch vụ iFlytek Spark LLM nghiêm cấm rõ ràng "sử dụng bất kỳ phương pháp tự động hoặc lập trình nào để trích xuất dữ liệu hoặc đầu ra...                     |
+| `kiro`           | Kiro FAQ rõ ràng nghiêm cấm sử dụng với "OpenClaw và các công cụ tương tự tận dụng khả năng khai thác của bên thứ ba" — proxy AI tự lưu trữ (như OmniRoute) rou…                       |
+| `modal`          | ToS Mục 1.3 nghiêm cấm rõ ràng "thuê, bán lại hoặc cho phép bất kỳ bên thứ ba nào truy cập trực tiếp hoặc sử dụng Dịch vụ" — xây dựng một máy chủ tự lưu trữ…                          |
+| `muse-spark-web` | Meta ToS nghiêm cấm truy cập tự động mà không có sự cho phép trước, kỹ thuật đảo ngược mà không có sự cho phép bằng văn bản và phá vỡ các công nghệ…                                   |
+| `nlpcloud`       | ToS nghiêm cấm rõ ràng việc "thiết lập proxy hoặc thiết bị khác cho phép người khác truy cập Dịch vụ thông qua nó" và chỉ cấp quyền không thể chuyển nhượng,...                        |
+| `t3-web`         | ToS hạn chế rõ ràng các tài khoản chỉ được sử dụng cho mục đích cá nhân, cấm chia sẻ thông tin xác thực với bên thứ ba và cấm automated/bot/scraping truy cập — vì…                    |
 
 ### ✅ Nói chung cho phép — thận trọng / mơ hồ / ok (phần còn lại)
 
@@ -262,7 +262,7 @@ Hầu hết số liệu "mã thông báo miễn phí mỗi tháng" trong không 
 | `baidu`          | thận trọng | ToS chưa được xem xét rõ ràng cho các mệnh đề proxy/resale, nhưng nền tảng yêu cầu xác thực tên thật (kiểu ID tiếng Trung…                                                                |
 | `baseten`        | thận trọng | ToS hạn chế sử dụng đối với "Mục đích kinh doanh nội bộ của Khách hàng" và nghiêm cấm rõ ràng việc cấp phép lại, bán lại hoặc cho phép…                                                   |
 | `bazaarlink`     | thận trọng | ToS nghiêm cấm việc bán lại hoặc cấp phép lại khóa API cho bên thứ ba; một proxy cá nhân tự lưu trữ cho…                                                                                  |
-| `brave-search`   | thận trọng | ToS cấm phân phối lại, bán lại và cấp phép lại các kết quả tìm kiếm; sử dụng API để "sao chép hoặc cố gắng lặp lại...                                                                     |
+| `brave-search`   | thận trọng | ToS cấm phân phối lại, bán lại và cấp phép lại cho kết quả tìm kiếm; sử dụng API để "sao chép hoặc cố gắng lặp lại...                                                                     |
 | `byteplus`       | thận trọng | Token không thể chuyển nhượng và chỉ dùng cho một tài khoản; không có lệnh cấm proxy rõ ràng, nhưng BytePlus có quyền …                                                                   |
 | `cerebras`       | thận trọng | ToS cấp quyền không độc quyền, không thể chuyển nhượng, không thể cấp phép lại cho mục đích sử dụng cá nhân hoặc kinh doanh; cấm bán lại,…                                                |
 | `cloudflare-ai`  | thận trọng | Cloudflare Self-Serve ToS §2.2.1(j) cấm sử dụng Dịch vụ để "cung cấp mạng riêng ảo hoặc các dịch vụ tương tự khác…                                                                        |

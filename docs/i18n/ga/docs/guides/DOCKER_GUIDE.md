@@ -15,6 +15,7 @@
 - [Coimeádán hardening](#container-hardening)
 - [Uirlisí CLI óstach a chumrú nuair a ritheann OmniRoute i Docker](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
 - [Redis Taobhcharr](#redis-sidecar)
+- [Qdrant Taobhcharr](#qdrant-sidecar)
 - [Táirgeadh Cum](#production-compose)
 - [Céimeanna Dockerfile](#dockerfile-stages)
 - [Athróga Timpeallachta Criticiúil](#critical-environment-variables)
@@ -231,6 +232,49 @@ Ní mholtar **Redis a dhíchumasú** (díghrádóidh an teorantóir ráta go dt�
 docker compose up -d --scale redis=0
 ```
 
+## Qdrant Taobhcharr
+
+Ritheann an phróifíl `memory` Qdrant mar stór veicteoir roghnach. Féach ar [an gcóras Cuimhne](../frameworks/MEMORY.md) le haghaidh cathain ba cheart é a úsáid.
+
+Níl aon chéim bhreise ag teastáil ó shuiteáil nua: cruthaíonn `docker compose --profile memory up -d` toirt folamh.
+
+### toirt Qdrant atá ann cheana a uasghrádú
+
+ní thacaíonn Qdrant le mionleaganacha gan bacadh le ar aon nód amháin: aistríonn gach tosaithe an stóráil ón mionaoiseach roimhe sin. Is féidir stop a chur leis an íomhá reatha a thosú ar imleabhar níos sine ag am tosaithe le `Failed to read segment state`. Céimnigh an toirt `omniroute-qdrant-data` tríd an paiste is déanaí de gach mionaoiseach sula dtosaíonn tú ar an gcomhad cumadóireachta nua.
+
+1. Stop an taobhcharr agus sábháil cóip den imleabhar san eolaire reatha:
+
+   ```bash
+   docker compose --profile memory rm --stop --force qdrant
+   docker run --rm --entrypoint tar \
+     -v omniroute-qdrant-data:/qdrant/storage:ro -v "$PWD:/backup" \
+     docker.io/qdrant/qdrant:v1.17.1 czf /backup/qdrant-storage.tgz -C /qdrant/storage .
+   ```
+
+2. Tosaigh gach leagan uair amháin, in ord. Stopann an lúb ag an gcéad leagan nach dtosaíonn nó nach n-éiríonn sé réidh:
+
+   ```bash
+   for version in v1.17.1 v1.18.3 v1.19.2 v1.20.4; do
+     if ! docker run -d --name qdrant-upgrade -p 127.0.0.1:6333:6333 \
+       -v omniroute-qdrant-data:/qdrant/storage "docker.io/qdrant/qdrant:$version"; then
+       echo "Qdrant $version did not start. Free port 6333 and remove any leftover qdrant-upgrade container."
+       break
+     fi
+     if ! timeout 300 bash -c 'until curl -fs -o /dev/null http://127.0.0.1:6333/readyz; do sleep 2; done'; then
+       docker logs --tail 50 qdrant-upgrade
+       echo "Qdrant $version did not become ready"
+       break
+     fi
+     docker stop qdrant-upgrade && docker rm qdrant-upgrade
+   done
+   ```
+
+3. Tosaigh an taobhcharr arís: `docker compose --profile memory up -d`.
+
+Scipeáil na leaganacha a bhfuil d'imleabhar ar siúl cheana féin. OmniRoute v3.8.55 agus níos luaithe a seoladh Qdrant v1.12.4, agus v3.8.56 shipped v1.17.1; Tosaíonn an lúb ag v1.17.1 toisc go osclaíonn sé stóráil scríofa ag v1.12.4.
+
+Má theipeann ar chéim, bain an coimeádán `qdrant-upgrade` agus cuir `qdrant-storage.tgz` ar ais san toirt sula ndéanfaidh tú iarracht eile. Coinníonn OmniRoute ag obair idir an dá linn: titeann an aisghabháil ar ais go dtí an siopa áitiúil nuair nach féidir teacht ar Qdrant.
+
 ## Táirgeadh Cum
 
 Le haghaidh pictiúr táirgeachta scoite ag rith taobh le dev, bain úsáid as `docker-compose.prod.yml`.
@@ -241,7 +285,7 @@ Le haghaidh pictiúr táirgeachta scoite ag rith taobh le dev, bain úsáid as `
 | Port painéal réamhshocraithe | `PROD_DASHBOARD_PORT=20130` (mapáilte go `${DASHBOARD_PORT:-20128}` inmheánach )  |
 | Port réamhshocraithe API     | `PROD_API_PORT=20131`                                                             |
 | Íomhá                        | `omniroute:prod` (tógtha ón sprioc `runner-cli` )                                 |
-| coimeádán Redis              | `omniroute-redis-prod` (`redis:8.8.5`, toirt `redis-prod-data` tiomnaithe)        |
+| coimeádán Redis              | `omniroute-redis-prod` (`redis:8.8.6`, toirt `redis-prod-data` tiomnaithe)        |
 | Toirt sonraí                 | `omniroute-prod-data` (ainmnithe, fós ann trasna na n-aththógálacha)              |
 | Seiceálacha sláinte          | `node healthcheck.mjs` + `redis-cli ping`, le `depends_on` gafa ar shláinte Redis |
 

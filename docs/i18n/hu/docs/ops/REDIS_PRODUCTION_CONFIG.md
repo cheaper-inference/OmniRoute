@@ -106,11 +106,11 @@ activedefrag yes                     # auto‑defragment when fragmentation >10%
 
 ### 3. Docker Beállítások írása
 
-A prod compose (`docker-compose.prod.yml`) `redis:8.8.5-alpine` használja. Hozzáadás:
+A prod compose (`docker-compose.prod.yml`) `redis:8.8.6-alpine` használja. Hozzáadás:
 
 ```yaml
 redis:
-  image: redis:8.8.5-alpine
+  image: redis:8.8.6-alpine
   command:
     [
       "redis-server",
@@ -158,9 +158,9 @@ A legfontosabb figyelendő mutatók:
 
 ### 6. Redis-kompatibilis szerverek
 
-Minden itt használt szervernek Lua szkripteket kell futtatnia: a sebességkorlátozó egy `EVAL`. Lua nélküli kiszolgálón `checkRateLimit()` naplózza `[RATE_LIMITER] Redis eval failed, falling back to in-memory rate limiting` és folyamatonként számol, így minden replika önmagában érvényesíti a korlátot. Az opt-in megosztott munkamenet-affinitástároló (`OMNIROUTE_SESSION_AFFINITY_STORE=redis`) `EVAL`-vel is olvassa és frissíti a tűket; Lua nélkül naplózza `[SESSION_AFFINITY] Redis error; falling back to SQLite.`, és minden replika megtartja a saját tűit. A többi munkaterhelés egyszerű parancsokat használ (`SET ... EX`, `GET`, `DEL`, `MGET`, `EXPIRE`, `INCRBYFLOAT`, hash-ek és halmazok), és a szemantikai gyorsítótár Redis háttérrendszere nem küld `FT.*` parancsokat.
+Minden itt használt szervernek Lua szkripteket kell futtatnia: a sebességkorlátozó egy `EVAL`. Lua nélküli szerveren `checkRateLimit()` naplózza `[RATE_LIMITER] Redis eval failed, falling back to in-memory rate limiting`, és folyamatonként számol, így minden replika önmagában érvényesíti a korlátot. Az opt-in megosztott munkamenet-affinitástároló (`OMNIROUTE_SESSION_AFFINITY_STORE=redis`) `EVAL`-vel is olvassa és frissíti a tűket; Lua nélkül naplózza `[SESSION_AFFINITY] Redis error; falling back to SQLite.`, és minden replika megtartja a saját tűit. A többi munkaterhelés egyszerű parancsokat használ (`SET ... EX`, `GET`, `DEL`, `MGET`, `EXPIRE`, `INCRBYFLOAT`, hash-ek és halmazok), és a szemantikai gyorsítótár Redis háttérrendszere nem küld `FT.*` parancsokat.
 
-OmniRoute 3.8.52-vel tesztelve: KiviDB 1.2.0 a Lua képpel (`kividb/kividb:v1.2.0-lua`). A sebességkorlátozó (beleértve a számlálókat megosztó második folyamatot), a hitelesítési gyorsítótár, a kvótatároló, a bemelegítő áramköri megszakító, a szemantikus gyorsítótár tárolója és a csevegéskezelőn keresztül érkező `/v1/chat/completions` kérés Redis 8.10.3-on átmenő 19 ellenőrzés közül 18-at teljesített. Az, amelyik eltér: `INCRBYFLOAT` `0.1 + 0.2` `0.30000000000000004` ként tárolja, ahol a Redis `0.3` t ( [kividbio/kividb#387](https://github.com/kividbio/kividb/issues/387) ). A kvótatároló mindkettőt `parseFloat`-lel elemzi, de a két szám az utolsó számjegyekben különbözik, így egy pontosan kvótahatárra eső összehasonlítás másképp jöhet ki. A munkamenet-affinitástároló nem volt része ennek a futtatásnak. ( [beállítás](https://github.com/kividbio/kividb/blob/master/docs/integrations/omniroute.md), [eredmények](https://github.com/kividbio/kividb/tree/master/benchmarks/omniroute-compat) )
+OmniRoute 3.8.52-vel tesztelve: KiviDB 1.2.0 a Lua képpel (`kividb/kividb:v1.2.0-lua`). A sebességkorlátozó (beleértve a számlálókat megosztó második folyamatot), a hitelesítési gyorsítótár, a kvótatároló, a bemelegítő áramköri megszakító, a szemantikus gyorsítótár tárolója és a csevegéskezelőn keresztül érkező `/v1/chat/completions` kérés Redis 8.10.3-on átmenő 19 ellenőrzés közül 18-at teljesített. Az, amelyik különbözik: `INCRBYFLOAT` `0.1 + 0.2` `0.30000000000000004` ként tárolja, ahol a Redis `0.3` t ( [kividbio/kividb#387](https://github.com/kividbio/kividb/issues/387) ). A kvótatároló mindkettőt `parseFloat`-lel elemzi, de a két szám az utolsó számjegyekben különbözik, így egy pontosan kvótahatárra eső összehasonlítás másképp jöhet ki. A munkamenet-affinitástároló nem volt része ennek a futtatásnak. ( [beállítás](https://github.com/kividbio/kividb/blob/master/docs/integrations/omniroute.md), [eredmények](https://github.com/kividbio/kividb/tree/master/benchmarks/omniroute-compat) )
 
 ---
 
@@ -189,7 +189,7 @@ flowchart LR
 | `src/lib/db/apiKeys.ts`            | Auth cache — Redis→SQLite tartalék                                                 |
 | `src/lib/quota/redisQuotaStore.ts` | Külön Redis kliens az opcionális kvótatárolóhoz                                    |
 | `src/lib/quota/storeFactory.ts`    | Váltás `sqlite` és `redis` kvóta-illesztőprogramok között                          |
-| `docker-compose.prod.yml`          | Prod Redis konténer (kép `redis:8.8.5-alpine`)                                     |
+| `docker-compose.prod.yml`          | Prod Redis konténer (kép `redis:8.8.6-alpine`)                                     |
 | `.env.example`                     | Redis env vars dokumentáció                                                        |
 | `src/app/api/local/redis/`         | API útvonalak a fejlesztői konténer hangszereléséhez                               |
 | `bin/cli/commands/redis.mjs`       | CLI parancsok a fejlesztői konténer hangszereléséhez                               |

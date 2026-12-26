@@ -470,6 +470,16 @@ Bifrost bụ Go AI-ọnụ ụzọ relay backend (`@maximhq/bifrost`). Ọ na-ej
 
 **Njikọ eriri ụzọ:** Mgbe `BIFROST_BASE_URL` na-atọghaghị ma ihe atụ Bifrost a na-elekọta na-agba ọsọ, `getBifrostRoutingConfig()` (na `routingBackend.ts`) na-eji `http://127.0.0.1:{port}` na-akpaghị aka dị ka ebe mgbagharị URL. `BIFROST_BASE_URL` env doro anya na-ebute ụzọ mgbe niile.
 
+**Arịrịọ na-adị na pipeline nke ala:** Bifrost na-ahọrọ akaụntụ onye na-eweta ya. Arịrịọ ndị chọrọ akaụntụ ma ọ bụ ndekọ nke OmniRoute bụ OmniRoute n'onwe ya na-eje ozi. Na `/v1/chat/completions` na `/v1/messages` ha na-ebu isi `X-Routing-Fallback: bifrost-ineligible`, nakwa mgbe `OMNIROUTE_RELAY_BACKEND=bifrost`:
+
+- a na-agbanye mgba ọkụ redaction (arịọrọ PII, nzaghachi PII ma ọ bụ nzere);
+- nko zuru ụwa ọnụ tupu arịrịọ ma ọ bụ ngwa mgbakwunye na-arụ ọrụ;
+- igodo abanyela, ma ọ bụ arịrịọ na-ebu `x-omniroute-no-log`;
+- ihe nlereanya bụ ngwakọta ma ọ bụ ụzọ `auto`, ma ọ bụ igodo ma ọ bụ arịrịọ na-edozi ihe nlereanya ọzọ;
+- igodo API anabatala ma ọ bụ akaụntụ masịrị, proxy na-apụ apụ, ọdọ mmiri oke, oke n'otu oge, mmefu ego (nke ya, nke otu ya ma ọ bụ nke otu ya), oke akara, ma ọ bụ oke igodo nkeji nkeji ma ọ bụ kwa ọnwa.
+
+Arịrịọ dị otú ahụ chọrọ akaụntụ onye na-eweta na OmniRoute; akaụntụ dị naanị na nhazi Bifrost anaghị ejere ya ozi. A na-enyocha ụdị, ebe njedebe, nhazi oge na oke arịrịọ nke igodo tupu akpọọ ụgbọ ala akụkụ.
+
 ---
 
 ### 4.5 Ebe njedebe Dario (ụzọ 12)
@@ -483,7 +493,7 @@ open-wa (`@open-wa/wa-automate`) na-ebugharị ihe atụ Chromium na-enweghị i
 | Usoro  | Ụzọ                               | Nkọwa                                                    |
 | ------ | --------------------------------- | -------------------------------------------------------- |
 | `POST` | `/api/services/openwa/install`    | Wụnye open-wa site npm (`@open-wa/wa-automate`)          |
-| `POST` | `/api/services/openwa/start`      | Malite open-wa na ọdụ ụgbọ mmiri 8323 (nke ndabara)      |
+| `POST` | `/api/services/openwa/start`      | Malite open-wa na ọdụ ụgbọ mmiri 8323 (ndapụta)          |
 | `POST` | `/api/services/openwa/stop`       | Kwụsị imeghe-wa                                          |
 | `POST` | `/api/services/openwa/restart`    | Malitegharịa emepe emepe                                 |
 | `POST` | `/api/services/openwa/update`     | Melite na ụdị ọhụrụ                                      |
@@ -491,7 +501,7 @@ open-wa (`@open-wa/wa-automate`) na-ebugharị ihe atụ Chromium na-enweghị i
 | `POST` | `/api/services/openwa/auto-start` | Gbanwee mmalite akpaaka                                  |
 | `GET`  | `/api/services/openwa/logs`       | ọdụ ọdụ SSE (site na ụzọ ike `[name]/logs` na-ekekọrịta) |
 
-**igodo API :** agbanyere dị ka `WA_KEY` — open-wa's generic `WA_*` -prefixed env weghaara maapụ ya na nhọrọ `--key`/`-k` CLI (`dist/cli/setup.js::envArgs()`, kwadoro megide ngwungwu 4.76.0 arụnyere). `ow_` buru ụzọ tinye ya mgbe `generateServiceApiKey()` mepụtara ya. open-wa na-agụ igodo azụ site na nkụnye eji isi mee `key`/`api_key` HTTP (ọ bụghị `Authorization: Bearer`); A gụpụrụ `/api-docs*` n'ụzọ doro anya na nlele (`setupAuthenticationLayer` na `dist/cli/server.js`), yabụ nyocha ahụike achọghị nkụnye eji isi mee ihe.
+**igodo API :** agbanyere dị ka `WA_KEY` — open-wa's generic `WA_*` -prefixed env weghaara maapụ ya na nhọrọ `--key`/`-k` CLI (`dist/cli/setup.js::envArgs()`, kwadoro megide ngwungwu 4.76.0 arụnyere). `ow_` buru ụzọ tinye ya mgbe `generateServiceApiKey()` mepụtara ya. open-wa na-agụ igodo azụ site na nkụnye eji isi mee `key`/`api_key` HTTP (ọ bụghị `Authorization: Bearer`); Apụrụ `/api-docs*` n'ụzọ doro anya na nlele (`setupAuthenticationLayer` na `dist/cli/server.js`), yabụ nyocha ahụike achọghị nkụnye eji isi mee ihe.
 
 **Na-ejikọta:** open-wa bụ onye na-akwadoghị na enweghị mmekọ na WhatsApp — nọmba ejikọrọ na-ebu ihe egwu mmachibido site na nchọpụta akpaaka nke WhatsApp. Na mbido mbụ, a na-ebipụta koodu QR na-ejikọ ọnụ ka ọ bụrụ stdout wee pụta site na iyi panel/SSE dị ugbu a — enweghị njedebe njedebe foto QR raara onwe ya nye na ntinye a.
 
@@ -499,7 +509,7 @@ open-wa (`@open-wa/wa-automate`) na-ebugharị ihe atụ Chromium na-enweghị i
 
 ### 4.7 LLMLingua njedebe (ụzọ 8)
 
-LLMLingua bụ ihe mkpuchi akụkụ ụgbọ ala ngwa ngwa-mkpakọ `@atjsh/llmlingua-2` (ezigbo ụdị ọkwa ọkwa ONNX, nke ebudatara site na ịmakụ ihu na oku `/compress` mbụ). Ọ na-eji otu njedebe njedebe dị ka Bifrost (enweghị igodo API — `needsApiKey: false`, ọ naghị ejikwa nzere).
+LLMLingua bụ ihe mkpuchi akụkụ ụgbọ ala ngwa ngwa-mkpakọ `@atjsh/llmlingua-2` (ezigbo ụdị nhazi ọkwa ONNX, nke ebudatara na ihu Ịmakụ na oku `/compress` mbụ). Ọ na-eji otu njedebe njedebe dị ka Bifrost (enweghị igodo API — `needsApiKey: false`, ọ naghị ejikwa nzere).
 
 | Usoro  | Ụzọ                                            | Nkọwa                                                            |
 | ------ | ---------------------------------------------- | ---------------------------------------------------------------- |
@@ -521,7 +531,7 @@ LLMLingua bụ ihe mkpuchi akụkụ ụgbọ ala ngwa ngwa-mkpakọ `@atjsh/llm
 
 ### 4.8 igbe ngwụcha (ụzọ 8)
 
-Igbe-abụ nwere otu njedebe njedebe dị ka Mux — no `rotate-key` ụzọ, enweghị mkpịsị igodo API (`needsApiKey: false` na `bootstrap.ts`). A na-ejikwa usoro ndụ ya naanị: ọ dịghị onye na-eweta routing/LLM. `install()` na-ebudata ọnụọgụ abụọ ntọhapụ GitHub gọọmentị (`SagerNet/sing-box`) maka ụdị pinned (`SINGBOX_PINNED_VERSION` na `src/lib/services/installers/singbox.ts`) wee nyochaa SHA256 ya megide checksum etinyere n'ime otu faịlụ ahụ tupu ọ dee ya na diski — ụdị ọ bụla ọzọ a rịọrọ jụrụ.
+igbe egwu nwere otu ihe njedebe dị ka Mux — no `rotate-key` ụzọ, enweghị ntụtụ igodo API (`needsApiKey: false` na `bootstrap.ts`). A na-ejikwa usoro ndụ ya naanị: ọ dịghị onye na-eweta routing/LLM. `install()` na-ebudata ọnụọgụ abụọ ntọhapụ GitHub gọọmentị (`SagerNet/sing-box`) maka ụdị pinned (`SINGBOX_PINNED_VERSION` na `src/lib/services/installers/singbox.ts`) wee nyochaa SHA256 ya megide checksum etinyere n'ime otu faịlụ ahụ tupu ọ dee ya na diski — ụdị ọ bụla ọzọ a rịọrọ jụrụ.
 
 | Usoro  | Ụzọ                                          | Nkọwa                                                         |
 | ------ | -------------------------------------------- | ------------------------------------------------------------- |
@@ -535,7 +545,7 @@ Igbe-abụ nwere otu njedebe njedebe dị ka Mux — no `rotate-key` ụzọ, en
 | `POST` | `/api/services/singbox/auto-restart-adopted` | Gbanwee malitegharịa akpaaka maka usoro anabatara (dị adịbu). |
 | `GET`  | `/api/services/singbox/logs`                 | ọdụ ọdụ SSE (site na ụzọ ike `[name]/logs` na-ekekọrịta)      |
 
-**TPROXY :** `ensureSingboxTproxy()` (`src/mitm/tproxy/setup.ts`) na-ede `config.json` wee malite onye nlekọta tupu `applyTproxy()` etinye iwu TPROXY firewall. Ọ bụrụ na onye nlekọta na-efu ma ọ bụ daa iru `running`, ọ na-edebanye aha ugbu a na ọkwa njehie (kama iji nwayọọ loda ọdịda) ya mere onye ọrụ nwere ike ịgwa usoro TPROXY ka etinyere na-enweghị onye na-ege ntị na-arụ ọrụ n'azụ ha.
+**TPROXY :** `ensureSingboxTproxy()` (`src/mitm/tproxy/setup.ts`) na-ede `config.json` wee malite onye nlekọta tupu `applyTproxy()` etinye iwu TPROXY firewall. Ọ bụrụ na onye nlekọta na-efu ma ọ bụ daa iru `running`, ọ na-edekọ ugbu a na ọkwa njehie (kama iji nwayọọ loda ọdịda ahụ) ya mere onye ọrụ nwere ike ịgwa usoro TPROXY na-etinyere na-enweghị onye na-ege ntị na-arụ ọrụ n'azụ ha.
 
 ---
 
@@ -555,9 +565,7 @@ Nke a proxy:
 - Mwepụ `set-cookie`, `content-security-policy`, `x-frame-options`, `cross-origin-*` na nzaghachi
 - Na-edegharị nzaghachi HTML iji gbaa `<base href>` wee hazie ụzọ zuru oke (`/foo` → `/dashboard/.../embed/foo`)
 
-WebSocket nkwalite maka dashboard agbakwunyere na-ejikwa ihe nkesa ibe na ọdụ ụgbọ mmiri raara onwe ya nye (lee `src/lib/services/embedWsProxy.ts`).
-
-Enyere ikike nkwalite ọ bụla tupu ọwara emeghe, yana otu iwu dị ka ụzọ HTTP agbakwunyere: onye ọgbọ ga-adịghachi azụ na-enweghị isi ihe ntụgharị proxy, ihe nchọgharị `Origin` ga-abụrịrị mmalite dashboard (`LIVE_WS_ALLOWED_ORIGINS` / `LIVE_WS_ALLOWED_HOSTS` ịgbatị ndabara loopback), onye na-akpọ oku chọrọ nnọkọ dashboard ma ọ bụ igodo njikwa API ọ gwụla ma ọ bụrụ nbanye dashboard.
+WebSocket nkwalite maka dashboard agbakwunyere na-ejikwa ihe nkesa ibe na ọdụ ụgbọ mmiri raara onwe ya nye (lee `src/lib/services/embedWsProxy.ts`). Enyere ikike nkwalite ọ bụla tupu ọwara oghere ahụ, yana otu iwu dị ka ụzọ HTTP agbakwunyere: onye ọgbọ ga-adịghachi azụ na-enweghị isi ihe ntụgharị proxy, ihe nchọgharị `Origin` ga-abụrịrị mmalite dashboard (`LIVE_WS_ALLOWED_ORIGINS` / `LIVE_WS_ALLOWED_HOSTS` gbatịa ndabara loopback), onye na-akpọ oku chọrọ nnọkọ dashboard ma ọ bụ igodo njikwa API ga-abụ nbanye dashboard.
 
 **Nchekwa:** Ụzọ proxy agbakwunyere bụ nkewa n'okpuru `LOCAL_ONLY_API_PREFIXES` na enwere ike ịnweta ya site na loopback. Onye mwakpo nke nwetara JWT site na ọwara Cloudflare/Ngrok enweghị ike onye nnọchi anya ọrụ agbakwunyere.
 

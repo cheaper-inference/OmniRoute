@@ -328,7 +328,7 @@ Tạo khóa API mới cho 9Router, mã hóa nó ở trạng thái nghỉ và kh�
 | `200`      | `{ keyRotated: true, restarted: boolean }` |
 | `500`      | Xoay không thành công                      |
 
-**Bảo vệ:** Khóa mới không bao giờ được trả về trong phản hồi (không rò rỉ thông tin xác thực). Nó được lưu trữ mã hóa (AES-256-GCM) trong bảng `version_manager`.
+**Bảo vệ:** Khóa mới không bao giờ được trả về trong phản hồi (không rò rỉ thông tin xác thực). Nó được lưu trữ được mã hóa (AES-256-GCM) trong bảng `version_manager`.
 
 ---
 
@@ -469,6 +469,16 @@ Bifröst là một chương trình phụ trợ chuyển tiếp Go AI-gateway (`@
 | `GET`       | `/api/services/bifrost/logs`       | đuôi nhật ký SSE (thông qua tuyến động `[name]/logs` được chia sẻ) |
 
 **Định tuyến hệ thống dây điện:** Khi `BIFROST_BASE_URL` không được đặt và phiên bản Biblast được giám sát đang chạy, `getBifrostRoutingConfig()` (trong `routingBackend.ts`) sẽ tự động sử dụng `http://127.0.0.1:{port}` làm cơ sở chuyển tiếp URL. `BIFROST_BASE_URL` env rõ ràng luôn được ưu tiên.
+
+**Các yêu cầu vẫn nằm trong quy trình gốc:** Bifröst chọn tài khoản nhà cung cấp của riêng mình. Các yêu cầu cần tài khoản hoặc hồ sơ của OmniRoute được chính OmniRoute phục vụ. Trên `/v1/chat/completions` và `/v1/messages` chúng mang tiêu đề `X-Routing-Fallback: bifrost-ineligible`, kể cả khi `OMNIROUTE_RELAY_BACKEND=bifrost`:
+
+- công tắc biên tập đang bật (yêu cầu PII, phản hồi PII hoặc thông tin xác thực);
+- một hook yêu cầu trước toàn cầu hoặc một plugin đang hoạt động;
+- khóa đã đăng xuất hoặc yêu cầu mang theo `x-omniroute-no-log`;
+- mô hình là một tổ hợp hoặc một tuyến `auto`, hoặc khóa hoặc yêu cầu sửa một mô hình khác;
+- Khóa API có các tài khoản được phép hoặc ưu tiên, proxy gửi đi, nhóm hạn ngạch, giới hạn số phiên đồng thời, ngân sách (của chính nó, của nhóm hoặc của nhóm), giới hạn mã thông báo hoặc hạn ngạch khóa mỗi phút hoặc hàng tháng.
+
+Yêu cầu như vậy cần có tài khoản nhà cung cấp ở OmniRoute; một tài khoản chỉ tồn tại trong cấu hình Bifröst sẽ không phục vụ nó. Các mô hình, điểm cuối, lịch trình và giới hạn yêu cầu của một khóa đều được kiểm tra trước khi gọi sidecar.
 
 ---
 

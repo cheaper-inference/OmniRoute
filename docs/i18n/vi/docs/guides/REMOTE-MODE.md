@@ -4,19 +4,15 @@
 
 ---
 
-Chạy CLI `omniroute` trên máy tính xách tay của bạn trong khi OmniRoute chạy ở một nơi khác
-(một VPS, máy chủ tại nhà hoặc một máy khác trong Tailnet của bạn). Bạn đăng nhập một lần bằng
-`omniroute connect`, và từ đó trở đi, **mọi** lệnh CLI đều nhắm đến máy chủ từ xa đó
-— cùng lệnh, cùng đầu ra, chỉ khác là được thực thi trên máy chủ từ xa.
+Chạy `omniroute` CLI trên máy tính xách tay của bạn trong khi OmniRoute tự chạy ở một nơi khác (a VPS, máy chủ gia đình, một máy khác trên Tailnet của bạn). Bạn đăng nhập một lần bằng `omniroute connect` và từ đó trở đi, các lệnh CLI nhắm mục tiêu vào máy chủ từ xa — cùng các lệnh, cùng một đầu ra, chỉ được thực thi đối với điều khiển từ xa. Một số chỉ có thể hoạt động trên máy mà chúng chạy trên đó: xem [Các lệnh vẫn còn trên máy của bạn](#commands-that-stay-on-your-machine).
 
-Không cần cài đặt công cụ thứ hai: chế độ từ xa sử dụng CLI `omniroute` thông thường
-cùng với **access token** có phạm vi.
+Không có công cụ thứ hai để cài đặt: chế độ từ xa là `omniroute` CLI plus có phạm vi thông thường** mã thông báo truy cập** .
 
 ```bash
-npm install -g omniroute                 # CLI thông thường
-omniroute connect 192.168.0.15           # đăng nhập (mật khẩu → token có phạm vi)
-omniroute models list                    # ← giờ đây liệt kê các model của máy chủ TỪ XA
-omniroute configure codex                # ← ghi một hồ sơ Codex cục bộ từ danh mục từ xa
+npm install -g omniroute                 # the normal CLI
+omniroute connect 192.168.0.15           # log in (password → scoped token)
+omniroute models list                    # ← now lists the REMOTE server's models
+omniroute configure codex                # ← writes a local Codex profile from the remote catalog
 ```
 
 ---
@@ -80,21 +76,45 @@ CLI xác thực nó thông qua `GET /api/cli/whoami` và lưu nó dưới dạng
 
 ## Phạm vi
 
-Ba cấp độ, theo thứ bậc (`admin ⊃ write ⊃ read`):
+Ba cấp độ, phân cấp (`admin ⊃ write ⊃ read`):
 
-| Phạm vi | Có thể thực hiện                                                                   |
-| ------- | ---------------------------------------------------------------------------------- |
-| `read`  | liệt kê/kiểm tra — `models list`, `providers status`, `logs`, `usage`, `cost`      |
-| `write` | read **+** cấu hình/áp dụng — `setup-codex`, `keys add`, `config set`, tổ hợp      |
-| `admin` | write **+** quản lý — CRUD `tokens`, thêm nhà cung cấp, dịch vụ, chính sách, oauth |
+| Phạm vi | Có thể làm được                                                                  |
+| ------- | -------------------------------------------------------------------------------- |
+| `read`  | list/inspect — `models list`, `providers status`, `logs`, `usage`, `cost`        |
+| `write` | đọc**+** configure/apply — `setup-codex`, `config set`, combo                    |
+| `admin` | viết**+** quản lý — `tokens` CRUD, thêm nhà cung cấp, dịch vụ, chính sách, oauth |
 
-Máy chủ suy luận phạm vi mà mỗi route yêu cầu từ phương thức HTTP
-(`GET`→read, thao tác thay đổi→write), cộng với danh sách cho phép dành cho admin đối với các bề mặt nhạy cảm
-(các thao tác thay đổi `/api/cli/tokens`, `/api/providers`, `/api/oauth`, `/api/services`, …).
-Token không đủ phạm vi sẽ nhận mã `403` kèm thông báo rõ ràng.
+Máy chủ suy ra phạm vi mà mỗi tuyến đường yêu cầu từ phương thức HTTP (`GET` → read, Mutations → write) cộng với danh sách cho phép của quản trị viên đối với các bề mặt nhạy cảm (`/api/cli/tokens`, `/api/providers` đột biến, `/api/oauth`, `/api/services`, …). Mã thông báo không đủ phạm vi sẽ nhận được `403` với thông báo rõ ràng.
 
-> Các route khởi tạo tiến trình (`/api/services/*`, `/api/mcp/*`, …) vẫn
-> **chỉ dành cho loopback** — token từ xa không bao giờ có thể truy cập chúng, bất kể phạm vi.
+> Các tuyến sinh ra các tiến trình (`/api/services/*`, `/api/mcp/*`, …) ở lại** chỉ vòng lặp** — mã thông báo từ xa không bao giờ có thể tiếp cận họ, bất kể phạm vi.
+
+---
+
+## Các lệnh vẫn còn trên máy của bạn
+
+Các lệnh này hoạt động trên cơ sở dữ liệu, tệp hoặc tiến trình của máy mà chúng chạy trên đó:
+
+| Yêu cầu                                                                                                                                                  | Đối với máy chủ từ xa, sử dụng                                      |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `keys add`, `setup`                                                                                                                                      | `providers add <provider>` (`keys add` sẽ đạt được nút tương thích) |
+| `keys list`, `providers list`                                                                                                                            | `providers status`                                                  |
+| `keys remove`                                                                                                                                            | `providers remove <connection>`                                     |
+| `providers rotate`                                                                                                                                       | `providers edit <connection> --credential-stdin`                    |
+| `providers test`, `providers test-all`                                                                                                                   | `test <connection>`, `test --all-providers`                         |
+| `serve`, `stop`, `restart`, `update`, `uninstall`, `backup`, `restore`, `providers validate`, `auth export`, `reset-password`, `reset-encrypted-columns` | lệnh tương tự, trên máy đó                                          |
+
+Khi bạn đặt tên cho máy chủ từ xa bằng `--context` hoặc `--base-url`, chúng sẽ dừng lại, không thay đổi gì và in lệnh để sử dụng thay thế. Khi nó chỉ xuất phát từ bối cảnh hoạt động hoặc từ môi trường, `keys add`, `keys list`, `keys remove` và `providers rotate` cũng dừng lại; những người khác hành động trên máy của bạn và nói như vậy.
+
+Các lệnh `keys add`, `keys list`, `keys remove`, `providers rotate` và `combo` chỉ chuyển sang cơ sở dữ liệu trên máy của bạn khi mục tiêu là máy chủ của chính máy của bạn và máy chủ đó tắt. Ba lệnh `keys` cũng thực hiện điều đó khi máy chủ đó không có tuyến đường mà họ cần. Máy chủ riêng của máy của bạn có nghĩa là địa chỉ lặp lại trên `PORT` (mặc định `20128`), `DASHBOARD_PORT` hoặc `API_PORT`. Bất kỳ cổng loopback nào khác có thể là một đường hầm dẫn đến máy chủ từ xa, vì vậy nó được tính là một cổng. Không thể phân biệt được đường hầm trên một trong các cổng của máy của bạn: hãy đóng nó lại trước khi bạn chạy các lệnh này.
+
+Nếu bạn thay đổi `PORT` sau khi lưu ngữ cảnh, ngữ cảnh `default` sẽ giữ cổng cũ và cũng được tính là máy chủ từ xa. Lưu bối cảnh với cổng mới và chuyển sang cổng đó:
+
+```bash
+omniroute contexts add local --url http://localhost:3000
+omniroute contexts use local
+```
+
+---
 
 ## Kết nối Antigravity trên bản cài đặt từ xa
 
@@ -317,15 +337,13 @@ opencode -m omniroute/glm/glm-5.2 "..."          # xuất OMNIROUTE_API_KEY trư
 
 ---
 
-## Quản lý ngữ cảnh (chuyển đổi giữa các máy chủ)
+## Quản lý bối cảnh (chuyển đổi giữa các máy chủ)
 
-Một **ngữ cảnh** là một máy chủ đã lưu (baseUrl + thông tin xác thực + phạm vi). `omniroute connect`
-tạo một ngữ cảnh và kích hoạt nó; từ đó trở đi, mọi lệnh sẽ nhắm mục tiêu vào ngữ cảnh đó. Quản lý và
-chuyển đổi giữa chúng bằng `omniroute contexts`:
+MỘT** bối cảnh** là một máy chủ đã lưu ( phạm vi + thông tin xác thực baseUrl + ). `omniroute connect` tạo một cái và kích hoạt nó; từ đó trở đi các lệnh nhắm vào nó. Quản lý và chuyển đổi giữa chúng bằng `omniroute contexts`:
 
 ```bash
-omniroute contexts list            # tất cả các ngữ cảnh; ngữ cảnh đang hoạt động được đánh dấu ●
-omniroute contexts current         # máy chủ đang hoạt động, trạng thái xác thực, phạm vi
+omniroute contexts list            # all contexts; the active one is marked ●
+omniroute contexts current         # the active server, auth status, scope
 ```
 
 ```text
@@ -334,43 +352,43 @@ omniroute contexts current         # máy chủ đang hoạt động, trạng th
   | default | http://localhost:20128    | ✗     |       |
 ```
 
-**Chuyển đổi máy chủ** — mọi lệnh tiếp theo sẽ tuân theo ngữ cảnh đang hoạt động:
+**Chuyển đổi máy chủ** Các lệnh — tuân theo ngữ cảnh đang hoạt động, ngoại trừ [những lệnh vẫn còn trên máy của bạn](#commands-that-stay-on-your-machine) :
 
 ```bash
-omniroute contexts use vps         # → tất cả các lệnh bây giờ sẽ nhắm vào VPS từ xa
-omniroute tokens list              #   (chạy trên VPS)
+omniroute contexts use vps         # → commands now go to the remote VPS
+omniroute tokens list              #   (runs against the VPS)
 
-omniroute contexts use default     # → quay lại localhost
-omniroute tokens list              #   (chạy trên máy chủ cục bộ)
+omniroute contexts use default     # → back to localhost
+omniroute tokens list              #   (runs against the local server)
 ```
 
-**Thêm ngữ cảnh thủ công** (thay vì `connect`), kiểm tra hoặc đổi tên:
+**Thêm ngữ cảnh theo cách thủ công** (thay vì `connect`), kiểm tra hoặc đổi tên:
 
 ```bash
 omniroute contexts add staging --url https://staging.example.com:20128 \
   --access-token oma_live_xxxx --scope write --description "staging box"
-omniroute contexts show staging    # chi tiết đầy đủ cho một ngữ cảnh
+omniroute contexts show staging    # full details for one context
 omniroute contexts rename staging stg
 ```
 
-**Xóa một ngữ cảnh** — sẽ nhắc xác nhận; truyền `--yes` để bỏ qua (cần thiết cho các script / shell không tương tác, nếu không sẽ từ chối một cách an toàn):
+**Xóa bối cảnh** — nhắc xác nhận; vượt qua `--yes` để bỏ qua nó (bắt buộc đối với các tập lệnh/shell không tương tác, nếu không sẽ từ chối một cách an toàn):
 
 ```bash
 omniroute contexts remove stg --yes
 ```
 
-> `default` (localhost) không thể bị xóa. Xóa ngữ cảnh đang hoạt động sẽ quay về `default`. Mẹo: việc xóa một ngữ cảnh chỉ loại bỏ thông tin xác thực đã lưu **cục bộ** — hãy thu hồi token trên máy chủ bằng `omniroute tokens revoke <id>` để thực sự chấm dứt quyền truy cập.
+> `default` (localhost) không thể xóa được. Việc xóa bối cảnh hoạt động sẽ quay trở lại `default`. Mẹo: việc xóa ngữ cảnh chỉ làm giảm** địa phương** thông tin xác thực đã lưu — thu hồi mã thông báo trên máy chủ bằng `omniroute tokens revoke <id>` để thực sự tắt quyền truy cập.
 
-**Xuất / nhập** ngữ cảnh (ví dụ: để di chuyển chúng giữa các máy). Theo mặc định, các bản xuất sẽ bỏ qua thông tin xác thực, bao gồm cả thông tin xác thực được lưu trữ bởi cơ chế dự phòng tệp. Sử dụng `--include-secrets` một cách rõ ràng khi cần một bản sao lưu chứa thông tin xác thực có thể di chuyển được:
+**Xuất/nhập khẩu** bối cảnh (ví dụ để di chuyển chúng giữa các máy). Theo mặc định, việc xuất bỏ qua thông tin xác thực, bao gồm thông tin xác thực được lưu trữ bởi tệp dự phòng. Sử dụng `--include-secrets` một cách rõ ràng khi cần một bản sao lưu mang thông tin xác thực di động:
 
 ```bash
-omniroute contexts export --out contexts.json     # đã ẩn thông tin; đích mặc định: stdout
+omniroute contexts export --out contexts.json     # redacted; default destination: stdout
 omniroute contexts export --include-secrets --out private-contexts.json
-omniroute contexts import contexts.json            # ghi đè; --merge để giữ lại các mục hiện có
-omniroute contexts migrate --yes                  # di chuyển các token văn bản thuần túy cũ sang keychain
+omniroute contexts import contexts.json            # overwrite; --merge to keep existing
+omniroute contexts migrate --yes                  # move legacy plaintext tokens to keychain
 ```
 
-`--include-secrets` giải quyết các tham chiếu keychain trước khi xuất và sẽ thất bại nếu bất kỳ thông tin xác thực được tham chiếu nào không thể đọc được. `--no-secrets` luôn được ưu tiên. Các tệp xuất được ghi một cách nguyên tử với chế độ `0600`. Hãy coi một bản xuất chứa bí mật rõ ràng là tài liệu bí mật. Trên các hệ thống không có giao diện đồ họa (headless systems) mà không có keychain hệ điều hành khả dụng, CLI sẽ quay về sử dụng `config.json` với chế độ `0600` và in ra một cảnh báo một lần; một bản xuất mặc định vẫn sẽ bị ẩn thông tin trong chế độ này.
+`--include-secrets` giải quyết các tham chiếu chuỗi khóa trước khi xuất và không thành công nếu không thể đọc được bất kỳ thông tin xác thực được tham chiếu nào. `--no-secrets` luôn được ưu tiên. Các tệp xuất được ghi nguyên tử với chế độ `0600`. Hãy coi việc xuất khẩu mang bí mật rõ ràng là tài liệu bí mật. Trên các hệ thống không đầu không có móc khóa OS có thể sử dụng được, CLI sẽ quay trở lại `config.json` với chế độ `0600` và in cảnh báo một lần; việc xuất mặc định vẫn được xử lý lại ở chế độ này.
 
 ---
 

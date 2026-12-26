@@ -76,7 +76,7 @@ Visi klaidų elementai yra suformuoti pagal `createErrorResponse()` → `{ error
 
 ## B ašies — relės nukreipimo užpakalinė dalis (siuntimo pusė)
 
-Tik perdavimo tarpinio serverio kelias `/api/v1/relay/chat/completions` pasirenka siuntimo užpakalinę programą; pagrindinis `/api/v1/chat/completions` paviršius niekada nesikonsultuoja su `routingBackend.ts`.
+Perdavimo tarpinio serverio kelias `/api/v1/relay/chat/completions` pasirenka siuntimo užpakalinę programą. `/v1/chat/completions` ir `/v1/messages` nuskaito tą patį nustatymą per `src/shared/services/bifrost/bifrostRouting.ts` ir išlaiko kai kurias užklausas vietiniame konvejeryje: žr. [Bifrost galutiniai taškai](../frameworks/EMBEDDED-SERVICES.md#44-bifrost-endpoints-8-routes).
 
 - **Atranka** (`resolveRelayRoutingBackend`): vienas visuotinis env perjungimas — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. Jei nenustatyta, `auto` kai sukonfigūruotas Bifrost + įjungtas, kitu atveju `ts`.
 - **Elgesys:**
@@ -85,7 +85,7 @@ Tik perdavimo tarpinio serverio kelias `/api/v1/relay/chat/completions` pasirenk
   - `ts` / post-fallback: vietinis `open-sse` translator/executor dujotiekis.
 - **Atvėsinimas:** per-`baseUrl` gedimo vėsinimas `bifrostCooldown.ts`.
 
-Pasirinkimas yra** „viskas arba nieko“ šiandien estafečių lygyje** — nėra `release/v3.8.43` variklio keitimo pagal tiekėją arba pagal užklausą. Užklausos vartus prideda šoninio priekabos manifesto darbas ( [#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) manifest + [#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`), kuris leidžia `auto` nukreipti tik manifestą atitinkančius teikėjus per Bifrost.
+Pasirinkimas yra** „viskas arba nieko“ šiandien estafečių lygyje** — nėra `release/v3.8.43` variklio keitimo pagal tiekėją arba pagal užklausą. Užklausos vartus prideda priekabos manifesto darbas ( [#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) manifest + [#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`), kuris leidžia `auto` nukreipti tik manifestą atitinkančius teikėjus per Bifrost.
 
 ## Integravimas į valdymo skydelį
 

@@ -140,65 +140,60 @@ omniroute providers validate
 
 ---
 
-## Konfiguration von CLI-Tools
+## CLI Tool-Konfiguration
 
-### 1) Anbieter verbinden und API-Schlüssel erstellen
+### 1) Anbieter verbinden und API -Schlüssel erstellen
 
-1. Öffnen Sie Dashboard → `Providers` und verbinden Sie mindestens einen Anbieter (OAuth oder API-Schlüssel).
-2. Öffnen Sie Dashboard → `Endpoints` und erstellen Sie einen API-Schlüssel.
-3. (Optional) Öffnen Sie Dashboard → `Combos` und legen Sie Ihre Fallback-Kette fest.
+1. Öffnen Sie das Dashboard → `Providers` und verbinden Sie mindestens einen Anbieter (OAuth oder API -Schlüssel).
+2. Öffnen Sie das Dashboard → `Endpoints` und erstellen Sie einen API -Schlüssel.
+3. (Optional) Öffnen Sie das Dashboard → `Combos` und legen Sie Ihre Fallback-Kette fest.
 
-### 2) Ihr Coding-Tool konfigurieren
-
-```txt
-Basis-URL:   http://localhost:20128/v1
-API-Schlüssel: [von der Endpoint-Seite kopieren]
-Modell:      if/qwen3.8-max-preview (oder ein beliebiges Anbieter-/Modellpräfix)
-```
-
-Falls Ihr Editor `Authorization: Bearer ...` nicht senden kann, verwenden Sie stattdessen die tokenisierte Kompatibilitätsbasis:
+### 2) Zeigen Sie auf Ihr Codierungstool
 
 ```txt
-Basis-URL:        http://localhost:20128/api/v1/vscode/YOUR_KEY/
-Modell-URL:       http://localhost:20128/api/v1/vscode/YOUR_KEY/models
-Chat-URL:         http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
-Ollama-Tags-URL:  http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
+Base URL: http://localhost:20128/v1
+API Key:  [copy from Endpoint page]
+Model:    if/qwen3.8-max-preview (or any provider/model prefix)
 ```
 
-Funktioniert mit Claude Code, Codex CLI, Cursor, Cline, OpenClaw, OpenCode und OpenAI-kompatiblen SDKs.
+Wenn Ihr Editor `Authorization: Bearer ...` nicht senden kann, verwenden Sie stattdessen die tokenisierte Kompatibilitätsbasis:
+
+```txt
+Base URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/
+Models URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/models
+Chat URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
+Ollama Tags URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
+```
+
+Das Anforderungsprotokoll und der Nutzungsverlauf speichern diese Pfade mit `[redacted]` anstelle des Schlüssels. Ein Reverse-Proxy oder ein Zugriffsprotokoll vor OmniRoute sieht immer noch den vollständigen URL, also bevorzugen Sie den `Authorization` Header, wann immer der Editor ihn senden kann.
+
+Funktioniert mit Claude Code, Codex CLI, Cursor, Cline, OpenClaw, OpenCode und OpenAI-kompatiblem SDKs.
 
 #### Automatische Konfiguration mit `setup-*`
 
-Anstatt die Basis-URL und den Schlüssel manuell einzufügen, lassen Sie OmniRoute die
-jeweilige Konfiguration jedes Tools anhand des aktuellen Modellkatalogs erstellen. Ein Befehl pro Tool:
+Anstatt die Basis- URL und den Schlüssel von Hand einzufügen, lassen Sie OmniRoute die eigene Konfiguration jedes Tools aus dem Live-Modellkatalog schreiben. Ein Befehl pro Werkzeug:
 
 ```bash
-omniroute setup-codex        # Profile unter ~/.codex/<name>.config.toml
+omniroute setup-codex        # ~/.codex/<name>.config.toml profiles
 omniroute setup-claude       # ~/.claude/profiles/<name>/settings.json
-omniroute setup-opencode     # ~/.config/opencode/opencode.json (OpenAI-kompatibel)
-omniroute setup-cline        # Einstellungen für Cline CLI und die VS-Code-Erweiterung
+omniroute setup-opencode     # ~/.config/opencode/opencode.json (openai-compatible)
+omniroute setup-cline        # Cline CLI + VS Code extension settings
 omniroute setup-kilo         # Kilo Code
 omniroute setup-continue     # ~/.continue/config.yaml (Continue / cn)
-omniroute setup-cursor       # gibt die auszuführenden Schritte in Cursor aus
-omniroute setup-roo          # Roo-Code-Import und autoImport-Zeiger
+omniroute setup-cursor       # prints Cursor's in-app steps
+omniroute setup-roo          # Roo Code import + autoImport pointer
 omniroute setup-crush        # ~/.config/crush/crush.json
 omniroute setup-zed          # ~/.config/zed/settings.json (openai_compatible)
 omniroute setup-goose        # ~/.config/goose/config.yaml
 omniroute setup-aider        # ~/.aider.conf.yml
-omniroute setup-qwen         # ~/.qwen/settings.json und ~/.qwen/.env
+omniroute setup-qwen         # ~/.qwen/settings.json + ~/.qwen/.env
 ```
 
-Jeder Befehl akzeptiert `--remote <url> --api-key <key>`, um ein lokales Tool für eine
-**entfernte** OmniRoute-Instanz zu konfigurieren, sowie `--dry-run` für eine Vorschau. Um eine CLI mit den richtigen
-eingefügten Umgebungsvariablen zu starten, ohne überhaupt eine Konfiguration zu schreiben, verwenden Sie den generischen Starter
-`omniroute run <target>` (claude, codex, aider, goose, opencode, qwen, gemini);
-die bisherigen toolspezifischen Starter `omniroute launch` (Claude Code) und
-`omniroute launch-codex` (Codex) bleiben verfügbar.
+Jeder akzeptiert `--remote <url> --api-key <key>`, um ein lokales Tool gegen a zu konfigurieren** Fernbedienung** OmniRoute, plus `--dry-run` zur Vorschau. Um einen CLI mit der richtigen eingefügten Umgebung und ohne geschriebene Konfiguration zu starten, verwenden Sie den generischen Launcher `omniroute run <target>` (Claude, Codex, Aider, Goose, Opencode, Qwen, Gemini). Die veralteten pro-tool-Launcher `omniroute launch` (Claude Code) und `omniroute launch-codex` (Codex) bleiben verfügbar.
 
-Die vollständige Tabelle (welche Dateien die einzelnen Befehle schreiben, alle Flags, lokal im Vergleich zu entfernt, Basis-URL-
-`/v1`-Konventionen) finden Sie unter **[CLI-Integrationen](./CLI-INTEGRATIONS.md)**.
+Die vollständige Tabelle (was jeder Befehl schreibt, jedes Flag, lokal vs. remote, Basis-URL- `/v1` Konventionen) finden Sie unter** [CLI Integrationen](./CLI-INTEGRATIONS.md)** .
 
-Eine ausführliche Konfiguration für die einzelnen Tools (Claude Code, Codex CLI, Cursor, Cline, OpenClaw, Kilo Code, Copilot und weitere) finden Sie im entsprechenden **[Leitfaden für CLI-Tools](../reference/CLI-TOOLS.md)**.
+Detaillierte Informationen zur Konfiguration pro Tool (Claude Code, Codex CLI, Cursor, Cline, OpenClaw, Kilo Code, Copilot und mehr) finden Sie im entsprechenden** [CLI Tools-Handbuch](../reference/CLI-TOOLS.md)** .
 
 ---
 

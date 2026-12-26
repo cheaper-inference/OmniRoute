@@ -24,47 +24,32 @@ v3.8.6 هر یک از محلهای فراخوانی زیر را دوباره ع�
 
 ---
 
-## §1 — نصب CA ریشهٔ MITM (`77484.js`)
+## نصب §1 — MITM root-CA (`77484.js`)
 
-**فایلهای منبع**:
+**فایل های منبع** :
 
-- `src/mitm/cert/install.ts` — توابع عمومی `installCert()` / `uninstallCert()` و
-  توابع مختص هر پلتفرم `installCertWindows/Mac/Linux`.
-- `src/mitm/systemCommands.ts` — توابع کمکی مشترک `execFile` / `spawn` / PowerShell
-  که توسط مسیرهای نصب استفاده میشوند.
+- `src/mitm/cert/install.ts` — عمومی `installCert()` / `uninstallCert()`، هر پلتفرم `installCertWindows/Mac/Linux`.
+- `src/mitm/systemCommands.ts` — کمکهای `execFile` / `spawn` / PowerShell را به اشتراک گذاشته است که توسط مسیرهای نصب استفاده میشوند.
 
-**محرک**: کاربر در داشبورد محلی در
-`/dashboard/cli-tools/mitm` روی «فعالسازی پروکسی MITM» کلیک میکند. این مسیر فقط از loopback قابل دسترسی است — قانون سختگیرانهٔ شمارهٔ 17 را در
-`CLAUDE.md` و `src/server/authz/routeGuard.ts::isLocalOnlyPath()` ببینید. یک JWT افشاشده
-از طریق تونل **نمیتواند** این مسیر کد را فعال کند.
+**ماشه** : کاربر سرور MITM را در داشبورد محلی، در `/dashboard/tools/agent-bridge` یا کارت Antigravity `/dashboard/cli-code/antigravity` راه اندازی می کند، یا کلیک می کند.** به گواهی اعتماد** در صفحه اول مسیرها فقط محلی هستند — قانون سخت #17 در `CLAUDE.md` و `src/server/authz/routeGuard.ts::isLocalOnlyPath()` ببینید. یک JWT لو رفته از طریق یک تونل افشا شد** نمی تواند** این مسیر کد را راه اندازی کنید.
 
-**عملیات دارای دسترسی ویژه که انجام میشوند (به تفکیک پلتفرم)**:
+**عملیات ممتاز انجام شده (در هر پلت فرم)** :
 
-| سیستمعامل              | فرمان(ها)                                                                                                         |
+| OS                     | فرمان(های)                                                                                                        |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | Windows                | `certutil -addstore Root <cert>` از طریق UAC                                                                      |
 | macOS                  | `sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain <cert>`                     |
 | Linux                  | `sudo cp <cert> <distro-trust-dir>` + `sudo update-ca-certificates` (Debian) / `sudo update-ca-trust` (RHEL/SUSE) |
-| Linux+Firefox/Chromium | بهروزرسانی پایگاه دادهٔ NSS برای هر پروفایل از طریق `certutil -d sql:<profile>`                                   |
+| Linux+Firefox/Chromium | به روز رسانی NSS DB در هر پروفایل از طریق `certutil -d sql:<profile>`                                             |
 
-اینها همان فرمانهایی هستند که توسط `mitmproxy`، Charles Proxy، Fiddler و
-Caddy استفاده میشوند. وجود آنها در OmniRoute در
-`docs/security/STEALTH_GUIDE.md` مستند شده است.
+اینها همان دستوراتی هستند که توسط `mitmproxy`، Charles Proxy، Fiddler و Caddy استفاده میشوند. این واقعیت که آنها در OmniRoute وجود دارند در `docs/security/STEALTH_GUIDE.md` مستند شده است.
 
-**راهکار کاهشی v3.8.6**:
+**کاهش نسخه 3.8.6** :
 
-- `runElevatedPowerShell()` دیگر از `-EncodedCommand <base64utf16le>` استفاده نمیکند.
-  payload دارای دسترسی ارتقایافته در یک فایل موقت `.ps1` مختص هر فراخوانی نوشته میشود (با حالت 0o600،
-  داخل یک دایرکتوری خصوصی `mkdtempSync`) و از طریق `-File` به آن ارجاع داده میشود. این
-  فایل در `finally` حذف میشود. این تغییر، اثرانگشت شناختهشدهٔ
-  ارتقای دسترسی از طریق PowerShell با استفاده از base64 را که توسط دستهبند هوش مصنوعی Socket.dev
-  علامتگذاری شده بود، حذف میکند.
-- `installCertWindows` شامل یک بلوک درونخطی `SECURITY-AUDITOR-NOTE:` است
-  که به این سند اشاره میکند.
+- `runElevatedPowerShell()` دیگر از `-EncodedCommand <base64utf16le>` استفاده نمی کند. بار بالا بر روی یک فایل `.ps1` دمای هر تماس (حالت 0o600، داخل یک فهرست خصوصی `mkdtempSync` ) نوشته شده و از طریق `-File` ارجاع داده می شود. فایل در `finally` قطع شده است. این کار اثر انگشت base64-elevation-via-PowerShell کتاب درسی را که توسط طبقهبندیکننده AI Socket.dev پرچمگذاری شده بود، حذف میکند.
+- `installCertWindows` یک بلوک `SECURITY-AUDITOR-NOTE:` درون خطی را حمل می کند که به اینجا اشاره می کند.
 
-**چرا آن را حفظ میکنیم**: پروکسی MITM یک قابلیت مستندسازیشده است که توسط
-`docs/security/STEALTH_GUIDE.md` و `docs/frameworks/MITM-PROXY.md` استفاده میشود. حذف
-آن، مجموعه قابلیتهای agent-bridge را مختل میکند.
+**چرا نگهش میداریم** : پروکسی MITM یک ویژگی مستند است که توسط `docs/security/STEALTH_GUIDE.md` و `docs/frameworks/AGENTBRIDGE.md` استفاده می شود. حذف آن مجموعه ویژگی های agent-bridge را از بین می برد.
 
 ---
 

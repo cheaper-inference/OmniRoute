@@ -4,19 +4,15 @@
 
 ---
 
-Jalankan CLI `omniroute` di laptop Anda sementara OmniRoute berjalan di tempat lain
-(VPS, server rumahan, atau mesin lain di Tailnet Anda). Anda cukup masuk sekali dengan
-`omniroute connect`, dan sejak saat itu **setiap** perintah CLI akan menargetkan server
-jarak jauh tersebut — perintah yang sama, keluaran yang sama, hanya saja dijalankan terhadap server jarak jauh.
+Jalankan `omniroute` CLI di laptop Anda sementara OmniRoute sendiri berjalan di tempat lain (a VPS, server rumah, mesin lain di Tailnet Anda). Anda masuk sekali dengan `omniroute connect`, dan sejak saat itu perintah CLI menargetkan server jarak jauh itu — perintah yang sama, keluaran yang sama, baru saja dijalankan terhadap remote. Beberapa hanya dapat bertindak pada mesin yang mereka jalankan: lihat [Perintah yang ada di mesin Anda](#commands-that-stay-on-your-machine).
 
-Tidak ada alat kedua yang perlu diinstal: mode jarak jauh menggunakan CLI `omniroute`
-reguler beserta **token akses** dengan cakupan tertentu.
+Tidak ada alat kedua untuk dipasang: mode jarak jauh adalah `omniroute` CLI plus scoped biasa** token akses** .
 
 ```bash
-npm install -g omniroute                 # CLI normal
-omniroute connect 192.168.0.15           # masuk (kata sandi → token dengan cakupan tertentu)
-omniroute models list                    # ← kini mencantumkan model milik server JARAK JAUH
-omniroute configure codex                # ← menulis profil Codex lokal dari katalog jarak jauh
+npm install -g omniroute                 # the normal CLI
+omniroute connect 192.168.0.15           # log in (password → scoped token)
+omniroute models list                    # ← now lists the REMOTE server's models
+omniroute configure codex                # ← writes a local Codex profile from the remote catalog
 ```
 
 ---
@@ -78,23 +74,45 @@ CLI memvalidasinya melalui `GET /api/cli/whoami` dan menyimpannya sebagai kontek
 
 ---
 
-## Cakupan
+## Lingkup
 
-Tiga tingkat, bersifat hierarkis (`admin ⊃ write ⊃ read`):
+Tiga tingkat, hierarki (`admin ⊃ write ⊃ read`):
 
-| Cakupan | Yang dapat dilakukan                                                                      |
-| ------- | ----------------------------------------------------------------------------------------- |
-| `read`  | mencantumkan/memeriksa — `models list`, `providers status`, `logs`, `usage`, `cost`       |
-| `write` | read **+** mengonfigurasi/menerapkan — `setup-codex`, `keys add`, `config set`, kombinasi |
-| `admin` | write **+** mengelola — CRUD `tokens`, menambahkan penyedia, layanan, kebijakan, oauth    |
+| Cakupan | Bisa                                                                               |
+| ------- | ---------------------------------------------------------------------------------- |
+| `read`  | list/inspect — `models list`, `providers status`, `logs`, `usage`, `cost`          |
+| `write` | membaca**+** configure/apply — `setup-codex`, `config set`, kombo                  |
+| `admin` | menulis**+** kelola — `tokens` CRUD, tambahkan penyedia, layanan, kebijakan, oauth |
 
-Server menentukan cakupan yang diperlukan setiap rute berdasarkan metode HTTP
-(`GET`→read, mutasi→write), ditambah daftar izin admin untuk bagian sensitif
-(mutasi `/api/cli/tokens`, `/api/providers`, `/api/oauth`, `/api/services`, …).
-Token dengan cakupan yang tidak mencukupi akan menerima `403` dengan pesan yang jelas.
+Server menyimpulkan cakupan yang dibutuhkan setiap rute dari metode HTTP (`GET` → baca, mutasi → tulis) ditambah daftar izin admin untuk permukaan sensitif (`/api/cli/tokens`, `/api/providers` mutasi, `/api/oauth`, `/api/services`, …). Token dengan cakupan yang tidak memadai mendapat `403` dengan pesan yang jelas.
 
-> Rute yang menjalankan proses (`/api/services/*`, `/api/mcp/*`, …) tetap
-> **khusus loopback** — token jarak jauh tidak akan pernah dapat mengaksesnya, apa pun cakupannya.
+> Rute yang memunculkan proses (`/api/services/*`, `/api/mcp/*`,…) tetap ada** hanya loopback** — token jarak jauh tidak akan pernah bisa menjangkau mereka, apa pun cakupannya.
+
+---
+
+## Perintah yang tetap ada di mesin Anda
+
+Perintah-perintah ini bekerja pada database, file, atau proses mesin yang dijalankannya:
+
+| Memerintah                                                                                                                                               | Untuk server jarak jauh, gunakan                                               |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `keys add`, `setup`                                                                                                                                      | `providers add <provider>` (`keys add` mencapainya untuk node yang kompatibel) |
+| `keys list`, `providers list`                                                                                                                            | `providers status`                                                             |
+| `keys remove`                                                                                                                                            | `providers remove <connection>`                                                |
+| `providers rotate`                                                                                                                                       | `providers edit <connection> --credential-stdin`                               |
+| `providers test`, `providers test-all`                                                                                                                   | `test <connection>`, `test --all-providers`                                    |
+| `serve`, `stop`, `restart`, `update`, `uninstall`, `backup`, `restore`, `providers validate`, `auth export`, `reset-password`, `reset-encrypted-columns` | perintah yang sama, di mesin itu                                               |
+
+Saat Anda memberi nama server jarak jauh dengan `--context` atau `--base-url`, server tersebut berhenti, tidak mengubah apa pun, dan mencetak perintah untuk digunakan. Jika hanya berasal dari konteks aktif atau dari lingkungan, `keys add`, `keys list`, `keys remove` dan `providers rotate` juga berhenti; yang lain bertindak berdasarkan mesin Anda dan berkata demikian.
+
+`keys add`, `keys list`, `keys remove`, `providers rotate` dan perintah `combo` beralih ke database mesin Anda hanya jika targetnya adalah server mesin Anda sendiri dan server tersebut tidak aktif. Ketiga perintah `keys` juga melakukannya ketika server tersebut tidak memiliki rute yang dibutuhkan. Server mesin Anda sendiri berarti alamat loopback pada `PORT` (default `20128`), `DASHBOARD_PORT` atau `API_PORT`. Port loopback lainnya mungkin merupakan terowongan ke server jauh, sehingga dihitung sebagai satu. Terowongan di salah satu port mesin Anda tidak dapat dibedakan: tutuplah sebelum Anda menjalankan perintah ini.
+
+Jika Anda mengubah `PORT` setelah menyimpan konteks, konteks `default` mempertahankan port lama dan dihitung sebagai server jarak jauh juga. Simpan konteks dengan port baru dan alihkan ke port tersebut:
+
+```bash
+omniroute contexts add local --url http://localhost:3000
+omniroute contexts use local
+```
 
 ---
 
@@ -315,11 +333,11 @@ opencode -m omniroute/glm/glm-5.2 "..."          # ekspor OMNIROUTE_API_KEY terl
 
 ## Mengelola konteks (beralih antar server)
 
-Sebuah **konteks** adalah server yang tersimpan (baseUrl + kredensial + scope). `omniroute connect` membuat satu dan menjadikannya aktif; setelah itu setiap perintah akan menargetkannya. Kelola dan beralih di antara konteks-konteks tersebut dengan `omniroute contexts`:
+A** konteks** adalah server tersimpan (baseUrl + credential + scope). `omniroute connect` membuatnya dan mengaktifkannya; sejak saat itu perintah menargetkannya. Kelola dan beralih di antara keduanya dengan `omniroute contexts`:
 
 ```bash
-omniroute contexts list            # semua konteks; yang aktif ditandai ●
-omniroute contexts current         # server aktif, status otentikasi, scope
+omniroute contexts list            # all contexts; the active one is marked ●
+omniroute contexts current         # the active server, auth status, scope
 ```
 
 ```text
@@ -328,43 +346,43 @@ omniroute contexts current         # server aktif, status otentikasi, scope
   | default | http://localhost:20128    | ✗     |       |
 ```
 
-**Beralih server** — setiap perintah berikutnya mengikuti konteks aktif:
+**Ganti server** perintah — mengikuti konteks aktif, kecuali [yang ada di mesin Anda](#commands-that-stay-on-your-machine) :
 
 ```bash
-omniroute contexts use vps         # → semua perintah sekarang mengenai VPS jarak jauh
-omniroute tokens list              #   (berjalan melawan VPS)
+omniroute contexts use vps         # → commands now go to the remote VPS
+omniroute tokens list              #   (runs against the VPS)
 
-omniroute contexts use default     # → kembali ke localhost
-omniroute tokens list              #   (berjalan melawan server lokal)
+omniroute contexts use default     # → back to localhost
+omniroute tokens list              #   (runs against the local server)
 ```
 
-**Tambahkan konteks secara manual** (bukan dengan `connect`), periksa, atau ganti nama:
+**Tambahkan konteks secara manual** (bukan `connect`), periksa, atau ganti nama:
 
 ```bash
 omniroute contexts add staging --url https://staging.example.com:20128 \
   --access-token oma_live_xxxx --scope write --description "staging box"
-omniroute contexts show staging    # detail lengkap untuk satu konteks
+omniroute contexts show staging    # full details for one context
 omniroute contexts rename staging stg
 ```
 
-**Hapus konteks** — akan meminta konfirmasi; gunakan `--yes` untuk melewatinya (diperlukan untuk skrip / shell non-interaktif, yang jika tidak akan menolak dengan aman):
+**Hapus konteks** — meminta konfirmasi; berikan `--yes` untuk melewatinya (diperlukan untuk skrip/shell non-interaktif, yang jika tidak akan ditolak dengan aman):
 
 ```bash
 omniroute contexts remove stg --yes
 ```
 
-> `default` (localhost) tidak dapat dihapus. Menghapus konteks aktif akan kembali ke `default`. Tips: menghapus konteks hanya akan menghapus kredensial tersimpan **lokal** — cabut token di server dengan `omniroute tokens revoke <id>` untuk benar-benar menghentikan akses.
+> `default` (localhost) tidak dapat dihapus. Menghapus konteks aktif kembali ke `default`. Tip: menghapus konteks hanya menghilangkan** lokal** kredensial yang disimpan — mencabut token di server dengan `omniroute tokens revoke <id>` untuk benar-benar mematikan akses.
 
-**Ekspor / impor** konteks (misalnya untuk memindahkannya antar mesin). Ekspor secara default menghilangkan kredensial, termasuk kredensial yang disimpan oleh fallback file. Gunakan `--include-secrets` secara eksplisit saat diperlukan cadangan yang berisi kredensial portabel:
+**Ekspor / impor** konteks (misalnya untuk memindahkannya antar mesin). Ekspor menghilangkan kredensial secara default, termasuk kredensial yang disimpan oleh file fallback. Gunakan `--include-secrets` secara eksplisit ketika cadangan kredensial portabel diperlukan:
 
 ```bash
-omniroute contexts export --out contexts.json     # disunting; tujuan default: stdout
+omniroute contexts export --out contexts.json     # redacted; default destination: stdout
 omniroute contexts export --include-secrets --out private-contexts.json
-omniroute contexts import contexts.json            # timpa; --merge untuk mempertahankan yang sudah ada
-omniroute contexts migrate --yes                  # pindahkan token plaintext lama ke keychain
+omniroute contexts import contexts.json            # overwrite; --merge to keep existing
+omniroute contexts migrate --yes                  # move legacy plaintext tokens to keychain
 ```
 
-`--include-secrets` menyelesaikan referensi keychain sebelum mengekspor dan akan gagal jika kredensial yang direferensikan tidak dapat dibaca. `--no-secrets` selalu diutamakan. File ekspor ditulis secara atomik dengan mode `0600`. Perlakukan ekspor yang secara eksplisit berisi rahasia sebagai materi rahasia. Pada sistem headless tanpa keychain OS yang dapat digunakan, CLI akan kembali menggunakan `config.json` dengan mode `0600` dan mencetak peringatan satu kali; ekspor default tetap disunting dalam mode ini.
+`--include-secrets` menyelesaikan referensi gantungan kunci sebelum mengekspor dan gagal jika kredensial yang direferensikan tidak dapat dibaca. `--no-secrets` selalu diutamakan. File ekspor ditulis secara atom dengan mode `0600`. Perlakukan ekspor yang mengandung rahasia secara eksplisit sebagai materi rahasia. Pada sistem tanpa kepala tanpa gantungan kunci OS yang dapat digunakan, CLI kembali ke `config.json` dengan mode `0600` dan mencetak peringatan satu kali; ekspor default tetap disunting dalam mode ini.
 
 ---
 

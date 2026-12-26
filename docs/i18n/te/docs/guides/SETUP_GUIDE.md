@@ -142,21 +142,21 @@ omniroute providers validate
 
 ## CLI టూల్ కాన్ఫిగరేషన్
 
-### 1) ప్రొవైడర్లను కనెక్ట్ చేసి API కీని సృష్టించండి
+### 1) ప్రొవైడర్లను కనెక్ట్ చేయండి మరియు API కీని సృష్టించండి
 
-1. Dashboard → `Providers` తెరిచి, కనీసం ఒక ప్రొవైడర్ను (OAuth లేదా API కీ) కనెక్ట్ చేయండి.
-2. Dashboard → `Endpoints` తెరిచి, ఒక API కీని సృష్టించండి.
-3. (ఐచ్ఛికం) Dashboard → `Combos` తెరిచి, మీ ఫాల్బ్యాక్ చైన్ను సెట్ చేయండి.
+1. డాష్బోర్డ్ → `Providers` ని తెరిచి, కనీసం ఒక ప్రొవైడర్ని కనెక్ట్ చేయండి (OAuth లేదా API కీ).
+2. డాష్బోర్డ్ → `Endpoints` తెరిచి, API కీని సృష్టించండి.
+3. (ఐచ్ఛికం) డాష్బోర్డ్ → `Combos` ని తెరిచి, మీ ఫాల్బ్యాక్ చైన్ను సెట్ చేయండి.
 
-### 2) మీ కోడింగ్ టూల్ను సూచించండి
+### 2) మీ కోడింగ్ సాధనాన్ని సూచించండి
 
 ```txt
 Base URL: http://localhost:20128/v1
-API Key:  [Endpoint పేజీ నుండి కాపీ చేయండి]
-Model:    if/qwen3.8-max-preview (లేదా ఏదైనా ప్రొవైడర్/మోడల్ ప్రిఫిక్స్)
+API Key:  [copy from Endpoint page]
+Model:    if/qwen3.8-max-preview (or any provider/model prefix)
 ```
 
-మీ ఎడిటర్ `Authorization: Bearer ...`ను పంపలేకపోతే, బదులుగా టోకనైజ్డ్ కంపాటిబిలిటీ బేస్ను ఉపయోగించండి:
+మీ ఎడిటర్ `Authorization: Bearer ...` పంపలేకపోతే, బదులుగా టోకనైజ్ చేయబడిన అనుకూలత ఆధారాన్ని ఉపయోగించండి:
 
 ```txt
 Base URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/
@@ -165,22 +165,23 @@ Chat URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
 Ollama Tags URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
 ```
 
-Claude Code, Codex CLI, Cursor, Cline, OpenClaw, OpenCode మరియు OpenAI-అనుకూల SDKలతో పనిచేస్తుంది.
+అభ్యర్థన లాగ్ మరియు వినియోగ చరిత్ర ఈ మార్గాలను కీ స్థానంలో `[redacted]` తో నిల్వ చేస్తాయి. OmniRoute ముందు ఉన్న రివర్స్ ప్రాక్సీ లేదా యాక్సెస్ లాగ్ ఇప్పటికీ పూర్తి URL చూస్తుంది, కాబట్టి ఎడిటర్ పంపగలిగినప్పుడల్లా `Authorization` హెడర్ని ఇష్టపడండి.
 
-#### `setup-*`తో ఆటోమేటిక్గా కాన్ఫిగర్ చేయండి
+Claude కోడ్, Codex CLI, Cursor, Cline, OpenClaw, OpenCode, మరియు OpenAI- అనుకూల SDKs లతో పని చేస్తుంది.
 
-బేస్ URL మరియు కీని చేతితో పేస్ట్ చేయడానికి బదులుగా, లైవ్ మోడల్ కేటలాగ్ నుండి ప్రతి టూల్కు
-సంబంధించిన స్వంత కాన్ఫిగ్ను OmniRoute రాయనివ్వండి. ప్రతి టూల్కు ఒక కమాండ్:
+#### `setup-*` తో స్వయంచాలకంగా కాన్ఫిగర్ చేయండి
+
+బేస్ URL మరియు కీని చేతితో అతికించడానికి బదులుగా, ప్రత్యక్ష మోడల్ కేటలాగ్ నుండి ప్రతి సాధనం యొక్క స్వంత కాన్ఫిగరేషన్ను OmniRoute వ్రాయనివ్వండి. ప్రతి సాధనానికి ఒక ఆదేశం:
 
 ```bash
-omniroute setup-codex        # ~/.codex/<name>.config.toml ప్రొఫైళ్లు
+omniroute setup-codex        # ~/.codex/<name>.config.toml profiles
 omniroute setup-claude       # ~/.claude/profiles/<name>/settings.json
-omniroute setup-opencode     # ~/.config/opencode/opencode.json (openai-అనుకూలం)
-omniroute setup-cline        # Cline CLI + VS Code ఎక్స్టెన్షన్ సెట్టింగ్లు
+omniroute setup-opencode     # ~/.config/opencode/opencode.json (openai-compatible)
+omniroute setup-cline        # Cline CLI + VS Code extension settings
 omniroute setup-kilo         # Kilo Code
 omniroute setup-continue     # ~/.continue/config.yaml (Continue / cn)
-omniroute setup-cursor       # Cursorలోని యాప్-అంతర్గత దశలను ప్రింట్ చేస్తుంది
-omniroute setup-roo          # Roo Code ఇంపోర్ట్ + autoImport పాయింటర్
+omniroute setup-cursor       # prints Cursor's in-app steps
+omniroute setup-roo          # Roo Code import + autoImport pointer
 omniroute setup-crush        # ~/.config/crush/crush.json
 omniroute setup-zed          # ~/.config/zed/settings.json (openai_compatible)
 omniroute setup-goose        # ~/.config/goose/config.yaml
@@ -188,17 +189,11 @@ omniroute setup-aider        # ~/.aider.conf.yml
 omniroute setup-qwen         # ~/.qwen/settings.json + ~/.qwen/.env
 ```
 
-**రిమోట్** OmniRouteతో ఉపయోగించేందుకు లోకల్ టూల్ను కాన్ఫిగర్ చేయడానికి ప్రతి కమాండ్
-`--remote <url> --api-key <key>`ను, ప్రివ్యూ కోసం `--dry-run`ను అంగీకరిస్తుంది. సరైన
-envను ఇంజెక్ట్ చేసి, ఎలాంటి కాన్ఫిగ్ను రాయకుండానే CLIని ప్రారంభించడానికి సాధారణ లాంచర్
-`omniroute run <target>`ను (claude, codex, aider, goose, opencode, qwen, gemini) ఉపయోగించండి;
-పాత ప్రతి-టూల్ లాంచర్లు `omniroute launch` (Claude Code) మరియు
-`omniroute launch-codex` (Codex) ఇప్పటికీ అందుబాటులో ఉన్నాయి.
+ప్రతి ఒక్కటి a కి వ్యతిరేకంగా స్థానిక సాధనాన్ని కాన్ఫిగర్ చేయడానికి `--remote <url> --api-key <key>` అంగీకరిస్తుంది** రిమోట్** ప్రివ్యూ చేయడానికి OmniRoute, ప్లస్ `--dry-run`. సరైన ఎన్వి ఇంజెక్ట్ చేయబడిన మరియు కాన్ఫిగర్ లేకుండా CLI ప్రారంభించేందుకు, సాధారణ లాంచర్ `omniroute run <target>` (క్లాడ్, కోడెక్స్, ఎయిడర్, గూస్, ఓపెన్కోడ్, qwen, జెమిని) ఉపయోగించండి; లెగసీ పర్-టూల్ లాంచర్లు `omniroute launch` (Claude కోడ్) మరియు `omniroute launch-codex` (Codex) అందుబాటులో ఉన్నాయి.
 
-పూర్తి పట్టిక కోసం (ప్రతి కమాండ్ ఏమి రాస్తుంది, ప్రతి ఫ్లాగ్, లోకల్ vs రిమోట్, బేస్-URL
-`/v1` నియమాలు), **[CLI ఇంటిగ్రేషన్లు](./CLI-INTEGRATIONS.md)** చూడండి.
+పూర్తి పట్టిక కోసం (ప్రతి ఆదేశం ఏమి వ్రాస్తుంది, ప్రతి ఫ్లాగ్, లోకల్ vs రిమోట్, బేస్-URL `/v1` సమావేశాలు), చూడండి** [CLI ఇంటిగ్రేషన్లు](./CLI-INTEGRATIONS.md)** .
 
-ప్రతి టూల్కు సంబంధించిన వివరణాత్మక కాన్ఫిగరేషన్ కోసం (Claude Code, Codex CLI, Cursor, Cline, OpenClaw, Kilo Code, Copilot మరియు మరిన్ని), ప్రత్యేక **[CLI టూల్స్ గైడ్](../reference/CLI-TOOLS.md)** చూడండి.
+సవివరమైన పర్-టూల్ కాన్ఫిగరేషన్ కోసం (Claude కోడ్, Codex CLI, Cursor, Cline, OpenClaw, కిలో కోడ్, Copilot, మరియు మరిన్ని), అంకితమైన వాటిని చూడండి** [CLI టూల్స్ గైడ్](../reference/CLI-TOOLS.md)** .
 
 ---
 

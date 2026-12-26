@@ -724,7 +724,7 @@ omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` ay API-una at samakatuwid ay gumagana laban sa aktibong lokal o malayong konteksto. Ang input ng kredensyal ay dapat gumamit `--credential-stdin` o `--credential-env`; Ang mga ulat `--dry-run --json` ay binasa lamang ng presence/shape. `providers available` ang OmniRoute catalog; `providers list/test/test-all/validate` ay nagpapanatili ng kanilang lokal na gawi SQLite at hindi nangangailangan ng server na tumakbo.
+`providers add/import/auth/edit/remove` ay API-una at samakatuwid ay gumagana laban sa aktibong lokal o malayong konteksto. Ang input ng kredensyal ay dapat gumamit `--credential-stdin` o `--credential-env`; Ang mga ulat `--dry-run --json` ay binasa lamang ng presence/shape. `providers available` ang OmniRoute catalog; `providers list/test/test-all/validate` basahin ang database ng makina na ito at hindi nangangailangan na tumakbo ang server. Para sa isang malayuang server, tingnan [ang Mga Command na nananatili sa iyong makina](../guides/REMOTE-MODE.md#commands-that-stay-on-your-machine).
 
 Para sa custom na OpenAI-compatible o Anthropic-compatible na node, mag-attach ng mga kredensyal sa node ID na ibinalik ng `omniroute nodes add`, gamit ang `omniroute keys add "$NODE_ID" --stdin`. Nangangailangan ito ng tumatakbong server at pagpapatunay ng pamamahala para sa aktibong konteksto. Ang CLI ay gumagamit ng `POST /api/providers`, na nagpapatunay sa node at kinokopya ang mga setting ng endpoint nito sa koneksyon. Ang isang nawawalang node, pagpalya ng awtorisasyon, o hindi available na server ay nagbabalik ng error nang hindi gumagawa ng lokal na kredensyal ng fallback.
 
@@ -748,7 +748,7 @@ omniroute auth export --force --format env               # Emit OMNIROUTE_<PROVI
 omniroute auth export --force --out creds.json           # Write to a file (created with 0600 permissions)
 ```
 
-`auth export` ay** lokal lamang** (direktang SQLite basahin, walang HTTP ruta) at sadyang prints/writes** plaintext** `apiKey`/`accessToken`/`refreshToken`/`idToken` values — that is the feature, not a bug. Walang binabasa mula sa database, at walang nade-decrypt, nang walang `--force`. Palaging nagpi-print ang isang stderr na banner ng babala bago maglabas ng anumang plaintext. Nangangailangan ng `STORAGE_ENCRYPTION_KEY` na maitakda. Ang isang field na nabigong i-decrypt (stale key, corrupt ciphertext) ay iniulat bilang `<field>DecryptFailed: true` sa halip na i-abort ang buong pag-export o i-leak ang pinagbabatayan na error.
+`auth export` ay** lokal lamang** (direktang SQLite read, walang HTTP route) at sadyang prints/writes** plaintext** `apiKey`/`accessToken`/`refreshToken`/`idToken` values — na ang tampok, hindi isang bug. Walang binabasa mula sa database, at walang nade-decrypt, nang walang `--force`. Palaging nagpi-print ang isang stderr na banner ng babala bago maglabas ng anumang plaintext. Nangangailangan ng `STORAGE_ENCRYPTION_KEY` na maitakda. Ang isang field na nabigong i-decrypt (stale key, corrupt ciphertext) ay iniulat bilang `<field>DecryptFailed: true` sa halip na i-abort ang buong pag-export o i-leak ang pinagbabatayan na error.
 
 ### Iba pang mga subcommand
 

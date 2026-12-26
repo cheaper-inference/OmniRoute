@@ -286,14 +286,14 @@ Transport i przypisania scope: [MCP-SERVER.md](./MCP-SERVER.md).
 
 ---
 
-## Operational Tips
+## Wskazówki operacyjne
 
-- **Master switch:** `settings.skillsEnabled = false` blokuje całe wykonanie i zwraca HTTP `503` na `/api/skills/executions`. Rejestr nadal się ładuje.
-- **Zablokuj egress:** trzymaj `SKILLS_SANDBOX_NETWORK_ENABLED` nieustawione (domyślnie) dla w pełni air-gapped sandboxingu. Per-call `networkEnabled: true` i tak wymaga master gate.
-- **Zezwól na konkretne obrazy:** ustaw `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"`, aby rozszerzyć allowlistę.
-- **Audytuj wykonania:** `/dashboard/skills/executions` oraz `omniroute_skills_executions` odpytują `skill_executions`. Udane runy zawierają `durationMs`; nieudane — `errorMessage`.
-- **Unieważnienie cache:** wywołaj `skillRegistry.invalidateCache()` po ręcznych edycjach DB; w przeciwnym razie poczekaj 60 s.
-- **Anonimowy workspace:** gdy `apiKeyId` jest puste, wszystkie wywołania haszują do tego samego workspace `"anonymous"` — kod świadomy współdzielenia powinien zawsze przekazywać prawdziwy klucz.
+- **Przełącznik główny:** `settings.skillsEnabled = false` blokuje wszystkie wykonania i zwraca HTTP `503` na `/api/skills/executions`. Rejestr jest nadal ładowany.
+- **Zablokuj wyjście:** utrzymuj `SKILLS_SANDBOX_NETWORK_ENABLED` nieustawione (domyślnie), aby zapewnić całkowicie szczelną piaskownicę. `networkEnabled: true` na każde połączenie nadal wymaga bramy głównej.
+- **Zezwalaj na określone obrazy:** ustaw `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"`, aby rozszerzyć listę dozwolonych.
+- **Realizacje audytów:** karta Wykonania w `/dashboard/omni-skills` i narzędzie `omniroute_skills_executions` MCP wysyłają zapytanie `skill_executions`. Pomyślne przebiegi obejmują `durationMs`; awarie obejmują `errorMessage`.
+- **Unieważnienie pamięci podręcznej:** wywołaj `skillRegistry.invalidateCache()` po ręcznych edycjach DB ; w przeciwnym razie poczekaj 60 s.
+- **Anonimowy obszar roboczy:** gdy `apiKeyId` jest pusta, wszystkie wywołania skrótu do tego samego kodu obsługującego obszar roboczy `"anonymous"` — powinny zawsze przekazywać prawdziwy klucz.
 
 ---
 

@@ -4,18 +4,15 @@
 
 ---
 
-OmniRoute වෙනත් ස්ථානයක ක්රියාත්මක වන අතරතුර (VPS එකක, නිවසේ server එකක, ඔබගේ Tailnet හි වෙනත් යන්ත්රයක) ඔබගේ laptop එකේ `omniroute` CLI එක ධාවනය කරන්න.
-ඔබ `omniroute connect` භාවිතයෙන් එක් වරක් පිවිසුණු පසු, එතැන් සිට **සෑම** CLI command එකක්ම එම remote
-server එක ඉලක්ක කරයි — එකම commands, එකම output, නමුත් ක්රියාත්මක වන්නේ remote server එකට එරෙහිවය.
+ඔබේ ලැප්ටොප් පරිගණකයේ `omniroute` CLI ධාවනය කරන්න, OmniRoute එයම වෙනත් තැනක ක්‍රියා කරයි ( VPS, හෝම් සර්වර් එකක්, ඔබේ Tailnet මත වෙනත් යන්ත්‍රයක්). ඔබ එක් වරක් `omniroute connect` සමඟ ලොග් වන්න, එතැන් සිට CLI විධානයන් ඉලක්ක කරන්නේ එම දුරස්ථ සේවාදායකය — එකම විධාන, එකම ප්‍රතිදානය, දුරස්ථ පාලකයට එරෙහිව ක්‍රියාත්මක කර ඇත. කිහිප දෙනෙකුට ක්‍රියා කළ හැක්කේ ඔවුන් ක්‍රියාත්මක වන යන්ත්‍රය මත පමණි: [ඔබේ යන්ත්‍රයේ රැඳී සිටින විධාන](#commands-that-stay-on-your-machine) බලන්න.
 
-ස්ථාපනය කිරීමට දෙවන tool එකක් නැත: remote mode යනු සාමාන්ය `omniroute` CLI එකට
-scope කළ **access tokens** එක් කිරීමයි.
+ස්ථාපනය කිරීමට දෙවන මෙවලමක් නොමැත: දුරස්ථ මාදිලිය සාමාන්‍ය `omniroute` CLI plus scoped වේ** ප්රවේශ ටෝකන** .
 
 ```bash
-npm install -g omniroute                 # සාමාන්ය CLI එක
-omniroute connect 192.168.0.15           # පිවිසෙන්න (password → scope කළ token එකක්)
-omniroute models list                    # ← දැන් REMOTE server එකේ models ලැයිස්තුගත කරයි
-omniroute configure codex                # ← remote catalog එකෙන් local Codex profile එකක් ලියයි
+npm install -g omniroute                 # the normal CLI
+omniroute connect 192.168.0.15           # log in (password → scoped token)
+omniroute models list                    # ← now lists the REMOTE server's models
+omniroute configure codex                # ← writes a local Codex profile from the remote catalog
 ```
 
 ---
@@ -77,23 +74,45 @@ CLI එය `GET /api/cli/whoami` හරහා වලංගු කර එය ස�
 
 ---
 
-## Scopes
+## විෂය පථයන්
 
-ධූරාවලිගත මට්ටම් තුනක් (`admin ⊃ write ⊃ read`):
+මට්ටම් තුනක්, ධූරාවලි (`admin ⊃ write ⊃ read`):
 
-| Scope   | කළ හැකි දේ                                                                                  |
-| ------- | ------------------------------------------------------------------------------------------- |
-| `read`  | ලැයිස්තුගත කිරීම/පරීක්ෂා කිරීම — `models list`, `providers status`, `logs`, `usage`, `cost` |
-| `write` | read **+** configure/apply — `setup-codex`, `keys add`, `config set`, combos                |
-| `admin` | write **+** කළමනාකරණය — `tokens` CRUD, providers එකතු කිරීම, services, policy, oauth        |
+| විෂය පථය | කරන්න පුළුවන්                                                                      |
+| ------- | ------------------------------------------------------------------------------ |
+| `read`  | list/inspect — `models list`, `providers status`, `logs`, `usage`, `cost`      |
+| `write` | කියෙව්වා**+** configure/apply — `setup-codex`, `config set`, combos              |
+| `admin` | ලියන්න**+** — `tokens` CRUD කළමනාකරණය කරන්න, සපයන්නන්, සේවා, ප්‍රතිපත්ති, සහතිකය එක් කරන්න |
 
-HTTP method එක (`GET`→read, mutations→write) සහ සංවේදී මතුපිට සඳහා වූ admin allowlist එක
-(`/api/cli/tokens`, `/api/providers` mutations, `/api/oauth`, `/api/services`, …)
-මත පදනම්ව server එක එක් එක් route එකට අවශ්ය scope එක නිගමනය කරයි.
-ප්රමාණවත් scope එකක් නොමැති token එකකට පැහැදිලි පණිවිඩයක් සමඟ `403` ලැබේ.
+HTTP ක්‍රමය (`GET` → කියවීම, විකෘති→ ලිවීම) සහ සංවේදී පෘෂ්ඨ සඳහා පරිපාලක අවසර ලැයිස්තුවකින් (`/api/cli/tokens`, `/api/providers` විකෘති, `/api/oauth`, `/api/services`, ...) එක් එක් මාර්ගයට අවශ්‍ය විෂය පථය සේවාදායකය අනුමාන කරයි. ප්‍රමාණවත් නොවන විෂය පථයක් සහිත ටෝකනයකට පැහැදිලි පණිවිඩයක් සමඟ `403` ලැබේ.
 
-> Processes ආරම්භ කරන routes (`/api/services/*`, `/api/mcp/*`, …)
-> **loopback-only** ලෙසම පවතී — scope එක කුමක් වුවත් remote token එකකට කිසිවිටෙක ඒවා වෙත ළඟා විය නොහැක.
+> ක්‍රියාවලි බිහි කරන මාර්ග (`/api/services/*`, `/api/mcp/*`, …) රැඳී සිටීම** loopback-පමණක්** — දුරස්ථ ටෝකනයකට විෂය පථය නොසලකා කිසිවිටෙක ඔවුන් වෙත ළඟා විය නොහැක.
+
+---
+
+## ඔබේ යන්ත්‍රයේ රැඳී සිටින විධාන
+
+මෙම විධාන දත්ත සමුදාය, ගොනු හෝ ඒවා ක්‍රියාත්මක වන යන්ත්‍රයේ ක්‍රියාවලි මත ක්‍රියා කරයි:
+
+| විධානය                                                                                                                                                    | දුරස්ථ සේවාදායකය සඳහා, භාවිතා කරන්න                                   |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `keys add`, `setup`                                                                                                                                      | `providers add <provider>` (`keys add` එය අනුකූල නෝඩයක් සඳහා ළඟා වේ) |
+| `keys list`, `providers list`                                                                                                                            | `providers status`                                                |
+| `keys remove`                                                                                                                                            | `providers remove <connection>`                                   |
+| `providers rotate`                                                                                                                                       | `providers edit <connection> --credential-stdin`                  |
+| `providers test`, `providers test-all`                                                                                                                   | `test <connection>`, `test --all-providers`                       |
+| `serve`, `stop`, `restart`, `update`, `uninstall`, `backup`, `restore`, `providers validate`, `auth export`, `reset-password`, `reset-encrypted-columns` | එම විධානයම, එම යන්ත්‍රයේ                                             |
+
+ඔබ `--context` හෝ `--base-url` සමඟ දුරස්ථ සේවාදායකයක් නම් කරන විට, ඒවා නවත්වන්නේ, කිසිවක් වෙනස් නොකරන අතර ඒ වෙනුවට භාවිතා කිරීමට විධානය මුද්‍රණය කරයි. එය ක්‍රියාකාරී සන්දර්භයෙන් හෝ පරිසරයෙන් පමණක් පැමිණෙන විට, `keys add`, `keys list`, `keys remove` සහ `providers rotate` ද නතර වේ; අනෙක් අය ඔබේ යන්ත්‍රය මත ක්‍රියා කර එසේ පවසන්න.
+
+`keys add`, `keys list`, `keys remove`, `providers rotate` සහ `combo` විධාන ඔබේ යන්ත්‍රයේ දත්ත ගබඩාව වෙත හැරෙන්නේ ඉලක්කය ඔබේ යන්ත්‍රයේම සේවාදායකය වන විට සහ එම සේවාදායකය ක්‍රියා විරහිත වූ විට පමණි. එම සේවාදායකයට අවශ්‍ය මාර්ගය නොමැති විට `keys` විධාන තුනද එය කරයි. ඔබේ යන්ත්‍රයේම සේවාදායකය යන්නෙන් අදහස් වන්නේ `PORT` (පෙරනිමි `20128`), `DASHBOARD_PORT` හෝ `API_PORT` මත ලූප්බැක් ලිපිනයකි. වෙනත් ඕනෑම ලූප්බැක් තොටක් දුරස්ථ සේවාදායකයකට උමං මාර්ගයක් විය හැක, එබැවින් එය එකක් ලෙස ගණන් ගනී. ඔබගේ යන්ත්‍රයේම තොටුපළක උමගක් වෙන් වෙන් වශයෙන් පැවසිය නොහැක: ඔබ මෙම විධාන ක්‍රියාත්මක කිරීමට පෙර එය වසා දමන්න.
+
+ඔබ සන්දර්භයක් සුරැකීමෙන් පසු `PORT` වෙනස් කරන්නේ නම්, `default` සන්දර්භය පැරණි වරාය තබා ඇති අතර දුරස්ථ සේවාදායකයක් ලෙසද ගණන් ගනී. නව වරාය සමඟ සන්දර්භයක් සුරකින්න සහ එයට මාරු වන්න:
+
+```bash
+omniroute contexts add local --url http://localhost:3000
+omniroute contexts use local
+```
 
 ---
 
@@ -197,11 +216,11 @@ provider එකට විශේෂිත දෙවන port එකක් නො�
 
 Codex, xAI (`xai-oauth`) සහ Grok CLI (`grok-cli`) ලියාපදිංචි කරන්න a** ස්ථාවර** ඔවුන්ගේ upstream OAuth යෙදුම සමඟ loopback `redirect_uri`. OmniRoute හට එය වෙනස් කළ නොහැක — සපයන්නා සෑම විටම බ්‍රවුසරය එකම දෘඪ කේත ලිපිනයට යවයි:
 
-| සපයන්නා     | ස්ථාවර ඇමතුම් සැපයුම්කරු යළි-යොමු කරයි |
-| ----------- | -------------------------------------- |
-| `codex`     | `http://localhost:1455/auth/callback`  |
-| `xai-oauth` | `http://127.0.0.1:56121/callback`      |
-| `grok-cli`  | `http://127.0.0.1:56122/callback`      |
+| සපයන්නා      | ස්ථාවර ඇමතුම් සැපයුම්කරු යළි-යොමු කරයි         |
+| ----------- | ------------------------------------- |
+| `codex`     | `http://localhost:1455/auth/callback` |
+| `xai-oauth` | `http://127.0.0.1:56121/callback`     |
+| `grok-cli`  | `http://127.0.0.1:56122/callback`     |
 
 `localhost` කියන්නේ** බ්‍රවුසරය ක්‍රියාත්මක කරන යන්ත්‍රය** , OmniRoute හි PKCE ආපසු ඇමතුම් සේවාදායකය සවන් දෙන අතරතුර** සේවාදායකයේ** loopback. `http://192.168.0.15:20128` වැනි LAN ලිපිනයකින් උපකරණ පුවරුව විවෘත කරන්න, ඒ දෙක කිසිදා හමු නොවේ: අවසර කේතය ඔබේම ලැප්ටොප් පරිගණකයේ `localhost:1455` වෙත භාර දෙනු ලැබේ, එහිදී කිසිවක් සවන් නොදෙන අතර, සැපයුම්කරු දෝෂයක් මතු නොවී පුරනය වීම අසාර්ථක කරයි.
 
@@ -285,21 +304,21 @@ omniroute run codex --dry-run --json
 
 සෑම සහාය දක්වන CLI එකටම දුරස්ථ-දැනුවත් සැකසුම් විධානයක් ඇත (සියල්ලම සක්‍රිය සන්දර්භය හෝ `--remote <url> --api-key <key>` ගෞරවයට ගනී):
 
-| CLI         | විධානය                     | ලියන දේ                                                                                                                                                                           |
-| ----------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Codex       | `omniroute setup-codex`    | `~/.codex/<name>.config.toml` පැතිකඩ (ආකෘතිය අනුව)                                                                                                                                |
-| Claude Code | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (ආකෘතිය අනුව)                                                                                                                           |
-| OpenCode    | `omniroute setup-opencode` | `~/.config/opencode/opencode.json` — සියලු කැටලොග් ආකෘති සමඟ `omniroute` openai-compatible සපයන්නා (`opencode -m omniroute/<model>` ධාවනය කරන්න)                                  |
+| CLI         | විධානය                      | ලියන දේ                                                                                                                                                               |
+| ----------- | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Codex       | `omniroute setup-codex`    | `~/.codex/<name>.config.toml` පැතිකඩ (ආකෘතිය අනුව)                                                                                                                      |
+| Claude Code | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (ආකෘතිය අනුව)                                                                                                                |
+| OpenCode    | `omniroute setup-opencode` | `~/.config/opencode/opencode.json` — සියලු කැටලොග් ආකෘති සමඟ `omniroute` openai-compatible සපයන්නා (`opencode -m omniroute/<model>` ධාවනය කරන්න)                           |
 | Cline       | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (CLI මාදිලිය) + ඇලවිය යුතු VS Code දිගු සැකසුම් මුද්‍රණය කරයි (OpenAI-compatible, Base URL **`/v1`** නොමැතිව)                          |
-| Kilo Code   | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + VS Code `kilocode.*` සැකසුම් — OpenAI-compatible, Base URL **`/v1`** සමඟ                                                                  |
-| Continue    | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + `cn` CLI) — `provider: openai`, `apiBase` **`/v1`** සමඟ, යතුර `${{ secrets.OMNIROUTE_API_KEY }}` හරහා                              |
-| Cursor      | `omniroute setup-cursor`   | යෙදුම-තුළ පියවර මුද්‍රණය කරයි (Settings → Models → Override OpenAI Base URL **`/v1`** සමඟ + යතුර + ආකෘතිය). Cursor වින්‍යාසය අපාරදෘශ්‍ය SQLite වේ — chat panel පමණි               |
-| Roo Code    | `omniroute setup-roo`      | Roo ආනයන JSON (`~/.omniroute/roo-settings.json`) ලියා `roo-cline.autoImportSettingsPath` සකසයි + UI පියවර මුද්‍රණය කරයි (OpenAI-compatible, Base URL **`/v1`** සමඟ)               |
-| Crush       | `omniroute setup-crush`    | `~/.config/crush/crush.json` — `openai-compat` සපයන්නා, `base_url` **`/v1`** සමඟ, යතුර `$OMNIROUTE_API_KEY` හරහා                                                                  |
+| Kilo Code   | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + VS Code `kilocode.*` සැකසුම් — OpenAI-compatible, Base URL **`/v1`** සමඟ                                                       |
+| Continue    | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + `cn` CLI) — `provider: openai`, `apiBase` **`/v1`** සමඟ, යතුර `${{ secrets.OMNIROUTE_API_KEY }}` හරහා                  |
+| Cursor      | `omniroute setup-cursor`   | යෙදුම-තුළ පියවර මුද්‍රණය කරයි (Settings → Models → Override OpenAI Base URL **`/v1`** සමඟ + යතුර + ආකෘතිය). Cursor වින්‍යාසය අපාරදෘශ්‍ය SQLite වේ — chat panel පමණි              |
+| Roo Code    | `omniroute setup-roo`      | Roo ආනයන JSON (`~/.omniroute/roo-settings.json`) ලියා `roo-cline.autoImportSettingsPath` සකසයි + UI පියවර මුද්‍රණය කරයි (OpenAI-compatible, Base URL **`/v1`** සමඟ)        |
+| Crush       | `omniroute setup-crush`    | `~/.config/crush/crush.json` — `openai-compat` සපයන්නා, `base_url` **`/v1`** සමඟ, යතුර `$OMNIROUTE_API_KEY` හරහා                                                       |
 | Zed         | `omniroute setup-zed`      | `~/.config/zed/settings.json` — `language_models.openai_compatible.omniroute`, `api_url` **`/v1`** සමඟ, යතුර Zed විසින් `$OMNIROUTE_API_KEY` වෙතින් කියවයි (කිසිවිට ලියනු නොලැබේ) |
-| Goose       | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `OPENAI_HOST` **`/v1`** නොමැතිව + `GOOSE_MODEL`) + පරිසර recipe                                                          |
-| Aider       | `omniroute setup-aider`    | `~/.aider.conf.yml` (`openai-api-base` **`/v1`** නොමැතිව + `model: openai/<id>`) + පරිසර recipe (`aider --message --yes`)                                                         |
-| Qwen Code   | `omniroute setup-qwen`     | `~/.qwen/settings.json` V4 `modelProviders.openai` ඇතුළත් කිරීම + `~/.qwen/.env` හි `OMNIROUTE_API_KEY`                                                                           |
+| Goose       | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `OPENAI_HOST` **`/v1`** නොමැතිව + `GOOSE_MODEL`) + පරිසර recipe                                               |
+| Aider       | `omniroute setup-aider`    | `~/.aider.conf.yml` (`openai-api-base` **`/v1`** නොමැතිව + `model: openai/<id>`) + පරිසර recipe (`aider --message --yes`)                                              |
+| Qwen Code   | `omniroute setup-qwen`     | `~/.qwen/settings.json` V4 `modelProviders.openai` ඇතුළත් කිරීම + `~/.qwen/.env` හි `OMNIROUTE_API_KEY`                                                                   |
 
 ```bash
 # OpenCode (openai-compatible සපයන්නා, සියලු කැටලොග් ආකෘති, දුරස්ථ VPS)
@@ -315,70 +334,58 @@ opencode -m omniroute/glm/glm-5.2 "..."          # පළමුව OMNIROUTE_API
 
 ---
 
-## සන්දර්භයන් කළමනාකරණය කිරීම (සේවාදායකයන් අතර මාරු වන්න)
+## සන්දර්භ කළමනාකරණය (සේවාදායක අතර මාරුවීම)
 
-**සන්දර්භයක්** යනු සුරකින ලද සේවාදායකයකි (baseUrl + අක්තපත්ර + විෂය පථය). `omniroute connect`
-එකක් සාදා එය සක්රීය කරයි; එතැන් සිට සෑම විධානයක්ම එය ඉලක්ක කරයි. ඒවා කළමනාකරණය කර
-`omniroute contexts` සමඟ ඒවා අතර මාරු වන්න:
+ඒ** සන්දර්භය** සුරකින ලද සේවාදායකයකි (baseUrl + අක්තපත්‍ර + විෂය පථය). `omniroute connect` එකක් සාදා එය සක්‍රීය කරයි; එතැන් සිට විධාන එය ඉලක්ක කරයි. `omniroute contexts` සමඟ ඒවා කළමනාකරණය කර මාරු කරන්න:
 
 ```bash
-omniroute contexts list            # සියලුම සන්දර්භයන්; සක්රීය එක ● ලෙස සලකුණු කර ඇත
-omniroute contexts current         # සක්රීය සේවාදායකය, සත්යාපන තත්ත්වය, විෂය පථය
+omniroute contexts list            # all contexts; the active one is marked ●
+omniroute contexts current         # the active server, auth status, scope
 ```
 
 ```text
-  | නම      | මූල URL                   | සත්යාපනය | විෂය පථය | විස්තරය
-● | vps     | http://100.67.86.91:20128 | ටෝකනය  | පරිපාලක | දුරස්ථ OmniRoute (…)
+  | Name    | Base URL                  | Auth  | Scope | Description
+● | vps     | http://100.67.86.91:20128 | token | admin | Remote OmniRoute (…)
   | default | http://localhost:20128    | ✗     |       |
 ```
 
-**සේවාදායකයන් මාරු කරන්න** — සෑම ඊළඟ විධානයක්ම සක්රීය සන්දර්භය අනුගමනය කරයි:
+**සේවාදායකයන් මාරු කරන්න** — විධාන [ඔබේ යන්ත්‍රයේ පවතින ඒවා](#commands-that-stay-on-your-machine) හැර ක්‍රියාකාරී සන්දර්භය අනුගමනය කරයි:
 
 ```bash
-omniroute contexts use vps         # → සියලුම විධාන දැන් දුරස්ථ VPS වෙත යයි
-omniroute tokens list              #   (VPS ට එරෙහිව ක්රියාත්මක වේ)
+omniroute contexts use vps         # → commands now go to the remote VPS
+omniroute tokens list              #   (runs against the VPS)
 
-omniroute contexts use default     # → localhost වෙත ආපසු
-omniroute tokens list              #   (දේශීය සේවාදායකයට එරෙහිව ක්රියාත්මක වේ)
+omniroute contexts use default     # → back to localhost
+omniroute tokens list              #   (runs against the local server)
 ```
 
-**සන්දර්භයක් අතින් එක් කරන්න** (`connect` වෙනුවට), පරීක්ෂා කරන්න, හෝ නැවත නම් කරන්න:
+**සන්දර්භය අතින් එකතු කරන්න** ( `connect` වෙනුවට), පරීක්ෂා කරන්න, හෝ නැවත නම් කරන්න:
 
 ```bash
 omniroute contexts add staging --url https://staging.example.com:20128 \
   --access-token oma_live_xxxx --scope write --description "staging box"
-omniroute contexts show staging    # එක් සන්දර්භයක් සඳහා සම්පූර්ණ විස්තර
+omniroute contexts show staging    # full details for one context
 omniroute contexts rename staging stg
 ```
 
-**සන්දර්භයක් ඉවත් කරන්න** — තහවුරු කිරීමක් ඉල්ලා සිටී; එය මඟ හැරීමට `--yes` යොදන්න
-(ස්ක්රිප්ට් / අන්තර්ක්රියාකාරී නොවන ෂෙල් සඳහා අවශ්ය වේ, එසේ නොමැතිනම් ආරක්ෂිතව ප්රතික්ෂේප කරයි):
+**සන්දර්භයක් ඉවත් කරන්න** — තහවුරු කිරීම සඳහා විමසයි; එය මඟ හැරීමට `--yes` සමත් කරන්න (ස්ක්‍රිප්ට් / අන්තර්ක්‍රියාකාරී නොවන කවච සඳහා අවශ්‍ය වේ, එසේ නොමැති නම් ආරක්ෂිතව ප්‍රතික්ෂේප වේ):
 
 ```bash
 omniroute contexts remove stg --yes
 ```
 
-> `default` (localhost) ඉවත් කළ නොහැක. සක්රීය සන්දර්භය ඉවත් කිරීම `default` වෙත ආපසු යයි.
-> ඉඟිය: සන්දර්භයක් ඉවත් කිරීමෙන් **දේශීය** සුරකින ලද අක්තපත්ර පමණක් ඉවත් වේ —
-> ප්රවේශය සැබවින්ම අවසන් කිරීමට `omniroute tokens revoke <id>` සමඟ සේවාදායකයේ ටෝකනය අවලංගු කරන්න.
+> `default` (localhost) ඉවත් කළ නොහැක. ක්රියාකාරී සන්දර්භය ඉවත් කිරීම `default` වෙත ආපසු වැටේ. ඉඟිය: සන්දර්භය ඉවත් කිරීම පමණක් පහත වැටේ** දේශීය** සුරකින ලද අක්තපත්‍ර — ප්‍රවේශය විනාශ කිරීමට `omniroute tokens revoke <id>` සමඟ සේවාදායකයේ ටෝකනය අවලංගු කරයි.
 
-**සන්දර්භයන් අපනයනය / ආනයනය කරන්න** (උදා: ඒවා යන්ත්ර අතර ගෙන යාමට). අපනයන
-පෙරනිමියෙන් අක්තපත්ර මඟ හරියි, ගොනු ප්රතිගාමීත්වය මගින් ගබඩා කර ඇති අක්තපත්ර ඇතුළුව.
-අතේ ගෙන යා හැකි අක්තපත්ර සහිත උපස්ථයක් අවශ්ය වූ විට `--include-secrets` පැහැදිලිව භාවිතා කරන්න:
+**අපනයනය / ආනයනය** සන්දර්භය (උදා: යන්ත්‍ර අතරට ගෙන යාමට). නිර්යාත කිරීම් පෙරනිමියෙන් අක්තපත්‍ර ඉවත් කරයි, ගොනු පසුබැසීම මගින් ගබඩා කර ඇති අක්තපත්‍ර ඇතුළුව. අතේ ගෙන යා හැකි අක්තපත්‍ර දරණ උපස්ථයක් අවශ්‍ය වූ විට පැහැදිලිවම `--include-secrets` භාවිතා කරන්න:
 
 ```bash
-omniroute contexts export --out contexts.json     # සංස්කරණය කරන ලදී; පෙරනිමි ගමනාන්තය: stdout
+omniroute contexts export --out contexts.json     # redacted; default destination: stdout
 omniroute contexts export --include-secrets --out private-contexts.json
-omniroute contexts import contexts.json            # නැවත ලියන්න; පවතින ඒවා තබා ගැනීමට --merge
-omniroute contexts migrate --yes                  # පැරණි සරල පෙළ ටෝකන යතුරු දාමයට ගෙන යන්න
+omniroute contexts import contexts.json            # overwrite; --merge to keep existing
+omniroute contexts migrate --yes                  # move legacy plaintext tokens to keychain
 ```
 
-`--include-secrets` අපනයනය කිරීමට පෙර යතුරු දාම යොමු විසඳා, යොමු කරන ලද කිසියම්
-අක්තපත්රයක් කියවිය නොහැකි නම් අසාර්ථක වේ. `--no-secrets` සෑම විටම ප්රමුඛත්වය ගනී.
-අපනයන ගොනු `0600` මාදිලියෙන් පරමාණුකව ලියා ඇත. පැහැදිලි රහස් සහිත අපනයනයක් රහස්
-ද්රව්යයක් ලෙස සලකන්න. භාවිත කළ හැකි OS යතුරු දාමයක් නොමැති හිස් පද්ධති මත, CLI
-`config.json` වෙත `0600` මාදිලියෙන් ආපසු වැටී එක් වරක් අනතුරු ඇඟවීමක් මුද්රණය කරයි;
-මෙම මාදිලියේ පෙරනිමි අපනයනය සංස්කරණය කර ඇත.
+`--include-secrets` අපනයනය කිරීමට පෙර keychain යොමු නිරාකරණය කරන අතර කිසියම් යොමු අක්තපත්‍රයක් කියවිය නොහැකි නම් අසාර්ථක වේ. `--no-secrets` සෑම විටම ප්රමුඛත්වය ගනී. අපනයන ගොනු `0600` මාදිලිය සමඟ පරමාණුකව ලියා ඇත. පැහැදිලි රහසිගත අපනයනයක් රහස් ද්‍රව්‍ය ලෙස සලකන්න. භාවිත කළ හැකි OS යතුරු පුවරුවක් නොමැති හිස් රහිත පද්ධති මත, CLI මාදිලිය `0600` සමඟ `config.json` වෙත ආපසු ගොස් එක් වරක් අනතුරු ඇඟවීමක් මුද්‍රණය කරයි; පෙරනිමි අපනයනය මෙම ප්‍රකාරයේදී නැවත සකස් කර ඇත.
 
 ---
 
@@ -426,12 +433,12 @@ omniroute contexts remove 192-168-0-15 --yes   # දේශීය සන්දර
 
 ## API endpoint (යොමුව)
 
-| ක්රමය  | මාර්ගය                | සත්යාපනය               | පරාසය                       |
-| ------ | --------------------- | ---------------------- | --------------------------- |
+| ක්රමය   | මාර්ගය                 | සත්යාපනය            | පරාසය                  |
+| ------ | --------------------- | ------------------ | ---------------------- |
 | POST   | `/api/cli/connect`    | මුරපදය; සක්රිය නම් 2FA | — (පොදු, මුරපදයෙන් ආරක්ෂිත) |
-| GET    | `/api/cli/whoami`     | ප්රවේශ ටෝකනය           | කියවීම                      |
-| GET    | `/api/cli/tokens`     | ප්රවේශ ටෝකනය           | පරිපාලක                     |
-| POST   | `/api/cli/tokens`     | ප්රවේශ ටෝකනය           | පරිපාලක                     |
-| DELETE | `/api/cli/tokens/:id` | ප්රවේශ ටෝකනය           | පරිපාලක                     |
+| GET    | `/api/cli/whoami`     | ප්රවේශ ටෝකනය        | කියවීම                   |
+| GET    | `/api/cli/tokens`     | ප්රවේශ ටෝකනය        | පරිපාලක                 |
+| POST   | `/api/cli/tokens`     | ප්රවේශ ටෝකනය        | පරිපාලක                 |
+| DELETE | `/api/cli/tokens/:id` | ප්රවේශ ටෝකනය        | පරිපාලක                 |
 
 සම්පූර්ණ ස්කීමා සඳහා [openapi.yaml](../openapi.yaml) බලන්න.

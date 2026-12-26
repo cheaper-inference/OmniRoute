@@ -534,26 +534,26 @@ bin/
 
 | Direttorju                                           | Tip                                                                                                                  |
 | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `tests/unit/`                                        | Testijiet unitarji permezz ta' runners nattivi ta' Node (1821 fajl, barra sottodirettorji `api/`, `auth/`, `authz/`) |
-| `tests/integration/`                                 | Testijiet intermodul + tal-istat DB                                                                                  |
-| `tests/e2e/`                                         | Testijiet UI Playwright                                                                                              |
-| `tests/e2e/protocol-clients.test.ts`                 | E2E tal-protokoll MCP/A2A                                                                                            |
+| `tests/unit/`                                        | Testijiet tal-unità permezz ta' Node native test runner (1821 fajl, flimkien ma' subdirs `api/`, `auth/`, `authz/` ) |
+| `tests/integration/`                                 | Cross-module + DB-state tests                                                                                        |
+| `tests/e2e/`                                         | Playwright UI testijiet                                                                                              |
+| `tests/e2e/protocol-clients.test.ts`                 | MCP/A2A protocol e2e                                                                                                 |
 | `tests/translator/`                                  | Testijiet speċifiċi għat-traduttur                                                                                   |
-| `tests/security/`                                    | Reżistri ta' sikurezza                                                                                               |
-| `tests/load/`                                        | Testijiet ta' tagħbijiet / stress                                                                                    |
-| `tests/golden-set/`                                  | Outputs referenzjarji għar-reżistri tat-traduttur                                                                    |
+| `tests/security/`                                    | Rigressjonijiet tas-sigurtà                                                                                          |
+| `tests/load/`                                        | Testijiet tat-tagħbija / stress                                                                                      |
+| `tests/golden-set/`                                  | Outputs ta' referenza għar-rigressjonijiet tat-traduttur                                                             |
 | `tests/helpers/`, `tests/fixtures/`, `tests/manual/` | Appoġġ                                                                                                               |
 
 Kmandi komuni:
 
-| Kmand                                                    | Dak li jħaddem                                                            |
-| -------------------------------------------------------- | ------------------------------------------------------------------------- |
-| `npm run test:unit`                                      | Kull `tests/unit/*.test.ts` permezz ta' Node test runner (konkorrenza 10) |
-| `npm run test:vitest`                                    | Suita Vitest (MCP, autoCombo, cache)                                      |
-| `npm run test:e2e`                                       | Suita UI Playwright                                                       |
-| `npm run test:protocols:e2e`                             | E2E tal-protokoll MCP + A2A                                               |
-| `npm run test:coverage`                                  | Bieb tal-kopertura (≥60% linji/dikjarazzjonijiet/funzjonijiet/frok)       |
-| `node --import tsx/esm --test tests/unit/<file>.test.ts` | Ħarġa waħda                                                               |
+| Kmand                                                                                                                                         | Dak li jmexxi                                                           |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `npm run test:unit`                                                                                                                           | Kollha `tests/unit/*.test.ts` permezz Node test runner (koncurrency 10) |
+| `npm run test:vitest`                                                                                                                         | Vitest suite (MCP, autoCombo, cache)                                    |
+| `npm run test:e2e`                                                                                                                            | Playwright UI suite                                                     |
+| `npm run test:protocols:e2e`                                                                                                                  | MCP + A2A protocol e2e                                                  |
+| `npm run test:coverage`                                                                                                                       | Xatba tal-kopertura (≥ 60% lines/statements/functions/branches)         |
+| `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts` | Run fajl wieħed                                                         |
 
 ---
 

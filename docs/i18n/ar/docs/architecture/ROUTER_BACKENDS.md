@@ -67,7 +67,7 @@
 
 ## الواجهة الخلفية لتوجيه ترحيل المحور B — (جانب الإرسال)
 
-فقط مسار وكيل الترحيل `/api/v1/relay/chat/completions` هو الذي يحدد الواجهة الخلفية للإرسال؛ سطح `/api/v1/chat/completions` الرئيسي لا يستشير `routingBackend.ts` أبدًا.
+يقوم مسار وكيل الترحيل `/api/v1/relay/chat/completions` بتحديد الواجهة الخلفية للإرسال. يقرأ `/v1/chat/completions` و `/v1/messages` نفس الإعداد من خلال `src/shared/services/bifrost/bifrostRouting.ts` ويحتفظان ببعض الطلبات في المسار الأصلي: راجع [Bifrost endpoints](../frameworks/EMBEDDED-SERVICES.md#44-bifrost-endpoints-8-routes).
 
 - **اختيار** (`resolveRelayRoutingBackend`): تبديل env عالمي واحد — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. إذا لم يتم تعيينه، فسيتم تمكين `auto` عند تكوين Bifrost +، وإلا `ts`.
 - **سلوك:**
@@ -76,7 +76,7 @@
   - `ts` / ما بعد الاحتياطي: خط أنابيب `open-sse` translator/executor الأصلي.
 - **ترطيب:** فشل per-`baseUrl` في `bifrostCooldown.ts`.
 
-الاختيار هو** كل شيء أو لا شيء على مستوى التتابع اليوم** — لا يوجد تبديل محرك لكل مزود أو لكل طلب على `release/v3.8.43`. تتم إضافة بوابة لكل طلب من خلال عمل البيان الجانبي ( [#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) Manifest + [#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`)، والذي يسمح لـ `auto` بتوجيه مقدمي الخدمات المؤهلين للبيان فقط من خلال Bifrost.
+الاختيار هو** كل شيء أو لا شيء على مستوى التتابع اليوم** — لا يوجد تبديل محرك لكل مزود أو لكل طلب على `release/v3.8.43`. تتم إضافة بوابة لكل طلب من خلال عمل البيان الجانبي ( [#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) Manifest + [#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`)، والذي يسمح لـ `auto` بتوجيه مقدمي الخدمة المؤهلين للبيان فقط من خلال Bifrost.
 
 ## تكامل لوحة المعلومات
 

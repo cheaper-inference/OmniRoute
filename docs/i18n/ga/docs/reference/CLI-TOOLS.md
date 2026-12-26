@@ -717,7 +717,7 @@ omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-Tá `providers add/import/auth/edit/remove` API-an chéad agus mar sin ag obair i gcoinne an comhthéacs gníomhach áitiúil nó cianda. Ba chóir go n-úsáidfeadh ionchur dintiúir `--credential-stdin` nó `--credential-env`; tuarascálacha `--dry-run --json` amháin redacted presence/shape. léann `providers available` an catalóg OmniRoute ; `providers list/test/test-all/validate` a n-iompraíocht áitiúil SQLite a choinneáil agus ní gá go mbeadh an freastalaí ag rith.
+Tá `providers add/import/auth/edit/remove` API-an chéad agus mar sin ag obair i gcoinne an comhthéacs gníomhach áitiúil nó cianda. Ba chóir go n-úsáidfeadh ionchur dintiúir `--credential-stdin` nó `--credential-env`; tuarascálacha `--dry-run --json` amháin redacted presence/shape. léann `providers available` an catalóg OmniRoute ; `providers list/test/test-all/validate` léigh bunachar sonraí an mheaisín seo agus ní gá go mbeadh an freastalaí ag rith. Le haghaidh cianfhreastalaí, féach [Orduithe a fhanann ar do ríomhaire](../guides/REMOTE-MODE.md#commands-that-stay-on-your-machine).
 
 Le haghaidh nód saincheaptha OpenAI-comhoiriúnach nó Antraipeach-comhoiriúnach, ceangail dintiúir leis an nód ID a sheoltar ar ais ag `omniroute nodes add`, ag baint úsáide as `omniroute keys add "$NODE_ID" --stdin`. Éilíonn sé seo freastalaí reatha agus fíordheimhniú bainistíochta don chomhthéacs gníomhach. Úsáideann an CLI `POST /api/providers`, a bhailíochtaíonn an nód agus a chóipeáil a shocruithe críochphointe isteach sa nasc. Tugann nód ar iarraidh, teip údaraithe nó freastalaí nach bhfuil ar fáil earráid ar ais gan dintiúr áitiúil cúltais a chruthú.
 
@@ -741,7 +741,7 @@ omniroute auth export --force --format env               # Emit OMNIROUTE_<PROVI
 omniroute auth export --force --out creds.json           # Write to a file (created with 0600 permissions)
 ```
 
-Tá `auth export`** áitiúil-amháin** (léamh díreach SQLite, gan aon bhealach HTTP ) agus prints/writes d'aon ghnó** gnáththéacs** luachanna `apiKey`/`accessToken`/`refreshToken`/`idToken` — is é sin an ghné, ní fabht. Ní léitear aon rud ón mbunachar sonraí, agus ní dhéantar aon rud a dhíchriptiú, gan `--force`. Priontálann meirge rabhaidh stderr i gcónaí sula n-astú aon ghnáththéacs. Éilíonn `STORAGE_ENCRYPTION_KEY` a shocrú. Tuairiscítear gur `<field>DecryptFailed: true` é réimse a dteipeann air a dhíchriptiú (eochair chrua, ciphertext truaillithe) in ionad an t-easpórtáil iomlán a scor nó an bhunearráid a sceitheadh.
+Tá `auth export`** áitiúil-amháin** (léamh díreach SQLite, gan aon bhealach HTTP ) agus prints/writes d'aon ghnó** gnáththéacs** luachanna `apiKey`/`accessToken`/`refreshToken`/`idToken` — is é sin an ghné, ní fabht. Ní léitear aon rud ón mbunachar sonraí, agus ní dhéantar aon rud a dhíchriptiú, gan `--force`. Priontálann meirge rabhaidh stderr i gcónaí sula n-astaítear aon ghnáththéacs. Éilíonn `STORAGE_ENCRYPTION_KEY` a shocrú. Tuairiscítear gur `<field>DecryptFailed: true` é réimse a dteipeann air a dhíchriptiú (eochair chrua, ciphertext truaillithe) in ionad an t-easpórtáil iomlán a scor nó an bhunearráid a sceitheadh.
 
 ### Fo-orduithe eile
 

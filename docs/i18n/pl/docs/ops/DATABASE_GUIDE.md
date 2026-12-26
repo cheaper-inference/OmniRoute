@@ -578,16 +578,16 @@ Jeśli zostanie zwrócone cokolwiek innego niż `ok`, **natychmiast przestań u�
 
 ## Odzyskiwanie po awarii
 
-### Scenariusz 1: Utrata pliku WAL
+### Scenariusz 1: Utracono plik WAL
 
-Brakuje pliku `-wal`, ale plik `-shm` i główna baza danych są nienaruszone:
+Brakuje pliku `-wal`, ale `-shm` i główny DB są nienaruszone:
 
 ```bash
-# Automatyczne odzyskiwanie przy następnym otwarciu
+# Recovers automatically on next open
 omniroute
 ```
 
-Jeśli SQLite nie może automatycznie odzyskać danych:
+Jeśli SQLite nie może automatycznie odzyskać:
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite ".recover" > recovered.sql
@@ -595,29 +595,28 @@ sqlite3 recovered.db < recovered.sql
 mv recovered.db ~/.omniroute/storage.sqlite
 ```
 
-### Scenariusz 2: Uszkodzenie pliku głównej bazy danych
+### Scenariusz 2: Uszkodzony główny plik DB
 
 Przywróć z kopii zapasowej:
 
 ```bash
-omniroute backup restore <backup-id>
+omniroute restore <backup-id>
 ```
 
-`omniroute sync pull [outPath]` jedynie pobiera pełne archiwum `.tar.gz` z działającego serwera
-(`GET /api/db-backups/exportAll`, wymagane poświadczenia operatora); nie przywraca żadnych danych.
+`omniroute sync pull [outPath]` pobiera tylko pełne archiwum `.tar.gz` z działającego serwera (`GET /api/db-backups/exportAll`, wymagane uprawnienia operatora); to niczego nie przywraca.
 
-### Scenariusz 3: Utrata klucza szyfrowania
+### Scenariusz 3: Utracono klucz szyfrujący
 
-**Odzyskanie danych bez klucza nie jest możliwe**. Zaszyfrowane pola są nieczytelne. Dodaj ponownie ręcznie wszystkich dostawców, używając nowych poświadczeń.
+**Brak możliwości odzyskania** bez klucza. Zaszyfrowane pola są nieczytelne. Dodaj ponownie ręcznie wszystkich dostawców, korzystając z nowych poświadczeń.
 
-> **Ograniczenie ryzyka**: Zawsze twórz osobną kopię zapasową klucza szyfrowania, najlepiej w menedżerze haseł lub systemie KMS.
+> **Łagodzenie** : Zawsze twórz kopię zapasową klucza szyfrowania oddzielnie, najlepiej w menedżerze haseł lub KMS.
 
-### Scenariusz 4: Zapełnienie dysku
+### Scenariusz 4: Dysk pełny
 
-SQLite będzie zwracać błędy `SQLITE_FULL`. Zwolnij miejsce na dysku, a następnie wykonaj:
+SQLite zwróci błędy `SQLITE_FULL`. Zwolnij miejsce na dysku, a następnie:
 
 ```bash
-# Wykonaj punkt kontrolny WAL, aby zwolnić miejsce
+# Checkpoint WAL to free up space
 sqlite3 ~/.omniroute/storage.sqlite "PRAGMA wal_checkpoint(TRUNCATE);"
 ```
 

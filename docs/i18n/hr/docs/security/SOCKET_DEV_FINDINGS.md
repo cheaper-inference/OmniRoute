@@ -24,47 +24,32 @@ proširit ćemo potvrdu ovdje.
 
 ---
 
-## §1 — Instalacija korijenskog CA certifikata za MITM (`77484.js`)
+## §1 — MITM root-CA instalacija (`77484.js`)
 
-**Izvorne datoteke**:
+**Izvorne datoteke** :
 
-- `src/mitm/cert/install.ts` — javne funkcije `installCert()` / `uninstallCert()`,
-  te `installCertWindows/Mac/Linux` specifične za pojedine platforme.
-- `src/mitm/systemCommands.ts` — zajedničke pomoćne funkcije `execFile` / `spawn` / PowerShell
-  koje koriste putanje instalacije.
+- `src/mitm/cert/install.ts` — javni `installCert()` / `uninstallCert()`, po platformi `installCertWindows/Mac/Linux`.
+- `src/mitm/systemCommands.ts` — dijeljeni `execFile` / `spawn` / PowerShell pomagači koje koriste instalacijske staze.
 
-**Okidač**: korisnik klikne „Omogući MITM proxy” na lokalnoj nadzornoj ploči na
-`/dashboard/cli-tools/mitm`. Ruta je dostupna samo putem povratne petlje — pogledajte strogo pravilo #17 u
-`CLAUDE.md` i `src/server/authz/routeGuard.ts::isLocalOnlyPath()`. JWT koji je
-izložen putem tunela **ne može** pokrenuti ovu putanju koda.
+**Okidač** : korisnik pokreće MITM poslužitelj na lokalnoj nadzornoj ploči, na `/dashboard/tools/agent-bridge` ili na Antigravity kartici `/dashboard/cli-code/antigravity`, ili klikne** Povjerenje Cert** na prvoj stranici. Rute su samo lokalne — pogledajte tvrdo pravilo #17 u `CLAUDE.md` i `src/server/authz/routeGuard.ts::isLocalOnlyPath()`. Procurili JWT izložen kroz tunel** ne može** pokrenuti ovaj put koda.
 
-**Izvršene privilegirane operacije (po platformi)**:
+**Izvedene privilegirane operacije (po platformi)** :
 
-| OS                     | Naredba/naredbe                                                                                                   |
+| OS                     | Naredba(e)                                                                                                        |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Windows                | `certutil -addstore Root <cert>` putem UAC-a                                                                      |
+| Windows                | `certutil -addstore Root <cert>` preko UAC                                                                        |
 | macOS                  | `sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain <cert>`                     |
 | Linux                  | `sudo cp <cert> <distro-trust-dir>` + `sudo update-ca-certificates` (Debian) / `sudo update-ca-trust` (RHEL/SUSE) |
-| Linux+Firefox/Chromium | ažuriranje NSS baze podataka po profilu putem `certutil -d sql:<profile>`                                         |
+| Linux+Firefox/Chromium | ažuriranje po profilu NSS DB putem `certutil -d sql:<profile>`                                                    |
 
-To su iste naredbe koje koriste `mitmproxy`, Charles Proxy, Fiddler i
-Caddy. Činjenica da postoje u OmniRouteu dokumentirana je u
-`docs/security/STEALTH_GUIDE.md`.
+Ovo su iste naredbe koje koriste `mitmproxy`, Charles Proxy, Fiddler i Caddy. Činjenica da postoje u OmniRoute dokumentirana je na `docs/security/STEALTH_GUIDE.md`.
 
-**Mjere ublažavanja u v3.8.6**:
+**v3.8.6 ublažavanje** :
 
-- `runElevatedPowerShell()` više ne koristi `-EncodedCommand <base64utf16le>`.
-  Sadržaj koji se izvršava s povišenim ovlastima zapisuje se u privremenu `.ps1` datoteku za svaki poziv (način rada 0o600,
-  unutar privatnog direktorija `mkdtempSync`) te se na nju upućuje putem opcije `-File`. Datoteka
-  se uklanja u bloku `finally`. Time se uklanja prepoznatljiv obrazac
-  podizanja ovlasti putem PowerShella i base64 kodiranja koji je označio AI
-  klasifikator Socket.deva.
-- `installCertWindows` sadrži umetnuti blok `SECURITY-AUDITOR-NOTE:`
-  koji upućuje ovamo.
+- `runElevatedPowerShell()` više ne koristi `-EncodedCommand <base64utf16le>`. Povišeni korisni teret zapisuje se u privremenu `.ps1` datoteku po pozivu (način 0o600, unutar privatnog `mkdtempSync` direktorija) i referencira se putem `-File`. Datoteka je nepovezana u `finally`. Ovo uklanja udžbenički base64-elevation-via-PowerShell otisak koji je označio Socket.devov AI klasifikator.
+- `installCertWindows` nosi inline `SECURITY-AUDITOR-NOTE:` blok koji pokazuje ovdje.
 
-**Zašto to zadržavamo**: MITM proxy dokumentirana je značajka koju koriste
-`docs/security/STEALTH_GUIDE.md` i `docs/frameworks/MITM-PROXY.md`. Njegovo
-uklanjanje narušilo bi skup značajki agent-bridgea.
+**Zašto ga čuvamo** : MITM proxy je dokumentirana značajka koju koriste `docs/security/STEALTH_GUIDE.md` i `docs/frameworks/AGENTBRIDGE.md`. Njegovo uklanjanje bi prekinulo skup značajki agent-bridge.
 
 ---
 

@@ -35,7 +35,7 @@ Los dos perfiles aquí descritos son **opciones de escalado horizontal para desp
 
 | Servicio | Imagen                  | Puertos     | Notas                                                     |
 | -------- | ----------------------- | ----------- | --------------------------------------------------------- |
-| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | índice HNSW ; volumen persistente `omniroute_qdrant_data` |
+| `qdrant` | `qdrant/qdrant:v1.20.4` | `6333` HTTP | índice HNSW ; volumen persistente `omniroute-qdrant-data` |
 
 **Activación:** voltear `qdrantEnabled = true` en Configuración UI** o** establecer entorno `QDRANT_HOST=qdrant`. Consulte [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) para conocer las reglas de precedencia (tabla de configuración → env var → default).
 
@@ -55,7 +55,7 @@ Los dos perfiles aquí descritos son **opciones de escalado horizontal para desp
 | --------- | --------------------------------- | ------- | ----------------------------------------------------------------------------------------- |
 | `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080`  | Enrutador Tier-1 basado en Go; volumen de registros persistentes `omniroute_bifrost_logs` |
 
-**Activación:** establezca `BIFROST_BASE_URL=http://bifrost:8080` en `.env.example`. La ruta proxy sidecar existente en [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) (agregada en PR #4381) la recogerá automáticamente.
+**Activación:** establezca `BIFROST_BASE_URL=http://bifrost:8080` en `.env.example`. La ruta proxy sidecar existente en [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) (agregada en PR #4381) lo recogerá automáticamente.
 
 **Variables ambientales:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` (ver líneas `.env.example` 1685-1695).
 

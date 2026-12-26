@@ -10,7 +10,7 @@
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env      # then edit the 2 lines marked "EDIT ME"
@@ -47,11 +47,11 @@ Aucune chaîne d'outils de construction, aucun nœud, aucun clone git requis : 
 
 ## Étape 1 — Configurer (1 min)
 
-Téléchargez les deux fichiers auto-hébergés dans un répertoire vide, épinglé à la balise release, et créez votre `.env` à partir du modèle :
+Téléchargez les deux fichiers auto-hébergés dans un répertoire vide et créez votre `.env` à partir du modèle. La branche `main` contient la dernière version :
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env
@@ -84,7 +84,7 @@ Les autres variables (`DASHBOARD_PORT`, `API_PORT`, `LIVE_WS_PORT`, `OMNIROUTE_M
 docker compose -f docker-compose.selfhost.yml up -d
 ```
 
-Extrait `cheaperinference/omniroute:latest` (multi-arch AMD64 + ARM64, ~ 530 MB compressé) et `redis:8.8.5-alpine`, démarre les deux et attend que Redis soit sain avant de démarrer l'application.
+Extrait `cheaperinference/omniroute:latest` (multi-arch AMD64 + ARM64, ~ 530 MB compressé) et `redis:8.8.6-alpine`, démarre les deux et attend que Redis soit sain avant de démarrer l'application.
 
 ### Étape 3 — Vérifier (30 s)
 
@@ -204,7 +204,7 @@ Pour le domaine TLS / a, exécutez Caddy ou Traefik devant et laissez `APP_BIND_
 <details>
 <summary><code>cp: cannot stat '.env.selfhost.example': No such file or directory</code></summary>
 
-Les fichiers auto-hébergés ne se trouvent pas dans votre répertoire actuel. Téléchargez-les d'abord (voir [Étape 1](#step-1--configure-1-min) ); ils sont expédiés à partir de la v3.8.51, donc les URLs épinglés par balise n'existent pas pour la v3.8.50 ou une version antérieure. Sur la version 3.8.50, utilisez le [flux `docker run`](../guides/DOCKER_GUIDE.md#quick-run).
+Les fichiers auto-hébergés ne se trouvent pas dans votre répertoire actuel. Téléchargez-les d'abord (voir [Étape 1](#step-1--configure-1-min) ). Ils sont pour la version 3.8.51 et ultérieure. Sur la version 3.8.50, utilisez le [flux `docker run`](../guides/DOCKER_GUIDE.md#quick-run).
 </details>
 
 <details>

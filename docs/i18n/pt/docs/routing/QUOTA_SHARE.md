@@ -428,17 +428,16 @@ A penalização é aplicada após todos os outros fatores de pontuação. Reduz 
 
 Componentes (todos em `src/app/(dashboard)/dashboard/costs/quota-share/`):
 
-| Componente             | Finalidade                                                                     |
-| ---------------------- | ------------------------------------------------------------------------------ |
-| `QuotaConceptCard`     | Cartão introdutório que explica a partilha de quotas para novos usuários       |
-| `CreatePoolModal`      | Crie um novo pool de quotas (ligação + nome + alocações iniciais)              |
-| `PoolCard`             | Resumo por pool: nome, ligação, contagem de alocações                          |
-| `DimensionBar`         | Barra empilhada por dimensão: a participação de cada chave + utilização global |
-| `AllocationTable`      | Tabela com consumo, fair share, deficit/surplus, sinalizador de empréstimo     |
-| `BurnRateChart`        | gráfico de linhas de taxa de queima EMA (recharts preguiçosos via `dynamic()`) |
-| `EditAllocationsModal` | Editar pesos, limites e políticas de alocação para um pool                     |
-| `BorrowModeField`      | Seletor de modo de empréstimo (`saturation` ou `consent`) no assistente        |
-| `LendingBadge`         | Selo de leitura apenas numa chave que empresta, apenas em pools `consent`      |
+| Componente         | Finalidade                                                                     |
+| ------------------ | ------------------------------------------------------------------------------ |
+| `QuotaConceptCard` | Cartão introdutório que explica a partilha de quotas para novos usuários       |
+| `PoolWizard`       | Crie ou edite um pool: conta, limites do plano, chaves e alocações             |
+| `PoolCard`         | Resumo por pool: nome, ligação, contagem de alocações                          |
+| `DimensionBar`     | Barra empilhada por dimensão: a participação de cada chave + utilização global |
+| `AllocationTable`  | Tabela com consumo, fair share, deficit/surplus, sinalizador de empréstimo     |
+| `BurnRateChart`    | gráfico de linhas de taxa de queima EMA (recharts preguiçosos via `dynamic()`) |
+| `BorrowModeField`  | Seletor de modo de empréstimo (`saturation` ou `consent`) no assistente        |
+| `LendingBadge`     | Selo de leitura apenas numa chave que empresta, apenas em pools `consent`      |
 
 O crachá de empréstimo mostra a percentagem e, quando definido, o prazo em UTC com a zona nomeada. Julga o prazo no momento do instantâneo de utilização. Um prazo expirado ou ilegível é apresentado como `lending expired`.
 
@@ -450,11 +449,11 @@ Os ganchos da página:
 
 A etapa de chaves do assistente de pool possui uma caixa `Show usage by member to key holders`. Define a opção `memberBreakdown` do pool (consulte [Utilização de membros](#member-usage) ). Abaixo dele, o assistente avisa que alguém que saiba qual a chave utilizada pode combinar uma barra com essa chave. Com a caixa marcada, isto ocorre quando o passo lista menos de três ou mais de 20 teclas, uma vez que as barras permanecem ocultas. Conta as chaves na etapa e não consegue dizer quais delas podem fazer pedidos.
 
-### Configuração do plano do fornecedor `/dashboard/costs/quota-share/plans` —
+### Configuração do plano do prestador
 
-- `ProviderPlanConfigClient.tsx`: menu suspenso para selecionar um fornecedor, visualizar o plano resolvido (automático do catálogo ou substituição manual) e editar dimensões.
+- A segunda etapa do assistente de pool edita as dimensões do plano da primeira ligação de pool.
 - As alterações são gravadas em `PUT /api/quota/plans/[connectionId]`.
-- A eliminação reverte para catálogo ou plano vazio.
+- `DELETE` no mesmo caminho reverte para o catálogo ou para um plano vazio.
 
 ---
 

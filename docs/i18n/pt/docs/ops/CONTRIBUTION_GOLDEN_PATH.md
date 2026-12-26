@@ -49,8 +49,8 @@ Os comandos abaixo são verificações com foco mínimo, e não permissão para 
 ```bash
 npm run check:provider-consistency
 npm run check:provider-assets
-node --import tsx/esm --test tests/unit/provider-translate-path-golden.test.ts
-node --import tsx/esm --test tests/unit/<provider-or-executor>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/provider-translate-path-golden.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<provider-or-executor>.test.ts
 npm run gen:provider-reference   # preview the generated reference; do not commit it
 npm run lint
 ```
@@ -69,7 +69,7 @@ Teste também cada família de pedidos afetada: chat, respostas, imagens, incorp
 **Loop focado**
 
 ```bash
-node --import tsx/esm --test tests/unit/combo-<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/combo-<behavior>.test.ts
 npm run test:combo:matrix        # strategy or dispatch changes
 npm run check:known-symbols      # strategy registration changes
 npm run lint
@@ -88,7 +88,7 @@ Utilize testes determinísticos simulados localmente. Os cigarros combinados ao 
 **Loop focado**
 
 ```bash
-node --import tsx --test tests/unit/dashboard/<feature>.test.ts
+node --import tsx --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/dashboard/<feature>.test.ts
 npx vitest run --config vitest.config.ts tests/unit/ui/<component>.test.tsx
 npm run check:dashboard-typecheck
 npm run lint
@@ -127,13 +127,13 @@ Esta é uma orientação para o sistema existente, não um convite para expandir
 **Contratos**
 
 - Comandos públicos e flags em `bin/cli/`, comandos API gerados, códigos de saída, formas de saída stdout/stderr e JSON, comportamento config/environment e ficheiros empacotados.
-- As strings CLI orientadas para o utilizador devem utilizar a camada CLI i18n (`t()` keys que existem em `bin/cli/locales/en.json`). Um recurso PR edita apenas `en.json`; `pt-BR` e as outras localizações são concluídas no lançamento.
+- As strings CLI viradas para o utilizador devem utilizar a camada CLI i18n (`t()` keys que existem em `bin/cli/locales/en.json`). Um recurso PR edita apenas `en.json`; `pt-BR` e as outras localizações são concluídas no lançamento.
 - Preservar o Node como o tempo de execução compatível e o contrato binário publicado.
 
 **Loop focado**
 
 ```bash
-node --import tsx/esm --test tests/unit/cli/<command>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/cli/<command>.test.ts
 node scripts/check/check-cli-i18n.mjs --mode=pr
 npm run build:cli             # generated/bundled CLI changes
 npm run check:pack-policy     # package-surface changes
@@ -155,8 +155,8 @@ Utilize o comando exato num diretório de dados temporário quando o comportamen
 ```bash
 npm run check:migration-numbering
 npm run check:db-rules
-node --import tsx/esm --test tests/unit/db/<domain>.test.ts
-node --import tsx/esm --test tests/unit/db/migration-<number>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/<domain>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/migration-<number>.test.ts
 npm run lint
 ```
 
@@ -173,14 +173,14 @@ Teste uma base de dados nova e atualize do esquema anterior ao adicionar uma mig
 **Loop focado**
 
 ```bash
-node --import tsx/esm --test tests/unit/build/<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/build/<behavior>.test.ts
 npm run check:build-scope
 npm run check:lockfile         # dependency or lockfile changes
 npm run check:pack-policy      # published package surface changes
 npm run lint
 ```
 
-Utilize `npm run build` localmente apenas quando a alteração afetar a compilação, a montagem independente, os ativos ou o pacote configurável de tempo de execução. Utilize `npm run build:release` apenas para validação release/deploy. A construção de CI é o sinal final de plataforma cruzada; Electron alterações específicas da plataforma precisam da construção focada correspondente ou evidência de fumo.
+Utilize `npm run build` localmente apenas quando a alteração afetar a compilação, a montagem independente, os ativos ou o pacote configurável de tempo de execução. Utilize `npm run build:release` apenas para validação release/deploy. A construção de CI é o sinal final de plataforma cruzada; Electron específicas da plataforma precisam da construção focada correspondente ou evidência de fumo.
 
 ## Scripts de desenvolvimento para uma máquina partilhada
 

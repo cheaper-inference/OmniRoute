@@ -163,7 +163,7 @@ Il-modulu `usageAnalytics.ts` jikkalkula l-widgets tad-dashboard minn dejta tal-
 | `90d`    | L-aħħar 90 jum                      | Analiżi kull tliet xhur                     |
 | `ytd`    | Mill-1 ta' Jannar tas-sena kurrenti | Traċċar tal-baġit annwali                   |
 | `all`    | Il-ħin kollu                        | Stats tal-ħajja                             |
-| `custom` | start/end definit mill-utent        | Verifiki, mistoqsijiet ad hoc               |
+| `custom` | start/end definita mill-utent       | Verifiki, mistoqsijiet ad hoc               |
 
 ### Widgets Dashboard Kompjutati
 
@@ -382,7 +382,7 @@ Iż-żamma tal-istorja tal-użu hija kkonfigurata permezz tas-Settings tad-Datab
 
 B'mod awtomatiku, l-istorja tal-użu tinżamm għal** 90 jum** .
 
-Snapshots tal-kwota tal-fornitur huma miknusa separatament, b'limitu inkorporat ta' 90 jum. Valur issejvjat jissostitwih:** Snapshots tal-Kwoti (jiem)** fis-Settings tad-Database jaċċetta 1 sa 365, u `retention.quotaSnapshots` fiż- API jaċċetta 1 sa 3650. Kwalunkwe ħlief fuq dik il-paġna tad-dashboard jaħżen ukoll il-valur muri fil-field.
+Snapshots tal-kwota tal-fornitur huma miknusa separatament, b'limitu inkorporat ta' 90 jum. Valur issejvjat jissostitwih:** Snapshots tal-Kwoti (jiem)** fis-Settings tad-Database jaċċetta 1 sa 365, u `retention.quotaSnapshots` fiż- API jaċċetta 1 sa 3650. Is-salvataġġ tas-Settings tad-Database fid-dashboard jaħżen ukoll il-valur muri f'dak il-qasam.
 
 ### Tindif
 
@@ -486,7 +486,7 @@ GET /api/usage/analytics?groupBy=apiKey
 
 ---
 
-## Ara wkoll
+## Ara Wkoll
 
 - [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md) — Skema għat-tabelli tal-użu
 - [ENVIRONMENT.md](../reference/ENVIRONMENT.md#18-pricing-sync) — pricing sync env vars

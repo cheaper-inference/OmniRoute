@@ -75,16 +75,16 @@
 
 ## باطن مسیریابی رله — محور B (سمت اعزام)
 
-فقط مسیر پراکسی رله `/api/v1/relay/chat/completions` یک باطن اعزام را انتخاب می کند. سطح اصلی `/api/v1/chat/completions` هرگز با `routingBackend.ts` مشورت نمی کند.
+مسیر پراکسی رله `/api/v1/relay/chat/completions` یک باطن اعزام را انتخاب می کند. `/v1/chat/completions` و `/v1/messages` همان تنظیمات را از طریق `src/shared/services/bifrost/bifrostRouting.ts` میخوانند و برخی از درخواستها را در خط لوله اصلی نگه میدارند: [نقاط پایانی Bifrost را](../frameworks/EMBEDDED-SERVICES.md#44-bifrost-endpoints-8-routes) ببینید.
 
-- **انتخاب** (`resolveRelayRoutingBackend`): یک ضامن env سراسری — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. اگر تنظیم نشده `auto` ، زمانی که Bifrost پیکربندی شده است + فعال باشد، در غیر این صورت `ts`.
+- **انتخاب** (`resolveRelayRoutingBackend`): یک ضامن env جهانی — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. اگر تنظیم نشده باشد، زمانی که Bifrost پیکربندی شده است + `auto` شود، در غیر این صورت `ts`.
 - **رفتار:**
   - `bifrost` (اجباری): شکست Bifrost → سخت `502`، بدون بازگشت.
   - `auto`: Bifrost را امتحان کنید، در failure/cooldown بیصدا به بومی سقوط کنید.
   - `ts` / پس از بازگشت: خط لوله `open-sse` translator/executor بومی.
 - **خنک شدن:** خنک شدن خرابی `baseUrl` در `bifrostCooldown.ts`.
 
-انتخاب است** همه یا هیچ در سطح رله امروز** — در `release/v3.8.43` تعویض موتور به ازای هر ارائه دهنده یا هر درخواست وجود ندارد. گیت هر درخواست توسط کار مانیفست sidecar ( [#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) manifest + [#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`) اضافه میشود، که به `auto` اجازه میدهد فقط ارائهدهندگان واجد شرایط مانیفست را از طریق Bifrost مسیریابی کند.
+انتخاب است** همه یا هیچ در سطح رله امروز** — تعویض موتور به ازای هر ارائه دهنده یا درخواستی در `release/v3.8.43` وجود ندارد. گیت هر درخواست توسط کار مانیفست sidecar ( [#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) manifest + [#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`) اضافه میشود، که به `auto` اجازه میدهد فقط ارائهدهندگان واجد شرایط مانیفست را از طریق Bifrost مسیریابی کند.
 
 ## یکپارچهسازی داشبورد
 

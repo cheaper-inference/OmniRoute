@@ -75,8 +75,8 @@ _*/                      # private local-only folders (anchored /_* ignore); nev
 | 파일        | 목적                                                                     |
 | ----------- | ------------------------------------------------------------------------ |
 | `AGENTS.md` | 모든 AI 어시스턴트를 위한 단일 정보 소스: 규칙, 품질 게이트, 엄격한 규칙 |
-| `CLAUDE.md` | Claude Code 관련 델타; 수입 `AGENTS.md`                                  |
-| `GEMINI.md` | 쌍둥이자리 특정 델타; 다시 `AGENTS.md` 를 가리킨다                       |
+| `CLAUDE.md` | Claude 코드별 델타; 수입 `AGENTS.md`                                     |
+| `GEMINI.md` | Gemini 특정 델타; 다시 `AGENTS.md` 를 가리킨다                           |
 
 설명하는 코드 옆에는 중첩된 가이드 `open-sse/services/AGENTS.md` 및 `src/lib/db/AGENTS.md` 도 있습니다.
 
@@ -116,7 +116,7 @@ _*/                      # private local-only folders (anchored /_* ignore); nev
 | `eslint.complexity.config.mjs`            | 코어 `complexity` + `max-lines-per-function` 만 있는 독립형 구성(테스트에 사용됨)     |
 | `prettier.config.mjs` / `.prettierignore` | Prettier 규칙 및 제외                                                                 |
 | `.editorconfig`                           | 편집기 기본값(공백 2칸 들여쓰기)                                                      |
-| `.markdownlint.json`                      | 권고 마크다운 린트(`npm run lint:md`)                                                 |
+| `.markdownlint.json`                      | 권고 마크다운 린트(`npm run lint:md`), `.markdownlint-cli2.jsonc` 에서 건너뛰는 파일  |
 | `.vale.ini`                               | 자문 산문 린트(`npm run lint:prose`), `.vale/` 의 어휘                                |
 
 ### 테스트, 평가 및 적용 범위
@@ -265,7 +265,7 @@ API 경로는 `Route → CORS → Zod validation → optional auth → policy �
 | 길                    | 목적                                                                                                           |
 | --------------------- | -------------------------------------------------------------------------------------------------------------- |
 | `db/core.ts`          | `getDbInstance()` 싱글턴(WAL 저널링)                                                                           |
-| `db/migrations/`      | 번호가 매겨진 멱등성 `.sql` 마이그레이션(작성 당시 236개 파일, `check-migration-numbering.mjs` 가드 번호 지정) |
+| `db/migrations/`      | 번호가 매겨진 멱등성 `.sql` 마이그레이션(작성 당시 파일 236개, `check-migration-numbering.mjs` 가드 번호 지정) |
 | `db/migrationRunner/` | 마이그레이션 실행기                                                                                            |
 | `db/adapters/`        | SQLite 드라이버 어댑터(better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                        |
 | `db/repositories/`    | SQLite 저장소 구현(콤보, 놀이터 사전 설정, 라우팅 구성)                                                        |

@@ -10,7 +10,7 @@
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env      # then edit the 2 lines marked "EDIT ME"
@@ -47,11 +47,11 @@ OmniRoute доставя усъвършенстван `docker-compose.yml` с п
 
 ## Стъпка 1 — Конфигуриране (1 мин.)
 
-Изтеглете двата файла за самостоятелно хостване в празна директория, прикрепени към етикета за освобождаване, и създайте своя `.env` от шаблона:
+Изтеглете двата файла за самостоятелно хостване в празна директория и създайте своя `.env` от шаблона. Клонът `main` притежава най-новата версия:
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env
@@ -68,7 +68,7 @@ REQUIRE_API_KEY=true          # was false — lock the endpoint down
 APP_BIND_HOST=127.0.0.1       # keep loopback; see "Exposing" only if needed
 ```
 
-`REQUIRE_API_KEY=true` кара `/v1` заявките да изискват API ключ (сесията на таблото за управление, в която сте влезли, също работи), а таблото за управление изисква влизане, след като съществува парола. При първото посещение вие създавате паролата за влизане в съветника за включване на таблото за управление; пропускането на тази стъпка изключва влизането в таблото за управление, дори и с `REQUIRE_API_KEY=true`. Docker port-forwarding кара вашия браузър да изглежда нелокален за контейнера, така че след като изпратите паролата, съветникът иска еднократен токен за стартиране, който контейнерът отпечатва в своя журнал в този момент:
+`REQUIRE_API_KEY=true` кара `/v1` заявките да изискват API ключ (сесията на таблото за управление, в която сте влезли, също работи), а таблото за управление изисква влизане, след като съществува парола. При първото посещение вие създавате паролата за влизане в съветника за включване на таблото за управление; пропускането на тази стъпка изключва влизането в таблото за управление, дори и с `REQUIRE_API_KEY=true`. Docker port-forwarding прави вашия браузър да изглежда нелокален за контейнера, така че след като изпратите паролата, съветникът иска еднократен токен за стартиране, който контейнерът отпечатва в своя журнал в този момент:
 
 ```bash
 docker logs omniroute | grep BOOTSTRAP
@@ -84,7 +84,7 @@ docker logs omniroute | grep BOOTSTRAP
 docker compose -f docker-compose.selfhost.yml up -d
 ```
 
-Изтегля `cheaperinference/omniroute:latest` (multi-arch AMD64 + ARM64, ~ 530 MB компресиран) и `redis:8.8.5-alpine`, стартира и двата и изчаква Redis да бъде здрав, преди приложението да се стартира.
+Изтегля `cheaperinference/omniroute:latest` (multi-arch AMD64 + ARM64, ~ 530 MB компресиран) и `redis:8.8.6-alpine`, стартира и двата и изчаква Redis да бъде здрав, преди приложението да се стартира.
 
 ### Стъпка 3 — Проверка (30 s)
 
@@ -204,7 +204,7 @@ npm run build && npm start
 <details>
 <summary><code>cp: cannot stat '.env.selfhost.example': No such file or directory</code></summary>
 
-Файловете за самостоятелно хостване не са в текущата ви директория. Първо ги изтеглете (вижте [Стъпка 1](#step-1--configure-1-min) ); те се доставят от v3.8.51 нататък, така че фиксираният с етикет URLs не съществува за v3.8.50 или по-стари. На v3.8.50 използвайте [потока `docker run`](../guides/DOCKER_GUIDE.md#quick-run).
+Файловете за самостоятелно хостване не са в текущата ви директория. Първо ги изтеглете (вижте [Стъпка 1](#step-1--configure-1-min) ). Те са за v3.8.51 и по-нови. На v3.8.50 използвайте [потока `docker run`](../guides/DOCKER_GUIDE.md#quick-run).
 </details>
 
 <details>

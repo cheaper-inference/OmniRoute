@@ -33,9 +33,9 @@ OmniRoute ၏ လက်ရှိ deployment ပုံစံသည် ရို�
 
 **ထပ်လောင်းသည်-**
 
-| ဝန်ဆောင်မှု | ပုံ                     | ဆိပ်ကမ်းများ | မှတ်စုများ                                                       |
-| ----------- | ----------------------- | ------------ | ---------------------------------------------------------------- |
-| `qdrant`    | `qdrant/qdrant:v1.17.1` | `6333` HTTP  | HNSW အညွှန်းကိန်း ဆက်တိုက် အသံအတိုးအကျယ် `omniroute_qdrant_data` |
+| ဝန်ဆောင်မှု  | ပုံ                       | ဆိပ်ကမ်းများ   | မှတ်စုများ                                             |
+| -------- | ----------------------- | ----------- | --------------------------------------------------- |
+| `qdrant` | `qdrant/qdrant:v1.20.4` | `6333` HTTP | HNSW အညွှန်းကိန်း ဆက်တိုက် အသံအတိုးအကျယ် `omniroute-qdrant-data` |
 
 **အသက်သွင်းခြင်း-** Settings UI တွင် `qdrantEnabled = true` လှန်ပါ။** သို့မဟုတ်** `QDRANT_HOST=qdrant` env ကိုသတ်မှတ်ပါ။ ရှေ့တန်းစည်းမျဉ်းများအတွက် [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) ကြည့်ပါ (ဆက်တင်ဇယား → env var → မူရင်း)။
 
@@ -51,9 +51,9 @@ OmniRoute ၏ လက်ရှိ deployment ပုံစံသည် ရို�
 
 **ထပ်လောင်းသည်-**
 
-| ဝန်ဆောင်မှု | ပုံ                               | ဆိပ်ကမ်းများ | မှတ်စုများ                                                                        |
-| ----------- | --------------------------------- | ------------ | --------------------------------------------------------------------------------- |
-| `bifrost`   | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080`       | Go-based Tier-1 router; မြဲမြဲမှတ်တမ်းများ အသံအတိုးအကျယ် `omniroute_bifrost_logs` |
+| ဝန်ဆောင်မှု   | ပုံ                                 | ဆိပ်ကမ်းများ | မှတ်စုများ                                                                  |
+| --------- | --------------------------------- | --------- | ------------------------------------------------------------------------ |
+| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080`    | Go-based Tier-1 router; မြဲမြဲမှတ်တမ်းများ အသံအတိုးအကျယ် `omniroute_bifrost_logs` |
 
 **အသက်သွင်းခြင်း-** `BIFROST_BASE_URL=http://bifrost:8080` `.env.example` တွင် သတ်မှတ်ပါ။ [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) ( PR #4381 တွင် ထည့်ထားသည်) တွင် ရှိပြီးသား sidecar proxy လမ်းကြောင်းသည် ၎င်းကို အလိုအလျောက် ကောက်ယူပါမည်။
 
@@ -63,15 +63,15 @@ OmniRoute ၏ လက်ရှိ deployment ပုံစံသည် ရို�
 
 မူလ issue thread တွင် ပိုမိုကြီးမားသော cluster ပြန်လည်ရေးသားမှုတစ်ခုကို အကြံပြုခဲ့သည်။ လက်တွေ့ workload ပုံစံကို စစ်ဆေးပြီးနောက် အောက်ပါအရာများကို ဖော်ပြထားသော အကြောင်းပြချက်များကြောင့် **ပယ်ချခဲ့သည်**-
 
-| အစိတ်အပိုင်း                         | ဆုံးဖြတ်ချက် | အကြောင်းပြချက်                                                                                                                                           |
-| ------------------------------------ | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Dragonfly**                        | **ဖယ်ရှား**  | `redis:7-alpine` သည် production အတိုင်းအတာရှိ rate-limit workload အတွက် လုံလောက်ကောင်းမွန်ပြီးဖြစ်သည်။ ကျော်လွန်ရမည့် ကန့်သတ်ချက် မရှိပါ။                |
-| **NATS**                             | **ဖယ်ရှား**  | `omniroute` replica တစ်ခုစီသည် Node.js process တစ်ခုတည်းဖြစ်ပြီး multi-process pub/sub workload မရှိပါ။                                                  |
-| **PostgreSQL**                       | **ဖယ်ရှား**  | SQLite + sqlite-vec + FTS5 သည် use case ၃ မျိုးလုံးကို ဖြည့်ဆည်းပေးနိုင်သည်။ migration ၉၇ ခုနှင့် Electron packaging တို့က migration ကို ပိတ်ဆို့ထားသည်။ |
-| **Neo4j**                            | **ဖယ်ရှား**  | Routing သည် table ၅ ခု join လုပ်ခြင်းဖြစ်ပြီး SQLite ပေါ်ရှိ recursive CTE ဖြင့် လုံလောက်သည်။                                                            |
-| **MinIO**                            | **ဖယ်ရှား**  | Multi-MB blob workload မရှိပါ။ ပုံနှင့် အသံများသည် passthrough proxy များဖြစ်သည်။                                                                        |
-| **pgvector / pg_ai / pg_textsearch** | **ဖယ်ရှား**  | PostgreSQL နှင့် တူညီသော SQLite ကန့်သတ်ချက်ဆိုင်ရာ အကြောင်းပြချက်ဖြစ်ပြီး pgvector ecosystem သည် အစိတ်စိတ်အမြွှာမြွှာ ဖြစ်နေသည်။                         |
-| **HAProxy / Envoy**                  | **ဖယ်ရှား**  | Caddy က LB + TLS ကို လုပ်ဆောင်ပြီးဖြစ်သည်။ နှစ်ခုလုံးကို Tier-1 router များအဖြစ် အတိအလင်း ပယ်ချထားသည် (`AGENTS.md` ကို ကြည့်ပါ)။                         |
+| အစိတ်အပိုင်း                              | ဆုံးဖြတ်ချက်  | အကြောင်းပြချက်                                                                                                                |
+| ------------------------------------ | --------- | --------------------------------------------------------------------------------------------------------------------------- |
+| **Dragonfly**                        | **ဖယ်ရှား** | `redis:7-alpine` သည် production အတိုင်းအတာရှိ rate-limit workload အတွက် လုံလောက်ကောင်းမွန်ပြီးဖြစ်သည်။ ကျော်လွန်ရမည့် ကန့်သတ်ချက် မရှိပါ။               |
+| **NATS**                             | **ဖယ်ရှား** | `omniroute` replica တစ်ခုစီသည် Node.js process တစ်ခုတည်းဖြစ်ပြီး multi-process pub/sub workload မရှိပါ။                                |
+| **PostgreSQL**                       | **ဖယ်ရှား** | SQLite + sqlite-vec + FTS5 သည် use case ၃ မျိုးလုံးကို ဖြည့်ဆည်းပေးနိုင်သည်။ migration ၉၇ ခုနှင့် Electron packaging တို့က migration ကို ပိတ်ဆို့ထားသည်။ |
+| **Neo4j**                            | **ဖယ်ရှား** | Routing သည် table ၅ ခု join လုပ်ခြင်းဖြစ်ပြီး SQLite ပေါ်ရှိ recursive CTE ဖြင့် လုံလောက်သည်။                                               |
+| **MinIO**                            | **ဖယ်ရှား** | Multi-MB blob workload မရှိပါ။ ပုံနှင့် အသံများသည် passthrough proxy များဖြစ်သည်။                                                      |
+| **pgvector / pg_ai / pg_textsearch** | **ဖယ်ရှား** | PostgreSQL နှင့် တူညီသော SQLite ကန့်သတ်ချက်ဆိုင်ရာ အကြောင်းပြချက်ဖြစ်ပြီး pgvector ecosystem သည် အစိတ်စိတ်အမြွှာမြွှာ ဖြစ်နေသည်။                       |
+| **HAProxy / Envoy**                  | **ဖယ်ရှား** | Caddy က LB + TLS ကို လုပ်ဆောင်ပြီးဖြစ်သည်။ နှစ်ခုလုံးကို Tier-1 router များအဖြစ် အတိအလင်း ပယ်ချထားသည် (`AGENTS.md` ကို ကြည့်ပါ)။                    |
 
 အနာဂတ် use case တစ်ခုက ဤအရာများထဲမှ တစ်ခုကို သင့်လျော်ကြောင်း သက်သေပြပါက ဤ doc သည် ပြင်ဆင်ရမည့်နေရာဖြစ်သည်။
 
@@ -85,13 +85,13 @@ OmniRoute ၏ လက်ရှိ deployment ပုံစံသည် ရို�
 ## ဤ PR တွင် ပြောင်းလဲထားသော file များ
 
 | File                                              | ပြောင်းလဲမှု                                                                                                                                                                                                     |
-| ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `docker-compose.yml`                              | စာကြောင်း +၃၀- `memory` profile (Qdrant), `bifrost` profile (Bifrost), persistent volume များနှင့် healthcheck များ။                                                                                             |
-| `.env.example`                                    | စာကြောင်း +၂၄- `QDRANT_*` (var ၆ ခု), `BIFROST_*` (var ၄ ခု)။                                                                                                                                                    |
-| `docs/reference/ENVIRONMENT.md`                   | `QDRANT_*` env var များအတွက် အပိုင်း ၂၅ တွင် row +၆ ခု။                                                                                                                                                          |
+| `.env.example`                                    | စာကြောင်း +၂၄- `QDRANT_*` (var ၆ ခု), `BIFROST_*` (var ၄ ခု)။                                                                                                                                                   |
+| `docs/reference/ENVIRONMENT.md`                   | `QDRANT_*` env var များအတွက် အပိုင်း ၂၅ တွင် row +၆ ခု။                                                                                                                                                              |
 | `src/lib/memory/qdrant.ts`                        | စာကြောင်း +၃၃- `QDRANT_HOST`/`QDRANT_PORT`/`QDRANT_API_KEY`/`QDRANT_COLLECTION`/`QDRANT_VECTOR_SIZE`/`QDRANT_HNSW_EF_CONSTRUCT`/`QDRANT_EMBEDDING_MODEL` အတွက် env-var fallback အစဉ် (settings → env → default)။ |
-| `src/lib/memory/__tests__/qdrant-wiring.test.ts`  | စာကြောင်း +၈၈- env-var fallback ဦးစားပေးအစဉ်ကို အတည်ပြုထားသည့် test case အသစ် ၉ ခု။                                                                                                                              |
-| `docs/architecture/cluster-decisions.md` (ဤ file) | အသစ် — opt-in profile များအတွက် ဆုံးဖြတ်ချက်မှတ်တမ်း။                                                                                                                                                            |
-| `AGENTS.md`                                       | စာကြောင်း +၁- reference documentation table ထဲရှိ ဤ doc သို့ pointer။                                                                                                                                            |
+| `src/lib/memory/__tests__/qdrant-wiring.test.ts`  | စာကြောင်း +၈၈- env-var fallback ဦးစားပေးအစဉ်ကို အတည်ပြုထားသည့် test case အသစ် ၉ ခု။                                                                                                                                    |
+| `docs/architecture/cluster-decisions.md` (ဤ file) | အသစ် — opt-in profile များအတွက် ဆုံးဖြတ်ချက်မှတ်တမ်း။                                                                                                                                                                  |
+| `AGENTS.md`                                       | စာကြောင်း +၁- reference documentation table ထဲရှိ ဤ doc သို့ pointer။                                                                                                                                               |
 
 **ထိတွေ့ပြောင်းလဲထားသော code စုစုပေါင်း-** production file ၄ ခု (`docker-compose.yml`, `qdrant.ts`, `.env.example`, `ENVIRONMENT.md`), test file ၁ ခု (`qdrant-wiring.test.ts`), doc file ၂ ခု (`cluster-decisions.md`, `AGENTS.md`)။

@@ -171,7 +171,7 @@ Scopes (v3.8): `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci`, 
 npm run test:all
 
 # Single test file (Node.js native test runner — most tests use this)
-node --import tsx/esm --test tests/unit/your-file.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/your-file.test.ts
 
 # Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
 npm run test:scoped            # changes in the last commit (or the working tree)
@@ -215,7 +215,7 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 
 ndetu mkpuchi:
 
-- `npm run test:coverage` na-ekpochapụ `coverage/` tupu ịgba ọsọ `c8`. Ọ na-atụ mkpuchi isi iyi maka ụlọ nyocha nke isi, ewepu `tests/**`, yana gụnyere `open-sse/**`.
+- `npm run test:coverage` na-ekpochapụ `coverage/` tupu ịgba ọsọ `c8`. Ọ na-atụ mkpuchi isi iyi maka ụlọ nyocha nke isi, ewepu `tests/**`, yana gụnye `open-sse/**`.
 - Ọkọlọtọ `--check-coverage` ya na-amanye 60% statements/lines/functions/branches. Nke ahụ bụ ala zuru oke nke Iwu siri ike 9 na [`AGENTS.md`](../../../AGENTS.md), ọ bụghị mmanya na-ekpebi arịrịọ ịdọrọ.
 - Ogwe mgbochi bụ mkpuchi mkpuchi: metrik `coverage.*` na [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json), nke CI kpere** Mkpuchi** lelee. Gụọ ụkpụrụ dị ugbu a site na faịlụ ahụ, ọ bụghị site na doc: ntọhapụ na-eji `npm run quality:ratchet -- --update` mee ka ha sie ike. Ọsọ na-agafe n'ala 60% ka nwere ike ịdaba na oke.
 - Na igwe mmepe a na-ahụkarị, monolithic `npm run test:coverage` nwere ike ọ gaghị emecha. Ụlọ niile ahụ na-ede iri iri gigabytes nke raw V8 mkpuchi, na `c8` na-apịaji ya niile na njedebe nke ọsọ ahụ. CI anaghị agba ya otu ahụ. Shard nke ọ bụla na-apịaji mkpuchi nke ya, na ọrụ mkpuchi na-ejikọta nsonaazụ shard n'ime otu akụkọ ( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md), ngalaba "Unit mkpuchi: merged per shard" na "Ratchet mkpuchi na-agba ọsọ na `test-coverage`").
@@ -229,7 +229,7 @@ ndetu mkpuchi:
 
 Tupu imepe PR, jiri [enyemaka Ọlaedo Path](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) iji mee akaghị anya maka ihe ị gbanwere. Ụlọ ọrụ zuru ezu (sharded na CI, lee [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, mkpuchi mkpuchi na ratchet (lee "Ihe mkpuchi mkpuchi" n'elu), na mmepụta mmepụta bụ ọrụ CI na- — ọsọ ha na mpaghara na-agbakwụnye ọ dịghị ihe mgbaàmà PR checks agaghị enye gị, na na obere ígwè ọrụ ọ nwere ike saturate onye ọbịa (#8084):
 
-- Gbaa faịlụ ule na-ekpuchi mgbanwe gị: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- Gbaa faịlụ ule na-ekpuchi mgbanwe gị: `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts`
 - Gbaa `npm run lint`
 - Tinye ma ọ bụ melite ule akpaghị aka n'otu PR mgbe ọ bụla koodu mmepụta agbanwe
 - Na faịlụ `node:test`, tinye `await` ọ bụla dị elu (dị ka `await import(...)`) tupu `test()` / `describe()` mbụ: n'okpuru `--test-force-exit`, ule edebanyere mgbe ọ pụghị ịgba ọsọ (#18045; nke `npm run check:test-tla-order` kwadoro)
@@ -408,7 +408,7 @@ Dee unit tests na `tests/unit/` nke ga-ekpuchi ma ọ dịkarịa ala:
 
    ```bash
    npm run check:free-catalog-evidence
-   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/catalog-drift-live-manifest.test.ts
    ```
 
 6. Mepee PR wee tinye `Closes #<issue>` na nkọwa ya.

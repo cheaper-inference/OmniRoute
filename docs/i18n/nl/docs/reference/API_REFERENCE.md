@@ -1591,28 +1591,13 @@ Authorization: Bearer your-api-key
 Content-Type: multipart/form-data
 ```
 
-Transcribeer audiobestanden met elke geconfigureerde STT-provider. Het eerste padsegment
-selecteert de native provider (`openai/…`, `deepgram/…`). Gateways die het model van
-een andere leverancier opnieuw aanbieden, gebruiken een gekwalificeerde id
-(`openrouter/deepgram/nova-3`).
+Transcribeer audiobestanden met elke geconfigureerde STT provider. Het eerste padsegment selecteert de native provider (`openai/…`, `deepgram/…`). Gateways die het model van een andere leverancier opnieuw exporteren, gebruiken een gekwalificeerde id (`openrouter/deepgram/nova-3`).
 
-Selecteer **Codex Transcribe (OAuth)** op het tabblad **Speech to Text**, of stuur
-`model=cx/transcribe` (`codex/transcribe` werkt ook). OmniRoute hergebruikt een
-bestaande Codex OAuth-verbinding en stuurt de opname naar het interne
-transcriptie-eindpunt van ChatGPT.
+Selecteer**Codex Transcriberen (OAuth)** in de** Spraak naar tekst** tab, of stuur `model=cx/transcribe` (`codex/transcribe` werkt ook). OmniRoute hergebruikt een bestaande Codex OAuth verbinding en stuurt de opname naar het interne transcriptie-eindpunt van ChatGPT.
 
-> **Niet-officieel eindpunt.** Dit is geen gedocumenteerde OpenAI API. De audio wordt naar
-> OpenAI gestuurd onder het Codex OAuth-account (via de geconfigureerde proxy van de verbinding),
-> en het eindpunt kan zonder voorafgaande kennisgeving veranderen of niet meer werken. Het is
-> alleen opt-in per model: `cx/transcribe` wordt nooit automatisch geselecteerd. Gebruik dit
-> alleen voor audio die je bevoegd bent naar OpenAI te sturen.
+> **Onofficieel eindpunt.** Dit is geen gedocumenteerde OpenAI API. De audio wordt naar OpenAI verzonden onder het Codex OAuth -account (via de geconfigureerde proxy van de verbinding) en het eindpunt kan zonder voorafgaande kennisgeving worden gewijzigd of gestopt met werken. Het is alleen opt-in per model: `cx/transcribe` wordt nooit automatisch geselecteerd. Gebruik het alleen voor audio die u naar OpenAI mag sturen.
 
-Dit model accepteert een multipart `file` van maximaal 25 MiB en 120 seconden. De optionele
-`response_format` is `json` (standaard, met een veld `text`) of `text`. Taal,
-prompts, tijdstempels en ondertitelformaten worden niet ondersteund. FFmpeg converteert de
-audio lokaal naar mono 16 kHz PCM16 WAV. FFmpeg moet op `PATH` staan: de standaard-Docker
-image bevat het niet, dus bouw met `--build-arg OMNIROUTE_INSTALL_FFMPEG=1`.
-Zonder FFmpeg mislukt het verzoek met 503.
+Dit model accepteert een meerdelige `file` tot 25 MiB en 120 seconden. De optionele `response_format` is `json` (standaard, met een `text` veld) of `text`. Taal, prompts, tijdstempels en ondertitelformaten worden niet ondersteund. FFmpeg converteert de audio lokaal naar mono 16 kHz PCM16 WAV. FFmpeg moet op `PATH` staan: de standaard Docker image bevat dit niet, dus bouw met `--build-arg OMNIROUTE_INSTALL_FFMPEG=1`. Zonder FFmpeg mislukt het verzoek met 503.
 
 **Verzoek:**
 
@@ -1620,7 +1605,7 @@ Zonder FFmpeg mislukt het verzoek met 503.
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@recording.mp3" \
-  -F "model=openai/whisper-1"
+  -F "model=openai/gpt-transcribe"
 ```
 
 **Antwoord:**
@@ -1628,27 +1613,17 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 ```json
 {
   "text": "Hello, this is the transcribed audio content.",
-  "task": "transcribe",
-  "language": "en",
-  "duration": 12.5
+  "languages": [{ "code": "en" }]
 }
 ```
 
-**Voorbeeld-id's van modellen:** `openai/whisper-1` (vereist een OpenAI-sleutel),
-`openrouter/deepgram/nova-3` (vereist een OpenRouter-sleutel),
-`deepgram/nova-3` (vereist een native Deepgram-sleutel). Een verzoek met alleen
-`deepgram/nova-3` gebruikt **niet** OpenRouter.
+**Voorbeeldmodel-ID's:** `openai/gpt-transcribe`, `deepgram/nova-3`, `openrouter/deepgram/nova-3`. Het voorvoegsel kiest de provider. Wanneer die provider geen sleutel heeft, gaat het verzoek naar de eerste verbonden provider die hetzelfde model vermeldt en die jouw API sleutel niet blokkeert, dus `deepgram/nova-3` gaat door OpenRouter als alleen OpenRouter een sleutel heeft. Audio voor een aangepaste provider blijft bij die provider.
 
 **Ondersteunde formaten:** `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`.
 
-**Gemini Live (`gemini/gemini-3.5-transcribe-live`):** transcriptie in bestandsmodus via de Gemini Live
-WebSocket (vereist een Gemini API-sleutel). De upload wordt met `ffmpeg` geconverteerd naar
-16 kHz mono PCM (`ffmpeg` moet op `PATH` staan, tenzij het bestand al een 16 kHz mono PCM WAV is),
-naar de sessie gestreamd en de definitieve tekst wordt geretourneerd als `{ "text": "..." }`.
-Optionele formuliervelden `language` en `prompt` worden doorgestuurd. Limieten: uploads van meer
-dan 25 MiB of gedecodeerde audio die langer dan 10 minuten duurt, geven antwoord
-`413`; een conversie die langer dan 60 s duurt, wordt beëindigd en geeft antwoord `504`. De API-sleutel
-wordt alleen in de header `x-goog-api-key` verzonden, nooit in de WebSocket-URL.
+**OpenAI (`openai/gpt-transcribe`, `openai/whisper-1`):** gebruik het `json` formaat met `gpt-transcribe`. Er zijn herhaalde `languages[]` en `keywords[]` -formuliervelden nodig; een enkele `language` wordt doorgestuurd als `languages[]`. Voor tijdstempels, `verbose_json`, `srt` of `vtt`, gebruik `whisper-1`, die OpenAI samen met `/v1/audio/translations` op 26-02-2027 afsluit.
+
+**Gemini Live (`gemini/gemini-3.5-transcribe-live`):** transcriptie in bestandsmodus via de Gemini Live WebSocket (vereist een Gemini API sleutel). De upload wordt geconverteerd naar 16 kHz mono PCM met `ffmpeg` (moet op `PATH` staan, tenzij het bestand al een 16 kHz mono PCM WAV is), gestreamd naar de sessie en de definitieve tekst wordt geretourneerd als `{ "text": "..." }`. Optionele `language` en `prompt` -formuliervelden worden doorgestuurd. Limieten: uploads boven 25 MiB of gedecodeerde audio langer dan 10 minuten antwoord `413`; een conversie die langer duurt dan 60 s wordt afgebroken en antwoordt `504`. De API sleutel wordt alleen in de `x-goog-api-key` header verzonden, nooit in de WebSocket URL.
 
 ---
 

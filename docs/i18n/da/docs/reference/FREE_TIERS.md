@@ -231,7 +231,7 @@ De fleste "gratis tokens pr. måned"-tal i dette rum er summer af etiketter pr. 
 
 ## ToS opmærksomhedsbord
 
-> **ToS flaget er rådgivende, ikke en routing-gate.** Udbydere mærket `tos` er stadig inkluderet i routing og combo/fallback som standard; flaget dukker kun op på `/dashboard/free-tiers` og `/api/free-tier/summary`. `excludeTosAvoid` -forespørgselsparameteren påvirker kun oversigtsvisningen, ikke global routing. Dommen lever i `open-sse/config/freeTierCatalog.ts` (oplysende, ikke læst af routingmotorer).
+> **`avoid` holder også en udbyder ude af `auto` -ruter.** Som standard (`excludeTosAvoid`) springer automatisk routing over udbydere markeret `avoid`, selv med en konto tilsluttet; at anmode om modellen direkte virker stadig. For at inkludere dem skal du slå "Inkluder udbydere markeret ToS: undgå i auto" til på Combos-siden. De andre domme er rådgivende og dukker kun op på `/dashboard/free-tiers` og `/api/free-tier/summary`. Forespørgselsparameteren `excludeTosAvoid` for det pågældende slutpunkt filtrerer kun oversigten, ikke routing. Dommen lever i `open-sse/config/freeTierCatalog.ts`.
 
 > En hurtig læsning af hver udbyders vilkår for en selv-hostet, enkeltbruger personlig proxy. `caution` = en klausul til personlig brug eller proxy, der er værd at tjekke; `ambiguous` = uklar; `ok` = udtrykkeligt tilladt. Oplysende, ikke juridisk rådgivning — du bestemmer.
 
@@ -295,7 +295,7 @@ De fleste "gratis tokens pr. måned"-tal i dette rum er summer af etiketter pr. 
 | `jina-reader`    | forsigtighed | ToS forbyder brug af output til at bygge konkurrerende tjenester og forbyder "automatiserede metoder til at udtrække information via skrabning...                 |
 | `llm7`           | forsigtighed | ToS placerer tjenesten som for "eksperimentering, udvikling og forskning"; intet eksplicit forbud mod personligt hostet personligt...                             |
 | `longcat`        | forsigtighed | API Platform Service Agreement (longcat.chat/platform/private/) tillader kommerciel integration og selv-hostede apps...                                           |
-| `mistral`        | forsigtighed | Forbruger ToS siger udtrykkeligt, at APIs kun må bruges til "personlige behov" og forbyder at gøre API nøgler tilgængelige for ...                                |
+| `mistral`        | forsigtighed | Forbruger ToS angiver udtrykkeligt, at APIs kun må bruges til "personlige behov" og forbyder at gøre API nøgler tilgængelige for ...                              |
 | `morph`          | forsigtighed | ToS tillader kommerciel brug generelt; selv-hostede proxy-implementeringer kræver eksplicit aftale med salg. Afsnit 18...                                         |
 | `nebius`         | forsigtighed | ToS (afsnit 5f) forbyder eksplicit videresalg, omdistribution eller at tilbyde tjenesten "på selvstændig basis" — a self-…                                        |
 | `nomic`          | forsigtighed | ToS giver en ikke-eksklusiv, ikke-overdragelig API licens; Afsnit 6.b forbyder at bygge en konkurrencedygtig service. Ved hjælp af t…                             |
@@ -311,9 +311,9 @@ De fleste "gratis tokens pr. måned"-tal i dette rum er summer af etiketter pr. 
 | `sambanova`      | forsigtighed | ToS Afsnit 1.5(c) forbyder eksplicit at videresælge, underlicensere eller gøre tjenesten tilgængelig for tredjeparter; en se…                                     |
 | `sensenova`      | forsigtighed | Ingen eksplicit proxy eller videresalgsforbud fundet i anmeldt ToS, men det gratis niveau er en salgsfremmende beta uden SLA, Sen...                              |
 | `serper-search`  | forsigtighed | ToS forbyder udtrykkeligt "spejling af materialer på enhver anden server, som den er, uden værditilvækst" — en simpel pass-through pr...                          |
-| `siliconflow`    | forsigtighed | ToS (klausul 3.4(e)(f)(p)) forbyder eksplicit at gøre tjenesten tilgængelig for nogen tredjepart, reselling/sublicensing,...                                      |
+| `siliconflow`    | forsigtighed | ToS (klausul 3.4(e)(f)(p)) forbyder eksplicit at gøre tjenesten tilgængelig for enhver tredjepart, reselling/sublicensing,...                                     |
 | `sparkdesk`      | forsigtighed | SparkDesk brugeraftalen giver kun personlige, ikke-kommercielle brugsrettigheder; API grænsefladepolitik forbyder automatiserede data...                          |
-| `tavily-search`  | forsigtighed | ToS siger udtrykkeligt, at API "ikke må overføres, tildeles, deles eller på anden måde gøres tilgængelig for nogen tredjepart...                                  |
+| `tavily-search`  | forsigtighed | ToS angiver udtrykkeligt, at API "ikke må overføres, tildeles, deles eller på anden måde gøres tilgængelig for nogen tredjepart...                                |
 | `tencent`        | forsigtighed | Tencent Cloud ToS forbyder udtrykkeligt underlicensering eller videresalg API adgang; en selvhostet personlig proxy for personlig...                              |
 | `together`       | forsigtighed | ToS Afsnit 4.3(d) forbyder eksplicit at overføre, distribuere, videresælge, lease eller tilbyde Tjenesterne som...                                                |
 | `uncloseai`      | forsigtighed | Brug af personlig proxy er plausibel, men ikke eksplicit tilladt; ToS forbyder at bygge "konkurrerende maskinlæringstjenester med...                              |
@@ -326,10 +326,10 @@ De fleste "gratis tokens pr. måned"-tal i dette rum er summer af etiketter pr. 
 | `freemodel-dev`  | ukendt       | Siden med servicevilkår (freemodel.dev/terms) returnerede kun en header uden læsbart indhold via WebFetch; ingen klausul...                                       |
 | `gitlawb`        | ukendt       | Ingen ToS eller politik for acceptabel brug fundet; proxy/resale begrænsninger ukendte — påtager sig forsigtighed ved selvhostet proxybrug.                       |
 | `liquid`         | ukendt       | Der findes ingen hostet API til proxy; kommerciel brug af open source-modeller er gratis for organisationer under 10 mio. USD årligt. Ingen selvvært…             |
-| `yi`             | ukendt       | ToS ikke offentligt tilgængelig uden login; ingen proxy/resale klausuler kunne gennemgås. Selvhostet personlig proxy bruger st…                                   |
+| `yi`             | ukendt       | ToS ikke offentligt tilgængelig uden login; ingen proxy/resale klausuler kunne gennemgås. Selvhostet personlig proxy bruger st...                                 |
 | `comfyui`        | ok           | GPL-3.0 open source-licens tillader eksplicit selv-hostet personlig proxybrug; Comfy Org ToS bekræfter kommerciel brug af...                                      |
 | `scaleway`       | ok           | Scaleways generelle servicevilkår er en standard kommerciel cloud-aftale uden eksplicit forbud mod selv-hosting...                                                |
-| `sdwebui`        | ok           | AGPL-3.0-licens: gratis til selvvært til personlig brug uden begrænsninger på brugsvolumen; en personlig proxy ved hjælp af denne ...                             |
+| `sdwebui`        | ok           | AGPL-3.0-licens: gratis til selvvært til personlig brug uden begrænsninger på brugsvolumen; en personlig proxy ved hjælp af denne …                               |
 | `searxng-search` | ok           | AGPL-3.0 open source-licens tillader eksplicit selv-hostet personlig proxybrug uden begrænsning på brugstype, videresalg...                                       |
 
 ---

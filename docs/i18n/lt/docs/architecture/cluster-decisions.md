@@ -35,7 +35,7 @@ Abu šie profiliai yra **mastelio didinimo parinktys diegimams, pasiekusiems SQL
 
 | Aptarnavimas | Vaizdas                 | Uostai      | Pastabos                                                |
 | ------------ | ----------------------- | ----------- | ------------------------------------------------------- |
-| `qdrant`     | `qdrant/qdrant:v1.17.1` | `6333` HTTP | HNSW indeksas; nuolatinis tūris `omniroute_qdrant_data` |
+| `qdrant`     | `qdrant/qdrant:v1.20.4` | `6333` HTTP | HNSW indeksas; nuolatinis tūris `omniroute-qdrant-data` |
 
 **Aktyvinimas:** apversti `qdrantEnabled = true` nustatymuose UI** arba** nustatyti `QDRANT_HOST=qdrant` env. Žr. [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) pirmumo taisykles (nustatymų lentelė → env var → pagal nutylėjimą).
 

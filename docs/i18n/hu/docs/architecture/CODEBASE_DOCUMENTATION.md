@@ -532,28 +532,28 @@ A `package.json` → `bin` alatt két bináris van elérhetővé téve:
 
 ## 7. `tests/`
 
-| Könyvtár                                             | Típus                                                                                                     |
-| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `tests/unit/`                                        | Egységtesztek a Node natív tesztfuttatójával (1821 fájl, valamint `api/`, `auth/`, `authz/` alkönyvtárak) |
-| `tests/integration/`                                 | Modulok közötti és adatbázis-állapotot vizsgáló tesztek                                                   |
-| `tests/e2e/`                                         | Playwright felhasználóifelület-tesztek                                                                    |
-| `tests/e2e/protocol-clients.test.ts`                 | MCP/A2A protokollok teljes folyamatot lefedő tesztjei                                                     |
-| `tests/translator/`                                  | Fordítóspecifikus tesztek                                                                                 |
-| `tests/security/`                                    | Biztonsági regressziós tesztek                                                                            |
-| `tests/load/`                                        | Terhelési/stressztesztek                                                                                  |
-| `tests/golden-set/`                                  | Referenciakimenetek a fordító regressziós tesztjeihez                                                     |
-| `tests/helpers/`, `tests/fixtures/`, `tests/manual/` | Támogató segédanyagok                                                                                     |
+| Címtár                                               | Írja be                                                                                                     |
+| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `tests/unit/`                                        | Egységtesztek a Node natív tesztfutóján keresztül (1821 fájl, plusz `api/`, `auth/`, `authz/` alkönyvtárak) |
+| `tests/integration/`                                 | Modulok közötti + DB-állapottesztek                                                                         |
+| `tests/e2e/`                                         | Playwright UI tesztek                                                                                       |
+| `tests/e2e/protocol-clients.test.ts`                 | MCP/A2A protokoll e2e                                                                                       |
+| `tests/translator/`                                  | Fordítóspecifikus tesztek                                                                                   |
+| `tests/security/`                                    | Biztonsági regressziók                                                                                      |
+| `tests/load/`                                        | Terhelési / stressz tesztek                                                                                 |
+| `tests/golden-set/`                                  | Referenciakimenetek fordítói regressziókhoz                                                                 |
+| `tests/helpers/`, `tests/fixtures/`, `tests/manual/` | Támogatás                                                                                                   |
 
 Gyakori parancsok:
 
-| Parancs                                                  | Mit futtat                                                                           |
-| -------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `npm run test:unit`                                      | Az összes `tests/unit/*.test.ts` fájl a Node tesztfuttatójával (10-es párhuzamosság) |
-| `npm run test:vitest`                                    | Vitest tesztcsomag (MCP, autoCombo, gyorsítótár)                                     |
-| `npm run test:e2e`                                       | Playwright felhasználóifelület-tesztcsomag                                           |
-| `npm run test:protocols:e2e`                             | MCP + A2A protokollok teljes folyamatot lefedő tesztjei                              |
-| `npm run test:coverage`                                  | Lefedettségi küszöb (≥60% sorok/utasítások/függvények/elágazások)                    |
-| `node --import tsx/esm --test tests/unit/<file>.test.ts` | Egyetlen fájl futtatása                                                              |
+| Parancs                                                                                                                                       | Mit fut                                                                         |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `npm run test:unit`                                                                                                                           | Minden `tests/unit/*.test.ts` a Node tesztfutón keresztül (10-es párhuzamosság) |
+| `npm run test:vitest`                                                                                                                         | Vitest suite (MCP, autoCombo, gyorsítótár)                                      |
+| `npm run test:e2e`                                                                                                                            | Playwright UI suite                                                             |
+| `npm run test:protocols:e2e`                                                                                                                  | MCP + A2A protokoll e2e                                                         |
+| `npm run test:coverage`                                                                                                                       | Lefedési kapu (≥ 60% lines/statements/functions/branches)                       |
+| `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts` | Egy fájl futtatása                                                              |
 
 ---
 

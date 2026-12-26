@@ -8,77 +8,76 @@
 
 ## 执行摘要
 
-OmniRoute 是一个基于 Next.js 构建的本地 AI 路由网关和控制面板。
-它提供单一的 OpenAI 兼容端点（`/v1/*`），并通过转换、回退、令牌刷新和用量跟踪，将流量路由到多个上游提供者。
+OmniRoute是基于Next.js构建的本地AI路由网关和仪表板。它提供单个 OpenAI 兼容端点 (`/v1/*`)，并通过转换、回退、令牌刷新和使用跟踪在多个上游提供者之间路由流量。
 
-核心功能：
+核心能力：
 
-- 面向 CLI/工具的 OpenAI 兼容 API 接口（541 个提供者，159 个执行器模块）
-- 跨提供者格式的请求/响应转换
-- 模型组合回退（多模型序列）
-- 结构化组合步骤（`provider + model + connection`），通过 `compositeTiers` 在运行时排序
-- 账户级回退（每个提供者支持多个账户）
-- 主聊天路径中的配额预检查和感知配额的 P2C 账户选择
-- OAuth + API 密钥提供者连接管理（27 个 OAuth 提供者模块）
-- 通过 `/v1/embeddings` 生成嵌入（18 个提供者）
-- 通过 `/v1/images/generations` 生成图像（10+ 个提供者，20+ 个模型）
-- 通过 `/v1/audio/transcriptions` 进行音频转录（18 个提供者）
-- 通过 `/v1/audio/speech` 进行文本转语音（24 个内置提供者）
-- 通过 `/v1/videos/generations` 生成视频（ComfyUI + SD WebUI）
-- 通过 `/v1/music/generations` 生成音乐（ComfyUI）
-- 通过 `/v1/search` 进行 Web 搜索（20 个提供者）
-- 通过 `/v1/moderations` 进行内容审核
-- 通过 `/v1/rerank` 进行重排序
-- 为推理模型解析思考标签（`<think>...</think>`）
-- 响应清理，以严格兼容 OpenAI SDK
-- 角色规范化（developer→system、system→user），以实现跨提供者兼容
+- 用于CLI/tools的 OpenAI 兼容API表面（541 个提供程序，159 个执行程序模块）
+- 跨提供者格式的Request/response翻译
+- 模型组合后备（多模型序列）
+- 结构化组合步骤 (`provider + model + connection`)，运行时按`compositeTiers`排序
+- 账户级回退（每个提供者多个账户）
+- 主聊天路径中的配额预检和配额感知P2C帐户选择
+- OAuth + API 密钥提供者连接管理（27 个OAuth提供者模块）
+- 通过`/v1/embeddings`嵌入生成（18 个提供者）
+- 通过`/v1/images/generations`生成图像（10 个+提供者，20 个+模型）
+- 通过`/v1/audio/transcriptions`进行音频转录（18 个提供者）
+- 通过`/v1/audio/speech`进行文本转语音（24 个内置提供者）
+- 通过`/v1/videos/generations`生成视频 (ComfyUI + SD WebUI)
+- 通过`/v1/music/generations` (ComfyUI) 生成音乐
+- 通过`/v1/search`进行网络搜索（20 个提供者）
+- 通过`/v1/moderations`进行审核
+- 通过`/v1/rerank`重新排名
+- 考虑标签解析（`<think>...</think>`）用于推理模型
+- 响应清理以实现严格的OpenAI SDK兼容性
+- 角色规范化（开发者→系统、系统→用户）以实现跨提供者兼容性
 - 结构化输出转换（json_schema → Gemini responseSchema）
-- 提供者、密钥、别名、组合、设置和定价的本地持久化（122 个数据库模块）
-- 用量/成本跟踪和请求日志记录
-- 可选的云同步，用于多设备/状态同步
-- 用于 API 访问控制的 IP 允许列表/阻止列表
-- 思考预算管理（passthrough/auto/custom/adaptive）
+- 提供者、密钥、别名、组合、设置、定价的本地持久性（122 个DB模块）
+- Usage/cost跟踪和请求记录
+- 用于multi-device/state同步的可选云同步
+- IP allowlist/blocklist用于API访问控制
+- 预算管理思维（passthrough/auto/custom/adaptive）
 - 全局系统提示注入
 - 会话跟踪和指纹识别
-- 通过提供者专属配置文件实现的账户级增强速率限制
-- 用于提高提供者韧性的断路器模式
-- 通过互斥锁保护防止惊群效应
-- 基于签名的请求去重缓存
+- 通过特定于提供者的配置文件增强每个帐户的速率限制
+- 提供者弹性的断路器模式
+- 通过互斥锁实现防雷群保护
+- 基于签名的请求重复数据删除缓存
 - 领域层：成本规则、回退策略、锁定策略
-- Context Relay：用于确保账户轮换连续性的会话交接摘要
-- 领域状态持久化（用于回退、预算、锁定和断路器的 SQLite 写透缓存）
-- 用于集中式请求评估的策略引擎（锁定 → 预算 → 回退）
-- 请求遥测，支持 p50/p95/p99 延迟聚合
-- 组合目标遥测，以及通过 `combo_execution_key` / `combo_step_id` 记录的历史组合目标健康状况
-- 用于端到端追踪的关联 ID（X-Request-Id）
-- 合规审计日志记录，支持按 API 密钥选择退出
-- 用于 LLM 质量保证的评估框架
-- 健康状况控制面板，实时显示提供者断路器状态
-- MCP Server（110 个工具），支持 3 种传输方式（stdio/SSE/Streamable HTTP）
-- A2A Server（JSON-RPC 2.0 + SSE），支持技能和任务生命周期
-- 记忆系统（提取、注入、检索、摘要）
-- 技能系统（注册表、执行器、沙箱、内置技能）
-- 支持证书管理和 DNS 处理的 MITM 代理
+- 上下文中继：帐户轮换连续性的会话切换摘要
+- 域状态持久性（用于回退、预算、锁定、断路器的SQLite直写式缓存）
+- 用于集中请求评估的策略引擎（锁定→预算→后备）
+- 使用p50/p95/p99延迟聚合请求遥测
+- 通过`combo_execution_key` / `combo_step_id`组合目标遥测和历史组合目标健康状况
+- 用于端到端跟踪的关联ID (X-Request-Id)
+- 根据API密钥选择退出的合规性审核日志记录
+- LLM质量保证评估框架
+- 具有实时提供者断路器状态的健康仪表板
+- MCP服务器（110 个工具），具有 3 种传输方式 (stdio/SSE/Streamable HTTP)
+- A2A服务器（JSON-RPC 2.0 + SSE）具有技能和任务生命周期
+- 记忆系统（提取、注入、检索、总结）
+- 技能系统（注册中心、执行器、沙箱、内置技能）
+- 具有证书管理和DNS处理功能的MITM代理
 - 提示注入防护中间件
-- 提示压缩流水线，支持 Caveman、RTK、堆叠流水线、压缩组合、语言包和分析
-- ACP（Agent Communication Protocol）注册表
-- 模块化 OAuth 提供者（`src/lib/oauth/providers/` 下的 22 个独立模块）
-- 卸载/完整卸载脚本
-- OAuth 环境修复操作
-- 面向 OpenAI 兼容 WS 客户端的 WebSocket 桥接（`/v1/ws`）
-- 同步令牌管理（签发/撤销、支持 ETag 版本控制的配置包下载）
-- GLM Thinking（`glmt`）一等提供者预设
-- 混合令牌计数（提供者端 `/messages/count_tokens`，并在失败时回退到估算）
-- 模型别名自动播种（启动时进行 30+ 种跨代理方言规范化）
-- 安全的出站获取，支持 SSRF 防护、私有 URL 阻止和可配置重试
-- 感知冷却状态的聊天重试，支持可配置的 `requestRetry` 和 `maxRetryIntervalSec`
-- 启动时使用 Zod 进行运行时环境验证
-- 合规审计 v2，支持分页、提供者 CRUD 事件以及 SSRF 阻止验证日志记录
+- 使用 Caveman、 RTK、堆叠管道、压缩组合、语言包和分析来提示压缩管道
+- ACP （代理通信协议）注册表
+- 模块化OAuth提供程序（ `src/lib/oauth/providers/`下有 22 个单独的模块）
+- Uninstall/full-uninstall脚本
+- OAuth环境修复行动
+- 用于兼容 OpenAI 的WS客户端的WebSocket桥接器 (`/v1/ws`)
+- 同步令牌管理（issue/revoke、ETag 版本配置包下载）
+- GLM思维（`glmt`）一流提供者预设
+- 混合令牌计数（具有估计回退的提供者端`/messages/count_tokens` ）
+- 模型别名自动播种（启动时 30 个+跨代理方言标准化）
+- 通过SSRF防护、私有URL阻止和可配置重试进行安全出站提取
+- 使用可配置的`requestRetry`和`maxRetryIntervalSec`进行冷却感知聊天重试
+- 启动时使用Zod验证运行时环境
+- 具有分页、提供者CRUD事件和 SSRF 阻止的验证日志记录的合规性审核 v2
 
 主要运行时模型：
 
-- `src/app/api/*` 下的 Next.js 应用路由同时实现控制面板 API 和兼容性 API
-- `src/sse/*` + `open-sse/*` 中的共享 SSE/路由核心负责提供者执行、转换、流式处理、回退和用量管理
+- `src/app/api/*`下的Next.js应用程序路由同时实现仪表板APIs和兼容性APIs
+- `src/sse/*` + `open-sse/*`中的共享SSE/routing核心处理提供程序执行、转换、流式传输、回退和使用
 
 ## 参考架构图
 
@@ -112,50 +111,46 @@ v3.8.0 平台的权威版本控制 Mermaid 源文件位于
 - 本地进程之外的服务商 SLA/控制面
 - 外部 CLI 二进制程序本身（Claude Code、Codex CLI 等）
 
-## 仪表盘界面（当前）
+## 仪表板表面（当前）
 
-`src/app/(dashboard)/dashboard/` 下的主要页面：
+`src/app/(dashboard)/dashboard/`下的主要页面：
 
-- `/dashboard` — 快速入门 + 提供者概览
-- `/dashboard/endpoint` — 端点代理 + MCP + A2A + API 端点标签页
-- `/dashboard/providers` — 提供者连接和凭据
-- `/dashboard/combos` — 组合策略、模板、分步构建器、模型路由规则、手动持久化排序
-- `/dashboard/auto-combo` — Auto Combo Engine：评分权重、模式包、虚拟工厂预设、遥测
-- `/dashboard/costs` — 成本汇总和定价可见性
-- `/dashboard/analytics` — 使用情况分析、评估、组合目标运行状况
-- `/dashboard/limits` — 配额/速率控制
-- `/dashboard/cli-tools` — CLI 引导、运行时检测、配置生成
-- `/dashboard/agents` — 检测到的 ACP 智能体 + 自定义智能体注册
-- `/dashboard/cloud-agents` — 云托管智能体任务（Codex Cloud、Devin、Jules）及任务生命周期
-- `/dashboard/skills` — A2A 技能注册表、沙盒执行、内置技能目录
-- `/dashboard/memory` — 持久化对话记忆的检查和检索
-- `/dashboard/webhooks` — 出站 Webhook 订阅、密钥轮换、重试统计
-- `/dashboard/batch` — 批处理作业提交和进度
-- `/dashboard/cache` — 直读缓存和推理缓存统计、驱逐控制
-- `/dashboard/playground` — 面向任意已配置组合/模型的交互式聊天演练场
-- `/dashboard/changelog` — 应用内变更日志查看器（渲染 `CHANGELOG.md`）
-- `/dashboard/system` — 运行时诊断、版本信息、环境验证界面
-- `/dashboard/onboarding` — 面向新安装实例的首次运行设置向导
-- `/dashboard/media` — 图像/视频/音乐演练场
-- `/dashboard/search-tools` — 搜索提供者测试和历史记录
-- `/dashboard/health` — 正常运行时间、断路器、速率限制、配额监控会话
-- `/dashboard/logs` — 请求/代理/审计/控制台日志
-- `/dashboard/settings` — 系统设置标签页（常规、路由、组合默认值等）
-- `/dashboard/context/caveman` — Caveman 压缩规则、语言包、预览和输出模式
-- `/dashboard/context/rtk` — RTK 命令输出过滤器、预览和运行时安全设置
-- `/dashboard/context/combos` — 分配给路由组合的命名压缩管线
-- `/dashboard/translator` — 翻译器检查和请求格式转换预览
-- `/dashboard/audit` — 支持分页和结构化元数据的合规审计日志浏览器
-- `/dashboard/usage` — 与 `usage_history` 关联的逐请求使用情况浏览器
-- `/dashboard/compression` — 压缩分析、统计和管线分配
-- `/dashboard/api-manager` — API 密钥生命周期和模型权限
+- `/dashboard` —快速入门+提供者概述
+- `/dashboard/endpoint` —端点代理+ MCP + A2A + API选项卡
+- `/dashboard/providers` —提供者连接和凭证
+- `/dashboard/combos` —组合策略、模板、基于步骤的构建器、模型路由规则、手动持久排序
+- `/dashboard/auto-combo` — Auto Combo Engine：权重评分、模式包、虚拟工厂预设、遥测
+- `/dashboard/costs` —成本汇总和定价可见性
+- `/dashboard/analytics` —使用分析、评估、组合目标健康状况
+- `/dashboard/limits` — quota/rate控制
+- `/dashboard/cli-tools` — CLI入门、运行时检测、配置生成
+- `/dashboard/agents` —检测到ACP代理+自定义代理注册
+- `/dashboard/cloud-agents` —云托管代理任务（Codex Cloud、 Devin、 Jules）和任务生命周期
+- `/dashboard/skills` — A2A技能注册表、沙箱执行、内置技能目录
+- `/dashboard/memory` —持久会话内存检查和检索
+- `/dashboard/webhooks` —出站 webhook 订阅、秘密轮换、重试统计
+- `/dashboard/batch` —批量作业提交及进度
+- `/dashboard/cache` —通读和推理缓存统计、逐出控制
+- `/dashboard/playground` —针对任何配置的combo/model的交互式聊天游乐场
+- `/dashboard/changelog` —应用内变更日志查看器（呈现`CHANGELOG.md`）
+- `/dashboard/runtime` —实时熔断、冷却、模型锁定、会话和配额警报
+- 用于出站提供者连接的`/dashboard/system/proxy` —上游代理设置
+- `/dashboard/onboarding` —新安装的首次运行设置向导
+- `/dashboard/media-providers` —提供者按媒体类型分组，例如图像、视频、音乐和语音
+- `/dashboard/search-tools` —搜索提供者测试和历史记录
+- `/dashboard/health` —正常运行时间、断路器、速率限制、配额监控会话
+- `/dashboard/logs` — request/proxy/audit/console日志
+- `/dashboard/settings` —系统设置选项卡（常规、路由、组合默认值等）
+- `/dashboard/context/caveman` — Caveman压缩规则、语言包、预览和输出模式
+- `/dashboard/context/rtk` — RTK命令输出过滤器、预览和运行时安全设置
+- `/dashboard/context/combos` —分配给路由组合的命名压缩管道
+- `/dashboard/translator` —翻译器检查和请求格式转换预览
+- `/dashboard/audit` —合规审计日志浏览器，具有分页和结构化元数据
+- `/dashboard/usage` —每个请求使用浏览器绑定到`usage_history`
+- `/dashboard/compression` —压缩分析、统计和管道分配
+- `/dashboard/api-manager` — API密钥生命周期和模型权限
 
-UI 层：每个页面都渲染在同一个外壳中 — `src/app/(dashboard)/layout.tsx` →
-`src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx`（该工具包的
-`SidebarProvider`/`SidebarInset`，以及 OmniRoute 的 `Sidebar.tsx` 和 `Header.tsx`）。页面从
-`@/shared/components`（对 `packages/ui-kit` 中随附的 Keak CI UI Kit 的适配器）或工具包组件子路径（`@omniroute/ui-kit/table`、`…/page-header`）导入其
-构建块，并通过 `<Icon>`（`ICON_MAP` → Lucide）导入图标。主题（默认为 `system`，支持浅色/深色）和令牌通过
-`src/app/globals.css` 中的桥接层来自该工具包。详细信息：`docs/architecture/DESIGN_SYSTEM.md`。
+UI层：每个页面都在一个 shell — `src/app/(dashboard)/layout.tsx` → `src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx`内呈现（该套件的`SidebarProvider`/`SidebarInset`、 OmniRoute的`Sidebar.tsx`和`Header.tsx`）。页面从`@/shared/components` （通过`packages/ui-kit`中供应的 Keak CI UI套件的适配器）或套件组件子路径（`@omniroute/ui-kit/table`、 `…/page-header`）导入其构建块，并通过`<Icon>` (`ICON_MAP` → Lucide ) 导入图标。主题（默认为`system` ， light/dark）和令牌通过`src/app/globals.css`中的桥来自套件。详情： `docs/architecture/DESIGN_SYSTEM.md`.
 
 ## 高层系统上下文
 
@@ -399,7 +394,7 @@ Guardrails 模块是一个可热重载的中间件层，用于检查PII、提示
 
 ### D. 域层
 
-`src/domain/`命名空间包含领域服务和保留的评估合约。它不是每个请求的强制策略入口点。
+`src/domain/`命名空间包含域服务和保留的评估合约。它不是每个请求的强制策略入口点。
 
 实时聊天路径从`src/shared/utils/apiKeyPolicy.ts`调用`enforceApiKeyPolicy()` ；解析模型和组合成员的授权是在`src/sse/handlers/chat/resolvedModelPolicy.ts`中实现的。 `src/app/api/v1/chat/completions/route.ts`中的自托管条目还在调度之前强制执行 API 密钥策略。组合解析通过`open-sse/services/combo.ts`进行。
 
@@ -440,6 +435,8 @@ Guardrails 模块是一个可热重载的中间件层，用于检查PII、提示
 
 有限状态机驱动的路由器位于组合选择之上，可根据检测到的工作流程阶段（计划、执行、审查）和后台任务关联来引导流量。
 
+当任务感知路由器选择一条将被[拒绝的](../routing/AUTO-COMBO.md#when-an-auto-route-is-refused-http-503)`auto`路由时，该请求将保留它所要求的模型 (`src/sse/handlers/chat/taskAwareRoute.ts`)。
+
 - 工作流程FSM: `open-sse/services/workflowFSM.ts`
 - 任务感知路由器： `open-sse/services/taskAwareRouter.ts`
 - 后台任务检测器： `open-sse/services/backgroundTaskDetector.ts`
@@ -452,7 +449,7 @@ FSM转换纳入 Auto Combo 的评分中，偏向于background/automation任务�
 一些提供者提供了专用的弹性和隐形模块，这些模块搭载在全局断路器/连接冷却/模型锁定层上：
 
 - Antigravity 429 引擎： `open-sse/services/antigravity429Engine.ts` （轮换身份、清理响应标头、通过`antigravityCredits.ts`、 `antigravityHeaderScrub.ts`、 `antigravityHeaders.ts`、 `antigravityIdentity.ts`、 `antigravityVersion.ts`驱动credits/version跟踪）
-- Antigravity 429 防护： `open-sse/services/antigravity429Guard.ts` （所有主机上的上游 429 的每个请求预算， `ANTIGRAVITY_MAX_429_ATTEMPTS`；本地应答拒绝正文的相同重新发送； `src/sse/handlers/chat.ts`不会通过冷却感知重试重新启动此类请求）
+- Antigravity 429 防护： `open-sse/services/antigravity429Guard.ts` （所有主机上上游 429 的每个请求预算， `ANTIGRAVITY_MAX_429_ATTEMPTS`；本地应答相同的被拒绝正文的重新发送； `src/sse/handlers/chat.ts`不会通过冷却感知重试重新启动此类请求）
 - ModelScope配额政策： `open-sse/services/modelscopePolicy.ts`
 - Claude代码CCH （兼容通道握手）： `open-sse/services/claudeCodeCCH.ts`，加上`claudeCodeCompatible.ts`、 `claudeCodeConstraints.ts`、 `claudeCodeExtraRemap.ts`、 `claudeCodeToolRemapper.ts`
 - Claude代码指纹整形： `open-sse/services/claudeCodeFingerprint.ts`
@@ -467,11 +464,11 @@ FSM转换纳入 Auto Combo 的评分中，偏向于background/automation任务�
   - 存储： `webhooks` SQLite表（通过`src/lib/db/webhooks.ts`）
   - 仪表板： `/dashboard/webhooks` （订阅、机密、重试历史记录）
   - 有关事件分类和重试语义，请参阅[`docs/frameworks/WEBHOOKS.md`](../frameworks/WEBHOOKS.md) 。
-- **推理缓存**—可重播推理块，用于发出思考标记（Claude、 GLMT等）的提供者，因此连续回合可以跳过重新思考。
+- **推理缓存**—可重播推理块，用于发出思考令牌（Claude、 GLMT等）的提供者，因此连续回合可以跳过重新思考。
   - DB层： `src/lib/db/reasoningCache.ts`
   - 服务层： `open-sse/services/reasoningCache.ts`
   - 有关重播语义，请参阅[`docs/routing/REASONING_REPLAY.md`](../routing/REASONING_REPLAY.md) 。
-- **读取缓存**—短期响应缓存，由签名键入，用于崩溃来自损坏的上游SDKs相同重试。
+- **读取缓存**—短期响应缓存，由签名键控，用于崩溃来自损坏的上游SDKs相同重试。
   - DB层： `src/lib/db/readCache.ts`
   - 统计端点： `GET /api/cache/stats`，仪表板位于`/dashboard/cache`
 

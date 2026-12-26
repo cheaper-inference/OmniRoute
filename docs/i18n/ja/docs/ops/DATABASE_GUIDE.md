@@ -576,18 +576,18 @@ sqlite3 ~/.omniroute/storage.sqlite "PRAGMA integrity_check;"
 
 ---
 
-## ディザスタリカバリ
+## 災害復旧
 
-### シナリオ 1: WAL ファイルの消失
+### シナリオ 1: WALファイルが失われた
 
-`-wal` ファイルが見つからないものの、`-shm` ファイルとメイン DB が無傷の場合:
+`-wal`ファイルはありませんが、 `-shm`とメインDBはそのままです。
 
 ```bash
-# 次回起動時に自動的に復旧
+# Recovers automatically on next open
 omniroute
 ```
 
-SQLite が自動復旧できない場合:
+SQLite自動回復できない場合:
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite ".recover" > recovered.sql
@@ -595,29 +595,28 @@ sqlite3 recovered.db < recovered.sql
 mv recovered.db ~/.omniroute/storage.sqlite
 ```
 
-### シナリオ 2: メイン DB ファイルの破損
+### シナリオ 2: メインのDBファイルが破損している
 
-バックアップから復元します:
+バックアップから復元します。
 
 ```bash
-omniroute backup restore <backup-id>
+omniroute restore <backup-id>
 ```
 
-`omniroute sync pull [outPath]` は、稼働中のサーバーから完全な `.tar.gz` アーカイブをダウンロードするだけです
-（`GET /api/db-backups/exportAll`、オペレーター認証情報が必要）。復元処理は行いません。
+`omniroute sync pull [outPath]` 、実行中のサーバー (`GET /api/db-backups/exportAll`、オペレーターの資格情報が必要) から完全な`.tar.gz`アーカイブのみをダウンロードします。何も復元しません。
 
 ### シナリオ 3: 暗号化キーの紛失
 
-キーがなければ**復旧は不可能です**。暗号化されたフィールドは読み取れません。新しい認証情報を使用して、すべてのプロバイダーを手動で再追加してください。
+**回復は不可能**鍵なしで。暗号化されたフィールドは読み取ることができません。新しい資格情報を使用してすべてのプロバイダーを手動で再追加します。
 
-> **対策**: 暗号化キーは必ず別途バックアップしてください。パスワードマネージャーまたは KMS に保管することを推奨します。
+> **緩和**: 暗号化キーは常に個別に、理想的にはパスワード マネージャーまたはKMSにバックアップしてください。
 
-### シナリオ 4: ディスク容量不足
+### シナリオ 4: ディスクがいっぱい
 
-SQLite は `SQLITE_FULL` エラーを返します。ディスク容量を解放してから、次を実行します:
+SQLite `SQLITE_FULL`エラーを返します。ディスク領域を解放してから、次のようにします。
 
 ```bash
-# WAL をチェックポイントして容量を解放
+# Checkpoint WAL to free up space
 sqlite3 ~/.omniroute/storage.sqlite "PRAGMA wal_checkpoint(TRUNCATE);"
 ```
 

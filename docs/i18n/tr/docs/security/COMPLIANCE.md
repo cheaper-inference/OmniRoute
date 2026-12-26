@@ -10,73 +10,59 @@ OmniRoute idari eylemleri, kimlik doğrulama olaylarını, sağlayıcı kimlik b
 
 Uygulama `src/lib/compliance/index.ts` (T-43 — "Uyumluluk Kontrolleri") ve `src/lib/compliance/providerAudit.ts` bulunmaktadır. Denetim yazmaları hiçbir zaman atılmaz: herhangi bir hata durumunda çağrı sessizce yutulur, böylece denetim günlüğü ana istek akışını kesemez.
 
-## Neler Günlüğe Kaydedilir
+## Neler Günlüğe Kaydedilir?
 
-### Yönetim denetim olayları (`audit_log`)
+### İdari denetim etkinlikleri (`audit_log`)
 
-`logAuditEvent({ action, actor, target, details, ... })` çağrılarının her biri
-bir satır üretir. Eylem dizeleri `domain.verb` (veya `domain.verb.outcome`)
-biçimini izler. Ağaç içinde doğrulanmış eylem türleri şunlardır:
+`logAuditEvent({ action, actor, target, details, ... })` yapılan her çağrı bir satır üretir. Eylem dizeleri bir `domain.verb` (veya `domain.verb.outcome`) modelini takip eder. Onaylanmış ağaç içi eylem türleri şunları içerir:
 
-| Eylem                                | Kaynak                                   |
-| ------------------------------------ | ---------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
-| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
+| Aksiyon                              | Kaynak                                                              |
+| ------------------------------------ | ------------------------------------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`                                   |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`                                  |
+| `auth.oidc.session_ended`            | `src/lib/auth/oidcSessionRevalidation.ts`, `src/lib/db/settings.ts` |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`                                    |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`                                    |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`                                  |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`                             |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`                                       |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts`                            |
 
-Her girişte `action`, varsayılanı `"system"` olan `actor`, `target`,
-`details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`,
-`request_id` ve `timestamp` bilgileri tutulur. Hassas anahtarlar (`apiKey`,
-`accessToken`, `refreshToken`, `password`, `*token`/`*secret`/`*apikey` ile
-eşleşen her şey vb.), satır yazılmadan önce özyinelemeli olarak `"[redacted]"`
-şeklinde maskelenir.
+Her giriş `action`, `actor` (varsayılan olarak `"system"` şeklindedir), `target`, `details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`, `request_id` ve `timestamp` yakalar. Hassas anahtarlar (`apiKey`, `accessToken`, `refreshToken`, `password`, `*token`/`*secret`/`*apikey` ile eşleşen herhangi bir şey, vb.), satır yazılmadan önce yinelemeli olarak `"[redacted]"` dönüştürülür.
 
-`api_key.auth.touch` satırları, istek günlüğüne hiç ulaşmayan başarılı API anahtarı
-meta verisi ve keşif okumalarını (GET/HEAD) kaydeder: hangi anahtarın ne zaman
-kullanıldığı ve normalleştirilmiş yol. Bu kayıtlar birleştirilir ve 1.000 satırla
-sınırlandırılır. `noLog` özelliğine sahip anahtarlar ve ortam anahtarı atlanır.
-Çağrıyı yapanın IP adresi ve user-agent bilgileri yalnızca
-`API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` özellik bayrağı etkin olduğunda eklenir
-(varsayılan olarak kapalıdır).
+`api_key.auth.touch` satırları, istek günlüğüne hiçbir zaman ulaşmayan başarılı API anahtarı meta verilerini ve keşif okumalarını (GET/HEAD) kaydeder: hangi anahtar, ne zaman ve normalleştirilmiş yol birleştirilir ve 1.000 satırla sınırlanır. `noLog` ve ortam anahtarı içeren anahtarlar atlanır. Arayanın IP adresi ve kullanıcı aracısı yalnızca `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` özellik bayrağı açıkken (varsayılan olarak kapalı) eklenir.
 
-### MCP araç çağrıları (`mcp_tool_audit`)
+### MCP aracı çağrıları (`mcp_tool_audit`)
 
-Her MCP aracı çağrısı, `open-sse/mcp-server/audit.ts` üzerinden bir satır yazar.
-Şema (`src/lib/db/migrations/002_mcp_a2a_tables.sql` dosyasından):
+Her MCP aracı çağrısı, `open-sse/mcp-server/audit.ts` aracılığıyla bir satır yazar. Şema ( `src/lib/db/migrations/002_mcp_a2a_tables.sql`):
 
-| Sütun            | Notlar                                    |
-| ---------------- | ----------------------------------------- |
-| `id`             | otomatik artırma                          |
-| `tool_name`      | MCP araç tanımlayıcısı                    |
-| `input_hash`     | girdinin sha256 özeti (payload saklanmaz) |
-| `output_summary` | kısa, kısaltılmış özet                    |
-| `duration_ms`    | geçen süre                                |
-| `api_key_id`     | çağrıyı yapan (null olabilir)             |
-| `success`        | `1` / `0`                                 |
-| `error_code`     | hata durumundaki son hata kodu            |
-| `created_at`     | ISO zaman damgası                         |
+| Kolon            | Notlar                             |
+| ---------------- | ---------------------------------- |
+| `id`             | otomatik artış                     |
+| `tool_name`      | MCP araç tanımlayıcısı             |
+| `input_hash`     | girişin sha256'sı (yük saklanmadı) |
+| `output_summary` | kısa, kısaltılmış özet             |
+| `duration_ms`    | duvar zamanı                       |
+| `api_key_id`     | arayan (null yapılabilir)          |
+| `success`        | `1` / `0`                          |
+| `error_code`     | arıza durumunda terminal hata kodu |
+| `created_at`     | ISO zaman damgası                  |
 
-### İstek / kullanım günlükleri
+### İstek/kullanım günlükleri
 
-Bunlar operasyonel telemetridir (kesin olarak yönetim denetimi değildir), ancak
-aynı saklama sürecini paylaşırlar:
+Bunlar operasyonel telemetridir (kesinlikle yönetici denetimi değildir) ancak aynı saklama hattını paylaşırlar:
 
 - `usage_history` — istek başına kullanım özeti
-- `call_logs` — istek başına tam günlük (aşağıdaki satır sınırına tabidir)
-- `proxy_logs` — proxy trafiği günlüğü (satır sınırına tabidir)
-- `request_detail_logs` — eski ayrıntılı istek günlüğü (varsa hâlâ temizlenir)
+- `call_logs` — istek başına tam günlük (satır sınırına tabidir, aşağıya bakın)
+- `proxy_logs` — proxy trafik günlüğü (satır sınırına tabi)
+- `request_detail_logs` — eski ayrıntılı istek günlüğü (varsa hâlâ budanmıştır)
 
 ## Depolama Şeması
 

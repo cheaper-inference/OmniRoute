@@ -75,7 +75,7 @@ Alle bijgehouden bestanden in de hoofdmap van de repository (`git ls-files | gre
 | Bestand     | Doel                                                                                        |
 | ----------- | ------------------------------------------------------------------------------------------- |
 | `AGENTS.md` | Eén bron van waarheid voor iedere AI assistent: conventies, kwaliteitspoorten, harde regels |
-| `CLAUDE.md` | Claude Code-specifieke delta's; importeert `AGENTS.md`                                      |
+| `CLAUDE.md` | Claude Codespecifieke delta's; importeert `AGENTS.md`                                       |
 | `GEMINI.md` | Gemini-specifieke delta's; wijst terug naar `AGENTS.md`                                     |
 
 Er bestaan ook geneste hulplijnen naast de code die ze beschrijven: `open-sse/services/AGENTS.md` en `src/lib/db/AGENTS.md`.
@@ -116,7 +116,7 @@ Er bestaan ook geneste hulplijnen naast de code die ze beschrijven: `open-sse/se
 | `eslint.complexity.config.mjs`            | Standalone configuratie met alleen kern `complexity` + `max-lines-per-function` (gebruikt door tests)                     |
 | `prettier.config.mjs` / `.prettierignore` | Prettier -regels en uitsluitingen                                                                                         |
 | `.editorconfig`                           | Standaardinstellingen voor de editor (inspringing met 2 spaties)                                                          |
-| `.markdownlint.json`                      | Adviesprijsverlaging lint (`npm run lint:md`)                                                                             |
+| `.markdownlint.json`                      | Adviesprijsverlaging lint (`npm run lint:md`), bestanden die het overslaat in `.markdownlint-cli2.jsonc`                  |
 | `.vale.ini`                               | Adviserend prozalint (`npm run lint:prose`), woordenschat in `.vale/`                                                     |
 
 ### Tests, evaluatie en dekking
@@ -164,18 +164,18 @@ Er bestaan ook geneste hulplijnen naast de code die ze beschrijven: `open-sse/se
 
 ### Omgevingssjablonen, status en feeds
 
-| Bestand                     | Doel                                                                                    |
-| --------------------------- | --------------------------------------------------------------------------------------- |
-| `.env.example`              | Sjabloon gekopieerd naar `.env` bij de eerste installatie; referentielijst van env vars |
-| `.env.selfhost.example`     | Sjabloon voor `docker-compose.selfhost.yml`                                             |
-| `.env.homolog.example`      | Sjabloon voor de homologatieloper (`npm run homolog`)                                   |
-| `.env.devin-bridge.example` | Voorbeeld env-bestand voor de Devin -bridge-installatie                                 |
-| `.i18n-state.json`          | Incrementele vertaalstatus (bron-hashes per document en landinstelling)                 |
-| `news.json`                 | Gelokaliseerde aankondigingsfeed (schema v2) gelezen door het dashboard                 |
+| Bestand                     | Doel                                                                                 |
+| --------------------------- | ------------------------------------------------------------------------------------ |
+| `.env.example`              | Sjabloon gekopieerd naar `.env` bij eerste installatie; referentielijst van env vars |
+| `.env.selfhost.example`     | Sjabloon voor `docker-compose.selfhost.yml`                                          |
+| `.env.homolog.example`      | Sjabloon voor de homologatieloper (`npm run homolog`)                                |
+| `.env.devin-bridge.example` | Voorbeeld env-bestand voor de Devin -bridge-installatie                              |
+| `.i18n-state.json`          | Incrementele vertaalstatus (bron-hashes per document en landinstelling)              |
+| `news.json`                 | Gelokaliseerde aankondigingsfeed (schema v2) gelezen door het dashboard              |
 
 ---
 
-## `src/` — Next.js -applicatie
+## `src/` — Next.js toepassing
 
 Ongeveer 4.550 bijgehouden bestanden. Padalias `@/*` → `src/*`.
 
@@ -233,7 +233,7 @@ Ongeveer 90 submappen plus ongeveer 90 modules op het hoogste niveau. Hoofdgroep
 
 | Gebied                     | Mappen / bestanden                                                                                                  | Diepe duik                                                                                                                                     |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| Database                   | `db/` — domeinmodules, `migrations/`, `adapters/`, `repositories/`, `migrationRunner/`                              | [`src/lib/db/AGENTS.md`](../../src/lib/db/AGENTS.md), [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md)                                            |
+| Database                   | `db/` — domeinmodules, `migrations/`, `adapters/`, `repositories/`, `migrationRunner/`                              | [`src/lib/db/AGENTS.md`](../../src/lib/db/AGENTS.md), [DATABASE_GUIDE](../ops/DATABASE_GUIDE.md)                                               |
 | Gebruik, quota en uitgaven | `usage/`, `quota/`, `spend/`                                                                                        | [QUOTA_SHARE.md](../routing/QUOTA_SHARE.md), [COST_TRACKING.md](../guides/COST_TRACKING.md)                                                    |
 | Aanbieders en modellen     | `providers/`, `providerModels/`, `modelValidation/`, `catalog/`, `radar/`, `freeProxyProviders/`                    | [RADAR.md](../frameworks/RADAR.md), [MODEL-VALIDATION.md](../guides/MODEL-VALIDATION.md)                                                       |
 | OAuth en inloggegevens     | `oauth/` (providers/, services/, utils/), `zed-oauth/`, `copilot/`, `cursor/`, `credentialHealth/`                  | `resolvePublicCred()` (operatordocument, niet openbaar weergegeven)                                                                            |

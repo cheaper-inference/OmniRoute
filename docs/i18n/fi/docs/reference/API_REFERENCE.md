@@ -1863,37 +1863,21 @@ Authorization: Bearer your-api-key
 Content-Type: multipart/form-data
 ```
 
-Transkriboi äänitiedostoja millä tahansa määritetyllä STT-palveluntarjoajalla. Polun
-ensimmäinen osa valitsee natiivin palveluntarjoajan (`openai/…`, `deepgram/…`). Gatewayt, jotka
-julkaisevat uudelleen toisen toimittajan mallin, käyttävät määritettyä tunnistetta
-(`openrouter/deepgram/nova-3`).
+Literoi äänitiedostot millä tahansa määritetyllä STT palveluntarjoajalla. Ensimmäinen polkusegmentti valitsee alkuperäisen tarjoajan (`openai/…`, `deepgram/…`). Yhdyskäytävät, jotka vievät uudelleen toisen toimittajan mallin, käyttävät hyväksyttyä tunnusta (`openrouter/deepgram/nova-3`).
 
-Valitse **Codex Transcribe (OAuth)** **Puheesta tekstiksi** -välilehdellä tai lähetä
-`model=cx/transcribe` (`codex/transcribe` toimii myös). OmniRoute käyttää uudelleen
-olemassa olevaa Codex OAuth -yhteyttä ja lähettää tallenteen ChatGPT:n sisäiseen
-transkriptio-endpointiin.
+Valitse**Codex Transcribe (OAuth)** in** Puhe tekstiksi** -välilehti tai lähetä `model=cx/transcribe` (`codex/transcribe` toimii myös). OmniRoute käyttää uudelleen olemassa olevaa Codex OAuth -yhteyttä ja lähettää tallenteen ChatGPT:n sisäiseen transkription päätepisteeseen.
 
-> **Epävirallinen endpoint.** Tämä ei ole dokumentoitu OpenAI API. Ääni lähetetään
-> OpenAI:lle Codex OAuth -tilin kautta (yhteyden määritetyn välityspalvelimen kautta), ja
-> endpoint voi muuttua tai lakata toimimasta ilman erillistä ilmoitusta. Se otetaan käyttöön
-> vain mallin perusteella: `cx/transcribe`-mallia ei koskaan valita automaattisesti. Käytä sitä
-> vain sellaiseen ääneen, jonka lähettämiseen OpenAI:lle sinulla on oikeus.
+> **Epävirallinen päätepiste.** Tämä ei ole dokumentoitu OpenAI API. Ääni lähetetään OpenAI hen Codex OAuth -tilin alla (yhteyden määritetyn välityspalvelimen kautta), ja päätepiste voi muuttua tai lakata toimimasta ilman erillistä ilmoitusta. Se on valittavissa vain mallin mukaan: `cx/transcribe` ei ole koskaan valittu automaattisesti. Käytä sitä vain äänelle, jonka olet valtuutettu lähettämään OpenAI.
 
-Tämä malli hyväksyy enintään 25 MiB:n ja 120 sekunnin pituisen multipart-`file`-tiedoston. Valinnainen
-`response_format` on joko `json` (oletus, sisältää `text`-kentän) tai `text`. Kieltä,
-kehotteita, aikaleimoja ja tekstitysmuotoja ei tueta. FFmpeg muuntaa äänen paikallisesti mono-
-muotoon ja 16 kHz:n PCM16 WAV -muotoon. FFmpeg-ohjelman on oltava `PATH`-muuttujassa: Dockerin
-oletuslevykuva ei sisällä sitä, joten rakenna levykuva komennolla
-`--build-arg OMNIROUTE_INSTALL_FFMPEG=1`. Ilman FFmpeg-ohjelmaa pyyntö epäonnistuu
-vastauksella 503.
+Tämä malli hyväksyy moniosaisen `file` jopa 25 MiB ja 120 sekuntia. Valinnainen `response_format` on `json` (oletus, `text` kentällä) tai `text`. Kieltä, kehotteita, aikaleimoja ja tekstitysmuotoja ei tueta. FFmpeg muuntaa äänen paikallisesti monoksi 16 kHz PCM16 WAV. FFmpeg on oltava `PATH`: oletusarvoinen Docker kuva ei sisällä sitä, joten rakenna komennolla `--build-arg OMNIROUTE_INSTALL_FFMPEG=1`. Ilman FFmpeg ta pyyntö epäonnistuu 503:lla.
 
-**Pyyntö:**
+**Pyytää:**
 
 ```bash
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@recording.mp3" \
-  -F "model=openai/whisper-1"
+  -F "model=openai/gpt-transcribe"
 ```
 
 **Vastaus:**
@@ -1901,26 +1885,17 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 ```json
 {
   "text": "Hello, this is the transcribed audio content.",
-  "task": "transcribe",
-  "language": "en",
-  "duration": 12.5
+  "languages": [{ "code": "en" }]
 }
 ```
 
-**Esimerkkejä mallitunnisteista:** `openai/whisper-1` (edellyttää OpenAI-avainta),
-`openrouter/deepgram/nova-3` (edellyttää OpenRouter-avainta),
-`deepgram/nova-3` (edellyttää natiivia Deepgram-avainta). Pelkkä
-`deepgram/nova-3`-pyyntö **ei** käytä OpenRouteria.
+**Esimerkki mallin tunnuksista:** `openai/gpt-transcribe`, `deepgram/nova-3`, `openrouter/deepgram/nova-3`. Etuliite valitsee palveluntarjoajan. Kun kyseisellä palveluntarjoajalla ei ole avainta, pyyntö menee ensimmäiselle yhdistetylle tarjoajalle, joka listaa saman mallin ja jota API avaimesi ei estä, joten `deepgram/nova-3` kulkee OpenRouter kautta, jos vain OpenRouter on avain. Mukautetun palveluntarjoajan ääni jää kyseiselle palveluntarjoajalle.
 
 **Tuetut muodot:** `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`.
 
-**Gemini Live (`gemini/gemini-3.5-transcribe-live`):** tiedostomuotoinen transkriptio Gemini Liven
-WebSocket-yhteyden kautta (edellyttää Gemini API -avainta). Lähetys muunnetaan 16 kHz:n mono-PCM-muotoon
-`ffmpeg`-ohjelmalla (ohjelman on oltava `PATH`-muuttujassa, paitsi jos tiedosto on jo 16 kHz:n mono-PCM-WAV),
-striimataan istuntoon ja viimeistelty teksti palautetaan muodossa `{ "text": "..." }`. Valinnaiset
-`language`- ja `prompt`-lomakekentät välitetään edelleen. Rajat: yli 25 MiB:n lähetykset tai yli 10 minuuttia
-pitkät dekoodatut äänitiedostot palauttavat vastauksen `413`; yli 60 sekuntia kestävä muunnos lopetetaan ja
-palautetaan vastaus `504`. API-avain lähetetään vain `x-goog-api-key`-otsakkeessa, ei koskaan WebSocket-URL-osoitteessa.
+**OpenAI (`openai/gpt-transcribe`, `openai/whisper-1`):** käytä `json` -muotoa `gpt-transcribe` kanssa. Se vaatii toistuvia `languages[]` ja `keywords[]` -muotokenttiä; yksi `language` välitetään edelleen nimellä `languages[]`. Käytä aikaleimoille `verbose_json`, `srt` tai `vtt` `whisper-1`, joka OpenAI sammuu 2027-02-26 yhdessä `/v1/audio/translations` kanssa.
+
+**Gemini Live (`gemini/gemini-3.5-transcribe-live`):** tiedostomuotoinen transkriptio Gemini Live WebSocket kautta (vaatii Gemini API -näppäimen). Lataus muunnetaan 16 kHz mono PCM ksi `ffmpeg` llä (täytyy olla päällä `PATH`, ellei tiedosto ole jo 16 kHz mono PCM WAV), suoratoistetaan istuntoon ja viimeistelty teksti palautetaan muodossa `{ "text": "..." }`. Valinnaiset `language` ja `prompt` -lomakekentät välitetään edelleen. Rajoitukset: lataukset yli 25 MiB tai dekoodattu ääni yli 10 minuuttia vastaus `413`; yli 60 sekuntia kestävä muunnos lopetetaan ja vastaa `504`. API -avain lähetetään vain `x-goog-api-key` otsikossa, ei koskaan WebSocket URL-kentässä.
 
 ---
 

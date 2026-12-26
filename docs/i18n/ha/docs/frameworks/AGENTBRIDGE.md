@@ -233,9 +233,9 @@ Wasu IDEs — musamman**Antigravity IDE** , da sauran aikace-aikacen Electron / 
    ```
 2. **Kaddamar da IDE daga wannan harsashi.** Fara shi daga gunkin tebur / Dock / Fara menu yana yi** ba** gaji fitar da harsashi, kuma `~/.config/environment.d/*.conf` yana aiki ne kawai bayan sabon shiga hoto. Cikakken barin IDE na farko — Electron's kulle singleton yana nufin ƙaddamarwa ta biyu kawai tana mai da hankali kan tsarin da ake ciki kuma an yi watsi da sabon yanayin.
 
-Matsayin OS-trust + NSS a sama ya kasance dole (tarin hanyar sadarwa ta Chromium da wasu kwararar auth ke amfani da shi yana karanta kantin NSS kowane mai amfani, kuma yana da nasa madaidaicin fil don `*.googleapis.com` wanda CA mai dogaro na gida ya soke). `NODE_EXTRA_CA_CERTS` yana rufe hanyar Node `fetch` a samansa.
+Matsayin OS-trust + NSS mataki na sama ya kasance dole (Tarin hanyar sadarwa ta Chromium da wasu kwararan auth ke amfani da shi yana karanta kantin NSS kowane mai amfani, kuma yana da nasa madaidaicin fil don `*.googleapis.com` wanda CA mai dogaro na gida ya soke). `NODE_EXTRA_CA_CERTS` yana rufe hanyar Node `fetch` a samansa.
 
-### 3.3 DNS routing
+### 3.3 DNS hanyar tafiya
 
 Ga kowane wakilin da kuke son kutsawa, masu masaukin sa API dole ne su warware zuwa `127.0.0.1`. AgentBridge yana sarrafa shigarwar `/etc/hosts` ta atomatik lokacin da kuka kunna DNS don wakili a cikin Saita Wizard.
 
@@ -261,23 +261,23 @@ Wildcard `*` yana tsara kowane samfurin da ba a gane shi ba zuwa ƙayyadadden ma
 
 ### 3.5 Sanarwa na haɗari
 
-AgentBridge yana karɓar takaddun shaida (alamu OAuth, maɓallan API ) waɗanda IDE ke amfani da su don tantancewa tare da masu samarwa na sama. Wadannan su ne** rufe fuska kafin shiga** (duba §2.7) amma ana iya gani ga OmniRoute's MITM Layer. Kunna farko na kowane wakili yana nuna yanayin sanarwar haɗarin da za a kore shi.
+AgentBridge yana katse bayanan shaidar (alamu OAuth, maɓallan API ) waɗanda IDE ke amfani da su don tantancewa tare da masu samarwa na sama. Wadannan su ne** rufe fuska kafin shiga** (duba §2.7) amma ana iya gani ga OmniRoute's MITM Layer. Kunna farko na kowane wakili yana nuna yanayin faɗakarwar haɗari.
 
 ### 3.6 Kulawa & Bincike
 
 Dashboard yana fallasa a** Maintenance & Diagnostics** katin (`AgentBridgeMaintenanceCard`, a cikin `src/app/(dashboard)/dashboard/tools/agent-bridge/components/`) wanda ke shimfida hanyoyin MITM masu aiki waɗanda a baya ba su da UI. Fassarar ta: _"Ka gwada bututun kama, gyara yanayin tsarin da ya rage, sannan `src/lib/inspector/agentBridgeMaintenanceApi.ts` matsar da saitinka tsakanin injina."
 
-| Maɓalli             | Hanya                                  | Abin da yake yi                                                                                                                                                                                                                  |
-| ------------------- | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Bincike**         | `GET /api/tools/agent-bridge/diagnose` | Yana gudanar da gwajin kai na bututun kama kuma yana nuna rahoton duba kowane lokaci ( alamar gyara ✓/✗ + ).                                                                                                                     |
-| **Gyara**           | `POST /api/tools/agent-bridge/repair`  | Yana kawar da tsarin tsarin MITM marayu ( shigarwar DNS spoof, tushen CA, tsarin wakili) wanda hadari ko SIGKILL ya bari a baya. Idempotent — yayi rahoton "Babu wani abu da za a gyara" lokacin da jihar ta kasance mai tsabta. |
-| **Cire CA**         | `DELETE /api/tools/agent-bridge/cert`  | Rashin amana kuma yana cire CA MITM daga ma'ajin amintaccen OS (bayyane, idempotent). Ana nunawa kawai lokacin da aka amince da CA a halin yanzu; yana buƙatar layin layi "Cire CA?" tabbatarwa.                                 |
-| **Saitin fitarwa**  | `GET /api/tools/agent-bridge/config`   | Zazzagewar saitin JSON mai ɗaukuwa (duba §3.7).                                                                                                                                                                                  |
-| **Shigo da saitin** | `POST /api/tools/agent-bridge/config`  | Ana loda saitin JSON da aka fitar a baya (duba §3.7).                                                                                                                                                                            |
+| Maɓalli             | Hanya                                  | Abin da yake yi                                                                                                                                                                                                              |
+| ------------------- | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Bincike**         | `GET /api/tools/agent-bridge/diagnose` | Yana gudanar da gwajin kai na bututun kama kuma yana nuna rahoton duba kowane lokaci ( alamar gyara ✓/✗ + ).                                                                                                                 |
+| **Gyara**           | `POST /api/tools/agent-bridge/repair`  | Yana kawar da tsarin tsarin MITM marayu ( shigarwar DNS spoof, tushen CA, tsarin wakili) wanda hadari ko SIGKILL ya bari a baya. Idempotent — yayi rahoton "Babu abin da za a gyara" lokacin da jihar ta kasance mai tsabta. |
+| **Cire CA**         | `DELETE /api/tools/agent-bridge/cert`  | Rashin amana kuma yana cire CA MITM daga ma'ajin amintaccen OS (bayyane, idempotent). Ana nunawa kawai lokacin da aka amince da CA a halin yanzu; yana buƙatar layin layi "Cire CA?" tabbatarwa.                             |
+| **Saitin fitarwa**  | `GET /api/tools/agent-bridge/config`   | Zazzagewar saitin JSON mai ɗaukuwa (duba §3.7).                                                                                                                                                                              |
+| **Shigo da saitin** | `POST /api/tools/agent-bridge/config`  | Ana loda saitin JSON da aka fitar a baya (duba §3.7).                                                                                                                                                                        |
 
 Kowane katin wakili shima yana da nasa** Mayar da tsoho** maballin (`POST /api/tools/agent-bridge/agents/{id}/reset`) — dannawa ɗaya, kowane-wakili yana warware wancan ba tare da bata lokaci ba kawai rundunonin wakilin, yana share taswirar ƙirar sa da aka adana, kuma ya sake saita yanayin `dns_enabled`/`setup_completed` ɗin sa, don haka IDE yayi magana da ainihin sama da zarar an sake farawa gabaɗaya. Yana yi** ba** taɓa uwar garken MITM da aka raba ko tushen CA (wasu wakilai na iya dogara da su) — waɗanda za su iya isa ta hanyar Katin Sabar da** Cire CA** mataki a sama. A kan Windows kuma mafi kyawun ƙoƙarin yana gudanar da `ipconfig /flushdns`, tun da Windows DNS Abokin ciniki yana ɓoye abubuwan shigar da fayil kuma ba za su sauke wani ɗan cirewa kawai ba.
 
-**Binciken bincike** (`summarizeDiagnostics()` in `src/mitm/inspector/diagnostics.ts`). Hanyar tana gudanar da bincike mai tasiri ga kowane kuma yana ciyar da booleans cikin mai taƙaitaccen taƙaitaccen bayani; an dawo da hukunci `healthy` guda tare da alamar rashin nasara:
+**Binciken bincike** (`summarizeDiagnostics()` in `src/mitm/inspector/diagnostics.ts`). Hanyar tana gudanar da bincike mai tasiri ga kowane kuma yana ciyar da booleans cikin mai taƙaitaccen taƙaitaccen bayani; An dawo da hukunci `healthy` guda tare da alamar rashin nasara:
 
 | Duba suna          | Abin da yake tabbatarwa                                         | Alamun gazawa                                                                                                                                  |
 | ------------------ | --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -313,7 +313,7 @@ Fitar da fitarwa ya ƙunshi daidai guda uku (aikin da aka gina a ciki da gangan 
 }
 ```
 
-**Halin shigo da kaya** (`POST /api/tools/agent-bridge/config`): tsarin ketare da taswirar kowane wakili** maye gurbin wholesale** ; ana kara runduna ta al'ada** da karfi** (`INSERT OR IGNORE`). Amsar ta bayar da rahoton nawa ne aka yi amfani da su:
+**Halin shigo da kaya** (`POST /api/tools/agent-bridge/config`): tsarin ketare da taswirar kowane wakili** maye gurbin wholesale** ; ana kara runduna ta al'ada** da karfi** (`INSERT OR IGNORE`). Fayil ɗin da ke yin taswira iri ɗaya fiye da sau ɗaya don wakili ɗaya an ƙi shi tare da `400`, kuma ba a adana komai. Amsar ta bayar da rahoton nawa ne aka yi amfani da su:
 
 ```jsonc
 { "ok": true, "bypassPatterns": 1, "customHosts": 1, "agents": 1 }
@@ -472,42 +472,42 @@ Idan AgentBridge ta shiga tsakani amma duk buƙatun sun kasa:
 
 ---
 
-## §7 Bayanin API
+## §7 API reference
 
-Duk hanyoyin suna da `LOCAL_ONLY` (loopback kawai, ana tilasta shi kafin auth) da `SPAWN_CAPABLE`. Duba `src/server/authz/routeGuard.ts`.
+Duk hanyoyin `LOCAL_ONLY` ne (madaidaici-kawai, ana aiwatar da su kafin auth) da `SPAWN_CAPABLE`. Duba `src/server/authz/routeGuard.ts`.
 
-Asalin hanya: `/api/tools/agent-bridge/`
+Hanyar tushe: `/api/tools/agent-bridge/`
 
-| Hanyar              | Tafarki                                        | Bayani                                                                                                                         |
-| ------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| GET                 | `/api/tools/agent-bridge/state`                | Yanayin sabar gaba ɗaya + ganowa/matsayin kowane agent                                                                         |
-| GET                 | `/api/tools/agent-bridge/agents`               | Jerin agents da aka yi wa rajista (id, suna, hosts, yiwuwar aiki, yanayi)                                                      |
-| GET                 | `/api/tools/agent-bridge/agents/{id}`          | Yanayin agent guda ɗaya (daidaitawar target + ganowa + yanayin da aka adana)                                                   |
-| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | Sabunta `setup_completed` na agent                                                                                             |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | Gudanar da gwajin ganowa ga agent (`installed`, `version?`, `path?`)                                                           |
-| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | Kunna/kashe DNS na agent (`{enabled: boolean}`)                                                                                |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Daidaitawar model na agent                                                                                                     |
-| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Maye gurbin daidaitawar model                                                                                                  |
-| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | Maido da tsoho: cire kwaikwayon DNS na wannan agent, share daidaitawarsa, sake saita yanayinsa (duba §3.6)                     |
-| POST                | `/api/tools/agent-bridge/server`               | Fara/tsayar/sake kunna saba (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)                            |
-| GET                 | `/api/tools/agent-bridge/cert`                 | Matsayin cert (`exists`, `trusted`, `path`)                                                                                    |
-| POST                | `/api/tools/agent-bridge/cert`                 | Amince da (girke) MITM root CA                                                                                                 |
-| DELETE              | `/api/tools/agent-bridge/cert`                 | Janye amincewa da (cire) MITM root CA — idempotent (duba §3.6)                                                                 |
-| POST                | `/api/tools/agent-bridge/cert/regenerate`      | Sake samar da cert mai aiki ba tare da canza tsarin cert ba (legacy leaf, ko juyawar root-CA — duba §3.1)                      |
-| GET                 | `/api/tools/agent-bridge/cert/download`        | Yaɗa cert na PEM mai aiki don saukewa (`ca.crt` a ƙarƙashin tsarin root-CA, `server.crt` a girkin legacy-leaf)                 |
-| GET                 | `/api/tools/agent-bridge/bypass`               | Jerin tsarin bypass (`default` + `user`)                                                                                       |
-| POST                | `/api/tools/agent-bridge/bypass`               | Maye gurbin duk tsarin bypass da mai amfani ya ayyana                                                                          |
-| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | Cire tsarin bypass guda ɗaya da mai amfani ya ayyana                                                                           |
-| GET                 | `/api/tools/agent-bridge/diagnose`             | Gwajin kai na capture-pipeline (duba §3.6)                                                                                     |
-| POST                | `/api/tools/agent-bridge/repair`               | Warware yanayin tsarin MITM marar mai kula (duba §3.6)                                                                         |
-| GET                 | `/api/tools/agent-bridge/config`               | Fitar da config JSON mai sauƙin ɗauka (duba §3.7)                                                                              |
-| POST                | `/api/tools/agent-bridge/config`               | Shigo da config JSON mai sauƙin ɗauka (duba §3.7)                                                                              |
-| GET                 | `/api/tools/agent-bridge/upstream-ca`          | Samo hanyar upstream CA da aka saita                                                                                           |
-| POST                | `/api/tools/agent-bridge/upstream-ca`          | Tabbatar + adana hanyar upstream CA                                                                                            |
-| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | Tabbatar da hanyar upstream CA kawai (dry-run) — ba ya adanawa                                                                 |
-| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | Yanayin kama TPROXY na transparent-decrypt — duba `docs/security/MITM-TPROXY-DECRYPT.md` (git; ba a haɗa shi cikin `/docs` ba) |
+| Hanya               | Hanya                                          | Bayani                                                                                                                    |
+| ------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| GET                 | `/api/tools/agent-bridge/state`                | Jiha uwar garken duniya + kowane wakili detection/status                                                                  |
+| GET                 | `/api/tools/agent-bridge/agents`               | Jerin wakilai masu rijista (id, suna, runduna, yuwuwar, jiha)                                                             |
+| GET                 | `/api/tools/agent-bridge/agents/{id}`          | Halin wakili ɗaya (maɓallin saitin + gano yanayin + da aka adana)                                                         |
+| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | Sabunta `setup_completed` don wakili                                                                                      |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | Gudanar da binciken gano wakili (`installed`, `version?`, `path?`)                                                        |
+| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | Enable/disable DNS ga wakili (`{enabled: boolean}`)                                                                       |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Samfurin taswira don wakili                                                                                               |
+| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Sauya taswirar ƙira                                                                                                       |
+| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | Mayar da tsoho: un-spoof wannan wakilin DNS, share taswirar sa, sake saita yanayin sa (duba §3.6)                         |
+| POST                | `/api/tools/agent-bridge/server`               | uwar garken Start/stop/restart (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)                    |
+| GET                 | `/api/tools/agent-bridge/cert`                 | Matsayin shaida (`exists`, `trusted`, `path`)                                                                             |
+| POST                | `/api/tools/agent-bridge/cert`                 | Aminta (shigar) tushen MITM CA                                                                                            |
+| DELETE              | `/api/tools/agent-bridge/cert`                 | Rashin amincewa (cire) tushen MITM CA — idem mai ƙarfi (duba §3.6)                                                        |
+| POST                | `/api/tools/agent-bridge/cert/regenerate`      | Sake sabunta takardar shaida mai aiki ba tare da canza samfurin shaida ba (legacy ganye, ko tushen-CA juyawa — duba §3.1) |
+| GET                 | `/api/tools/agent-bridge/cert/download`        | Yaɗa cert ɗin PEM mai aiki don saukewa (`ca.crt` ƙarƙashin tushen-CA samfurin, `server.crt` akan shigar da ganyen gado)   |
+| GET                 | `/api/tools/agent-bridge/bypass`               | Lissafin tsarin kewayawa (`default` + `user`)                                                                             |
+| PUT / POST          | `/api/tools/agent-bridge/bypass`               | Maye gurbin ƙirar ƙirar ƙetaren mai amfani da jumla; uwar garken yana karanta su idan ya fara                             |
+| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | Cire ƙayyadaddun tsarin kewayawa guda ɗaya mai amfani                                                                     |
+| GET                 | `/api/tools/agent-bridge/diagnose`             | Gwajin kai-bututu (duba §3.6)                                                                                             |
+| POST                | `/api/tools/agent-bridge/repair`               | Gyara tsarin tsarin MITM marayu (duba §3.6)                                                                               |
+| GET                 | `/api/tools/agent-bridge/config`               | Fitar da madaidaicin saitin JSON (duba §3.7)                                                                              |
+| POST                | `/api/tools/agent-bridge/config`               | Shigo da saitin JSON mai ɗaukuwa (duba §3.7)                                                                              |
+| GET                 | `/api/tools/agent-bridge/upstream-ca`          | A daidaita hanyar CA ta sama                                                                                              |
+| POST                | `/api/tools/agent-bridge/upstream-ca`          | Tabbatar da + naci gaba da hanyar CA                                                                                      |
+| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | Tabbatarwa-kawai (bushe-gudu) hanyar CA — sama ba ta dawwama                                                              |
+| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | TPROXY yanayin kamawa na gaskiya- — duba `docs/security/MITM-TPROXY-DECRYPT.md` (git; ba a haɗa shi cikin `/docs`)        |
 
-Cikakkun tsare-tsaren OpenAPI: `docs/openapi.yaml` → tag `AgentBridge`.
+Cikakken tsarin OpenAPI : `docs/openapi.yaml` → tag `AgentBridge`.
 
 ---
 

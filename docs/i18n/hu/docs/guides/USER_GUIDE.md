@@ -768,7 +768,7 @@ Ezek a billentyűk egy kapcsolat `providerSpecificData` jába kerülnek (példá
 
 - `toolNameMaxLength` (egész szám, 1–1024) — OpenAI chat-formátummal kompatibilis kapcsolatokhoz, amelyek átjárója elutasítja a hosszú eszközneveket. A hosszabb neveket rövid álnévként küldi el a rendszer, és visszaállítja a válaszban. OpenAI, Azure OpenAI, Azure AI Foundry, Mistral, NVIDIA, OpenCode Zen/Go és a Muse Code már több mint 64 karakterből álló álneveket tartalmaz beállítás nélkül. A kapcsolati érték lecseréli az Azure OpenAI / Azure AI Foundry alapértelmezett értékét (szigorúbb átjáró mögötti Azure-kapcsolat), és beállítja az egyéni kompatibilis csomópontok korlátját; OpenAI, Mistral, NVIDIA, OpenCode Zen/Go és a Muse Code megtartja a rendszerleíró adatbázis korlátját, és figyelmen kívül hagyja azt.
 - `quotaEndpoint` — az átjáró quota/credits végpontja, olvassa el az irányítópult kvótasávját és a kvóta-tudatos útválasztást. OpenAI- és Anthropic-kompatibilis kapcsolatokon egyaránt működik; a teljes alakzat `open-sse/services/usage/openaiCompatible.ts` van dokumentálva.
-- `cache.cacheControlPassthrough`: állítsa `"openai-format"` -re, hogy a kliens `cache_control` jelölői megmaradjanak az OpenAI-formátumú kérésekben, az azokat elfogadó upstreameknél, mint például LiteLLM vagy az Anthropic-kompatibilis proxyk. Alapértelmezés szerint ki van kapcsolva. Az OpenAI-kompatibilis kapcsolatoknál a műszerfalon is megtalálható, mint** Gyorsítótár-vezérlési áthaladás** a Kapcsolat hozzáadása és szerkesztése párbeszédablakban. Ez a lehetőség önmagában nem elegendő. Vel** Kliens gyorsítótár vezérlése** automatikus (alapértelmezett) esetén a jelölők csak Claude kód kéréseinél maradnak meg, és csak akkor, ha a kapcsolat `cache.supportsPromptCaching` is `true` értékre állítja, mint az alábbi példában. Ha minden ügyfél számára szeretné megtartani őket, válasszon** Mindig Tartsa meg** helyette. `PUT` lecseréli az egész `cache` objektumot, ezért mindkét kulcsot el kell küldeni.
+- `cache.cacheControlPassthrough`: állítsa `"openai-format"` -re, hogy a kliens `cache_control` jelölői megmaradjanak az OpenAI-formátumú kérésekben, az azokat elfogadó upstreameknél, mint például LiteLLM vagy az Anthropic-kompatibilis proxyk. Alapértelmezés szerint ki van kapcsolva. Az OpenAI-kompatibilis kapcsolatoknál a műszerfalon is megtalálható, mint** Gyorsítótár-vezérlési áthaladás** a Kapcsolat hozzáadása és szerkesztése párbeszédablakban. Ez a lehetőség önmagában nem elegendő. Vel** Kliens gyorsítótár vezérlése** automatikus (alapértelmezett) esetén a jelölők csak Claude kód kéréseinél maradnak meg, és csak akkor, ha a kapcsolat `cache.supportsPromptCaching` is `true` értékre állítja, mint az alábbi példában. Ha azt szeretné, hogy minden ügyfél számára megmaradjanak, hagyja bekapcsolva az áthárítót, és állítsa be** Kliens gyorsítótár vezérlése** hogy** Mindig Tartsa meg** . `PUT` lecseréli az egész `cache` objektumot, ezért mindkét kulcsot el kell küldeni.
 
 ```json
 {
@@ -1095,11 +1095,11 @@ A beállítások oldala a következőbe van rendezve** 7 lap** az egyszerű navi
 | Tab             | Tartalom                                                                                                                                                                                    |
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Általános**   | Rendszertároló eszközök, alapértelmezett viselkedés, végponti alagút láthatósága                                                                                                            |
-| **Megjelenés**  | Témavezérlők (light/dark/system), oldalsáv láthatóság, panelkapcsolók Cloudflare/Tailscale/ngrok alagútkártyákhoz                                                                           |
+| **Megjelenés**  | Témavezérlők (light/dark/system), oldalsáv láthatósága, panelváltások Cloudflare/Tailscale/ngrok alagútkártyákhoz                                                                           |
 | **AI**          | Átgondolt költségvetés (passthrough / auto-strip / egyéni / adaptív — lásd [THINKING_BUDGET.md](./THINKING_BUDGET.md) ), globális rendszerkérdés, gyorsítótár-statisztikák                  |
 | **Biztonság**   | Login/Password beállítások, IP hozzáférés-vezérlés, API hitelesítés `/models` hez, szolgáltató blokkolása, azonnali befecskendezési védelem                                                 |
 | **Útválasztás** | Globális útválasztási stratégia (Fill First / Round Robin / P2C / Random / Least Used / Cost Optimized), helyettesítő karakteres modellálnevek, tartalék láncok, kombinált alapértelmezések |
-| **Rugalmasság** | Várólista kérése, kapcsolat leállása, szolgáltatói megszakító konfigurációja és várakozás a lehűlésre                                                                                       |
+| **Rugalmasság** | Várólista kérése, kapcsolat leállása, szolgáltató megszakító konfigurációja és várakozás a lehűlésre                                                                                        |
 | **Fejlett**     | Globális proxykonfiguráció (HTTP/SOCKS5), szolgáltatónkénti proxy-felülbírálások                                                                                                            |
 
 Az Általános többé nem duplikálja a csak olvasható naplózási és gyorsítótári jegyzeteket. Az adatbázis-megőrzési és -optimalizálási beállítások `/api/settings/database` keresztül megmaradnak; a gyorsítótár kézi törlése `DELETE /api/cache` használja. A kérések és a proxy naplósorok sapkáit `CALL_LOGS_TABLE_MAX_ROWS` és `PROXY_LOGS_TABLE_MAX_ROWS` vezérli.
@@ -1108,7 +1108,7 @@ Az Általános többé nem duplikálja a csak olvasható naplózási és gyorsí
 
 ### Költségek és költségvetés kezelése
 
-Hozzáférés a következőn keresztül** Irányítópult → költségek** .
+Hozzáférés a következőn keresztül** Műszerfal → költségek** .
 
 | Tab              | Cél                                                                                                              |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------- |
@@ -1142,10 +1142,10 @@ Content-Type: multipart/form-data
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@audio.mp3" \
-  -F "model=openai/whisper-1"
+  -F "model=openai/gpt-transcribe"
 ```
 
-`deepgram/nova-3` a natív Deepgram útvonal, és ehhez Deepgram API kulcsra van szüksége. Ha csak OpenRouter van beállítva, használja `openrouter/deepgram/nova-3`.
+Az előtag kiválasztja a szolgáltatót. Ha az adott szolgáltatónak nincs kulcsa, a kérés az első csatlakoztatott szolgáltatóhoz érkezik, amelyik felsorolja ugyanazt a modellt, tehát `deepgram/nova-3` átmegy OpenRouter, ha csak OpenRouter van kulcsa.
 
 **Beszédből szöveggé (átírás)** szolgáltatók:
 
@@ -1193,9 +1193,9 @@ Konfigurálja a kombinált kiegyensúlyozást** Irányítópult → Combos → C
 
 A globális kombinált alapértelmezések beállíthatók** Irányítópult → beállítások → Útválasztás → kombinált alapértékek** . A kombinált célidőtúllépések alapértelmezés szerint öröklik az aktuális kérés időtúllépését. Használat** Cél időtúllépés (másodperc)** kombinált alapértelmezéseken vagy egyéni kombináción csak akkor, ha a célonkénti rövidebb korlát gyorsabb visszaesést vált ki.
 
-A nulla késleltetésű kombinált optimalizálások választhatók. Szabadság** Nulla késleltetésű optimalizálás** letiltva, hogy megakadályozzák, hogy ezek a késleltetési funkciók versenyezhessenek tartalékcélokkal, TTFT -előzmények alapján kihagyják a célokat, vagy ne tömörítsék a tartalékkérelmeket; Az engedélyezés lehetővé teszi a konfigurált fedezést, a prediktív TTFT kihagyásokat és a proaktív tartalék tömörítést, hogy routing/request hűségét alacsonyabb késleltetésre cserélje.
+A nulla késleltetésű kombinált optimalizálások választhatók. Szabadság** Nulla késleltetésű optimalizálás** letiltva, hogy megakadályozzák, hogy ezek a késleltetési funkciók versenyezhessenek tartalékcélokkal, TTFT -előzmények alapján kihagyják a célokat, vagy ne tömörítsék a tartalékkérelmeket; Az engedélyezése lehetővé teszi a konfigurált fedezést, a prediktív TTFT kihagyásokat és a proaktív tartalék tömörítést, hogy routing/request hűségét alacsonyabb késleltetésre cserélje.
 
-Letiltás** Érvelési token puffer** amikor az upstream szolgáltatók szigorú `max_tokens` / `maxOutputTokens` korlátokat írnak elő. Ha engedélyezve van, a kombinált útválasztás csak az ismert kimeneti korláttal rendelkező modelleknél ad hozzá az okoskodási modell szabad mozgásterét, és változatlanul hagyja az ügyféljogkivonat-korlátot, ha a biztonságos pufferelt érték meghaladja ezt a felső határt. Ha a kliens határértéke már meghaladja az ismert felső határt, OmniRoute az upstream kérés elküldése előtt ehhez a korláthoz rögzíti.
+Letiltás** Érvelési token puffer** amikor az upstream szolgáltatók szigorú `max_tokens` / `maxOutputTokens` korlátokat írnak elő. Ha engedélyezve van, a kombinált útválasztás csak az ismert kimeneti korláttal rendelkező modelleknél ad hozzá az okoskodási modell szabad mozgásterét, és változatlanul hagyja az ügyféljogkivonat-korlátot, ha a biztonságos pufferelt érték meghaladja ezt a felső határt. Ha a kliens határértéke már meghaladja az ismert felső határt, OmniRoute lefogja azt az adott korláthoz, mielőtt elküldi az upstream kérést.
 
 ---
 

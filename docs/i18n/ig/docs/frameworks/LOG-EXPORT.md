@@ -24,7 +24,7 @@ server (decrypt + validate config, reconcile cursor)
           → next batch; done IPC → server records success
 ```
 
-- **Nhazi oge** — otu `JobRegistry` cron ọrụ, `log_export`, na-adaba na `0 * * * *` (kwa elekere, UTC). edebanyere aha na `src/lib/initCloudSync.ts`; dị oke egwu na `OMNIROUTE_LOG_EXPORT_CRON`. Akara ọ bụla na-asọpu nke ọ bụla** enyere** ebe aga, n'usoro.
+- **Nhazi oge** — otu `JobRegistry` cron ọrụ, `log_export`, na-adaba na `0 * * * *` (kwa elekere, UTC). edebanyere aha na `src/lib/initCloudSync.ts`; dị oke egwu na `OMNIROUTE_LOG_EXPORT_CRON`. Akara ọ bụla na-agbapụ nke ọ bụla** enyere** ebe aga, n'usoro.
 - **Cursor** — `call_logs.rowid` ezoro ezo SQLite, nọgidere n'otu ebe na `log_export_destinations.cursor_row_id`. `timestamp` abụghị ụma ọ bụghị cursor: ndị na-akpọ oku nwere ike ịnye uru nke aka ha, yabụ enwere ike dee arịrịọ nwayọ ma ọ bụrụ nke malitere ngwa ngwa, na cursor timestamp ga-amali ya.
 - **Batching** ahịrị — `batch_size` kwa arịrịọ (nke ndabara 500), ahịrị `max_rows_per_run` kwa ọsọ (ndabara 10000) ya mere nnukwu azụ azụ na-agbapụta ọtụtụ akọrọ kama igbochi otu.
 - **Nnyefe** — cursor na-aga n'ihu naanị mgbe `send()` kwuchara. Ogbe dara ada na-ahapụ cursor ebe ọ nọ, yabụ a na-emegharị otu ahịrị ndị ahụ na ọsọ ọzọ. Nkwenye ahụ bụ ma ọ dịkarịa ala-otu oge gbakwunyere n'akụkụ ebe-aga, ọ bụghị eziokwu kpọmkwem-otu ugboro: igodo BigQuery n'ahịrị nke ọ bụla site na id-log, nke ọ na-asọpụrụ na mgbake kachasị mma n'ime windo deup nke ya.
@@ -35,7 +35,7 @@ server (decrypt + validate config, reconcile cursor)
 
 Njem ọ bụla na-agba ọsọ na Node na-amalite usoro OS dị mkpụmkpụ, dị mkpụmkpụ (`child_process` na IPC, ọ bụghị `worker_threads`). Ahụ na-agụ, payload JSON parsing/serialization, ebe `prepare()` na ebe netwọk I/O niile na-agba ọsọ n'ebe ahụ, ọ bụghị na ihe omume nke ihe nkesa. Naanị nhazi na obere ozi ọganihu gafere IPC; ndekọ na-ebupụ agaghị alaghachi na nkesa. Ọrụ cron na ọsọ ọsọ ugbu a na-edobe otu nsonaazụ ọha na eze na-eche nche.
 
-Nwatakịrị ahụ na-eji `node:sqlite` na `busy_timeout=5000` na `query_only=ON` emepe `DATA_DIR/storage.sqlite` nke ihe nkesa kpebiri naanị. Ọ naghị ebubata DB singleton na ọ naghị eme mbugharị, nkwado ndabere na mpaghara ma ọ bụ mmelite SQLite. Ndekọ akwụkwọ arịa Missing/corrupt (gụnyere ihe rụrụ arụ UPDATE) na-anọgide n'ụzọ nkọwa dashboard naanị. Ụzọ abụọ ahụ na-ekerịta ihe ngwọta zuru ezu dị ọcha; mbupụ na-eji usoro faịlụ asynchronous na-agụ yana otu artifact → legacy inline → legacy disk → enweghị usoro mkpebi. Otu ọsọ na-esetịpụ eriri ntinye ntinye kachasị mgbe nwatakịrị ahụ mepere onye na-agụ ya; emechaa ntinye echere maka ọsọ ọzọ. Nke a bụ oke ntinye, ọ bụghị azụmahịa SQLite dị ogologo: ndị odee WAL na ebe nlele na-anọ n'efu n'oge echere netwọk. Updates/deletions nke ahịrị ndị dị adị anaghị ajụ oyi site na oke a.
+Nwatakịrị ahụ na-eji `node:sqlite` na `busy_timeout=5000` na `query_only=ON` emepe `DATA_DIR/storage.sqlite` nke ihe nkesa kpebiri naanị. Ọ naghị ebubata DB singleton na ọ naghị eme mbugharị, nkwado ndabere na mpaghara ma ọ bụ mmelite SQLite. Ndekọ akwụkwọ arịa Missing/corrupt (gụnyere ihe rụrụ arụ UPDATE) na-anọgide n'ụzọ nkọwa dashboard naanị. Ụzọ abụọ a na-ekekọrịta ihe ngwọta zuru ezu dị ọcha; mbupụ na-eji usoro faịlụ asynchronous na-agụ yana otu artifact → legacy inline → legacy disk → enweghị usoro mkpebi. Otu ọsọ na-esetịpụ eriri ntinye ntinye kachasị mgbe nwatakịrị ahụ mepere onye na-agụ ya; emechaa ntinye echere maka ọsọ ọzọ. Nke a bụ oke ntinye, ọ bụghị azụmahịa SQLite dị ogologo: ndị odee WAL na ebe nlele na-anọ n'efu n'oge echere netwọk. Updates/deletions nke ahịrị ndị dị adị anaghị ajụ oyi site na oke a.
 
 Mgbe nke ọ bụla anabatara, nwa ahụ na-eche maka nkwenye. Ihe nkesa na-ebu ụzọ nọgide cursor na `advanceLogExportCursor`, wee zipu `ack`; ọ dịghị ogbe ọzọ na-amalite tupu ya. Ọdịda izipu, mkpọka ma ọ bụ nkwụsị oge na-edekọ ọdịda na-enweghị ịga n'ihu ogbe ahụ. Batches ndị ekwenyeburu na-anọrịrị; na kacha nke a na-anabataghị ogbe nwere ike izipu ọzọ. A na-edekọ ihe ịga nke ọma naanị mgbe `done` na ọpụpụ nwatakịrị dị ọcha. Ọdịda na-akwụsị nwa ahụ na SIGTERM, na-abawanye ruo SIGKILL ka 500 ms gachara, onye na-agba ọsọ na-echere mmechi usoro.
 
@@ -68,7 +68,11 @@ Site na ndabara mbupụ na-ebu naanị ngalaba nchịkọta ndekọ ndekọ** nd
 | `pipeline_error`                 | Nkọwa njehie ọkwa pipeline maka oku dara ada         |
 | `bodies_truncated`               | Eziokwu mgbe ubi ọ bụla dị n'elu kụrụ `maxBodyBytes` |
 
-Nke a bụ ọdịnaya ngwa ngwa, yabụ ọ dị** gbanyụọ na ndabara** na kpachaara anya họrọ ebe ọ bụla. Kedu ụgbọ mmiri bụ ihe dashboard na-egosi, n'ihi na mbupụ na `getCallLogById` na-ekekọrịta nkọwa zuru ezu: ụgwọ ọrụ adịlarị PII-sanitised na nzuzo na-emegharị mgbe edere ya, na oku ejiri `noLog` API igodo na-echekwa enweghị ụgwọ ọ bụla, n'ihi ya, ọ dịghị ihe na-ebupụ.
+Nke a bụ ọdịnaya ngwa ngwa, yabụ ọ dị** gbanyụọ na ndabara** na kpachaara anya họrọ ebe ọ bụla. Kedu ụgbọ mmiri bụ ihe dashboard gosipụtara, n'ihi na mbupụ na `getCallLogById` na-ekekọrịta mkpebi zuru oke. Mweghachi na-eme mgbe abanyenyere oku, ọ bụghị mgbe ebupụrụ ya:
+
+- **nzere:** A na-echekwa ubi dịka `api_key`, `authorization` na `password` ka `[REDACTED]`. Igodo etinyere n'ime ngwa ngwa bụ ederede, ọ bụghị ubi, ya mere a na-echekwa ya ka e depụtara ya.
+- **Data nkeonwe:** echekwara ka enwetara na ndabara. Na `PII_RESPONSE_SANITIZATION` agbanwuru, na `redact` (ụdị ndabara) ma ọ bụ ọnọdụ `block`, ụdị ahọpụtara n'ime** Dashboard → Ntọala → → PII masking** na-ekpuchiri arịrịọ na nzaghachi. naanị `PII_REDACTION_ENABLED` ezughi oke: ọ na-ekpuchi arịrịọ ezigara onye na-eweta ya, ebe arịrịọ ahụ ka onye ahịa zitere ya na azịza na-echekwa ya ka enwetara ya. Ịgbanye ọkọlọtọ anaghị agbanwe oku abanyelarị.
+- **Igodo enweghị ndekọ:** oku a na-akpọ na `noLog` API isi ụlọ ahịa anaghị akwụ ụgwọ ma ọlị, yabụ na ọ nweghị ihe ị ga-ebupụ.
 
 A na-agụ ụgwọ ịkwụ ụgwọ n'otu ahịrị site na artifact sistemụ faịlụ, yabụ hydration na-agba naanị maka ebe ndị rịọrọ maka ya. Ihe na-efu efu ma ọ bụ rụrụ arụ na-ebupụ nchịkọta ya site na iji ụgwọ akwụghị ụgwọ kama ịdaba na batch na strands cursor.
 

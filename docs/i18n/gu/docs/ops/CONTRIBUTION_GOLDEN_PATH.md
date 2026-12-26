@@ -38,7 +38,7 @@
 
 - `src/shared/constants/providers/` માં પ્રદાતાની વ્યાખ્યા અને `src/shared/constants/providers.ts` માં તેની રચના.
 - `open-sse/config/providerRegistry.ts` અથવા તેની એક્સટ્રેક્ટેડ રજિસ્ટ્રી ફાઇલોમાં મોડલ અને ક્ષમતાઓ.
-- Executor/translator પસંદગી, OAuth અથવા API-કી ગોઠવણી અને ડેશબોર્ડ અસ્કયામતો. પુનર્જીવિત `docs/reference/PROVIDER_REFERENCE.md` અથવા README ડાયાગ્રામને પ્રતિબદ્ધ કરશો નહીં: રીલીઝ રીફ્રેશ તેમને ફરીથી લખે છે (`check:pr-derived-paths` એક લક્ષણ PR નિષ્ફળ કરે છે જે તેમને વહન કરે છે).
+- Executor/translator પસંદગી, OAuth અથવા API-કી રૂપરેખાંકન અને ડેશબોર્ડ અસ્કયામતો. પુનર્જીવિત `docs/reference/PROVIDER_REFERENCE.md` અથવા README ડાયાગ્રામને પ્રતિબદ્ધ કરશો નહીં: રીલીઝ રીફ્રેશ તેમને ફરીથી લખે છે (`check:pr-derived-paths` એક લક્ષણ PR નિષ્ફળ કરે છે જે તેમને વહન કરે છે).
 - જાહેર ઓળખપત્રોએ `resolvePublicCred()` ઉપયોગ કરવો આવશ્યક છે; ભૂલ પ્રતિસાદોએ વહેંચાયેલ સેનિટાઈઝ્ડ એરર હેલ્પરનો ઉપયોગ કરવો જોઈએ. `docs/security/PUBLIC_CREDS.md` (git; `/docs` માં કમ્પાઇલ કરેલ નથી) અને [એરર સેનિટાઇઝેશન](../security/ERROR_SANITIZATION.md) જુઓ.
 
 **કેન્દ્રિત લૂપ**
@@ -46,13 +46,13 @@
 ```bash
 npm run check:provider-consistency
 npm run check:provider-assets
-node --import tsx/esm --test tests/unit/provider-translate-path-golden.test.ts
-node --import tsx/esm --test tests/unit/<provider-or-executor>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/provider-translate-path-golden.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<provider-or-executor>.test.ts
 npm run gen:provider-reference   # preview the generated reference; do not commit it
 npm run lint
 ```
 
-દરેક અસરગ્રસ્ત વિનંતી કુટુંબનું પણ પરીક્ષણ કરો: ચેટ, પ્રતિસાદ, છબીઓ, એમ્બેડિંગ્સ, ઑડિઓ અથવા વિડિયો. કોન્ટ્રાક્ટમાં ફેરફાર તરીકે જનરેટ કરેલ કેટલોગ અને ગોલ્ડન ડિફ્સની સમીક્ષા કરો; તેમને આંધળાપણે સ્વીકારશો નહીં.
+દરેક અસરગ્રસ્ત વિનંતી કુટુંબનું પણ પરીક્ષણ કરો: ચેટ, પ્રતિસાદ, છબીઓ, એમ્બેડિંગ્સ, ઑડિઓ અથવા વિડિયો. કોન્ટ્રાક્ટમાં ફેરફાર થતાં જનરેટ કરેલ કેટલોગ અને ગોલ્ડન ડિફ્સની સમીક્ષા કરો; તેમને આંધળાપણે સ્વીકારશો નહીં.
 
 ### રૂટીંગ
 
@@ -66,13 +66,13 @@ npm run lint
 **કેન્દ્રિત લૂપ**
 
 ```bash
-node --import tsx/esm --test tests/unit/combo-<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/combo-<behavior>.test.ts
 npm run test:combo:matrix        # strategy or dispatch changes
 npm run check:known-symbols      # strategy registration changes
 npm run lint
 ```
 
-સ્થાનિક રીતે નિર્ધારિત મૉક-અપસ્ટ્રીમ પરીક્ષણોનો ઉપયોગ કરો. લાઇવ કોમ્બો સ્મોક માટે ઓળખપત્રોની જરૂર પડે છે અને તે મેન્યુઅલ છે, CI અવેજી નથી.
+સ્થાનિક રીતે નિર્ધારિત મૉક-અપસ્ટ્રીમ પરીક્ષણોનો ઉપયોગ કરો. લાઇવ કોમ્બો સ્મોક માટે ઓળખપત્રોની જરૂર પડે છે અને તે મેન્યુઅલ છે, CI અવેજી નહીં.
 
 ### UI / UX
 
@@ -85,7 +85,7 @@ npm run lint
 **કેન્દ્રિત લૂપ**
 
 ```bash
-node --import tsx --test tests/unit/dashboard/<feature>.test.ts
+node --import tsx --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/dashboard/<feature>.test.ts
 npx vitest run --config vitest.config.ts tests/unit/ui/<component>.test.tsx
 npm run check:dashboard-typecheck
 npm run lint
@@ -101,7 +101,7 @@ npm run lint
 - CLI કેટલોગ `bin/cli/locales/` હેઠળ અલગથી રહે છે.
 - ICU પ્લેસહોલ્ડર્સ અને ટૅગ્સને બરાબર સાચવો. product/provider/model નામો, પ્રોટોકોલ અને હેડર નામો, આદેશો, code/JSON ઓળખકર્તાઓ, URLs, પર્યાવરણ ચલો અથવા સુરક્ષિત શબ્દો જેમ કે `OmniRoute`, `OAuth`, `MCP`, અને `A2A` અનુવાદ કરશો નહીં. વર્તમાન સ્ત્રોત યાદી `scripts/i18n/glossary/protected-terms.json` છે.
 
-એક લક્ષણ PR માત્ર `src/i18n/messages/en.json` (CLI: `bin/cli/locales/en.json`); અન્ય લોકેલ્સ રીલીઝ રીફ્રેશ અથવા ટ્રાન્સલેશન વેવ (`docs/guides/I18N.md` → "ફીચર PRs ટચ `en.json` માત્ર") દ્વારા રીલીઝ દીઠ એકવાર પૂર્ણ થાય છે. `npm run check:pr-derived-paths` એ PR સુવિધાને નિષ્ફળ કરે છે જે અન્ય લોકેલ કેટલોગને સંપાદિત કરે છે.
+એક લક્ષણ PR માત્ર `src/i18n/messages/en.json` (CLI: `bin/cli/locales/en.json`); અન્ય લોકેલ્સ રીલીઝ રીફ્રેશ અથવા ટ્રાન્સલેશન વેવ દ્વારા રીલીઝ દીઠ એકવાર પૂર્ણ થાય છે (`docs/guides/I18N.md` → "ફીચર PRs ટચ `en.json` ફક્ત"). `npm run check:pr-derived-paths` એ PR સુવિધાને નિષ્ફળ કરે છે જે અન્ય લોકેલ કેટલોગને સંપાદિત કરે છે.
 
 **કેન્દ્રિત લૂપ**
 
@@ -130,7 +130,7 @@ npm run lint
 **કેન્દ્રિત લૂપ**
 
 ```bash
-node --import tsx/esm --test tests/unit/cli/<command>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/cli/<command>.test.ts
 node scripts/check/check-cli-i18n.mjs --mode=pr
 npm run build:cli             # generated/bundled CLI changes
 npm run check:pack-policy     # package-surface changes
@@ -152,8 +152,8 @@ npm run lint
 ```bash
 npm run check:migration-numbering
 npm run check:db-rules
-node --import tsx/esm --test tests/unit/db/<domain>.test.ts
-node --import tsx/esm --test tests/unit/db/migration-<number>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/<domain>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/migration-<number>.test.ts
 npm run lint
 ```
 
@@ -170,7 +170,7 @@ npm run lint
 **કેન્દ્રિત લૂપ**
 
 ```bash
-node --import tsx/esm --test tests/unit/build/<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/build/<behavior>.test.ts
 npm run check:build-scope
 npm run check:lockfile         # dependency or lockfile changes
 npm run check:pack-policy      # published package surface changes
@@ -249,12 +249,12 @@ usage error અથવા ગુમ થયેલ build માટે `2`.
 
 ## સ્થાનિક લૂપ વિરુદ્ધ CI
 
-| દરેક પૅચ માટે સ્થાનિક રીતે ચલાવો                                      | CI વ્યાપક સંકેત પૂરો પાડે છે                                          |
-| --------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| ઉપર દર્શાવેલા સીધા વર્તન પરીક્ષણો અને શ્રેણી ગેટ્સ                    | શાર્ડ કરેલ સંપૂર્ણ યુનિટ સ્યુટ અને સિરિયલ પરીક્ષણો                    |
-| `npm run lint`                                                        | Vitest સ્યુટ્સ અને કવરેજ/ગુણવત્તા રૅચેટ્સ                             |
+| દરેક પૅચ માટે સ્થાનિક રીતે ચલાવો                                | CI વ્યાપક સંકેત પૂરો પાડે છે                                   |
+| ---------------------------------------------------------- | -------------------------------------------------------- |
+| ઉપર દર્શાવેલા સીધા વર્તન પરીક્ષણો અને શ્રેણી ગેટ્સ                  | શાર્ડ કરેલ સંપૂર્ણ યુનિટ સ્યુટ અને સિરિયલ પરીક્ષણો                 |
+| `npm run lint`                                             | Vitest સ્યુટ્સ અને કવરેજ/ગુણવત્તા રૅચેટ્સ                          |
 | અસરગ્રસ્ત કોન્ટ્રાક્ટ માટે જરૂરી હોય ત્યારે જ ટાઇપચેક અથવા બિલ્ડ      | પ્રોડક્શન બિલ્ડ, સુરક્ષા, દસ્તાવેજીકરણ, ડિપેન્ડન્સી અને PR-નીતિ ગેટ્સ |
-| ઓટોમેશન વર્તન સાબિત ન કરી શકે ત્યારે જ મેન્યુઅલ ઇન્ટરેક્શન/લાઇવ તપાસો | વર્કફ્લો દ્વારા ગોઠવેલ ક્રોસ-જૉબ ઇન્ટિગ્રેશન અને પ્લેટફોર્મ તપાસો     |
+| ઓટોમેશન વર્તન સાબિત ન કરી શકે ત્યારે જ મેન્યુઅલ ઇન્ટરેક્શન/લાઇવ તપાસો | વર્કફ્લો દ્વારા ગોઠવેલ ક્રોસ-જૉબ ઇન્ટિગ્રેશન અને પ્લેટફોર્મ તપાસો    |
 
 સફળ કેન્દ્રિત લૂપ એ બદલાયેલા કોન્ટ્રાક્ટ વિશેનો પુરાવો છે, અસંબંધિત CI તપાસો
 સફળ થશે તેનો પુરાવો નથી. તેનાથી વિપરીત, દરેક સ્થાનિક ફેરફારને સંપૂર્ણ રિપોઝિટરી મેટ્રિક્સ માટે રાહ જોવાની ફરજ પાડશો નહીં.

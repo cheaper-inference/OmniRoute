@@ -74,7 +74,7 @@
 
 ## Серверная часть маршрутизации реле оси B — (отправочная сторона)
 
-Только путь прокси-сервера ретрансляции `/api/v1/relay/chat/completions` выбирает серверную часть отправки; основная поверхность `/api/v1/chat/completions` никогда не обращается `routingBackend.ts`.
+Путь прокси-сервера ретрансляции `/api/v1/relay/chat/completions` выбирает серверную часть отправки. `/v1/chat/completions` и `/v1/messages` считывают одни и те же настройки через `src/shared/services/bifrost/bifrostRouting.ts` и сохраняют некоторые запросы в собственном конвейере: см. [Конечные точки Bifrost](../frameworks/EMBEDDED-SERVICES.md#44-bifrost-endpoints-8-routes).
 
 - **Выбор** (`resolveRelayRoutingBackend`): один глобальный переключатель env — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. Если не установлено, `auto` когда Bifrost настроен + включен, иначе `ts`.
 - **Поведение:**
@@ -83,7 +83,7 @@
   - `ts` /post-fallback: собственный конвейер `open-sse` translator/executor.
 - **Остывать:** Время восстановления отказа per-`baseUrl` в `bifrostCooldown.ts`.
 
-Выбор** сегодня «все или ничего» на эстафетном уровне** — в `release/v3.8.43` нет замены механизма для каждого поставщика или для каждого запроса. Шлюз для каждого запроса добавляется посредством работы с дополнительным манифестом ( [#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) Manifest + [#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`), который позволяет `auto` маршрутизировать через Bifrost только поставщиков, отвечающих критериям манифеста.
+Выбор** сегодня все или ничего на релейном уровне** — на `release/v3.8.43` нет замены механизма для каждого поставщика или для каждого запроса. Шлюз для каждого запроса добавляется посредством работы с дополнительным манифестом ( [#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) Manifest + [#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`), который позволяет `auto` маршрутизировать через Bifrost только поставщиков, отвечающих критериям манифеста.
 
 ## Интеграция с панелью управления
 

@@ -47,8 +47,8 @@ Alla olevat komennot ovat vähimmäistarkastuksia, eivät lupaa ohittaa testiä,
 ```bash
 npm run check:provider-consistency
 npm run check:provider-assets
-node --import tsx/esm --test tests/unit/provider-translate-path-golden.test.ts
-node --import tsx/esm --test tests/unit/<provider-or-executor>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/provider-translate-path-golden.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<provider-or-executor>.test.ts
 npm run gen:provider-reference   # preview the generated reference; do not commit it
 npm run lint
 ```
@@ -67,7 +67,7 @@ Testaa myös jokainen pyyntöperhe, jota tämä koskee: chat, vastaukset, kuvat,
 **Tarkennettu silmukka**
 
 ```bash
-node --import tsx/esm --test tests/unit/combo-<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/combo-<behavior>.test.ts
 npm run test:combo:matrix        # strategy or dispatch changes
 npm run check:known-symbols      # strategy registration changes
 npm run lint
@@ -86,7 +86,7 @@ Käytä deterministisiä pilkattuja alkupään testejä paikallisesti. Live-yhdi
 **Tarkennettu silmukka**
 
 ```bash
-node --import tsx --test tests/unit/dashboard/<feature>.test.ts
+node --import tsx --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/dashboard/<feature>.test.ts
 npx vitest run --config vitest.config.ts tests/unit/ui/<component>.test.tsx
 npm run check:dashboard-typecheck
 npm run lint
@@ -131,7 +131,7 @@ Tämä on ohje olemassa olevalle järjestelmälle, ei kehotus laajentaa sen työ
 **Tarkennettu silmukka**
 
 ```bash
-node --import tsx/esm --test tests/unit/cli/<command>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/cli/<command>.test.ts
 node scripts/check/check-cli-i18n.mjs --mode=pr
 npm run build:cli             # generated/bundled CLI changes
 npm run check:pack-policy     # package-surface changes
@@ -144,8 +144,8 @@ Käytä tarkkaa komentoa väliaikaisessa tietohakemistossa, kun käyttäytyminen
 
 **Sopimukset**
 
-- Verkkotunnusmoduulit `src/lib/db/` n alla ; tuoda tietyt moduulit suoraan (vanha `localDb.ts` -re-export -taso poistettiin).
-- Numeroidut, idempotentit SQL -siirrot `src/lib/db/migrations/`:ssä, tapahtumaturvallisuus, päivityskäyttäytyminen, indeksit ja jokainen soittaja, johon skeema vaikuttaa.
+- Verkkotunnusmoduulit `src/lib/db/` n alla ; tuoda tietyt moduulit suoraan (vanha `localDb.ts` uudelleenvientikerros poistettiin).
+- Numeroidut, idempotentit SQL -siirrot `src/lib/db/migrations/` alla, tapahtumaturvallisuus, päivityskäyttäytyminen, indeksit ja jokainen soittaja, johon skeema vaikuttaa.
 - Reitit ja käsittelijät eivät koskaan anna raakaa SQL suoraan.
 
 **Tarkennettu silmukka**
@@ -153,8 +153,8 @@ Käytä tarkkaa komentoa väliaikaisessa tietohakemistossa, kun käyttäytyminen
 ```bash
 npm run check:migration-numbering
 npm run check:db-rules
-node --import tsx/esm --test tests/unit/db/<domain>.test.ts
-node --import tsx/esm --test tests/unit/db/migration-<number>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/<domain>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/migration-<number>.test.ts
 npm run lint
 ```
 
@@ -171,14 +171,14 @@ Testaa sekä tuoretta tietokantaa että päivitystä aiemmasta skeemasta, kun li
 **Tarkennettu silmukka**
 
 ```bash
-node --import tsx/esm --test tests/unit/build/<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/build/<behavior>.test.ts
 npm run check:build-scope
 npm run check:lockfile         # dependency or lockfile changes
 npm run check:pack-policy      # published package surface changes
 npm run lint
 ```
 
-Käytä `npm run build` paikallisesti vain, kun muutos vaikuttaa kääntämiseen, itsenäiseen kokoonpanoon, resursseihin tai ajonaikaiseen niputtamiseen. Käytä `npm run build:release` tä vain release/deploy vahvistukseen. CI:n koontiversio on lopullinen alustojen välinen signaali; alustakohtaiset Electron -muutokset vaativat vastaavan kohdistetun rakentamisen tai savutodisteen.
+Käytä `npm run build` paikallisesti vain, kun muutos vaikuttaa kääntämiseen, itsenäiseen kokoonpanoon, resursseihin tai ajonaikaiseen niputtamiseen. Käytä `npm run build:release` tä vain release/deploy vahvistukseen. CI:n koontiversio on lopullinen alustojen välinen signaali; alustakohtaiset Electron -muutokset tarvitsevat vastaavan kohdistetun rakentamisen tai savutodisteen.
 
 ## Kehittäjäskriptit jaetulle koneelle
 

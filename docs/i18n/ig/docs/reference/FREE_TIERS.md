@@ -218,7 +218,7 @@ n'ebumnuche.
 
 ## ToS anya table
 
-> **ọkọlọtọ ToS bụ ndụmọdụ, ọ bụghị ọnụ ụzọ ụzọ.** Ndị na-eweta akara `tos` ka na-etinye na ntụgharị na combo/fallback na ndabara; Ọkọlọtọ na-adị naanị na `/dashboard/free-tiers` na `/api/free-tier/summary`. Oke ajụjụ `excludeTosAvoid` na-emetụta naanị nchikota nlegharị anya, ọ bụghị ụzọ njem zuru ụwa ọnụ. Mkpebi a na-ebi na `open-sse/config/freeTierCatalog.ts` (ozi, ọ bụghị igwe na-ebugharị).
+> **`avoid` na-emekwa ka onye na-eweta ya ghara ịzọ ụzọ `auto`.** Site na ndabara (`excludeTosAvoid`), akpaka routing na-amafe ndị na-enye akara `avoid`, ọbụlagodi na akaụntụ ejikọrọ; ịrịọ ihe nlereanya ka na-arụ ọrụ ozugbo. Iji tinye ha, gbanye "Gụnye ndị na-eweta akara ToS: zere na akpaaka" na ibe Combos. Mkpebi ndị ọzọ bụ ndụmọdụ na naanị elu na `/dashboard/free-tiers` na `/api/free-tier/summary`. Oke ajụjụ `excludeTosAvoid` nke njedebe njedebe ahụ na-enyocha naanị nchịkọta, ọ bụghị ntụgharị. Mkpebi a bi na `open-sse/config/freeTierCatalog.ts`.
 
 > Agụ ngwa ngwa na usoro ndị na-eweta onye ọ bụla maka onye na-akwado onwe ya, onye naanị otu onye ọrụ proxy. `caution` = nkebi okwu nkeonwe ma ọ bụ proxy kwesịrị ịlele; `ambiguous` = edoghị anya; `ok` = anabatara nke ọma. Ozi, ọ bụghị ndụmọdụ gbasara iwu — ị kpebiri.
 
@@ -279,7 +279,7 @@ n'ebumnuche.
 | `hyperbolic`     | ịkpachara anya     | ToS na-enye ohere API "naanị maka ebumnuche azụmahịa nkeonwe gị ma ọ bụ nke ime" ma machibido inye ikikere,…                                      |
 | `inference-net`  | ịkpachara anya     | ToS machibidoro n'ụzọ doro anya "sublicense, resell, ekesa" na ịnyefe igodo API na-enweghị nkwenye ederede; otu-u…                                |
 | `jina-ai`        | ịkpachara anya     | Ihe nrịbama 10M efu na-abụghị nke azụmahịa (ikike ụdị CC-BY-NC 4.0); proxy nkeonwe onye otu onye maka L…                                          |
-| `jina-reader`    | ịkpachara anya     | ToS amachibidoro iji mpụta iji wuo ọrụ asọmpi wee machibido “ụzọ akpaaka iji wepụta ozi site na nchacha…                                          |
+| `jina-reader`    | ịkpachara anya     | ToS amachibidoro iji mpụta iji wuo ọrụ asọmpi yana machibido “ụzọ akpaaka iji wepụta ozi site na nchacha…                                         |
 | `llm7`           | ịkpachara anya     | ToS na-edobe ọrụ dịka maka "nnwale, mmepe na nyocha"; enweghị mmachibido iwu doro anya na onye na-akwado onwe ya…                                 |
 | `longcat`        | ịkpachara anya     | Nkwekọrịta ọrụ Platform API (longcat.chat/platform/private/) na-enye ohere ntinye azụmahịa na ngwa ndị na-akwado onwe ya…                         |
 | `mistral`        | ịkpachara anya     | Onye ahịa ToS kwuru hoo haa APIs nwere ike iji naanị maka "mkpa nkeonwe" ma gbochie ịme igodo API maka th…                                        |

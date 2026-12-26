@@ -15,6 +15,7 @@
 - [Pengerasan wadah](#container-hardening)
 - [Mengonfigurasi alat host CLI saat OmniRoute berjalan di Docker](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
 - [Redis sespan](#redis-sidecar)
+- [Qdrant sespan](#qdrant-sidecar)
 - [Komposisi Produksi](#production-compose)
 - [Tahapan Dockerfile](#dockerfile-stages)
 - [Variabel Lingkungan Kritis](#critical-environment-variables)
@@ -229,6 +230,49 @@ Variabel lingkungan terkait:
 docker compose up -d --scale redis=0
 ```
 
+## Qdrant sespan
+
+Profil `memory` menjalankan Qdrant sebagai penyimpanan vektor opsional. Lihat [Sistem memori](../frameworks/MEMORY.md) untuk mengetahui kapan menggunakannya.
+
+Instalasi baru tidak memerlukan langkah tambahan: `docker compose --profile memory up -d` membuat volume kosong.
+
+### Meningkatkan volume Qdrant yang ada
+
+Qdrant tidak mendukung melewatkan versi minor pada satu node: setiap permulaan memigrasikan penyimpanan dari minor sebelumnya. Memulai gambar saat ini pada volume yang lebih lama dapat berhenti saat startup dengan `Failed to read segment state`. Langkahkan volume `omniroute-qdrant-data` melalui patch terbaru setiap minor sebelum Anda memulai file penulisan baru.
+
+1. Hentikan sidecar dan simpan salinan volume di direktori saat ini:
+
+   ```bash
+   docker compose --profile memory rm --stop --force qdrant
+   docker run --rm --entrypoint tar \
+     -v omniroute-qdrant-data:/qdrant/storage:ro -v "$PWD:/backup" \
+     docker.io/qdrant/qdrant:v1.17.1 czf /backup/qdrant-storage.tgz -C /qdrant/storage .
+   ```
+
+2. Mulai setiap versi satu kali, secara berurutan. Perulangan berhenti pada versi pertama yang tidak dimulai atau belum siap:
+
+   ```bash
+   for version in v1.17.1 v1.18.3 v1.19.2 v1.20.4; do
+     if ! docker run -d --name qdrant-upgrade -p 127.0.0.1:6333:6333 \
+       -v omniroute-qdrant-data:/qdrant/storage "docker.io/qdrant/qdrant:$version"; then
+       echo "Qdrant $version did not start. Free port 6333 and remove any leftover qdrant-upgrade container."
+       break
+     fi
+     if ! timeout 300 bash -c 'until curl -fs -o /dev/null http://127.0.0.1:6333/readyz; do sleep 2; done'; then
+       docker logs --tail 50 qdrant-upgrade
+       echo "Qdrant $version did not become ready"
+       break
+     fi
+     docker stop qdrant-upgrade && docker rm qdrant-upgrade
+   done
+   ```
+
+3. Mulai sespan lagi: `docker compose --profile memory up -d`.
+
+Lewati versi yang sudah dijalankan oleh volume Anda. OmniRoute v3.8.55 dan sebelumnya dikirimkan Qdrant v1.12.4, dan v3.8.56 dikirimkan v1.17.1; loop dimulai pada v1.17.1 karena membuka penyimpanan yang ditulis oleh v1.12.4.
+
+Jika suatu langkah gagal, keluarkan wadah `qdrant-upgrade` dan pulihkan `qdrant-storage.tgz` ke dalam volume sebelum Anda mencoba lagi. OmniRoute tetap bekerja sementara itu: pengambilan kembali ke penyimpanan lokal ketika Qdrant tidak dapat dijangkau.
+
 ## Komposisi Produksi
 
 Untuk snapshot produksi terisolasi yang berjalan bersama dev, gunakan `docker-compose.prod.yml`.
@@ -239,7 +283,7 @@ Untuk snapshot produksi terisolasi yang berjalan bersama dev, gunakan `docker-co
 | Port dasbor bawaan    | `PROD_DASHBOARD_PORT=20130` (dipetakan ke internal `${DASHBOARD_PORT:-20128}`)               |
 | Pelabuhan API bawaan  | `PROD_API_PORT=20131`                                                                        |
 | Gambar                | `omniroute:prod` (dibangun dari target `runner-cli` )                                        |
-| wadah Redis           | `omniroute-redis-prod` (`redis:8.8.5`, volume `redis-prod-data` khusus)                      |
+| wadah Redis           | `omniroute-redis-prod` (`redis:8.8.6`, volume `redis-prod-data` khusus)                      |
 | Volume datanya        | `omniroute-prod-data` (dinamai, bertahan selama pembangunan kembali)                         |
 | Pemeriksaan kesehatan | `node healthcheck.mjs` + `redis-cli ping`, dengan `depends_on` berpagar pada kesehatan Redis |
 

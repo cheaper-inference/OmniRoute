@@ -33,13 +33,13 @@ zadávať JWT alebo heslo.
 
 ## Bezpečnostné vlastnosti
 
-| Vlastnosť                         | Podrobnosti                                                                                                                                                                                                                                                |
-| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Iba spätná slučka**             | Akceptuje sa iba vtedy, keď dôveryhodná serverová značka lokality rovnocenného uzla (odvodená zo skutočnej TCP adresy rovnocenného uzla) označuje spätnú slučku. Klientom ovládaná hlavička `Host` sa na určenie lokality nikdy nepovažuje za dôveryhodnú. |
-| **Porovnanie v konštantnom čase** | `crypto.timingSafeEqual` zabraňuje útokom založeným na časovaní.                                                                                                                                                                                           |
-| **Nevratnosť**                    | Z výstupu HMAC nemožno obnoviť ID zariadenia.                                                                                                                                                                                                              |
-| **Bez obídenia ochrany `always`** | `isAlwaysProtectedPath()` sa vyhodnotí pred kontrolou tokenu CLI. `/api/shutdown` a `/api/settings/database` vždy vyžadujú JWT.                                                                                                                            |
-| **Neexportovateľnosť**            | Token sa nikdy nezapisuje na disk ani nezaznamenáva do protokolov.                                                                                                                                                                                         |
+| Nehnuteľnosť                       | Detail                                                                                                                                                                                          |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Iba spätná slučka**              | Prijaté iba vtedy, keď je na serveri dôveryhodná peer-lokalita (odvodená zo skutočnej adresy TCP peer) spätnou slučkou. Klientom riadená hlavička `Host` nie je pre lokalitu nikdy dôveryhodná. |
+| **Porovnanie v konštantnom čase**  | `crypto.timingSafeEqual` zabraňuje útokom načasovania.                                                                                                                                          |
+| **Nevratné**                       | výstup HMAC nemôže obnoviť ID počítača.                                                                                                                                                         |
+| **Na trasách `always` -protected** | Akceptované, ako na iných cestách správy: token je skontrolovaný pred `isAlwaysProtectedPath()`, čo ponecháva tieto cesty uzamknuté iba vtedy, keď je prihlásenie zakázané.                     |
+| **Neexportovateľné**               | Token sa nikdy nezapisuje na disk ani sa nezaprotokoluje.                                                                                                                                       |
 
 ## Predvolená soľ (náhodná pre každú inštaláciu)
 

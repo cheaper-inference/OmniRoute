@@ -293,7 +293,7 @@ AgentBridge IDE 업스트림 공급자를 인증하는 데 사용하는 자격 �
 
 ### 3.7 휴대용 구성 import/export
 
-AgentBridge 다음을 직렬화할 수 있습니다.** 운영자 조정 가능** 버전이 지정된 JSON blob에 상태를 저장하여 시스템 전체에 걸쳐 설정을 복제할 수 있습니다. 직렬 변환기는 `src/lib/inspector/configPortability.ts` (`exportConfig()` / `importConfig()`)이며 `AgentBridgeConfigSchema` 로 검증됩니다.
+AgentBridge 다음을 직렬화할 수 있습니다.** 운영자 조정 가능** 버전이 지정된 JSON blob에 상태를 저장하여 시스템 간에 설정을 복제할 수 있습니다. 직렬 변환기는 `src/lib/inspector/configPortability.ts` (`exportConfig()` / `importConfig()`)이며 `AgentBridgeConfigSchema` 로 검증됩니다.
 
 내보내기에는 정확히 3개의 부분이 포함됩니다(내장된 기본값은 의도적으로**NOT** 내보냈으므로 가져오기는 결코 복제되거나 싸우지 않습니다):
 
@@ -313,7 +313,7 @@ AgentBridge 다음을 직렬화할 수 있습니다.** 운영자 조정 가능**
 }
 ```
 
-**가져오기 동작** (`POST /api/tools/agent-bridge/config`): 우회 패턴 및 에이전트별 매핑** 도매 교체** ; 사용자 정의 호스트가 추가되었습니다** 멱등적으로** (`INSERT OR IGNORE`). 응답은 각각 몇 개가 적용되었는지 보고합니다.
+**가져오기 동작** (`POST /api/tools/agent-bridge/config`): 우회 패턴 및 에이전트별 매핑** 도매 교체** ; 사용자 정의 호스트가 추가되었습니다** 멱등적으로** (`INSERT OR IGNORE`). 하나의 에이전트에 대해 동일한 모델을 두 번 이상 매핑하는 파일은 `400` 로 거부되며 아무것도 저장되지 않습니다. 응답은 각각 몇 개가 적용되었는지 보고합니다.
 
 ```jsonc
 { "ok": true, "bypassPatterns": 1, "customHosts": 1, "agents": 1 }
@@ -474,40 +474,40 @@ AgentBridge 가로채지만 모든 요청이 실패하는 경우:
 
 ## §7 API 참조
 
-모든 라우트는 `LOCAL_ONLY`(루프백 전용, 인증 전에 적용됨)이자 `SPAWN_CAPABLE`입니다. `src/server/authz/routeGuard.ts`를 참조하세요.
+모든 경로는 `LOCAL_ONLY` (루프백 전용, 인증 전에 적용) 및 `SPAWN_CAPABLE` 입니다. `src/server/authz/routeGuard.ts` 참조하세요.
 
 기본 경로: `/api/tools/agent-bridge/`
 
-| 메서드              | 경로                                           | 설명                                                                                                                 |
+| 방법                | 길                                             | 설명                                                                                                                 |
 | ------------------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| GET                 | `/api/tools/agent-bridge/state`                | 전역 서버 상태 + 에이전트별 감지/상태                                                                                |
-| GET                 | `/api/tools/agent-bridge/agents`               | 등록된 에이전트 목록(id, 이름, 호스트, 실행 가능 여부, 상태)                                                         |
-| GET                 | `/api/tools/agent-bridge/agents/{id}`          | 단일 에이전트의 상태(대상 구성 + 감지 + 저장된 상태)                                                                 |
-| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | 에이전트의 `setup_completed` 업데이트                                                                                |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | 에이전트 감지 프로브 실행(`installed`, `version?`, `path?`)                                                          |
-| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | 에이전트의 DNS 활성화/비활성화(`{enabled: boolean}`)                                                                 |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | 에이전트의 모델 매핑                                                                                                 |
+| GET                 | `/api/tools/agent-bridge/state`                | 전역 서버 상태 + 에이전트별 detection/status                                                                         |
+| GET                 | `/api/tools/agent-bridge/agents`               | 등록된 에이전트 나열(ID, 이름, 호스트, 생존 가능성, 상태)                                                            |
+| GET                 | `/api/tools/agent-bridge/agents/{id}`          | 하나의 에이전트 상태(대상 구성 + 감지 + 저장 상태)                                                                   |
+| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | 에이전트용 `setup_completed` 업데이트                                                                                |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | 에이전트에 대한 감지 프로브 실행(`installed`, `version?`, `path?`)                                                   |
+| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | 에이전트용 Enable/disable DNS (`{enabled: boolean}`)                                                                 |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | 에이전트에 대한 모델 매핑                                                                                            |
 | PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | 모델 매핑 교체                                                                                                       |
-| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | 기본값 복원: 이 에이전트의 DNS 스푸핑을 해제하고, 매핑을 지우며, 상태를 초기화합니다(§3.6 참조)                      |
-| POST                | `/api/tools/agent-bridge/server`               | 서버 시작/중지/재시작(`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)                         |
+| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | 기본값 복원: 이 에이전트의 DNS 스푸핑을 해제하고, 매핑을 지우고, 상태를 재설정합니다(§3.6 참조).                     |
+| POST                | `/api/tools/agent-bridge/server`               | Start/stop/restart 서버(`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)                       |
 | GET                 | `/api/tools/agent-bridge/cert`                 | 인증서 상태(`exists`, `trusted`, `path`)                                                                             |
-| POST                | `/api/tools/agent-bridge/cert`                 | MITM 루트 CA 신뢰(설치)                                                                                              |
-| DELETE              | `/api/tools/agent-bridge/cert`                 | MITM 루트 CA 신뢰 해제(제거) — 멱등성 보장(§3.6 참조)                                                                |
-| POST                | `/api/tools/agent-bridge/cert/regenerate`      | 인증서 모델을 변경하지 않고 활성 인증서 재생성(레거시 리프 또는 루트 CA 교체 — §3.1 참조)                            |
-| GET                 | `/api/tools/agent-bridge/cert/download`        | 다운로드할 활성 PEM 인증서 스트리밍(루트 CA 모델에서는 `ca.crt`, 레거시 리프 설치에서는 `server.crt`)                |
-| GET                 | `/api/tools/agent-bridge/bypass`               | 우회 패턴 목록(`default` + `user`)                                                                                   |
-| POST                | `/api/tools/agent-bridge/bypass`               | 사용자 정의 우회 패턴 전체 교체                                                                                      |
+| POST                | `/api/tools/agent-bridge/cert`                 | MITM 루트 CA 신뢰(설치)합니다.                                                                                       |
+| DELETE              | `/api/tools/agent-bridge/cert`                 | MITM 루트 CA — 등성을 신뢰하지 않음(제거)(§3.6 참조)                                                                 |
+| POST                | `/api/tools/agent-bridge/cert/regenerate`      | 인증서 모델을 변경하지 않고 활성 인증서를 재생성합니다(레거시 리프 또는 루트 CA 순환 — §3.1 참조).                   |
+| GET                 | `/api/tools/agent-bridge/cert/download`        | 다운로드를 위해 활성 PEM 인증서를 스트리밍합니다(루트 CA 모델에서는 `ca.crt`, 레거시 리프 설치에서는 `server.crt` ). |
+| GET                 | `/api/tools/agent-bridge/bypass`               | 우회 패턴 나열(`default` + `user`)                                                                                   |
+| PUT / POST          | `/api/tools/agent-bridge/bypass`               | 사용자 정의 우회 패턴을 일괄적으로 대체합니다. 서버는 시작될 때 이를 읽습니다.                                       |
 | DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | 단일 사용자 정의 우회 패턴 제거                                                                                      |
 | GET                 | `/api/tools/agent-bridge/diagnose`             | 캡처 파이프라인 자체 테스트(§3.6 참조)                                                                               |
-| POST                | `/api/tools/agent-bridge/repair`               | 고립된 MITM 시스템 상태 되돌리기(§3.6 참조)                                                                          |
-| GET                 | `/api/tools/agent-bridge/config`               | 이식 가능한 구성 JSON 내보내기(§3.7 참조)                                                                            |
-| POST                | `/api/tools/agent-bridge/config`               | 이식 가능한 구성 JSON 가져오기(§3.7 참조)                                                                            |
+| POST                | `/api/tools/agent-bridge/repair`               | 분리된 MITM 시스템 상태 실행 취소(§3.6 참조)                                                                         |
+| GET                 | `/api/tools/agent-bridge/config`               | 휴대용 구성 JSON 내보내기(§3.7 참조)                                                                                 |
+| POST                | `/api/tools/agent-bridge/config`               | 휴대용 구성 JSON 가져오기(§3.7 참조)                                                                                 |
 | GET                 | `/api/tools/agent-bridge/upstream-ca`          | 구성된 업스트림 CA 경로 가져오기                                                                                     |
-| POST                | `/api/tools/agent-bridge/upstream-ca`          | 업스트림 CA 경로 검증 + 영구 저장                                                                                    |
-| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | 업스트림 CA 경로의 검증만 수행(드라이런) — 영구 저장하지 않음                                                        |
-| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | TPROXY 투명 복호화 캡처 모드 — `docs/security/MITM-TPROXY-DECRYPT.md` 참조(git에 있으며 `/docs`에는 컴파일되지 않음) |
+| POST                | `/api/tools/agent-bridge/upstream-ca`          | + 지속 업스트림 CA 경로 검증                                                                                         |
+| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | 업스트림 CA 경로 — 지속되지 않는 검증 전용(모의 실행)                                                                |
+| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | TPROXY 투명 복호화 캡처 모드 — `docs/security/MITM-TPROXY-DECRYPT.md` 참조(git; `/docs` 로 컴파일되지 않음)          |
 
-전체 OpenAPI 스키마: `docs/openapi.yaml` → 태그 `AgentBridge`.
+전체 OpenAPI 스키마: `docs/openapi.yaml` → tag `AgentBridge`.
 
 ---
 

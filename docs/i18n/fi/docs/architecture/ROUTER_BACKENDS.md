@@ -74,7 +74,7 @@ Kaikki virhekappaleet muotoilee `createErrorResponse()` → `{ error: { message,
 
 ## Akselin B — -releen reitityksen taustaosa (lähetyspuoli)
 
-Vain välityspalvelimen polku `/api/v1/relay/chat/completions` valitsee lähetyksen taustaohjelman; `/api/v1/chat/completions` n pääpinta ei koskaan ota yhteyttä `routingBackend.ts`.
+Välityspalvelimen polku `/api/v1/relay/chat/completions` valitsee lähetystaustaohjelman. `/v1/chat/completions` ja `/v1/messages` lukevat saman asetuksen `src/shared/services/bifrost/bifrostRouting.ts` kautta ja säilyttävät joitain pyyntöjä alkuperäisessä liukuhihnassa: katso [Bifrost-päätepisteet](../frameworks/EMBEDDED-SERVICES.md#44-bifrost-endpoints-8-routes).
 
 - **Valinta** (`resolveRelayRoutingBackend`): yksi globaali env-vaihtokytkin — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. Jos ei ole asetettu, `auto` kun Bifrost on määritetty + käytössä, muuten `ts`.
 - **Käyttäytyminen:**
@@ -83,7 +83,7 @@ Vain välityspalvelimen polku `/api/v1/relay/chat/completions` valitsee lähetyk
   - `ts` / post-fallback: alkuperäinen `open-sse` translator/executor -liukuhihna.
 - **Jäähdytys:** per-`baseUrl` vikajäähdytys `bifrostCooldown.ts` ssä.
 
-Valinta on** kaikki tai ei mitään viestitasolla tänään** — `release/v3.8.43`:ssä ei ole toimittaja- tai pyyntökohtaista moottorinvaihtoa. Pyyntökohtaisen portin lisää sivuvaunumanifestityö ( [#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) manifest + [#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`), joka sallii `auto` reitittää vain manifestiin kelpaavat palveluntarjoajat Bifrostin kautta.
+Valinta on** kaikki tai ei mitään viestitasolla tänään** — `release/v3.8.43` ssä ei ole palveluntarjoaja- tai pyyntökohtaista moottorinvaihtoa. Pyyntökohtaisen portin lisää sivuvaunumanifestityö ( [#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) manifest + [#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`), joka sallii `auto` reitittää vain manifestiin kelpaavat palveluntarjoajat Bifrostin kautta.
 
 ## Koontinäyttöintegraatio
 

@@ -50,7 +50,7 @@ Copilul moștenește numai `DATA_DIR`, `NODE_ENV`, `TZ` explicit (rezoluție în
 
 Modulele de destinație trebuie să fie importabile fără dependențe Next.js/server-only. Implementarea existentă BigQuery îndeplinește deja acel contract. Cache-urile token-ului de acces durează numai pentru rularea copil, nu între rulări. Nodul este timpul de rulare acceptat (motoare `package.json` ). Există o cale de compatibilitate Bun neacceptată (`bun:sqlite` în `src/lib/db/core.ts` / adaptoare și `Dockerfile.bun`), așa că exporturile nu trebuie să se întrerupă sub ea. Sub Bun, exporturile păstrează calea anterioară în proces și emit un avertisment unic: izolarea heap/timeout copil este indisponibilă. Utilizați Node pentru izolarea buclei de evenimente și OOM.
 
-Când `includeBodies` este activat, preferați o cadență la nivel de minute, cum ar fi `OMNIROUTE_LOG_EXPORT_CRON="*/5 * * * *"` în loc să acumulați o sarcină utilă pe oră. Limitele lotului și rândurilor încă limitează fiecare rulare. Pornirea procesului este plătită pe destinație per rulare; aceasta tranzacționează un cost mic de pornire pentru izolarea buclei de evenimente a serverului, nu a redus utilizarea totală CPU.
+Când `includeBodies` este activat, preferați o cadență la nivel de minute, cum ar fi `OMNIROUTE_LOG_EXPORT_CRON="*/5 * * * *"` decât să acumulați o sarcină utilă pe oră. Limitele lotului și rândurilor încă limitează fiecare rulare. Pornirea procesului este plătită pe destinație per rulare; aceasta tranzacționează un cost mic de pornire pentru izolarea buclei de evenimente a serverului, nu a redus utilizarea totală CPU.
 
 ### Sarcini utile (indemnizații și completări)
 
@@ -68,9 +68,13 @@ Când `includeBodies` este activat, preferați o cadență la nivel de minute, c
 | `pipeline_error`                 | Detaliu despre eroare la nivel de conductă pentru un apel eșuat  |
 | `bodies_truncated`               | Adevărat când orice câmp de deasupra lovește `maxBodyBytes`      |
 
-Acesta este conținut prompt, așa este** dezactivat implicit** și în mod deliberat o alegere în funcție de destinație. Ceea ce se livrează este ceea ce arată tabloul de bord, deoarece exportul și `getCallLogById` împărtășesc rezoluția detaliilor: încărcăturile utile sunt deja igienizate prin PII și secretate atunci când sunt scrise, iar un apel efectuat cu o cheie `noLog` API nu stochează nicio sarcină utilă, deci nu este nimic de exportat.
+Acesta este conținut prompt, așa este** dezactivat implicit** și în mod deliberat o alegere în funcție de destinație. Ceea ce se livrează este ceea ce arată tabloul de bord, deoarece exportul și `getCallLogById` partajează rezoluția detaliilor. Redactarea are loc atunci când un apel este înregistrat, nu atunci când este exportat:
 
-Încărcările utile sunt citite pe rând din artefactul sistemului de fișiere, astfel încât hidratarea rulează numai pentru destinațiile care au solicitat-o. Un artefact lipsă sau corupt își exportă rezumatul cu încărcături utile nule, în loc să eșueze lotul și să blocheze cursorul.
+- **Acreditări:** câmpuri precum `api_key`, `authorization` și `password` sunt stocate ca `[REDACTED]`. O cheie lipită într-un prompt este text, nu un câmp, deci este stocată așa cum a fost introdusă.
+- **Date personale:** stocat ca primit implicit. Cu `PII_RESPONSE_SANITIZATION` activat, în `redact` (modul implicit) sau `block`, tipurile selectate în** Tabloul de bord → Settings → Security → PII masking** sunt mascate în cereri și răspunsuri. Numai `PII_REDACTION_ENABLED` nu este suficient: maschează cererea trimisă furnizorului, în timp ce cererea așa cum a trimis-o clientul și răspunsurile sunt stocate așa cum au fost primite. Activarea unui semnalizare nu modifică apelurile care sunt deja înregistrate.
+- **Chei fără jurnal:** un apel efectuat cu o cheie `noLog` API nu stochează nicio sarcină utilă, deci nu există nimic de exportat.
+
+Încărcările utile sunt citite pe rând din artefactul sistemului de fișiere, astfel încât hidratarea rulează doar pentru destinațiile care au solicitat-o. Un artefact lipsă sau corupt își exportă rezumatul cu încărcături utile nule, în loc să eșueze lotul și să blocheze cursorul.
 
 `maxBodyBytes` (implicit 262144) limitează fiecare câmp. Sarcinile utile mai lungi sunt** mai degrabă trunchiată decât scăpată** — un prompt decupat încă răspunde „ce a fost întrebat” — și rândul este marcat cu `bodies_truncated`. Deltele transmise în flux bucată cu bucată nu sunt exportate; răspunsul asamblat este deja în `pipeline_provider_response` și `pipeline_client_response`.
 

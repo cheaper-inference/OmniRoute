@@ -166,7 +166,7 @@ Omfattningar (v3.8): `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, 
 npm run test:all
 
 # Single test file (Node.js native test runner — most tests use this)
-node --import tsx/esm --test tests/unit/your-file.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/your-file.test.ts
 
 # Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
 npm run test:scoped            # changes in the last commit (or the working tree)
@@ -214,7 +214,7 @@ Anmärkningar om täckning:
 - Dess `--check-coverage` flaggor upprätthåller 60 % statements/lines/functions/branches. Det är det absoluta golvet i Hard Rule 9 i [`AGENTS.md`](../../../AGENTS.md), inte stapeln som avgör en pull-förfrågan.
 - Blockeringsfältet är täckningsspärren: `coverage.*` måtten i [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json), bedömd av CI** Rapportering** kontrollera. Läs de aktuella värdena från den filen, inte från ett dokument: releasen skärper dem med `npm run quality:ratchet -- --update`. En körning som passerar 60%-golvet kan fortfarande misslyckas med spärrhaken.
 - På en typisk utvecklingsmaskin kanske den monolitiska `npm run test:coverage` inte slutar. Hela sviten skriver tiotals gigabyte av obearbetad V8-täckning, och `c8` lägger ihop allt i slutet av körningen. CI kör det inte på det sättet. Varje enhetsskärva viker sin egen täckning och Täckningsjobbet kombinerar skärresultaten till en rapport ( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md), avsnitten "Enhetstäckning: sammanfogad per skärva" och "Täckningsspärren körs i `test-coverage`").
-- För att läsa resultatet som avgör en pull-begäran, öppna dess** Rapportering** kontrollera. Jobbsammanfattningen innehåller täckningsrapporten och spärrresultatet, och `coverage-report` artefakten innehåller `coverage-summary.json` och `coverage-report.md`. Jobbet körs bara när varje enhetsbit sprang och passerade. På en draft pull-begäran, på en pull-begäran klassificeras CI som att den inte har några kodändringar, eller efter en röd skärva,** Rapportering** visas som överhoppad, utan sammanfattning eller artefakt. På en pull-begäran utan utkast som ändrar kod och som öppnades från en gren av detta förråd,**PR Täckningskommentar** jobb publicerar rapporten som en kommentar. När täckning inte kördes, säger den kommentaren att täckningsartefakten inte var tillgänglig.
+- För att läsa resultatet som avgör en pull-begäran, öppna dess** Rapportering** kontrollera. Jobbsammanfattningen innehåller täckningsrapporten och spärrresultatet, och `coverage-report` artefakten innehåller `coverage-summary.json` och `coverage-report.md`. Jobbet körs bara när varje enhetsbit sprang och passerade. På en draft pull-begäran, på en pull-begäran klassificeras CI som att den inte har några kodändringar, eller efter en röd skärva,** Rapportering** visas som överhoppad, utan sammanfattning eller artefakt. På en icke-utkast-pull-förfrågan som ändrar kod och öppnades från en gren av detta arkiv,**PR Täckningskommentar** jobb publicerar rapporten som en kommentar. När täckning inte kördes, säger den kommentaren att täckningsartefakten inte var tillgänglig.
 - Om en PR ändrar produktionskod i `src/`, `open-sse/`, `electron/` eller `bin/`, måste den lägga till eller uppdatera automatiserade tester i samma PR
 - `npm run coverage:report` skriver ut den detaljerade fil-för-fil-rapporten från den senaste täckningskörningen
 - `npm run test:coverage:legacy` bevarar det äldre måttet för historisk jämförelse
@@ -224,7 +224,7 @@ Anmärkningar om täckning:
 
 Innan du öppnar en PR, använd [bidragets gyllene väg](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) för att köra den fokuserade loopen för det du ändrade. Hela enhetssviten (delad i CI, se [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, täckningsgolvet och spärrhaken (se "Täckningsanteckningar" ovan), och produktionsuppbyggnaden är CI ansvar — att köra dem lokalt lägger till ingen signal som PR kontrollerna inte redan ger dig, och på mindre maskiner kan det mätta värden (#8084):
 
-- Kör testfilerna som täcker din ändring: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- Kör testfilerna som täcker din ändring: `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts`
 - Kör `npm run lint`
 - Inkludera eller uppdatera automatiserade tester i samma PR närhelst produktionskoden ändras
 - I `node:test` filer, lägg varje toppnivå `await` (som `await import(...)`) före den första `test()` / `describe()`: under `--test-force-exit`, tester som registrerats efter det kan tyst aldrig köras (#18045; framtvingas av `npm run check:test-tla-order`)
@@ -403,7 +403,7 @@ Skriv enhetstester i `tests/unit/` som minst omfattar:
 
    ```bash
    npm run check:free-catalog-evidence
-   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/catalog-drift-live-manifest.test.ts
    ```
 
 6. Öppna PR och lägg till `Closes #<issue>` till dess beskrivning.

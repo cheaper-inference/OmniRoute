@@ -286,14 +286,14 @@ Transpordi seadistamise ja ulatuste määramise kohta vaadake faili [MCP-SERVER.
 
 ---
 
-## Kasutussoovitused
+## Toimimisnäpunäited
 
-- **Pealüliti:** `settings.skillsEnabled = false` blokeerib kõik käivitused ja tagastab HTTP `503` päringul `/api/skills/executions`. Register jätkab laadimist.
-- **Piirake väljuvat liiklust:** jätke `SKILLS_SANDBOX_NETWORK_ENABLED` määramata (vaikeväärtus), et liivakast oleks täielikult võrgust isoleeritud. Kutsepõhine `networkEnabled: true` nõuab endiselt peavärava luba.
-- **Lubage konkreetsed tõmmised:** lubatud üksuste loendi laiendamiseks määrake `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"`.
-- **Auditeerige käivitusi:** `/dashboard/skills/executions` ja `omniroute_skills_executions` pärivad mõlemad tabelit `skill_executions`. Edukad käivitused sisaldavad välja `durationMs`; ebaõnnestunud käivitused sisaldavad välja `errorMessage`.
-- **Vahemälu kehtetuks tunnistamine:** kutsuge pärast andmebaasi käsitsi muutmist välja `skillRegistry.invalidateCache()`; vastasel juhul oodake 60 s.
-- **Anonüümne tööruum:** kui `apiKeyId` on tühi, räsitakse kõik kutsed samasse `"anonymous"` tööruumi — jagamist arvestav kood peaks alati edastama tegeliku võtme.
+- **Pealüliti:** `settings.skillsEnabled = false` blokeerib kogu täitmise ja tagastab HTTP `503` `/api/skills/executions` Registri laadimine jätkub.
+- **Väljapääsu lukustamine:** Täieliku õhuvahega liivakasti jaoks hoidke `SKILLS_SANDBOX_NETWORK_ENABLED` määramata (vaikimisi). Kõne kohta `networkEnabled: true` on endiselt vaja peaväravat.
+- **Luba konkreetsed pildid:** määrake `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"`, et pikendada lubatud loendit.
+- **Auditi teostamised:** `/dashboard/omni-skills` vahekaart Täitmised ja tööriist `omniroute_skills_executions` MCP esitavad päringu `skill_executions`. Edukad jooksud hõlmavad `durationMs`; rikete hulka kuuluvad `errorMessage`.
+- **Vahemälu kehtetuks tunnistamine:** helistage `skillRegistry.invalidateCache()` pärast käsitsi DB redigeerimist; muidu oodake 60 s.
+- **Anonüümne tööruum:** kui `apiKeyId` on tühi, peavad kõik kõned samasse `"anonymous"` tööruumi räsivad — share-aware koodi alati edastama pärisvõtme.
 
 ---
 

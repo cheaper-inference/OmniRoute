@@ -768,7 +768,7 @@ Tieto kľúče idú do `providerSpecificData` pripojenia (napríklad cez `PUT /a
 
 - `toolNameMaxLength` (celé číslo, 1–1024) — pre pripojenia kompatibilné s formátom chatu OpenAI, ktorých brána odmieta dlhé názvy nástrojov. Dlhšie mená sa odošlú ako krátke aliasy a obnovia sa v odpovedi. OpenAI, Azure OpenAI, Azure AI Foundry, Mistral, NVIDIA, OpenCode Zen/Go a Muse Code už aliasy majú viac ako 64 znakov bez nastavenia. Hodnota pripojenia nahrádza predvolenú hodnotu Azure OpenAI / Azure AI Foundry (pripojenie Azure za prísnejšou bránou) a nastavuje limit pre vlastný kompatibilný uzol; OpenAI, Mistral, NVIDIA, OpenCode Zen/Go a Muse Code si zachovávajú svoj limit registra a ignorujú ho.
 - `quotaEndpoint` — koncový bod quota/credits brány, prečítajte si pás kvóty dashboardu a smerovanie s ohľadom na kvóty. Funguje na pripojeniach kompatibilných s OpenAI aj Anthropic; plný tvar je zdokumentovaný v `open-sse/services/usage/openaiCompatible.ts`.
-- `cache.cacheControlPassthrough`: nastavte ho na `"openai-format"` ak chcete, aby klientske značky `cache_control` zostali v požiadavkách vo formáte OpenAI pre upstreamy, ktoré ich akceptujú, ako napríklad proxy kompatibilné LiteLLM alebo Anthropic. Štandardne je vypnutá. Pripojenia kompatibilné s OpenAI to majú aj na palubnej doske, ako** Kontrola vyrovnávacej pamäte** v dialógových oknách Pridať a Upraviť pripojenie. Táto možnosť sama o sebe nestačí. s** Kontrola vyrovnávacej pamäte klienta** v automatickom režime (predvolené nastavenie) sa značky uchovávajú iba pre požiadavky kódu Claude a iba vtedy, keď pripojenie nastaví aj `cache.supportsPromptCaching` na `true`, ako v príklade nižšie. Ak ich chcete zachovať pre každého klienta, vyberte si** Vždy zachovať** namiesto toho. `PUT` nahradí celý objekt `cache`, takže pošlite oba kľúče.
+- `cache.cacheControlPassthrough`: nastavte ho na `"openai-format"` ak chcete, aby klientske značky `cache_control` zostali v požiadavkách vo formáte OpenAI pre upstreamy, ktoré ich akceptujú, ako napríklad proxy kompatibilné LiteLLM alebo Anthropic. Štandardne je vypnutá. Pripojenia kompatibilné s OpenAI to majú aj na palubnej doske, ako** Kontrola vyrovnávacej pamäte** v dialógových oknách Pridať a Upraviť pripojenie. Táto možnosť sama o sebe nestačí. s** Kontrola vyrovnávacej pamäte klienta** v automatickom režime (predvolené nastavenie) sa značky uchovávajú iba pre požiadavky kódu Claude a iba vtedy, keď pripojenie nastaví aj `cache.supportsPromptCaching` na `true`, ako v príklade nižšie. Ak ich chcete zachovať pre každého klienta, nechajte priechod zapnutý a nastavte ho** Kontrola vyrovnávacej pamäte klienta** do** Vždy zachovať** . `PUT` nahradí celý objekt `cache`, takže pošlite oba kľúče.
 
 ```json
 {
@@ -904,7 +904,7 @@ Konfigurovať cez** Dashboard → Nastavenia → Smerovanie** . Prístrojová do
 | **P2C (Sila dvoch možností)** | Vyberie 2 náhodné účty a cesty k zdravšiemu — vyrovnáva záťaž s uvedomením si zdravia                |
 | **Náhodný**                   | Náhodne vyberie účet pre každú požiadavku pomocou Fisher-Yates shuffle                               |
 | **Najmenej používané**        | Smeruje na účet s najstaršou časovou pečiatkou `lastUsedAt`, čím sa návštevnosť rozdeľuje rovnomerne |
-| **Optimalizované náklady**    | Smeruje na účet s najnižšou prioritou, pričom sa optimalizuje pre poskytovateľov s najnižšou cenou   |
+| **Optimalizované náklady**    | Smeruje na účet s najnižšou prioritou, optimalizuje sa pre poskytovateľov s najnižšou cenou          |
 
 **Pokročilé kombinované a automatické stratégie** (konfigurovateľné pre kombináciu alebo cez predpony `auto/*` — pozri [AUTO-COMBO.md](../routing/AUTO-COMBO.md) ):
 
@@ -1142,10 +1142,10 @@ Content-Type: multipart/form-data
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@audio.mp3" \
-  -F "model=openai/whisper-1"
+  -F "model=openai/gpt-transcribe"
 ```
 
-`deepgram/nova-3` je natívna trasa Deepgramu a potrebuje kľúč Deepgram API. Ak je nakonfigurovaný iba OpenRouter, použite `openrouter/deepgram/nova-3`.
+Predpona vyberie poskytovateľa. Keď tento poskytovateľ nemá žiadny kľúč, požiadavka sa dostane k prvému pripojenému poskytovateľovi, ktorý uvádza rovnaký model, takže `deepgram/nova-3` prechádza cez OpenRouter ak má kľúč iba OpenRouter.
 
 **Prevod reči na text (prepis)** poskytovatelia:
 
@@ -1195,7 +1195,7 @@ Je možné nastaviť globálne predvolené hodnoty komb** Dashboard → Settings
 
 Kombinované optimalizácie s nulovou latenciou sú voliteľné. Odísť** Optimalizácia s nulovou latenciou** deaktivované, aby sa zabránilo týmto funkciám latencie pretekať s záložnými cieľmi, preskakovať ciele na základe histórie TTFT alebo komprimovať záložné požiadavky; umožňuje nakonfigurované hedging, prediktívne preskoky TTFT a proaktívnu núdzovú kompresiu na výmenu vernosti routing/request za nižšiu latenciu chvosta.
 
-Zakázať** Vyrovnávacia pamäť tokenov odôvodnenia** keď upstream poskytovatelia vyžadujú prísne limity `max_tokens` / `maxOutputTokens`. Ak je povolené, kombinované smerovanie pridáva priestor pre model uvažovania iba pre modely so známym limitom výstupu a ponecháva limit tokenov klienta nezmenený, keď by bezpečná hodnota vo vyrovnávacej pamäti prekročila tento limit. Ak je klientsky limit už nad známym limitom, OmniRoute ho pred odoslaním upstream požiadavky zníži na tento limit.
+Zakázať** Vyrovnávacia pamäť tokenov odôvodnenia** keď upstream poskytovatelia vyžadujú prísne limity `max_tokens` / `maxOutputTokens`. Ak je povolené, kombinované smerovanie pridáva priestor pre model uvažovania iba pre modely so známym limitom výstupu a ponecháva limit tokenov klienta nezmenený, keď by bezpečná hodnota vo vyrovnávacej pamäti prekročila tento limit. Ak je limit klienta už nad známym limitom, OmniRoute ho pred odoslaním upstream požiadavky zníži na tento limit.
 
 ---
 

@@ -12,12 +12,11 @@ Guardrail 會在 OmniRoute 與上游提供者之間的邊界，強制執行安�
 
 這些 hook 不會在每個路由或每個回應上執行。若要將 guardrail 作為安全性控制使用，請先閱讀[涵蓋範圍與限制](#coverage-and-limits)。
 
-## 內建防護機制
+## 內建護欄
 
-登錄表會在匯入時依優先順序自動載入這些防護機制
-（請參閱 `registry.ts` → `registerDefaultGuardrails()`）：
+註冊表會在匯入時按優先順序自動載入這些護欄（請參閱`registry.ts` → `registerDefaultGuardrails()`）：
 
-| 優先順序 | 名稱                | 階段           | 檔案                      |
+| 優先事項 | 姓名                | 階段           | 文件                      |
 | -------- | ------------------- | -------------- | ------------------------- |
 | `1`      | `agent-guard`       | `preCall`      | `agentGuard/guardrail.ts` |
 | `5`      | `vision-bridge`     | `preCall`      | `visionBridge.ts`         |
@@ -27,231 +26,123 @@ Guardrail 會在 OmniRoute 與上游提供者之間的邊界，強制執行安�
 | `20`     | `prompt-injection`  | `preCall`      | `promptInjection.ts`      |
 | `95`     | `credential-masker` | `pre` + `post` | `credentialMasker.ts`     |
 
-優先順序數字較小者會**先**執行。
+運行較低優先級的號碼**第一的**。
 
-### Vision Bridge（`visionBridge.ts`）— 模態橋接 PR-1
+### Vision Bridge (`visionBridge.ts`) — Modality Bridge PR-1
 
-GLM 5.3 基礎模型以及 `glm-5.3-{low,high,max}` 具有明確的
-`supportsVision:false` 登錄表／規格中繼資料。GLM 5.3 Flash 變體
-仍是原生視覺模型。Claude Code 的 `/v1/messages` 路由會在 Claude-to-OpenAI
-轉譯之前進入共用的 `handleChat` 呼叫前防護機制鏈；巢狀的
-`Read` 工具結果影像必須在該轉譯將其提升為 OpenAI `image_url` 內容之前
-先進行描述或處理（#17069）。
+GLM 5.3 基本模型和`glm-5.3-{low,high,max}`具有顯式`supportsVision:false` registry/spec資料。 GLM 5.3 Flash 變體仍然是原生視覺型號。 Claude Code的`/v1/messages`路由進入共享`handleChat`預先呼叫護欄鏈**前**Claude 到 OpenAI 的翻譯；嵌套的`Read`工具結果圖像必須在翻譯將其提升為OpenAI `image_url`內容 (#17069) 之前進行描述或處理。
 
-攔截傳送至**非視覺模型**且包含影像的請求，並將整個請求重新路由至具備視覺能力的模型，或使用可設定的視覺模型產生文字描述來替換影像部分，之後再呼叫上游。這讓純文字提供者能透明地處理多模態承載內容。
+攔截針對的影像承載請求**非視覺模型**並將整個請求重新路由到支援視覺的模型，或在上游呼叫之前用可配置視覺模型產生的文字描述取代圖像部分。這使得純文字提供者能夠透明地處理多模式負載。
 
-流程：
+流動：
 
-1. 如果目標模型已支援視覺功能，則略過（除非它出現在強制橋接清單 `isVisionBridgeForcedModel` 中）。
-2. 透過 `extractImageParts(messages)`（`visionBridgeHelpers.ts`）擷取影像部分；該函式會委派給 `open-sse/utils/mediaParts.ts` 中的**統一媒體偵測器** `detectMediaParts()` — 這是與組合相容性篩選器共用的唯一真實來源。擷取僅允許 `replaceImageParts` 可插回的形狀（擷取↔替換契約）：OpenAI `image_url`、Anthropic base64 `source.type:"base64"`、Anthropic URL `source.type:"url"`，以及 Responses API `input_image`。Claude Code `tool_result.content` 和 Responses 工具輸出中巢狀的相符影像也會在其原始路徑擷取並替換；僅作為指示器的形狀屬於組合篩選器素材，不會被擷取。
-   如果找不到任何影像，則略過。
-3. 透過 `resolveVisionBridgeRuntimeSettings()`（`src/shared/constants/modalityBridgeDefaults.ts`）解析執行階段設定：新的 `modalityBridge*` 設定鍵優先；舊版 `visionBridge*` 鍵會保留作為**單一週期的備援**（回滾窗口）。橋接停用時，會在進行任何媒體遍歷之前略過。
+1. 如果目標模型已經支援視覺，則跳過（除非它出現在強制橋列表`isVisionBridgeForcedModel`中）。
+2. 透過`extractImageParts(messages)` (`visionBridgeHelpers.ts`) 提取圖像部分，委託給**統一媒體偵測器**`open-sse/utils/mediaParts.ts` —的`detectMediaParts()`與組合相容性過濾器共用單一事實來源。提取列入`replaceImageParts`可以拼接回來的形狀（提取↔替換合約）： OpenAI `image_url`、 Anthropic base64 `source.type:"base64"`、 Anthropic URL `source.type:"url"`和 Responses API `input_image`。嵌套在Claude代碼`tool_result.content`和回應工具輸出中的匹配圖像也會被提取並替換到其原始路徑；僅指示符形狀是組合過濾器材料，不會被提取。如果沒有找到則跳過。
+3. 透過`resolveVisionBridgeRuntimeSettings()` (`src/shared/constants/modalityBridgeDefaults.ts`) 解析執行時間設定：新的`modalityBridge*`設定鍵 win；遺留的`visionBridge*`鑰仍然是**單週期回退**（回滾視窗）。當橋被禁用時，在任何媒體遍歷之前跳過。
 4. 模式選擇器（`modalityBridgeVisionMode`，見下表）決定重新路由與描述。重新路由返回`modifiedPayload`僅交換`model` ，加上元`{ rerouted, fromModel, toModel, imagesKept }`。當`auto/vision`請求在自動或重新路由模式下解析回`auto/vision`時，所選模型會收到原始影像。路由器需要所選模型和任何回退（包括連接預設選擇的模型）上的本機映像支援。對於遠端影像URL，路由器將第三方 Claude 格式傳輸和MiniMax程式碼視為僅內聯，並且可以嘗試支援 URL 的後備。 Anthropic自己的API可以直接接收URL 。顯式描述模式仍然使用標題路徑。
-5. 描述路徑：將影像數量限制為 `maxImages`，組合具備任務感知能力的提示，查詢描述快取，並**平行**呼叫視覺模型（`Promise.allSettled`），在原位置插入 `[Image N]: <description>` 文字部分。描述失敗會產生 `null`：對未知／具備視覺能力的目標，原始影像會被保留（#4012）；但對**已確認為純文字的直接目標**或零視覺能力組合，所有未描述的影像都會明確插入 `(unavailable — no vision-capable provider connected)` 文字佔位符，包括部分失敗以及超出描述呼叫上限的影像（#17069）。現有的全數失敗組合描述備援仍會保留（#8430）。
-6. 傳回 `modifiedPayload` + 中繼資料（`imagesProcessed`、`descriptions`、`processingTimeMs`、`visionModel`）。
+5. 描述路徑：在`maxImages`上捕捉影像，寫任務感知提示，查閱描述快取，呼叫視覺模型**並聯**(`Promise.allSettled`)，並在其位置注入`[Image N]: <description>`文字部分。失敗的描述會產生`null`：為unknown/vision-capable目標（#4012）保留原始影像，但是**已確認的純文字直接目標**或零視覺組合為每個未描述的影像取得明確的`(unavailable — no vision-capable provider connected)`文字存根，包括部分失敗和超出描述呼叫上限 (#17069) 的影像。現有的全部失敗的組合描述後備仍然存在（#8430）。
+6. 返回`modifiedPayload` +元（`imagesProcessed`、 `descriptions`、 `processingTimeMs`、 `visionModel`）。
 
-#### 模式選擇器（`modalityBridgeVisionMode`）
+#### 模式選擇器 (`modalityBridgeVisionMode`)
 
-| 模式       | 預設 | 行為                                                                                                                                                                          |
-| ---------- | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `auto`     | ✔    | 保留舊版啟發式邏輯，不作變更（#6640/#7204）：非組合／`auto/` 模型會重新路由至最佳視覺模型，除非原始模型已具備可用的憑證（此時進行描述）；組合目標一律進行描述。               |
-| `describe` |      | 一律進行描述 — 完全略過重新路由區塊；使用者選擇的模型一律負責回答。                                                                                                           |
-| `reroute`  |      | 強制重新路由：略過保留具備憑證模型的防護。重新路由**目標**的憑證防護仍會套用 — 沒有可用的視覺目標時，橋接會以清楚的錯誤訊息阻擋，而不會進行描述或將原始影像傳送至純文字目標。 |
+| 模式       | 預設 | 行為                                                                                                                                                                                     |
+| ---------- | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auto`     | ✔    | 傳統啟發式，未受影響（#6640/#7204）：非組合/`auto/`模型重新路由到最佳視覺模型，除非原始模型已經具有可用的憑證（然後描述）；組合目標總是描述。                                            |
+| `describe` |      | 總是描述—重新路由區塊被完全跳過；使用者選擇的模型總是會回答。                                                                                                                            |
+| `reroute`  |      | 強制重新路由：繞過 keep-credentialed-model 防護。改道——**目標**當不存在可用的視覺目標時，Credential Guard 仍然會應用— ，橋會阻止並顯示明顯的錯誤，而不是描述或發送原始圖像到純文字目標。 |
 
-強制模式會在自動啟發式邏輯執行之前短路處理；`auto` 行為與 PR-1 防護機制完全逐位元組相同。
+強制模式短路**前**自動啟發式運行； `auto`行為與pre-PR-1護欄位元組相同。
 
-#### API 金鑰範圍（`visionBridgeKeyScope.ts`）
+#### API 金鑰範圍 (`visionBridgeKeyScope.ts`)
 
-當呼叫端的 API 金鑰限制了 `allowedConnections`、配額池
-(`allowedQuotas`) 或模型 (`allowedModels` / `blockedModels` /
-`modelAccessMode: "restricted"` / `disableNonPublicModels`) 時，橋接器只會挑選該金鑰可使用的重新路由與描述模型，以及該金鑰可使用的連線。描述呼叫接著一律會透過 OmniRoute 自我迴圈，並帶有 `x-omniroute-self-loop-key-id` 標頭，因此接收端的聊天請求會再次強制套用該金鑰的連線與模型政策。`enforceApiKeyPolicy()` 僅會在同時具備自我迴圈 bearer 的情況下接受該標頭，因此它只能縮小存取範圍，而無法擴大；無法解析的 ID 也會被拒絕。
+當呼叫者的API鑰限制`allowedConnections`、配額池 (`allowedQuotas`) 或模型 (`allowedModels` / `blockedModels` / `modelAccessMode: "restricted"` / `disableNonPublicModels`) 時，橋接器僅在金鑰可能使用的連接上選擇重新路由並描述金鑰可能使用的模型。然後，描述呼叫總是使用`x-omniroute-self-loop-key-id`標頭進行OmniRoute自循環，因此接收聊天請求會再次強制執行該金鑰的連線和模型策略。 `enforceApiKeyPolicy()`僅尊重該標頭和自環承載，因此它只能縮小存取範圍，並且拒絕無法解析的 id。
 
-如果金鑰未獲准使用任何視覺模型，**已確認為純文字的目標**會在本機拒絕影像請求，並回傳清楚的 HTTP 400，而不是將影像位元組轉送給無法處理的上游服務 (#17069)。對於視覺能力未知或原生支援視覺的目標，描述路徑會保留先前的失敗開放行為（meta `{ skipped: true, reason: "no_permitted_vision_model" }`）。沒有金鑰的請求，以及沒有這些限制的金鑰，其行為完全維持不變。
+如果密鑰不允許使用視覺模型，則**已確認的純文字目標**使用明確的HTTP 400 在本地拒絕映像請求，而不是將影像位元組轉送到無能力的上游 (#17069)。對於具有未知或本機視覺功能的目標，描述路徑保留其先前的故障開啟行為（meta `{ skipped: true, reason: "no_permitted_vision_model" }`）。沒有金鑰的請求以及沒有這些限制的金鑰的行為與以前完全相同。
 
-#### 具任務感知能力的描述提示 (`modalityBridgeVisionTaskAware`)
+#### 任務知覺描述提示（`modalityBridgeVisionTaskAware`）
 
-預設值為 **true**。`composeVisionPrompt()` (`visionBridgeHelpers.ts`) 會將**最後一則使用者訊息**的文字（截斷至 500 個字元）附加至基本描述提示，引導描述內容聚焦於使用者實際提出的要求（codex-vision-proxy 模式），並要求視覺模型轉錄可見文字。停用旗標時，或沒有使用者文字時，會原樣使用基本提示。
+預設**真的**。 `composeVisionPrompt()` (`visionBridgeHelpers.ts`) 附加文本**最後一條用戶訊息**（截斷為 500 個字元）到基本描述提示，將描述轉向使用者實際詢問的內容（codex-vision-proxy 模式）並要求視覺模型轉錄可見文字。當關閉—標誌或沒有使用者文字—時，基本提示符號將保持不變。
 
-描述自我迴圈本身的 OpenAI 相容請求（`visionBridgeHelpers.ts` 中的 `callVisionModelSingle()`）一律會要求 `image_url.detail: "high"` — 無條件套用於每個呼叫端／提供者，不會受任何用戶端訊號控制。低詳細度取樣會降低 OCR 準確度，而這正是該提示要求執行的文字轉錄任務，因此無論原始傳入請求使用何種詳細度，描述呼叫本身一律要求高詳細度。這只會影響內部描述請求主體；不會改變 OmniRoute 如何在主要請求中轉送呼叫端自己的 `image_url.detail` — 該預設值是在 `open-sse/handlers/chatCore/upstreamBody.ts` 的 `defaultImageDetail()` 中分開套用，且僅適用於偵測到的 OpenCode 用戶端。描述自我迴圈的 Anthropic 線上格式分支沒有 `detail` 欄位，不受任一預設值影響。
+對於每個caller/provider，描述自循環自己的 OpenAI 相容請求（`callVisionModelSingle()` in `visionBridgeHelpers.ts`）始終無條件請求`image_url.detail: "high"` — ，而不是在任何客戶端訊號上門控。低細節採樣會降低該提示所要求的文本轉錄任務的OCR準確性，因此無論原始入站請求使用什麼細節級別，描述呼叫本身始終要求高細節。這只會影響內部描述請求體；它不會更改OmniRoute在主請求—上轉送呼叫者自己的`image_url.detail`方式，預設值是單獨應用，並且僅適用於`defaultImageDetail()` (`open-sse/handlers/chatCore/upstreamBody.ts`) 中偵測到的OpenCode客戶端。描述自循環的Anthropic有線格式分支沒有`detail`字段，且不受任一預設值的影響。
 
-#### 描述輸出上限 (`modalityBridgeVisionMaxChars`)
+#### 描述輸出上限（`modalityBridgeVisionMaxChars`）
 
-| Key                            | Default | Range            |
-| ------------------------------ | ------- | ---------------- |
-| `modalityBridgeVisionMaxChars` | `0`     | `0` 或 100–50000 |
+| 鑰匙                           | 預設 | 範圍            |
+| ------------------------------ | ---- | --------------- |
+| `modalityBridgeVisionMaxChars` | `0`  | `0`或 100–50000 |
 
-`0`（預設值）表示**沒有上限** — `callVisionModel()` 傳回的描述會未經修改直接傳遞，保留既有行為。100–50000 範圍內的任何值都會在重新插入為 `[Image N]: <description>` 之前，以 `…` 尾碼截斷描述（`src/lib/guardrails/visionBridge.ts` 中的 `VisionBridgeGuardrail.preCall()`）。對於需要下游模型取得完整轉錄內容的詳細 OCR 任務，請提高此值；對於冗長的視覺模型，則可降低此值以限制 Token 使用量。
-儀表板欄位位於 Vision 分頁的 Advanced 面板（`ModalityBridgeVisionTab.tsx` 中的 `modality-bridge-max-chars`），會將 1 到 99 之間的任何值向上限制為 100，但明確的 `0` 不受影響 — `0` 本身是有效的 Zod 值（`z.union([z.literal(0), z.number().int().min(100).max(50000)])`），不只是「未設定」的預設值。
+`0` （預設）意味著**沒有上限**— `callVisionModel()`傳回的描述未經修改地傳遞，保留現有行為。 100–50000 範圍內的任何值都會在將描述拼接回`[Image N]: <description>` （ `src/lib/guardrails/visionBridge.ts`中的`VisionBridgeGuardrail.preCall()` ）之前截斷帶有`…`後綴的描述。對於細節繁重的OCR任務，下游模型需要完整轉錄，請提高此值；降低它以限制閒聊視覺模型上的代幣使用。儀表板欄位位於「Vision」標籤的「進階」面板（ `ModalityBridgeVisionTab.tsx`中的`modality-bridge-max-chars` ）中，並將 1 到 99 之間的任何值限制在 100 下限，同時保留顯式`0`不變— `0`本身就是一個有效的Zod值 (`z.union([z.literal(0), z.number().int().min(100).max(50000)])`)，而不僅僅是「未設定」的預設值。
 
-#### 描述快取 (`modalityBridge/bridgeCache.ts`)
+#### 描述快取（`modalityBridge/bridgeCache.ts`）
 
 用於描述輸出的記憶體中LRU + TTL快取，在進程範圍內共享。視覺密鑰對序列化影像引用、基本提示和配置的橋接模型進行雜湊處理。它不包括任務感知提示或實際回答的模型，這在回退後可能會有所不同，因此客戶端稍後重新發送的未更改圖像會重用其描述。不帶提供者前綴且解析為特定目標的模型名稱使用相同的共享快取。失敗的描述永遠不會被快取。設定:
 
-| Key                             | Default | Range   |
-| ------------------------------- | ------- | ------- |
-| `modalityBridgeCacheEnabled`    | `true`  | —       |
-| `modalityBridgeCacheTtlMinutes` | `60`    | 1–1440  |
-| `modalityBridgeCacheMaxEntries` | `200`   | 10–5000 |
+| 鑰匙                            | 預設   | 範圍    |
+| ------------------------------- | ------ | ------- |
+| `modalityBridgeCacheEnabled`    | `true` | —       |
+| `modalityBridgeCacheTtlMinutes` | `60`   | 1–1440  |
+| `modalityBridgeCacheMaxEntries` | `200`  | 10–5000 |
 
-#### 遠端影像正規化（自我迴圈描述／base64 擷取）
+#### 遠程影像歸一化（自循環describe/base64獲取）
 
-當橋接器自行擷取**遠端**影像時 — Anthropic 描述自我呼叫與 claude 線上格式的 base64 轉換（`ensureBase64ImagesForClaudeWire`）都會透過 `visionBridgeHelpers.ts` 中的 `fetchRemoteImageAsDataUri()` 執行 — 產生的 data URI 會在嵌入視覺模型請求前，先傳入 `open-sse/utils/imageNormalize.ts` 中的 `normalizeDataUri()`。過大的影像會縮小至**長邊 2048px**（符合 OpenAI／Anthropic 已在伺服器端套用的調整大小上限），可減少上傳位元組數與延遲，同時不改變視覺模型所看到的內容。調整大小使用 `sharp`，並透過動態匯入載入：若其原生二進位檔在某個平台上載入失敗，`normalizeDataUri()` **絕不會擲出例外** — 它會回退為直接傳遞原始位元組，因此描述／base64 轉換路徑始終能正常運作。非影像位元組（擷取結果未回傳可解碼影像時）也會原封不動地傳遞。此正規化僅套用於橋接器為自身自我呼叫所擷取的影像 — 絕不會套用至呼叫端的原始直通 payload，符合僅選擇性變更的原則（硬性規則 #20）。
+當橋獲取一個**偏僻的**圖像本身— Anthropic描述自呼叫和 claude-wire-format Base64 轉換 (`ensureBase64ImagesForClaudeWire`)，兩者均透過`visionBridgeHelpers.ts` —中的`fetchRemoteImageAsDataUri()`產生的資料URI在嵌入視覺模型請求之前透過`normalizeDataUri()` (`open-sse/utils/imageNormalize.ts`) 傳遞。超大圖像被縮小到**2048px 長邊**（匹配調整大小上限OpenAI/Anthropic已經應用於伺服器端），這會在不改變視覺模型所看到的內容的情況下削減上傳bytes/latency 。調整大小使用`sharp`，透過動態導入載入：在其本機二進位檔案無法載入的平台上， `normalizeDataUri()`**從不拋出**—它會回退到原始位元組的直通，因此describe/base64-conversion路徑始終保持工作。非圖像位元組（未返回可解碼圖像的提取）也會原封不動地傳遞。這種標準化的範圍僅限於橋接器為其自己的自呼叫—獲取的圖像，它永遠不會應用於呼叫者的原始直通有效負載，這與僅選擇加入突變原則（硬規則#20）一致。
 
-#### 設定結構描述 + 遷移
+#### 設定架構+遷移
 
-新的 `modalityBridge*` 金鑰會在
-`src/shared/validation/settingsSchemas.ts` 的 `updateSettingsSchema` 中透過 Zod
-進行驗證：`modalityBridgeVisionEnabled`、
-`modalityBridgeVisionMode`、`modalityBridgeVisionModel`、
-`modalityBridgeVisionTaskAware`、`modalityBridgeVisionPrompt`、
-`modalityBridgeVisionTimeout`、`modalityBridgeVisionMaxImages`、
-`modalityBridgeVisionMaxChars`、`modalityBridgeCache*` 三項，以及 Audio
-Bridge 使用的 `modalityBridgeAudio*` 群組。Migration
-`141_modality_bridge_settings.sql` 會將現有的舊版
-`visionBridge*` 值複製到對應的新金鑰（具冪等性，絕不覆寫操作者已設定的
-`modalityBridge*` 值）；舊版金鑰會在一個發行週期內繼續作為讀取回退值接受。
+新的`modalityBridge*`密鑰在`updateSettingsSchema` (`src/shared/validation/settingsSchemas.ts`) 中經過 Zod 驗證： `modalityBridgeVisionEnabled`、 `modalityBridgeVisionMode`、 `modalityBridgeVisionModel`、 `modalityBridgeVisionTaskAware`、 `modalityBridgeVisionPrompt`、 `modalityBridgeVisionTimeout`、 `modalityBridgeVisionMaxImages`、 `modalityBridgeVisionMaxChars`、 `modalityBridgeCache*`三重奏和音頻橋使用的`modalityBridgeAudio*`組。遷移`141_modality_bridge_settings.sql`將現有的舊`visionBridge*`值複製到匹配的新鍵（冪等，永遠不會覆蓋運算符設定的`modalityBridge*`值）；舊金鑰仍然被接受作為一個發布週期的讀取回退。
 
-#### 透明度標頭 + 統計資料
+#### 透明度標題+統計數據
 
-經描述轉換的回應會帶有
-`x-omniroute-modality-bridge: image->text;model=<visionModel>;parts=<n>`
-（由 `modalityBridge/bridgeStats.ts` 中的
-`buildModalityBridgeHeader()` 建立，並由
-`src/sse/handlers/chatHelpers.ts` 中的
-`withModalityBridgeHeader()` 加入）。重新路由的請求**不會**帶有標頭——
-因為承載內容未被修改，而模型交換已會顯示在回應主體的 `model` 欄位中。
+描述轉換的回應攜帶`x-omniroute-modality-bridge: image->text;model=<visionModel>;parts=<n>` （由`modalityBridge/bridgeStats.ts`中的`buildModalityBridgeHeader()`構建，由`src/sse/handlers/chatHelpers.ts`中的`withModalityBridgeHeader()`標記）。重新路由的請求獲取**不**header —有效負載未受影響，且模型交換已在回應正文的`model`欄位中可見。
 
-`GET /api/modality-bridge/stats`（管理驗證，與
-`GET /api/settings` 位於相同層級）會回傳 `vision`、`audio` 和 `video` 的
-記憶體內各模態計數器
-`{ attempts, successes, bridged, cacheHits, failures, totalLatencyMs,
-latencySamples, averageLatencyMs, lastUsedAt }`。
-`averageLatencyMs` 使用 `latencySamples` 而非所有嘗試次數作為分母；沒有計時
-的操作不會捏造零毫秒樣本。`bridged` 仍是成功轉換的向後相容別名；失敗的
-嘗試不會遞增此值。
-計數器會在程序重新啟動時重設，此為設計使然
-（遙測資料，而非會計資料）。
+`GET /api/modality-bridge/stats` （管理驗證，與`GET /api/settings`相同層）傳回`vision`、 `audio`和`video`的記憶體中每種模式計數器`{ attempts, successes, bridged, cacheHits, failures, totalLatencyMs, latencySamples, averageLatencyMs, lastUsedAt }` 。 `averageLatencyMs`使用`latencySamples`（不是所有嘗試）作為其分母；沒有計時的操作不會產生零毫秒樣本。 `bridged`仍然是成功轉換的向後相容別名；失敗的嘗試不會增加它。根據設計，計數器在進程重新啟動時重置（遙測，而不是會計）。
 
-#### 儀表板設定
+#### 儀表板配置
 
-專用的儀表板頁面為
-`/dashboard/settings/modality-bridge`。其可由 URL 指定的 `Vision`、
-`Audio` 和 `Video` 分頁在切換 `tab` 值時會保留查詢參數。
-Vision 分頁提供啟用設定、模式、模型選擇（包括自動預設值）、依任務提示、
-進階逾時／影像／描述長度／快取限制、執行階段計數器，以及受保護的範例請求。
-Audio 分頁也已可運作：提供啟用設定、僅限 STT 的模型選擇器（含 Auto）、
-逾時／最大片段限制、音訊計數器，以及 `input_audio` 範例測試。
-Video 分頁具備完整功能：會回報 FFmpeg／ffprobe 執行階段狀態——四種明確的
-UI 狀態之一（探查正在進行或無法完成時為 `unknown`、在非迴路位址的儀表板
-主機上於用戶端略過探查時為 `restricted`、探查後確認缺少時為 `unavailable`，
-或顯示 FFmpeg／ffprobe 版本且狀態為 `available`）——會保存
-啟用／模型／影格／影片／逾時限制，將模型選擇器篩選為具視覺能力的模型，
-並提供影片計數器。
+專用儀表板頁面是`/dashboard/settings/modality-bridge`。其 URL 可尋址`Vision`、 `Audio`和`Video`選項卡在切換`tab`值時保留查詢參數。 Vision 標籤公開啟用、模式、模型選擇（包括自動預設值）、任務感知提示、進階timeout/image/description-length/cache限制、執行時間計數器和受保護的範例請求。 「音訊」標籤也是即時的：它公開支援、具有自動功能的僅 STT 模型選擇器、 timeout/max-clip限制、音訊計數器和`input_audio`樣本測試。 “視頻”選項卡具有功能性：它報告FFmpeg/ffprobe運行時狀態—四種顯式UI狀態之一（探測正在運行或無法完成時的`unknown` 、客戶端跳過探測的非環回儀表板主機上的`restricted` 、探測到並確認丟失後的`unavailable` ，或帶有FFmpeg/ffprobe版本的`available` ） —保留enable/model/frame/video/timeout限制，將模型選擇器過濾為支持視覺的模型，並公開視頻計數器。
 
-AI 設定下原有的 Vision Bridge 卡片是通往新頁面的相容性連結；它不再擁有
-第二份表單。Media Providers 也會將 Image-to-Text 和 Speech-to-Text 工作流程
-連結至對應的 Modality Bridge 分頁，同時保留現有的 Speech-to-Text
-playground。
+之前AI設定下的Vision Bridge卡是新頁面的兼容性連結；它不再擁有該表格的第二份副本。媒體提供者還將圖像到文字和語音到文字工作流程連結到對應的模態橋選項卡，而無需刪除現有的語音到文字遊樂場。
 
-**自我迴圈准入繞過：**當描述呼叫經由 OmniRoute 自身的
-`/v1` 自我迴圈（非標準提供者模型）路由時，子請求會傳送
-`x-omniroute-admission-bypass: internal`，並使用解析後的自我迴圈憑證進行
-驗證——本機模式下使用本地的 `sk_omniroute` sentinel，或使用操作者設定的
-`OMNIROUTE_API_KEY`／`ROUTER_API_KEY` 環境金鑰（#1350），如此一來
-`REQUIRE_API_KEY=true` 部署仍可執行描述呼叫。只有完全符合的憑證才會獲准
-繞過，因此外部用戶端無法利用此標頭略過准入。
+**Self-loop admission bypass:** when the describe call routes through OmniRoute's own `/v1` self-loop (non-standard provider model), the sub-request sends `x-omniroute-admission-bypass: internal` and is authenticated with the resolved self-loop credential — the local `sk_omniroute` sentinel in local mode, or the operator-configured `OMNIROUTE_API_KEY` / `ROUTER_API_KEY` env key (#1350) so `REQUIRE_API_KEY=true` deployments can still run the describe call. The bypass is only honored for those exact credentials, so external clients cannot use the header to skip admission.
 
-舊版預設值位於 `src/shared/constants/visionBridgeDefaults.ts`；新的
-模式／依任務／快取預設值及設定解析器位於
-`src/shared/constants/modalityBridgeDefaults.ts`。防護機制提供
-`deps` 建構函式選項，讓測試可以注入虛假的 `getSettings` 和
-`callVisionModel` 實作。
+舊版預設值位於`src/shared/constants/visionBridgeDefaults.ts`中；新的mode/task-aware/cache預設值和設定解析器位於`src/shared/constants/modalityBridgeDefaults.ts`中。護欄公開了`deps`建構函式選項，因此測試可以注入偽造的`getSettings`和`callVisionModel`實作。
 
-### Audio Bridge（`audioBridge.ts`）—— Modality Bridge PR-3
+### 音頻橋 (`audioBridge.ts`) —模態橋PR-3
 
-會在含音訊的聊天請求到達已知不接受音訊輸入的目標之前攔截請求。它絕不會
-重新路由聊天請求：音訊部分會透過現有的 OpenAI 相容 multipart 端點進行轉錄，
-而選定的聊天模型會繼續使用文字轉錄內容。
+在音訊聊天請求到達未知接受音訊輸入的目標之前攔截它們。它永遠不會重新路由聊天請求：音訊部分透過現有的 OpenAI 相容的多部分端點進行轉錄，並且所選的聊天模型繼續使用文字轉錄。
 
-流程：
+流動：
 
-1. 透過 `getResolvedModelCapabilities()` 解析 `supportsAudio`。明確的
-   provider-registry 中繼資料優先，其次是靜態模型中繼資料，再其次是已同步的
-   `modalities_input`。已宣告但不含 `audio` 的輸入清單表示 `false`；沒有任何
-   功能支援證據則保持為 `null`。`false` 和 `null` 都會啟用保守橋接，而
-   `true` 則略過橋接。
-2. 解析 `modalityBridgeAudio*` 設定，並透過共用的 `detectMediaParts()` 偵測器，
-   從每則訊息中擷取可插入的頂層音訊部分。支援的線路格式包括 OpenAI
-   `input_audio`、`audio_url`，以及 `source.media_type: "audio/*"`。巢狀音訊會
-   被偵測以供路由使用，但不會透過拼接路徑移除。工作量受
-   `modalityBridgeAudioMaxClips` 限制；後續部分保持不變。
-3. 遵循已設定的 `provider/model`，或讓 `selectAudioBridgeModel()` 依穩定的目錄
-   順序遍歷 `AUDIO_TRANSCRIPTION_PROVIDERS`，並選取第一個具有可用作用中提供者
-   憑證的模型。
-4. `callAudioTranscription()` 會將 base64／data URI 音訊轉換為多部分
-   `file`，或透過具備 DNS 鎖定且上限為 25 MB 的僅允許公開目的地的輸出防護，
-   下載遠端 `audio_url`。接著將檔案與選取的模型 POST 至本機
-   `/v1/audio/transcriptions` 自迴圈，並使用 `resolveSelfLoopBearer()` 進行
-   驗證。現有的轉錄路由會執行正常的憑證查找、冷卻／速率限制處理，以及提供者
-   分派。
-5. 成功的呼叫會將其部分替換為 `[Audio N]: <transcript>`。呼叫會以
-   `Promise.allSettled` 執行：個別失敗時會保留原始音訊部分（#4012 契約）。若
-   所有呼叫都失敗，且已證實目標的 `supportsAudio === false`，則部分會變為
-   `[Audio N]: (unavailable — no STT provider connected)`（#8430 契約）。對於
-   未知目標（`null`），全部失敗的結果會保持不變。已證實僅支援文字的目標若沒有
-   可用的 STT 憑證，則會收到相同的明確替代文字，而不會發出網路呼叫。
+1. 透過`getResolvedModelCapabilities()`解析`supportsAudio` 。明確的提供者註冊表元數據獲勝，然後是靜態模型元數據，然後是同步的`modalities_input`。沒有`audio`的聲明輸入清單是`false`；沒有能力證據仍然存在`null`。 `false`和`null`都啟動保守橋，而`true`繞過它。
+2. 解析`modalityBridgeAudio*`設定並透過共用`detectMediaParts()`偵測器從每個訊息中提取可拼接的頂級音訊部分。支援的線形狀為OpenAI `input_audio`、 `audio_url`和`source.media_type: "audio/*"`。偵測到嵌套音訊以進行路由，但不會被拼接路徑刪除。工作的上限為`modalityBridgeAudioMaxClips`；後面的部分不變。
+3. 尊重已配置的`provider/model`，或讓`selectAudioBridgeModel()`按穩定的目錄順序遍歷`AUDIO_TRANSCRIPTION_PROVIDERS`並選擇具有可用的活動提供者憑證的第一個模型。
+4. `callAudioTranscription()`將base64/data-URI音訊轉換為多部分`file`，或透過具有DNS固定和 25 MB綁定的僅限公共出站防護下載遠端`audio_url` 。然後，它POSTs檔案並選擇模型到本機`/v1/audio/transcriptions`自循環，並使用`resolveSelfLoopBearer()`進行身份驗證。現有的轉錄路由執行正常的憑證查找、 cooldown/rate-limit處理和提供者調度。
+5. 成功的呼叫將其部分替換為`[Audio N]: <transcript>`。使用`Promise.allSettled`運行的呼叫：單一故障保留原始音訊部分（#4012合約）。如果每次呼叫都失敗且目標被證明為`supportsAudio === false`，則這些部分將變成`[Audio N]: (unavailable — no STT provider connected)` （#8430合約）。對於未知目標（`null`），全部失敗結果保持不變。沒有可用STT憑證的經過驗證的純文字目標會接收相同的明確存根，而不發出網路呼叫。
 
-成功的轉錄會使用程序範圍的 Modality Bridge LRU／TTL 快取。索引鍵結合音訊
-參照、穩定的 `audio-transcription` 作業標籤，以及選取的 STT 模型；失敗不會
-被快取。音訊嘗試會更新共用的 `bridged`、`cacheHits`、`failures` 和
-`lastUsedAt` 計數器。經轉換的回應會攜帶
-`x-omniroute-modality-bridge: audio->text;model=<sttModel>;parts=<n>`；未變更的
-請求不會收到 Audio Bridge 區段。
+成功的轉錄使用進程範圍的 Modality Bridge LRU/TTL快取。金鑰結合了音訊參考、穩定的`audio-transcription`操作標籤、以及選定的STT模型；失敗永遠不會被快取。音訊嘗試更新共享`bridged`、 `cacheHits`、 `failures`和`lastUsedAt`計數器。轉換後的回應帶有`x-omniroute-modality-bridge: audio->text;model=<sttModel>;parts=<n>`；未觸及的請求不會接收音訊橋段。
 
-執行階段設定由資料庫提供，並經 Zod 驗證：
+運行時設定由 DB 支援並經過 Zod 驗證：
 
-| Key                           | Default | Range          |
-| ----------------------------- | ------- | -------------- |
-| `modalityBridgeAudioEnabled`  | `true`  | —              |
-| `modalityBridgeAudioModel`    | `""`    | Auto or STT ID |
-| `modalityBridgeAudioTimeout`  | `60000` | 1000–300000    |
-| `modalityBridgeAudioMaxClips` | `3`     | 1–10           |
+| 鑰匙                          | 預設    | 範圍         |
+| ----------------------------- | ------- | ------------ |
+| `modalityBridgeAudioEnabled`  | `true`  | —            |
+| `modalityBridgeAudioModel`    | `""`    | 自動或STT ID |
+| `modalityBridgeAudioTimeout`  | `60000` | 1000–300000  |
+| `modalityBridgeAudioMaxClips` | `3`     | 1–10         |
 
-共用快取仍由 `modalityBridgeCacheEnabled`、
-`modalityBridgeCacheTtlMinutes` 和 `modalityBridgeCacheMaxEntries` 控制。
+共享快取仍然由`modalityBridgeCacheEnabled`、 `modalityBridgeCacheTtlMinutes`和`modalityBridgeCacheMaxEntries`控制。
 
-### 影片橋接（`videoBridge.ts`、`videoBridgePipeline.ts`）
+### 視訊橋（`videoBridge.ts`、 `videoBridgePipeline.ts`）
 
-在呼叫不具備已知原生影片支援的目標之前，攔截 Chat Completions
-`messages` 與 Responses API `input` 中的頂層影片部分。支援的格式包括
-`input_video`、`video_url`、`video_source`、HTTPS URL，以及
-`data:video/*;base64,...` data URI。文字中的純檔名不會被視為影片。
+在呼叫沒有已知本機影片支援的目標之前，攔截 Chat Completions `messages`和 Responses API `input`中的頂級影片部分。支援的形狀有`input_video`、 `video_url`、 `video_source`、 HTTPS URLs和`data:video/*;base64,...`資料URIs。文字中的純檔案名稱不會被視為影片。
 
-`VideoBridgeGuardrail.preCall`（`videoBridge.ts`）負責請求遍歷、功能／原則
-檢查、每個請求的彙總，以及回應內容。每部影片的工作——取得資料、整體結果
-快取、描述影格序列（會融合呼叫端宣告的音訊轉錄），以及每次嘗試的指標／中止／
-清理——都封裝在 `videoBridgePipeline.ts` 的 `processVideoPart` 中，並在
-`preCall` 的迴圈內針對每個影片部分呼叫一次。該模組也定義明確的連接埠邊界：
-`VideoMediaBrokerPort`（取得位元組並擷取取樣影格）、
-`VideoAudioTranscriptionPort`（將呼叫端宣告的音訊轉錄與取樣字幕融合），以及
-`VideoDrilldownPort`（舊版原始儲存區格式）。正式環境的 STT 與影格保留功能會
-透過 `createVideoSttAdapter` 和 `createVideoDrilldownAdapter` 組合在描述連接埠
-周圍；後者使用共用的不透明控制代碼生命週期。
+`VideoBridgeGuardrail.preCall` (`videoBridge.ts`) 擁有請求遍歷、 capability/policy檢查、每個請求聚合和回應負載。每個視訊工作—獲取、整體結果快取、描述幀序列（融合任何呼叫者聲明的音訊轉錄），以及每次嘗試metrics/abort/cleanup —隱藏在`videoBridgePipeline.ts`中的`processVideoPart`後面，在`preCall`循環內每個視訊部分呼叫一次。此模組還定義了顯式連接埠邊界`VideoMediaBrokerPort` （獲取位元組並提取採樣幀）、 `VideoAudioTranscriptionPort` （將呼叫者聲明的音訊轉錄與採樣字幕融合）和`VideoDrilldownPort` （傳統原始儲存形狀）。產生STT和訊框保留透過`createVideoSttAdapter`和`createVideoDrilldownAdapter`圍繞描述埠組成；後者使用共享的不透明句柄生命週期。
 
-公開的 `/v1` 請求路徑絕不會匯入或呼叫子程序。遠端影片會在 50 MiB 上限下
-下載；內嵌 base64 影片則有每部影片保守的 36 MiB 解碼上限，使模型／訊息／
-框架封裝能維持在 50 MiB 的公開 JSON 請求准入限制內。內嵌長度與解碼大小估算
-會在配置記憶體之前檢查。初始遠端 URL 與每次重新導向都必須使用 HTTPS，並採用
-現有具備 DNS 鎖定的僅允許公開目的地的輸出防護。接著，位元組會通過精確的內部
-`POST /api/modality-bridge/video/extract` broker 邊界。該路由同時具備
-`LOCAL_ONLY` 與 `SPAWN_CAPABLE`，只接受每個程序經驗證且受信任的回送請求，
-絕不接受 URL、檔案系統路徑、可執行檔或引數清單。API 主體大小管線與處理常式的
-增量主體讀取器，會各自獨立強制執行 50 MiB 的 broker 輸入上限。其受限佇列
-一次執行一項擷取作業，允許四個待處理工作，並將待處理輸入限制在 100 MiB。
+公共`/v1`請求路徑從不匯入或呼叫子流程。遠端視訊下載50 MiB綁定；內嵌 Base64 視訊具有保守的 36 MiB解碼每個視訊上限，因此model/messages/framing信封可以保留在 50 MiB的公共JSON請求准入限制內。在分配之前檢查內聯長度和解碼大小估計。初始遠端URL和每個重定向都需要HTTPS ，使用現有的僅限公共出站防護和DNS固定。然後，位元組穿過確切的內部`POST /api/modality-bridge/video/extract`代理邊界。此路由既是`LOCAL_ONLY`又是`SPAWN_CAPABLE`，僅接受每個程序經過驗證的可信任環回請求，並且從不接受URL、檔案系統路徑、可執行檔或參數清單。 API正文大小管道和處理程序的增量正文讀取器獨立強制執行 50 個MiB代理輸入上限。它的有界佇列一次執行一個提取，允許四個掛起作業，並將掛起輸入上限為 100 MiB。
 
-在 broker 內，`ffprobe` 會讀取私有本機檔案；固定格式允許清單排除播放清單與資訊清單格式。對於允許的 MOV 系列容器，外部 MOV 資料參照預設仍會停用，且固定指令不會選擇啟用它們。`ffprobe` 與 `ffmpeg` 都使用僅限 `file` 的通訊協定白名單、單一執行緒、固定引數陣列、不使用 shell，且從 `PATH` 解析可執行檔。附加圖片封面串流不可作為可播放候選項目。所有可播放串流都必須符合限制，且在確定性地退回索引最低的候選項目前，會優先選擇明確的預設串流。影片限制為 600 秒、每個維度 8,192 像素，以及 33,554,432 個來源像素。FFmpeg 會取樣 1–16 個中點 JPEG 畫格，將長邊縮小至最多 1,024 像素，但不會放大小於此尺寸的輸入，且永遠不會接收 URL。取樣預設為 `uniform`。選用的 `scene_aware` 與實驗性的 `segment_aware` 原則會對已驗證的本機串流額外執行一次固定的 FFmpeg pass，選取受界限約束的 `showinfo` 場景時間戳記，並在偵測器失敗、逾時、輸出格式錯誤或候選集合為空時，確定性地退回相同的均勻中點。區段感知模式會依據已驗證的場景間隔按比例分配中點取樣；區段感知的證據與退回行為詳述如下。硬性 16 畫格上限會在每個原則中完成選取後套用。當場景感知請求只有單一畫格的預算時，會使用作用中的完整影片或焦點視窗的均勻中點，並回報 `policyEffective: uniform`：單一選取的場景畫格無法同時保留時間上的兩端。呼叫端可選擇提供有限的焦點視窗（`start`/`end` 秒）；界限會依媒體持續時間進行截斷，反轉或非有限的視窗會遭拒絕，且所有取樣原則只會在正規化後的間隔內執行。產生的視窗會包含在取樣中繼資料與不受信任的描述前綴中，讓下游模型能區分聚焦的摘錄與完整時間軸。
+在broker內部， `ffprobe`讀取一個私有的本機檔案；固定格式允許清單不包括播放清單和清單格式。對於允許的 MOV 系列容器，預設情況下外部MOV資料引用保持停用狀態，並且固定命令不會選擇加入它們。 `ffprobe`和`ffmpeg`都使用`file` -only協定白名單、單線程、固定參數數組、無 shell 以及從`PATH`解析的可執行檔。附加圖片封面串流不是可播放的候選人。所有可播放的串流都必須滿足限制，並且在確定性最低索引回退之前首選明確預設串流。影片長度限制為 600 秒，每維 8,192 像素，來源像素為 33,554,432 個。 FFmpeg對 1-16 個中點JPEG幀進行取樣，將長邊縮小到最多 1,024 像素，而不放大較小的輸入，並且從不接收URL。預設採樣為`uniform` 。可選的`scene_aware`和實驗性`segment_aware`策略對已驗證的本地流執行額外的固定FFmpeg傳遞，選擇有界`showinfo`場景時間戳，並在檢測器故障、超時、格式錯誤的輸出或空候選集時確定性地回退到相同的統一中點。分段感知模式根據已驗證的場景間隔按比例分配中點樣本；下面詳細介紹了段感知證據和後備行為。在每個策略中選擇後都會套用 16 幀硬上限。當場景感知請求只有一幀預算時，它使用活動全視訊或焦點視窗的統一中點並報告`policyEffective: uniform`：單一選定的場景幀無法保留兩個時間端。呼叫者可以選擇提供有限焦點窗口（`start`/`end`秒）；邊界被限制為媒體持續時間，拒絕反向或非有限窗口，並且所有採樣策略僅在標準化間隔內執行。產生的視窗包含在採樣元資料和不受信任的描述前綴中，因此下游模型可以將重點摘錄與完整時間軸區分開來。
 
-語意字幕焦點是獨立且明確的設定。預設的 `full` 分析模式會保留現有的畫格提示，且絕不會將請求文字轉送給字幕模型。在 `focused` 模式中，橋接器只會從相同 Chat 或 Responses 容器讀取最新的非空、由使用者撰寫的 `text`/`input_text`，將其正規化為 NFC、折疊控制字元與空白，並限制為 500 個 Unicode 程式碼點。空結果會退回完全相同的 `full` 提示。可使用的提示會以 JSON 序列化至專用的不受信任使用者內容區塊中，且只能優先處理可觀察的細節；它不能覆寫另一項禁止遵循媒體中可見或可聽見指示的警告。文字焦點絕不會推斷 `start`/`end`，也不會變更時間取樣器。
+語意標題焦點是一個單獨的、明確的設定。預設的`full`分析模式保留現有的幀提示，並且從不將請求文字轉送到標題模型。在`focused`模式下，橋僅從同一 Chat 或 Responses 容器中讀取最新的非空用戶編寫的`text`/`input_text` ，將其規範化為NFC，折疊控製字元和空格，並將其限制為 500 個 Unicode 程式碼點。空結果會回退到確切的`full`提示符號。可用提示在專用的不受信任用戶上下文區塊中序列化為JSON ，並且可能僅優先考慮可觀察的細節；它不能覆蓋針對遵循媒體中可見或可聽指令的單獨警告。文字焦點永遠不會推斷`start`/`end`或更改時間採樣器。
 
 #### FU-07結構片段證據
 
@@ -265,7 +156,7 @@ playground。
 
 每個幀限制為 4 MiB，所有原始幀總共限制為 23 MiB，序列化代理回應限制為 32 MiB。 `finally`中的私有暫存目錄被刪除。 OmniRoute不捆綁FFmpeg且不接受自訂可執行路徑。在新增字幕之前，橋接器會套用保守的視覺重複資料刪除過程：每個JPEG都減少為 16 × 16 灰階緩衝區，並且僅與保留的最後一幀進行比較。對於超過一幀的請求字幕預算，提取會提供最多兩倍於預算的有界候選池，並且永遠不會超過 16 幀。所要求的上限僅在重複資料刪除後應用，並且當預算至少為 2 時，在最終稀疏期間保留第一個和最終選定的候選者。版本化`grayscale-16x16-mean-cells-v2`策略使用平均亮度增量和歸一化增量至少為 0.05 的縮圖單元的比率中的較大者。重複閾值是常數 0.04，選擇它是為了可預測性，而不是作為運行時設定公開。這種輔助高對比度訊號保留了僅平均值比較可以隱藏的小運動和可見文字變化。比較器或解碼器錯誤開啟並保持覆蓋。輸出元資料將提取的候選幀、成功使用的幀和丟棄的視覺重複項分開。
 
-明確標記的影片部分可能會請求帶有時間戳記的聯絡表。該橋最多建構一個4列、16幀的JPEG網格。每個 512 像素單元將其來源時間戳刻錄到高對比度底部帶中，而相同的時間戳記保留在文字元資料中以供下游關聯和審核。完整的JPEG仍上限為 32 MiB。如果`sharp`無法解碼或組合網格，則橋接器會回退到各個JPEG訊框；用戶端中止仍會透過工作表操作傳播。
+明確標記的影片部分可能會請求帶有時間戳記的聯絡表。該橋最多建構一個4列、16幀的JPEG網格。每個 512 像素單元將其來源時間戳刻錄到高對比度底部帶中，而相同的時間戳記保留在文字元資料中以供下游關聯和審核。完整的JPEG上限仍然為 32 MiB。如果`sharp`無法解碼或組合網格，則橋接器會回退到各個JPEG訊框；用戶端中止仍會透過工作表操作傳播。
 
 促銷證據故意與合成成分微基準分開。 `scripts/perf/video-bridge-contact-sheet-eval.ts`為真正的 OpenAI 相容視覺模型定義了模式版本化的A/B工具。它測量提供者報告的令牌、端到端牆延遲（包括工作表組成）、模型呼叫計數和清單定義的事實保留。原始模型回應不會寫入報告；僅保留SHA-256摘要和匹配的事實IDs 。除非傳遞`--execute-real`並配置`--model`、 `OMNIROUTE_BASE_URL`和`OMNIROUTE_API_KEY` ，否則該工具不會進行網路或付費模型呼叫。如果沒有明確的實際運行，其機器可讀的判決仍然是`HOLD`；綜合payload/call-count測量值本身並不能作為晉升證據。
 
@@ -273,7 +164,7 @@ playground。
 
 FU-07要求至少 98% 的品質保留和不超過 1.2 倍基線的 p95 延遲，加上等效平均字幕呼叫的 0.05 絕對案例平衡平均召回率改進，或至少減少 10% 的平均去重後字幕呼叫。 FU-09要求至少 0.85 的質量、95% 的保留率、20% 的中位數延遲減少和 10% 的令牌減少。關鍵事實遺失、注入合規性或缺失使用會阻礙晉升。一次執行不能促進任何事情： `--previous-report`確認同一個policy/model的兩個不同的、不重疊的、連續合格的執行revision/candidate/corpus.抽樣實驗無法確認接觸表實驗。
 
-收集器應該在記憶體中對回應進行評分，並保存`responseDigest` plus 指標和觀察綁定，而不是回應文字。消費者也閱讀遺留的原始觀察結果，但絕不會將該文本複製到其報告中。每個觀測值恰好接受`responseDigest`或`rawResponseText`之一。版本控制的允許清單保持為空，並具有不可變的`hold`預設值。合格的條目需要其證據參考、策略、模型修訂、精確候選SHA、清單摘要和兩個不同的運行IDs；衝突的上下文被拒絕。這些元數據是審計合同，不能證明引用的文件包含真實的測量結果。在新增任何條目之前查看實際收據。管理統計端點和視訊儀表板暴露了保守的準備。單獨配置的模型別名不會建立其修訂版本或運行候選SHA，因此當前儀表板報告`HOLD`而不是重複使用來自另一個執行上下文的資格。明確的實驗選擇與推廣仍然是分開的；沒有預設值會自動更改。
+收集器應該在記憶體中對回應進行評分，並保存`responseDigest` plus 指標和觀察綁定，而不是回應文字。消費者也閱讀遺留的原始觀察結果，但絕不會將該文本複製到其報告中。每個觀測值恰好接受`responseDigest`或`rawResponseText`之一。版本控制的允許清單保持為空，並具有不可變的`hold`預設值。合格的條目需要其證據參考、策略、模型修訂、精確候選SHA、清單摘要和兩個不同的運行IDs；衝突的上下文被拒絕。這些元數據是審計合同，不能證明引用的文件包含真實的測量結果。在新增任何條目之前查看實際收據。管理統計端點和視訊儀表板揭示了保守的準備。單獨配置的模型別名不會建立其修訂版本或運行候選SHA，因此當前儀表板報告`HOLD`而不是重複使用來自另一個執行上下文的資格。明確的實驗選擇與推廣仍然是分開的；沒有預設值會自動更改。
 
 當呼叫者已經擁有對齊文字時，可以將可選的`transcript.cues`數組附加到支援的視訊部分。每個提示必須攜帶`text`、探測持續時間內的有限`start`/`end`間隔以及白名單`source` （`client`、 `embedded`或`audio-bridge`）； `confidence`預設為`1`並且必須保持在`0`和`1`之間。完全相同的重複提示被折疊。 OmniRoute永遠不會從此元資料開始轉錄：經過驗證的線索會被複製到具有來源、置信度和間隔的描述結果中，並與幀標題一起呈現為不受信任的觀察結果。無效、超出範圍或無出處的文字將被拒絕，而不是混合到字幕流中。兩個請求正文轉錄通道都將提供的來源標準化為`client`，包括自斷言的`embedded`或`audio-bridge`標籤。只有伺服器擁有的適配器才能透過僅代碼`trustedSource`參數分配這些可信任標籤；請求JSON欄位無法到達該參數。轉錄文本仍然是不受信任的媒體衍生內容，無論其來源如何，並且絕不能確定授權。
 
@@ -307,7 +198,7 @@ FU-07要求至少 98% 的品質保留和不超過 1.2 倍基線的 p95 延遲，
 
 護欄會提取每個支援的影片部分，但僅描述`modalityBridgeVideoMaxVideos`。對於被證明具有`supportsVideo === false`目標，失敗和超出限制的影片將成為明確的安全文字標記，因此沒有原始影片能夠倖存下來。當功能未知時，這些部分保留其視頻載體；任何後備轉錄都遵循上面的有界文本轉換。帶有`supportsVideo === true`目標繞過橋。用戶端請求中止訊號透過下載、代理佇列、子程序和字幕呼叫傳播；中止在視訊之間停止，並且永遠不會對原始媒體開放。
 
-執行階段設定由資料庫提供，並經 Zod 驗證：
+運行時設定由 DB 支援並經過 Zod 驗證：
 
 | 鑰匙                                | 預設        | 範圍/行為                                                                 |
 | ----------------------------------- | ----------- | ------------------------------------------------------------------------- |
@@ -321,243 +212,166 @@ FU-07要求至少 98% 的品質保留和不超過 1.2 倍基線的 p95 延遲，
 
 超過 120 秒的傳統持久性影片逾時值被限制在代理截止日期內；高於該限制的新設定寫入將被拒絕。 `GET /api/modality-bridge/video/runtime`在身份驗證或運行時探測之前需要受信任的標記環回位置，然後需要管理身份驗證。當運行時不可用時，它只會返回`available`、清理後的FFmpeg/ffprobe版本和固定原因。內部提取端點不是公共上傳API：佇列飽和返回`503`加`Retry-After`，呼叫者斷開連線返回`499`，固定代理截止時間回傳`504`。轉換後的回應將`video->text;model=<visionModel>;parts=<videos>`加入中央`x-omniroute-modality-bridge`標頭，而不刪除視覺或音訊段。
 
-### PII 遮罩器 (`piiMasker.ts`)
+### PII掩碼器 (`piiMasker.ts`)
 
-會在**兩個**階段執行。
+運行於**兩個都**階段。
 
-- **`preCall`** 會複製承載內容，遍歷 `system`、`messages`、`input` 和
-  `prompt`（包括純字串項目），並對字串形式的 `content`/`text` 欄位套用
-  `processPII()`（來自 `@/shared/utils/inputSanitizer`）。當
-  `PII_REDACTION_ENABLED=true` 時，偵測到的 PII 會在傳出的承載內容中被遮蔽。這與
-  `INPUT_SANITIZER_MODE` 無關（後者只控制提示注入原則）。關閉遮蔽時，呼叫會記錄偵測數量，但不會重寫內容。
-- **`postCall`** 會深層複製回應，執行 `sanitizePIIResponse()` 以及 Responses-API 形狀的遮罩器（`maskResponsesOutput`——涵蓋
-  `output_text` 和 `output[].content[].text`）。若發生任何遮蔽，修改後的回應會取代原始回應。
+- **`preCall`**複製有效負載，遍歷`system`、 `messages`、 `input`和`prompt` （包括純字串項），並將`processPII()` （來自`@/shared/utils/inputSanitizer`）應用於字串`content`/`text`欄位。當`PII_REDACTION_ENABLED=true`時，偵測到的PII會在出站負載中進行編輯。這獨立於`INPUT_SANITIZER_MODE` （僅控制提示注入策略）。關閉密文後，通話會記錄偵測計數，而不會重寫內容。
+- **`postCall`**深度複製回應，運行`sanitizePIIResponse()`加上 Responses-API-shape masker（`maskResponsesOutput` —覆蓋`output_text`和`output[].content[].text`）。如果發生任何編輯，修改後的回應將取代原始回應。
 
-護欄永遠不會阻止請求；它僅註釋（`meta.detections`， `meta.redacted`）或重寫。它會阻止非串流回應，然後當`PII_RESPONSE_SANITIZATION_MODE=block`找到匹配項且無法檢查回應時，該回應會取得`400`。在該模式下，來自語意快取的回應在重播之前會經過呼叫後掛鉤。如果其中一個阻止或更改它，則請求將發送給提供者。
+護欄永遠不會阻止請求；它僅註釋（`meta.detections`， `meta.redacted`）或重寫。它會阻止非串流回應，然後當`PII_RESPONSE_SANITIZATION_MODE=block`找到匹配項且無法檢查回應時，該回應會取得`400`。串流回應以其文字中的匹配錯誤結束：匹配之前的內容可能已經發送，而匹配則沒有。在該模式下，來自語意快取的回應在重播之前會經過呼叫後掛鉤。如果其中一個阻止或更改它，則請求將發送給提供者。
 
-**可逆保存庫（`PII_REVERSIBLE_VAULT_ENABLED`，預設為 `false`）。** 當
-`PII_REDACTION_ENABLED` 和 `PII_REVERSIBLE_VAULT_ENABLED` 同時啟用時（DB 覆寫 >
-env > 預設值，每個請求讀取一次），`handleChat` 會為每個用戶端請求開啟一個保存庫
-（`src/lib/pii/requestTokenVaultScope.ts`），並將其以
-`GuardrailContext.tokenVault` 的形式傳遞給呼叫前處理階段。接著，遮罩器會寫入
-`<<PII_EMAIL_QWERTYUI_1>>` 這類替代 token，而不是 `[EMAIL_REDACTED]`，且內建、
-經驗證的（GDPR/POPIA）及自訂規則一律適用。每個請求會產生由 8 個隨機大寫字母組成
-的 nonce，同一個值在該請求中會取得相同的 token。只有遮罩器會鑄造 token：提示注入
-防護和 `/api/guardrails/test` 都不使用保存庫，並維持使用預留位置。
+**可逆保管庫（`PII_REVERSIBLE_VAULT_ENABLED`，預設`false`）。**當`PII_REDACTION_ENABLED`和`PII_REVERSIBLE_VAULT_ENABLED`都開啟時（DB覆寫> env >預設值，每個請求讀取一次）， `handleChat`每個客戶端請求 (`src/lib/pii/requestTokenVaultScope.ts`) 開啟一個保管庫，並將其作為`GuardrailContext.tokenVault`傳遞到預先呼叫傳遞。然後，掩碼器會寫入代理標記，例如`<<PII_EMAIL_QWERTYUI_1>>`而不是`[EMAIL_REDACTED]`，用於內建、驗證 (GDPR/POPIA) 和自訂規則等。每個請求的隨機數字是 8 個隨機大寫字母，相同的值在請求中獲得相同的令牌。只有 masker 是薄荷糖：提示注入防護和`/api/guardrails/test`在沒有保險庫的情況下運作並保留佔位符。
 
-- 提供者、每個組合項目、重試、融合面板成員和融合裁判只會看到 token。token 只會在
-  `handleChat` 離開時的 2xx 回應上還原一次：對解析後的 SSE 逐欄位還原（即使 token
-  被拆分在多個事件中仍可解析；工具呼叫引數會進行 JSON 跳脫），或對 JSON 主體逐欄位
-  還原，並重新計算 `Content-Length`。內容與推理文字以及工具呼叫引數都會還原。
-  錯誤主體（4xx/5xx）則保留 token。
-- 失敗資訊會保持私密：如果鑄造失敗，或保存庫拒絕某個值（1000 個項目、每個值
-  256 個字元、總計 64 KB），則改寫為預留位置；保存庫無法解析的 token，或還原失敗的
-  結果，會保持原樣，且只會記錄計數。保存庫不持有計時器，也沒有全域狀態；回應串流
-  結束、遭取消或發生錯誤時會清除保存庫。
-- 當請求鑄造了 token 時，會略過記憶體擷取、冪等性儲存，以及兩次語意快取寫入，
-  因為後續請求無法解析這些 token。在呼叫記錄中，提供者請求和回應會攜帶 token；
-  記錄的用戶端請求主體仍是用戶端的原始輸入，與一般遮罩相同。
-- token 使用每個請求的隨機 nonce，因此提示前綴會在每個回合變更：提供者端提示快取
-  不會命中套用遮罩的回合，而在後續回合回傳的 token（例如透過
-  `previous_response_id`）屬於舊請求，會保持原樣。
+- 提供者、每個組合腿、重試、融合小組成員和融合法官只能看到令牌。令牌在留下`handleChat`的 2xx 回應上恢復一次：解析的SSE上的每個字段（跨事件拆分的令牌仍然解析；工具呼叫參數是 JSON 轉義的）或JSON主體上的每個字段，並重新計算`Content-Length`。恢復內容和推理文字以及工具呼叫參數。錯誤體 (4xx/5xx) 保留令牌。
+- 失敗保持私密：如果鑄造失敗或金庫拒絕某個值（1000 個條目，每個值 256 個字符，總共 64 個KB ），則改為寫入佔位符；保管庫無法解析的令牌，或者失敗的恢復，將保留字面意思並且僅記錄計數。保險庫沒有計時器，也沒有全域狀態；當回應流結束、取消或發生錯誤時，它會被清除。
+- 當請求建立令牌時，記憶體提取、冪等性保存和語義快取寫入都會被跳過，因為後面的請求無法解析這些令牌。在呼叫日誌中，提供者請求和回應攜帶令牌；記錄的客戶端請求正文仍然是原始客戶端輸入，與普通編輯一樣。
+- 令牌使用每個請求的隨機數，因此提示前綴在每個回合都會發生變化：提供者端提示快取不會在屏蔽回合中命中，並且在稍後回合中返回的令牌（例如透過`previous_response_id`）屬於舊請求並保持原義。
 
-#### 依類型選擇、自訂模式與偵測計數器
+#### 按類型選擇、自訂模式和檢測計數器
 
-**Dashboard → Settings → Security → PII masking** 可選擇要遮罩的內容。它不會切換
-遮罩功能：該功能仍由 `PII_REDACTION_ENABLED`（請求）和
-`PII_RESPONSE_SANITIZATION`（回應 + SSE）控制，兩者預設皆為關閉。
+**儀表板→設定→安全→ PII屏蔽**選擇_什麼_被屏蔽。它不會打開屏蔽：仍然是`PII_REDACTION_ENABLED` （請求）和`PII_RESPONSE_SANITIZATION` （回應+ SSE），預設情況下兩者都是關閉的。
 
-- **依類型選擇** — 內建 id 列於
-  `src/shared/constants/piiTypes.ts`（`PII_BUILTIN_TYPES`）。未設定表示所有類型
-  （此設定存在前的行為）。請求引擎的 `ssn_us` 模式會對應至 `ssn`。範本（Minimal、
-  Standard、Financial、Brazilian、USA、GDPR、POPIA、Full）只會填入 UI 中的核取方塊。
-- **GDPR 和 POPIA 識別碼** — 十二個內建 id，涵蓋歐盟和南非的個人識別碼（如下表）。
-  其正規表示式、驗證器和司法管轄區標籤位於單一表格
-  `src/shared/utils/piiPatterns.ts`，回應清理器（`src/lib/piiSanitizer.ts`）和請求
-  遮罩器（`src/shared/utils/inputSanitizer.ts`）都會使用該表格。只有在驗證器接受
-  時才會遮罩匹配結果；單純的一串數字絕不足以構成匹配。在這些 id 存在前已儲存縮減
-  選取範圍的操作員，會持續使用原有行為，直到勾選新的 id。
-- **自訂模式** — 最多 20 個正規表示式或萬用字元模式（`*` = 最多 64 個非空白字元，
-  `?` = 一個）。匹配結果會變為 `[CUSTOM_REDACTED]`。每個模式都會經過
-  `compilePiiCustomPattern()`
-  （`src/shared/utils/piiCustomPatterns.ts`）：最多 500 個字元，旗標限於 `g i m s u`，
-  必須能成功編譯，必須通過 `safe-regex`（避免災難性回溯），且不得匹配空字串或遮罩
-  預留位置。儲存時和測試時都會拒絕驗證失敗的模式；執行階段會略過驗證失敗的已儲存
-  資料列，而不予編譯。自訂模式只會在遮罩功能開啟時執行。
-- **偵測計數器** — 依類型統計數量（絕不儲存匹配的值），保存在記憶體中，並在重新
-  啟動時重設（`src/lib/pii/piiDetectionStats.ts`）。只有在遮罩功能開啟時才會增加。
+- **按類型選擇**—內建 ID 列在`src/shared/constants/piiTypes.ts` (`PII_BUILTIN_TYPES`) 中。未設定意味著每種類型（此設定存在之前的行為）。請求引擎的`ssn_us`模式對應到`ssn`。模板（最小、標準、財務、巴西、 USA、 GDPR、 POPIA、完整）僅填充UI中的複選框。
+- **GDPR和POPIA標識符**—十二個內建 ID，涵蓋EU和南非個人識別碼（下表）。它們的正規表示式、驗證器和管轄權標記位於一張表`src/shared/utils/piiPatterns.ts`中，回應清理器 (`src/lib/piiSanitizer.ts`) 和請求屏蔽器 (`src/shared/utils/inputSanitizer.ts`) 都會使用該表。只有當驗證器接受匹配時才會對其進行編輯；僅僅一串數字是遠遠不夠的。在這些 id 存在之前保存縮小選擇的操作員將保持其行為，直到勾選新 id。
+- **客製化圖案**—最多 20 個正規表示式或通配符模式（`*` =最多 64 個非空白字符， `?` = 1 個）。匹配變成`[CUSTOM_REDACTED]`。每個模式都經過`compilePiiCustomPattern()` (`src/shared/utils/piiCustomPatterns.ts`)：最多 500 個字符，標誌僅限於`g i m s u`，必須編譯，必須通過`safe-regex` （災難性回溯），並且不得匹配空字串或密文佔位符。儲存和測試時會拒絕失敗的模式，並且在執行時會跳過失敗的儲存行而不是進行編譯。自訂模式僅在屏蔽開啟時運作。串流回復會保留最後 200 個字符，或最長啟用模式的長度（最多 1,024 個），以便在文字發出之前可以匹配值。需要比匹配更多文字的模式不會在流中被屏蔽，除非`PII_WINDOW_SIZE`更大。具有錨點或環視的模式被視為沒有已知長度。當流無法掩蓋樣本時，面板中的模式測試會發出警告。
+- **檢測計數器**—每個類型計數（從不匹配的值），保存在記憶體中並在重新啟動時重置（`src/lib/pii/piiDetectionStats.ts`）。它們只會在屏蔽開啟時增加。
 
-設定儲存在 `key_value` 資料表（命名空間 `pii_settings`、
-`src/lib/db/piiSettings.ts`）中，並透過 1 秒快取讀取。API：
+設定位於`key_value`表（命名空間`pii_settings`、 `src/lib/db/piiSettings.ts`）中，並透過 1 秒快取讀取。 API:
 
-| 方法   | 路徑                     | 用途                                                        |
+| 方法   | 小路                     | 目的                                                        |
 | ------ | ------------------------ | ----------------------------------------------------------- |
-| `GET`  | `/api/settings/pii`      | 旗標狀態、`enabledTypes`、`customPatterns`、偵測計數器      |
-| `PUT`  | `/api/settings/pii`      | 取代 `enabledTypes`（`null` = 全部）和／或 `customPatterns` |
-| `POST` | `/api/settings/pii/test` | 對最多 8 KB 的樣本執行單一模式的試執行；不會儲存任何內容    |
+| `GET`  | `/api/settings/pii`      | 標誌狀態、 `enabledTypes`、 `customPatterns`、偵測計數器    |
+| `PUT`  | `/api/settings/pii`      | 替換`enabledTypes` （`null` =全部） and/or `customPatterns` |
+| `POST` | `/api/settings/pii/test` | 針對最多 8 個KB的樣本試運行一種模式；沒有儲存任何內容       |
 
-三者都需要管理驗證，並使用 Zod 驗證主體
-（`src/shared/validation/schemas/piiSettings.ts`）。停用登入時（`requireLogin=false`），
-`GET` 和測試端點可公開存取，但 `PUT` 仍需要儀表板工作階段、具備 `manage` 範圍的 API
-金鑰、具備寫入範圍或更高權限的 `oma_` 存取 token，或從迴路介面傳送的 CLI token
-或內部服務 token。
+這三個都需要管理身份驗證並使用Zod (`src/shared/validation/schemas/piiSettings.ts`) 驗證主體。停用登入 (`requireLogin=false`) 後， `GET`和測試端點處於開啟狀態，但`PUT`仍需要儀表板會話、 `manage` -scope API密鑰、具有寫入範圍或更高範圍的`oma_`存取令牌，或從環回發送的CLI令牌或內部服務令牌。
 
-#### GDPR（歐盟）和 POPIA（南非）識別碼
+#### GDPR (EU) 和POPIA （南非）標識符
 
-| Id                  | Identifier            | Validation                                                                        |
-| ------------------- | --------------------- | --------------------------------------------------------------------------------- |
-| `iban`              | IBAN                  | 已知國家、該國的確切長度、ISO 13616 MOD-97-10                                     |
-| `eu_vat`            | EU 增值稅號碼         | 已知成員國前綴及該國的號碼格式（不查詢 VIES）                                     |
-| `es_dni_nie`        | 西班牙 DNI / NIE      | 控制字母（值 mod 23）；NIE 為 `X/Y/Z` + 7 位數字                                  |
-| `it_codice_fiscale` | 義大利 Codice Fiscale | 根據奇數／偶數位置表取得控制字母                                                  |
-| `pl_pesel`          | 波蘭 PESEL            | 加權檢查碼及存在的編碼出生日期                                                    |
-| `nl_bsn`            | 荷蘭 BSN              | 11-proof（權重 9..2、-1）                                                         |
-| `de_steuer_id`      | 德國 Steuer-ID        | ISO 7064 Mod 11,10 及數字結構規則（不得以 0 開頭）                                |
-| `se_personnummer`   | 瑞典 personnummer     | 對最後十位數字套用 Luhn，且出生日期合理（10 或 12 位數字）                        |
-| `za_id`             | 南非身分證號碼        | 對全部 13 位數字套用 Luhn、有效的出生月份／日期、公民身分數字為 0 或 1            |
-| `za_phone`          | 南非電話號碼          | `+27` / `27` 前綴，或使用空格或連字號書寫的國內 `0..` 格式                        |
-| `za_vat`            | 南非增值稅號碼        | 10 位數字且以 `4` 開頭，並且前 48 個字元中含有 **"VAT"** / **"BTW"**              |
-| `za_tax_ref`        | 南非稅務參考號碼      | 10 位數字且以 `0`-`3` 開頭、Luhn、**且**前 48 個字元中含有 **"tax"** / **"SARS"** |
+| ID                  | 識別符            | 驗證                                                                  |
+| ------------------- | ----------------- | --------------------------------------------------------------------- |
+| `iban`              | IBAN              | 已知國家/地區，該國家/地區的確切長度， ISO 13616 MOD-97-10            |
+| `eu_vat`            | EU VAT號碼        | 已知的成員國前綴和該州的號碼格式（無VIES查找）                        |
+| `es_dni_nie`        | 西班牙語DNI / NIE | 控製字母（值模 23）； NIE是`X/Y/Z` + 7 位數字                         |
+| `it_codice_fiscale` | 義大利法典        | odd/even位置表中的控製字母                                            |
+| `pl_pesel`          | 波蘭語PESEL       | 加權校驗和以及存在的編碼出生日期                                      |
+| `nl_bsn`            | 荷蘭語BSN         | 11 級（重量 9..2、-1）                                                |
+| `de_steuer_id`      | 德國Steuer-ID     | ISO 7064 Mod 11,10 加上數字結構規則（無前導 0）                       |
+| `se_personnummer`   | 瑞典人號碼        | Luhn 最後十位數字和合理的出生日期（10 或 12 位數字）                  |
+| `za_id`             | 南非ID號碼        | Luhn 全部 13 位數字，有效出生month/day，公民身份數字 0 或 1           |
+| `za_phone`          | 南非電話          | `+27` / `27`前綴，或用空格或連字符書寫的國家`0..`形式                 |
+| `za_vat`            | 南非VAT號碼       | `4`開頭的10位數字**和**「VAT」/「BTW」之前的48個字符                  |
+| `za_tax_ref`        | 南非稅務參考號    | 以`0`開頭的 10 位數字 -`3`, Luhn,**和**「tax」/「SARS」之前的48個字符 |
 
-由於僅含數字的格式會與訂單編號、建置編號及時間戳記衝突，較弱的格式（`za_vat`、`za_tax_ref`）需要關鍵字提示，而單獨的十位 `0..` 數字不會被視為南非電話號碼。含空格的 IBAN（`GB29 NWBK ...`）不會被比對。在串流路徑上，提示只會在目前的區塊內查找。這些 id 排在通用電話模式之前，因此經過驗證的識別碼會保留自己的佔位符
-（`[IBAN_REDACTED]`、`[NL_BSN_REDACTED]`，...）。`gdpr` 和 `popia` 範本分別選取 EU 與南非的 id。遮罩本身仍為選擇性啟用（硬性規則 #20）：此處沒有任何內容會改變功能旗標的預設值。
+由於純數字格式與訂單號、內部版本號和時間戳發生衝突，因此最弱的格式（`za_vat`、 `za_tax_ref`）需要關鍵字提示，並且裸露的十位`0..`號碼不會被視為南非電話號碼。間隔IBANs (`GB29 NWBK ...`) 不符。 id 位於通用電話模式之前，因此經過驗證的識別碼保留其自己的佔位符（`[IBAN_REDACTED]`、 `[NL_BSN_REDACTED]`等）。 `gdpr`和`popia`模板分別選擇EU和南非 id。屏蔽本身保持選擇加入（硬規則#20）：這裡沒有任何內容改變功能標誌預設值。
 
-### 提示注入（`promptInjection.ts`）
+### 立即註射 (`promptInjection.ts`)
 
-偵測使用者提供內容中的對抗性結構，並強制執行已設定的原則。行為由環境變數與建構函式選項驅動：
+偵測使用者提供的內容中的對抗結構並強制執行配置的策略。行為由環境變數和建構函數選項驅動：
 
-| Setting  | Env var                                                                                               | Default | Effect                                                                                                                                      |
-| -------- | ----------------------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| 已啟用   | `INPUT_SANITIZER_ENABLED`                                                                             | `true`  | 當為 `false` 時，防護機制會直接返回。                                                                                                       |
-| 模式     | `INJECTION_GUARD_MODE` / `INPUT_SANITIZER_MODE`                                                       | `warn`  | 注入原則：`block`、`warn` 或 `log`。（為了向後相容而接受 `redact`，但**不會**移除注入文字；請求 PII 重寫由 `PII_REDACTION_ENABLED` 控制。） |
-| 封鎖閾值 | `blockThreshold` option / `INPUT_SANITIZER_BLOCK_THRESHOLD` (alias `INJECTION_GUARD_BLOCK_THRESHOLD`) | `high`  | 封鎖所需的最低嚴重性。預設情況下，中等嚴重性僅供觀察。                                                                                      |
+| 環境     | 環境變數                                                                                           | 預設   | 影響                                                                                                                                         |
+| -------- | -------------------------------------------------------------------------------------------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| 啟用     | `INPUT_SANITIZER_ENABLED`                                                                          | `true` | `false`時，護欄短路。                                                                                                                        |
+| 模式     | `INJECTION_GUARD_MODE` / `INPUT_SANITIZER_MODE`                                                    | `warn` | 注入策略： `block`、 `warn`或`log`。 （`redact`被接受用於向後相容，但確實**不是**剝離注入文字；請求PII重寫由`PII_REDACTION_ENABLED`控制。 ） |
+| 區塊閾值 | `blockThreshold`選項 / `INPUT_SANITIZER_BLOCK_THRESHOLD` （別名`INJECTION_GUARD_BLOCK_THRESHOLD`） | `high` | 阻止所需的最低嚴重程度。 Medium 預設僅觀察。                                                                                                 |
 
 **模式優先權**(`resolveInjectionMode`): 呼叫者`options.mode` → `INJECTION_GUARD_MODE`**DB功能標誌覆蓋**（儀表板→設定→功能標誌） → `INJECTION_GUARD_MODE` env → `INPUT_SANITIZER_MODE` env → `warn`。因此，儀表板覆蓋會勝過環境變量，因此功能標誌UI控制即時運行的防護（無需重新啟動）。 DB讀取是故障安全的：如果出錯，防護程式會回退到基於 env 的行為，並且當未設定覆蓋時，行為與僅 env 解析相同。
 
-偵測來源：
+檢測來源：
 
-1. `@/shared/utils/inputSanitizer` 中的 `sanitizeRequest()`（管線其他地方使用的共用偵測器集合）。
-2. 內建的 `DEFAULT_GUARD_PATTERNS`（目前為 `system_override_inline` 和
-   `markdown_system_block`，兩者皆為 `high` 嚴重性）。
-3. 透過建構函式選項傳入的選用 `customPatterns`（字串、正規表示式，
-   或 `{ name, pattern, severity }` 記錄）。
+1. `sanitizeRequest()`來自`@/shared/utils/inputSanitizer` （管道中其他地方使用的共用偵測器集）。
+2. 內建`DEFAULT_GUARD_PATTERNS` （目前為`system_override_inline`和`markdown_system_block`，皆為`high`嚴重性）。
+3. 透過建構函數選項（字串、正規表示式或`{ name, pattern, severity }`記錄）傳遞的可選`customPatterns` 。
 
-當 `mode === "block"` **且**至少有一個偵測結果達到嚴重性
-閾值時，`preCall` 會返回 `{ block: true, message: "Request rejected:
-suspicious content detected" }`。在 `warn`／`log` 模式中，防護機制會記錄日誌但允許呼叫。共用輔助函式 `evaluatePromptInjection()` 也會匯出，供需要在不經過登錄表的情況下評估提示的呼叫端使用。
+當`mode === "block"`**和**至少一項檢測滿足嚴重性閾值， `preCall`返回`{ block: true, message: "Request rejected: suspicious content detected" }`。在`warn`/`log`模式下，guardrail 會記錄但允許通話。也為需要評估提示而無需透過登錄機碼的呼叫者匯出共用幫助程式`evaluatePromptInjection()` 。
 
 **掃描綁定（v3.8.20）：**探測器最多檢查**16 KB** `src/shared/utils/inputSanitizer.ts`中加入的提示文字— `MAX_INJECTION_SCAN_BYTES = 16 * 1024` （16 384 個字元）。在模式循環之前，較長的文字將減少到其第一個和最後一個 8 KB 。這將正規表示式CPU/GC限制在數百 KB 的負載上（參見#3932、 #4041）。
 
-### 憑證遮罩器 (`credentialMasker.ts`)
+### 憑證屏蔽器 (`credentialMasker.ts`)
 
-會在**兩個**階段執行，並且是預設鏈中的最後一個（優先順序 `95`）。它會從傳出的負載（訊息內容、工具呼叫引數、工具結果）**以及**提供者回應中，移除廣為人知的 API 金鑰／秘密權杖模式，確保貼入提示中的憑證（或由工具結果回傳的憑證）不會洩漏給上游提供者或回傳給用戶端。
+運行於**兩個都**階段，預設鏈中的最後一個（優先級`95`）。從出站有效負載（訊息內容、工具呼叫參數、工具結果）編輯眾所周知的 API 金鑰/秘密令牌模式**和**提供者回應，因此貼上到提示中的憑證（或由工具結果回顯）不會洩漏給上游提供者或返回給客戶端。
 
-- **僅限選擇性啟用**，與 PII 編輯採用相同慣例（接近 Hard Rule #20）：除非 `settings.credentialRedactionEnabled === true` **或** `CREDENTIAL_REDACTION_ENABLED=true`，否則會停用。停用時，防護機制為無操作——既不會封鎖，也不會重寫。
-- `redactCredentials()` 會遍歷完整的負載／回應樹（`walkValue()`，可安全防範原型污染，並透過 `WeakSet` 確保循環安全），將符合的內容替換為 `[REDACTED:<type>]` 佔位符，且只複製實際發生變更的分支。
-- `CREDENTIAL_PATTERNS` 涵蓋 LLM 提供者金鑰（OpenAI、OpenAI-proj、Anthropic、Google、Hugging Face、Replicate）、VCS／SaaS 權杖（GitHub、Slack、Linear、Notion、npm、Postman、Discord）、付款金鑰（Stripe、Square）、雲端金鑰（AWS 存取金鑰、Twilio、SendGrid、Mailgun）、私密金鑰／JWT、包含憑證的連線字串（`mongodb://user:pass@...` 等），以及通用的 `Authorization`／`x-api-key`／`api-key`／`apikey` 標頭值模式。標頭形式的金鑰（`authorization`、`x-api-key`、`api-key`、`apikey`）會以結構化方式編輯（僅編輯值，保留 `Bearer `/`Basic ` 等方案前綴），而不是透過通用文字 regex 編輯。
-- 即使沒有提供者前綴，位於標籤後方的值也會被遮罩：`DB_PASSWORD=…`、`AWS_SECRET_ACCESS_KEY=…`、`client_secret: …`、`?api_key=…`（標籤：`password`、`passwd`、`secret`、`secret_key`、`secret_access_key`、`api_key`、`access_token`、`refresh_token`、`auth_token`，可帶有如 `DB_` 的任何前綴）。標籤和分隔符號會保留，值則變為 `[REDACTED:secret]`。值必須包含 12 個以上字元，因此 `password: required` 之類的文字仍可讀；以 `$` 或 `%` 開頭的值（變數參照）則不會處理。
+- **僅選擇加入**，與PII編輯相同的約定（硬規則#20-adjacent）：停用，除非`settings.credentialRedactionEnabled === true`**或者**`CREDENTIAL_REDACTION_ENABLED=true`.關閉它後，護欄是一個無操作—它永遠不會阻塞，也不會重寫。
+- `redactCredentials()`遍歷完整的payload/response樹（`walkValue()`，原型污染安全，通過`WeakSet`循環安全）並用`[REDACTED:<type>]`佔位符替換匹配項，僅克隆實際更改的分支。
+- `CREDENTIAL_PATTERNS`涵蓋LLM提供者金鑰（OpenAI、 OpenAI-proj、 Anthropic、 Google、 Hugging Face、 Replicate）、 VCS/SaaS幣（GitHub、 Slack、 Linear、 Notion、 npm、 Postman、 Discord）、支付金鑰（AWS 、lq 面）、金鑰（ SendGridJWTs、附加 低。 、憑證承載連接字串（`mongodb://user:pass@...`等），以及通用`Authorization`/`x-api-key`/`api-key`/`apikey`標頭值模式。標頭形狀的鍵（`authorization`、 `x-api-key`、 `api-key`、 `apikey`）在結構上進行編輯（僅值，保留`Bearer `/`Basic `等方案前綴），而不是透過通用文字正規表示式。
+- 即使标签后面的值没有提供者前缀，也会被屏蔽： `DB_PASSWORD=…`、 `AWS_SECRET_ACCESS_KEY=…`、 `client_secret: …`、 `?api_key=…` （标签： `password`、 `passwd`、 `secret`、 `secret_key`、 `secret_access_key`、 `api_key`、 `access_token`、 `refresh_token`、 `auth_token`，带有任何前缀，例如`DB_`）。標籤和分隔符號保留，值變成`[REDACTED:secret]`。該值需要 12 個或更多字符，因此`password: required`等散文仍具有可讀性；以`$`或`%` （變數引用）開頭的值將被保留。
 - 護欄重寫（`modifiedPayload` / `modifiedResponse`）並註釋（`meta.credentialsRedacted`， `meta.count`）。它僅在一種情況下阻塞：無法檢查嵌套深度超過 64 層的有效負載的憑證，因此它會被拒絕，而不是不加掩碼地轉送。
 
-回歸防護：`tests/unit/credential-masker-guardrail.test.ts`。
+回歸守衛： `tests/unit/credential-masker-guardrail.test.ts`。
 
-### 代理程式防護 (`agentGuard/`)
+### 特務衛士 (`agentGuard/`)
 
-代理程式防護會根據標頭，分類發出至 `claude` 或 `anthropic` 提供者之請求背後的用戶端。`AGENT_GUARD_MODE` 有三種值：`off`（預設）、`monitor` 和 `block`。設為 `off` 時，不會讀取任何標頭，也不會記錄任何內容。
+代理防護根據其標頭對向`claude`或`anthropic`提供者發出請求的客戶端進行分類。 `AGENT_GUARD_MODE`採用三個值： `off` （預設）、 `monitor`和`block`。使用`off`時，不會讀取任何標頭，也不會記錄任何內容。
 
-官方代理程式會透過以下標頭識別（不區分大小寫）：
+官方代理由這些標頭識別（比較時不區分大小寫）：
 
-- Claude Code：`User-Agent` 以 `claude-cli/` 或 `claude-code/` 開頭，或 `x-app: cli` 且同時具有 `anthropic-beta` 標頭，或 `User-Agent` 包含 `claude`。
-- Anthropic SDK：`User-Agent` 以 `Anthropic/`、`AsyncAnthropic/`、`anthropic-typescript/` 或 `anthropic-python/` 開頭。
+- Claude代碼：以`claude-cli/`或`claude-code/`或`x-app: cli`開頭的`User-Agent`以及`anthropic-beta`標頭或包含`claude` `User-Agent` 。
+- Anthropic SDKs：以`Anthropic/`、 `AsyncAnthropic/`、 `anthropic-typescript/`或`anthropic-python/`開頭的`User-Agent` 。
 
-正式環境中記錄器的預設層級（`info`）會顯示這兩類記錄。使用 `APP_LOG_LEVEL=warn` 時，只會保留已知第三方的記錄。
+生產中記錄器的預設等級 (`info`) 顯示兩種類型的行。對於`APP_LOG_LEVEL=warn` ，僅保留已知的第三方線路。
 
-記錄欄位：`agent`、`thirdParty`、`provider`、`model`、`apiKeyId`、`userAgent`、`xApp`、`anthropicBeta`、`xTitle`、`referer`、`stainless`。標頭值和模型字串上限為 200 個字元。記錄 referer 時會移除其查詢字串、片段和使用者資訊。永遠不會讀取 API 金鑰、`Authorization`、`x-api-key` 和 Cookie。
+日誌欄位： `agent`、 `thirdParty`、 `provider`、 `model`、 `apiKeyId`、 `userAgent`、 `xApp`、 `anthropicBeta`、 `xTitle`、 `referer`、 `stainless`。標頭值和模型字串的上限為 200 個字元。記錄引用者時不包含其查詢字串、片段和使用者資訊。 API鍵、 `Authorization`、 `x-api-key`和 cookies 永遠不會被讀取。
 
-檔案：`src/lib/guardrails/agentGuard/classifier.ts`、`src/lib/guardrails/agentGuard/policy.ts`、`src/lib/guardrails/agentGuard/guardrail.ts`、`src/lib/guardrails/agentGuard/settings.ts`、`src/lib/guardrails/agentGuard/logLine.ts`、`src/lib/guardrails/agentGuard/enforcement.ts`、`src/sse/handlers/chat/agentGuardGate.ts`。
+文件： `src/lib/guardrails/agentGuard/classifier.ts`、 `src/lib/guardrails/agentGuard/policy.ts`、 `src/lib/guardrails/agentGuard/guardrail.ts`、 `src/lib/guardrails/agentGuard/settings.ts`、 `src/lib/guardrails/agentGuard/logLine.ts`、 `src/lib/guardrails/agentGuard/enforcement.ts`、 `src/sse/handlers/chat/agentGuardGate.ts`。
 
-**分類限制（兩種模式皆適用）：**
+**分類限制（兩種模式）：**
 
-- 基於官方 SDK 建置、但未傳送 `X-Title`、`HTTP-Referer` 或自有 `User-Agent` 的代理程式，看起來會與 SDK 相同。僅有 `x-stainless-*` 標頭並不足以讓用戶端被視為官方用戶端。
-- 第三方代理程式會在 `User-Agent`、`X-Title` 和 `HTTP-Referer`（或 `Referer`）中，以完整單字比對權杖。未列出的用戶端會顯示為 `unknown`。
-- 瀏覽器型用戶端的請求會攜帶瀏覽器本身的 `User-Agent`，並顯示為未識別，除非 `X-Title` 或 referer 包含已知的第三方權杖。
-- 每個觀察到的請求會產生一筆記錄：在繁忙的執行個體上，請預期會有大量記錄。
+- 基於官方SDK建構的代理，不發送`X-Title`、 `HTTP-Referer`或自己的`User-Agent` ，看起來像SDK。僅靠`x-stainless-*`標頭並不能使客戶端成為正式客戶端。
+- 第三方代理透過`User-Agent`、 `X-Title`和`HTTP-Referer` （或`Referer`）中的全字標記進行配對。未列出的客戶端顯示為`unknown`。
+- 來自基於瀏覽器的客戶端的請求攜帶瀏覽器自己的`User-Agent`並顯示為未識別，除非`X-Title`或引用者攜帶已知的第三方代幣。
+- 每個觀察到的請求一個日誌行：預計繁忙實例上的數量。
 
-#### 監控
+#### 監視器
 
-使用 `AGENT_GUARD_MODE=monitor` 時，模型字串指名 `claude` 或 `anthropic` 提供者的請求，會依據其用戶端標頭進行分類。當用戶端不是官方代理程式時，會寫入一筆帶有 `tag: "AGENT_GUARD"` 的記錄。已知第三方代理程式的層級為 `warn`，未識別用戶端的層級為 `info`。優先順序 `1`：防護機制只會讀取標頭，永遠不會變更負載，因此會在媒體橋接器之前執行。`monitor` 永遠不會封鎖。
+使用`AGENT_GUARD_MODE=monitor`，其模型字串名稱為`claude`或`anthropic`提供者的請求將按其客戶端標頭進行分類。當客戶端不是官方代理程式時，會寫入一行帶有`tag: "AGENT_GUARD"`日誌。 `warn`表示已知的第三方代理， `info`表示未知的客戶端。優先級`1`：護欄僅讀取標頭，從不更改有效負載，因此它在媒體橋之前運行。 `monitor`從不阻塞。
 
-**`monitor` 的限制：**
+**`monitor`的限制：**
 
-- 每個訊號都是由用戶端控制的標頭。這是觀察，而非存取
-  控制。
-- 提供者會在模型解析前，從模型字串中讀取：
-  `provider/model`、例如 `cc/…` 這類提供者別名，以及配額共用 ID
-  (`qtSd/<group>/<provider>/<model>`)。不會追蹤純模型 ID、模型別名、組合
-  以及後續的路由正規化。這些請求不會被觀察。
-- 呼叫端可以透過每個請求的登錄停用通道略過此功能（請參閱
-  [停用每個請求的防護措施](#disabling-guardrails-per-request)）。
-  被略過的請求不會被觀察。
-- 僅在執行 `runPreCallHooks` 的位置執行（請參閱
-  [涵蓋範圍與限制](#coverage-and-limits)）。
+- 每個訊號都是客戶端控制的標頭。這是觀察，而不是存取控制。
+- 在解析模型之前從模型字串中讀取提供者： `provider/model`、提供者別名（例如`cc/…`）和配額共享 ID (`qtSd/<group>/<provider>/<model>`)。不遵循裸模型 ID、模型別名、組合和後來的路由規範化。這些要求沒有被遵守。
+- 呼叫者可以透過登錄機碼停用通道根據請求跳過它（請參閱[根據請求停用 Guardrails](#disabling-guardrails-per-request) ）。不會觀察到跳過的請求。
+- 它僅在`runPreCallHooks`運行的地方運行（請參閱[覆蓋範圍和限制](#coverage-and-limits)）。
 
-#### 封鎖
+#### 堵塞
 
-當 `AGENT_GUARD_MODE=block` 時，呼叫前防護措施不會執行任何操作。聊天
-處理常式會改為做出決策：
+使用`AGENT_GUARD_MODE=block`時，預先呼叫護欄不會執行任何動作。聊天處理程序會做出決定：
 
-1. 當目標即將被分派時，在請求解析到的提供者上做出決策。提供者別名、純模型 ID、
-   配額共用 ID 以及所有組合目標都涵蓋在內。
-2. 它不會在防護措施登錄中執行，因此每個請求的停用通道不適用於它。
-3. 已知的第三方代理程式會被拒絕。未識別的用戶端會如同在
-   `monitor` 中記錄，且只有在 `AGENT_GUARD_STRICT=true` 時才會被拒絕。
-   Claude Code 與官方 Anthropic SDK 永遠不會被拒絕。
-4. 拒絕回應的 HTTP 狀態碼為 403，`error.type` 為 `permission_error`，而
-   `error.code` 為 `client_agent_not_allowed`。回應主體採用 OpenAI 格式的錯誤。
-   對 Anthropic 格式的請求而言，頂層也會帶有 `type: "error"`。不會有
-   `Retry-After` 標頭，且拒絕會在任何串流開始前回傳。
-5. 拒絕不是提供者失敗。它不會影響提供者斷路器、連線冷卻時間或模型鎖定。
-6. 在組合中，被拒絕的目標會被略過，其餘目標會執行。當至少有一個目標被拒絕，
-   且沒有任何目標通過防護措施時，請求會因原則錯誤而失敗。當頂層項目透過前綴
-   或步驟的提供者 ID 指定另一個已知提供者時，組合會保留其自身的錯誤。
-   設定 `fallbackOnlyOnQuotaExhaustion` 的被拒絕優先目標會以相同方式略過，
-   不會停止組合。陰影目標會經過檢查並記錄，但永遠不會計入通過防護措施的目標。
-7. 當融合服務將使用的裁判會被拒絕時，`fusion` 組合會在面板執行前失敗。
-   該裁判來自組合的設定或全域組合預設值。當透過安全網重新導向到達
-   `fusion` 組合時，也會執行相同的檢查。
-8. 每個請求和提供者各記錄一行，包含 `tag: "AGENT_GUARD"`；拒絕時使用
-   `warn`，並包含與 `monitor` 相同的欄位。
-9. 發生內部錯誤時，防護措施會失效開放。請求會繼續執行，並記錄一行
-   `warn` `agent guard failed open`。
+1. 當目標即將被調度時，該決定是在請求解析到的提供者上做出的。涵蓋了提供者別名、裸模型 ID、配額共享 ID 和每個組合目標。
+2. 它不在 Guardrail 註冊表中運行，因此每個請求禁用通道不適用於它。
+3. 已知的第三方代理被拒絕。身份不明的客戶端會在`monitor`中記錄，並且僅在`AGENT_GUARD_STRICT=true`中被拒絕。 Claude代碼和官方Anthropic SDKs是從來不拒絕的。
+4. 拒絕是HTTP 403 與`error.type` `permission_error`和`error.code` `client_agent_not_allowed`。正文是 OpenAI 風格的錯誤。在 Anthropic 格式請求中，它還在頂層攜帶`type: "error"` 。沒有`Retry-After`標頭，並且在任何流開始之前返回拒絕。
+5. 拒絕並不是提供者的失敗。它不會觸及提供者斷路器、連接冷卻或模型鎖定。
+6. 在組合中，將跳過被拒絕的目標並運行剩餘的目標。當至少一個目標被拒絕並且沒有目標通過守衛時，請求會因策略錯誤而失敗。當頂級條目透過前綴或步驟的提供者 ID 命名另一個已知提供者時，組合會保留自己的錯誤。被`fallbackOnlyOnQuotaExhaustion`拒絕的優先目標會以同樣的方式被跳過，並且不會停止組合。影子目標會被檢查和記錄，但它永遠不會被視為越過守衛的目標。
+7. 當融合服務將使用的判斷將被拒絕時， `fusion`組合在面板運行之前失敗。此判斷來自組合的配置或全域組合預設值。當透過安全網重定向到達融合組合時，會執行相同的檢查。
+8. 每個請求和提供者一個日誌行，其中`tag: "AGENT_GUARD"`、 `warn`表示拒絕，且欄位與`monitor`相同。
+9. 發生內部錯誤時，防護裝置無法開啟。請求繼續進行並記錄一行`warn`行`agent guard failed open` 。
 
-**`block` 的限制：**
+**`block`的限制：**
 
-- 每個訊號都是由用戶端控制的標頭。傳送
-  `User-Agent: claude-cli/…` 的用戶端會被視為 Claude Code。`block` 會阻擋
-  未修改的第三方代理程式，但不是存取控制。
-- 會剝除識別標頭的 Proxy 會將任何用戶端變成未識別的用戶端。這類用戶端在未設定
-  `AGENT_GUARD_STRICT` 時會獲得服務，設定後則會遭拒。請在面向用戶端的執行個體上執行 guard。位於第一個 OmniRoute 執行個體後方的第二個 OmniRoute 執行個體會看見第一個執行個體的標頭。
-- `AGENT_GUARD_STRICT` 會拒絕這些提供者上的每個非 Claude Code 或官方 SDK 用戶端。其中包括以瀏覽器為基礎的用戶端和儀表板 playground。儀表板組合的即時測試不受此限制，即使經過安全網重新導向也一樣。
-- 有些功能會自行建立聊天請求，而不是轉送用戶端的請求。其中四項功能會透過 OmniRoute 的 `/v1/...` 路由將請求送回：
-  - 批次工作 (`src/lib/batches/dispatch.ts`)
-  - MCP 推論工具 (`open-sse/mcp-server/tools/inferenceTools.ts`)
-  - A2A 智慧路由 (`src/lib/a2a/skills/smartRouting.ts`)
-  - 透過 OmniRoute 描述影像時的視覺橋接器
-    (`src/lib/guardrails/visionBridgeHelpers.ts`)
-- Telegram 聊天 Proxy (`src/lib/telegram/chatProxy.ts`) 會在處理程序內建立請求，並直接呼叫聊天處理常式。
-- 這些內部請求會攜帶 OmniRoute 自有的標頭，而不是啟動它們的用戶端標頭。guard 會將它們分類為未識別的用戶端。
-- 未設定 `AGENT_GUARD_STRICT` 時，無論原始用戶端為何，這些內部請求都會在受 guard 保護的提供者上獲得服務。透過它們存取 Claude 的第三方代理程式不會遭拒。
-- 設定 `AGENT_GUARD_STRICT` 時，無論由誰啟動，這些內部請求都會在受 guard 保護的提供者上遭拒，包括 Claude Code。
-- 只有經過聊天處理常式的請求會受到管制。模型驗證 (`src/lib/modelValidation/runner.ts`) 會直接呼叫請求核心，因此不受管制。
-- 只有 `claude` 和 `anthropic` 提供者涵蓋在內。由其他提供者提供的 Claude 模型不在涵蓋範圍內，`claude-web` 提供者也不在其中。
-- 有些組合會以不含提供者前綴的形式命名其餘目標，例如裸模型 ID 或巢狀組合。當這些目標因無關原因而不可用時（斷路器開啟、冷卻或鎖定），請求會以原則錯誤失敗。
-- 略過的組合目標會清除該目標上次已知正常的固定值，就像任何遭略過的目標一樣。
-- 使用受 guard 保護的提供者前綴命名的融合評審器，會在面板執行前遭拒。這涵蓋 `anthropic/…`、`claude/…`、例如 `cc/…` 的別名、例如 `[1m]` 的內容後綴，以及這些提供者上的配額共用名稱。
-- 以裸模型 ID 撰寫的融合評審器，或解析至受 guard 保護提供者的模型別名，只有在分派時才會遭拒。此時面板已經執行完畢。使用其提供者前綴命名評審器即可避免此情況。無論評審器採用何種寫法，都不會在未遭拒的情況下到達受 guard 保護的提供者。
-- 預先檢查即使融合服務會在執行時捨棄已設定的 Claude 評審器，也會拒絕該評審器。服務會捨棄操作員隱藏的評審器，以及無法處理請求媒體的評審器。第二種情況涵蓋尚未確認的視覺支援，以及評審器不接受的其他媒體。兩條組合路徑的行為都相同。
-- 在安全網重新導向時，組合服務會收到空白設定。只在全域組合預設值中設定的評審器永遠不會在此使用。
-- 啟用 `block` 時，對於 guard 會在受 guard 保護的提供者上拒絕的用戶端，無論使用何種模型，都不會使用 sidecar 快速路徑。在 `AGENT_GUARD_STRICT` 下，這表示所有未識別的用戶端。完成其中繼權杖檢查後，`POST /v1/relay/chat/completions/bifrost` 會以 503 和 `X-Bifrost-Fallback` 標頭回應這些請求。
-- `POST /v1/messages/count_tokens` 會針對 guard 將在模型解析至的提供者上拒絕的用戶端，提供本機估算值。
-- 沒有個別金鑰的豁免。
+- 每個訊號都是客戶端控制的標頭。發送`User-Agent: claude-cli/…`客戶端被視為Claude代碼。 `block`阻止未經修改的第三方代理。它不是存取控制。
+- A proxy that strips the identifying headers turns any client into an unidentified one. Such a client is served without `AGENT_GUARD_STRICT` and refused with it. Run the guard on the instance that faces the clients. A second OmniRoute instance behind the first sees the first one's headers.
+- `AGENT_GUARD_STRICT`拒絕那些不是Claude代碼或官方SDK的提供者的所有客戶。其中包括基於瀏覽器的客戶端和儀表板遊樂場。儀表板組合即時測試是豁免的，也可以透過安全網重定向進行。
+- 某些功能會建立自己的聊天請求，而不是傳遞客戶端的請求。其中四個透過OmniRoute的`/v1/...`路由發回：
+  - 批次作業（`src/lib/batches/dispatch.ts`）
+  - MCP推理工具 (`open-sse/mcp-server/tools/inferenceTools.ts`)
+  - A2A智慧路由（`src/lib/a2a/skills/smartRouting.ts`）
+  - 透過OmniRoute (`src/lib/guardrails/visionBridgeHelpers.ts`) 描述影像時的視覺橋
+- Telegram聊天代理程式 (`src/lib/telegram/chatProxy.ts`) 在進程中建立其請求並直接呼叫聊天處理程序。
+- 這些內部請求攜帶OmniRoute自己的標頭，而不是啟動它們的客戶端的標頭。警衛將他們歸類為身份不明的顧客。
+- 如果沒有`AGENT_GUARD_STRICT`，這些內部請求將由受保護的提供者提供服務，無論原始客戶是誰。透過他們到達Claude的第三方代理不會被拒絕。
+- 使用`AGENT_GUARD_STRICT`時，無論是誰啟動了這些內部請求，這些內部請求都會被受保護的提供者拒絕，包括Claude代碼。
+- 只有透過聊天處理程序的請求才會被門控。模型驗證（`src/lib/modelValidation/runner.ts`）直接呼叫請求核心且沒有門控。
+- 僅涵蓋`claude`和`anthropic`提供者。其他提供者提供的Claude模型不包括在內， `claude-web`提供者也不包括在內。
+- 某些組合將其剩餘目標命名為不含提供者前綴，如裸模型 ID 或巢狀組合。當這些目標由於不相關的原因（斷開斷路器、冷卻、鎖定）而不可用時，請求將失敗並出現策略錯誤。
+- 與任何跳過的目標一樣，跳過的組合目標會清除該目標的最後一次已知良好的引腳。
+- 在小組運行之前，以受保護的提供者前綴命名的融合法官會被拒絕。其中包括`anthropic/…`、 `claude/…`、別名（例如`cc/…`、上下文後綴（例如`[1m]`以及這些提供者上的配額共享名稱。
+- 編寫為裸模型 ID 或解析為受保護提供者的模型別名的融合判斷僅在分派時才會被拒絕。那時面板已經運作了。使用提供者前綴命名法官可以避免這種情況。任何法官的拼字都會被看守的提供者拒絕。
+- 即使融合服務會在執行時刪除該判斷，預檢查也會拒絕配置的Claude判斷。該服務會刪除操作員隱藏的判斷以及無法取得請求媒體的判斷。第二個案例涉及未經證實的視覺支持和法官不接受的其他媒體。兩個組合路徑都是這樣的。
+- 在安全網重新導向上，組合服務接收空設定。僅在全域組合預設值中設定的判斷從不在那裡使用。
+- 當`block`開啟時，對於任何模型，守衛會拒絕受守衛提供者的用戶端不會使用 sidecar 快速路徑。 `AGENT_GUARD_STRICT`下是每一個身份不明的客戶端。在中繼令牌檢查之後， `POST /v1/relay/chat/completions/bifrost`使用 503 和`X-Bifrost-Fallback`標頭應答這些請求。
+- `POST /v1/messages/count_tokens`提供客戶端本地估計，警衛會拒絕模型解析的提供者。
+- 沒有每鍵豁免。
 
 ## 基礎契約（`base.ts`）
 

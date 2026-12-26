@@ -8,120 +8,123 @@
 
 > Samoupravljajući lanci modela s adaptivnim bodovanjem + automatskim usmjeravanjem bez konfiguracije
 
-## Automatsko rutiranje bez konfiguracije (prefiks `auto/`)
+## Automatsko usmjeravanje bez konfiguracije (`auto/` prefiks)
 
-Kreiranje kombinacije nije potrebno. Koristite `auto` ili neku varijantu `auto/` direktno u svom klijentu.
+Nije potrebno kreiranje kombinacije. Koristite `auto` ili `auto/` varijantu direktno u svom klijentu.
 
 ### Brzi primjeri
 
-| ID modela           | Ponašanje                                                                                                                                                  |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `auto`              | Modeli kvalifikovanih provajdera, LKGP strategija i uravnoteženi ponderi                                                                                   |
-| `auto/coding`       | Ponderi kojima je kvalitet prioritet za zadatke programiranja                                                                                              |
-| `auto/fast`         | Daje prednost manjoj latenciji i pouzdanim provajderima                                                                                                    |
-| `auto/cheap`        | Ponderi za uštedu: daje prednost nižim cijenama u katalogu; zadržava LKGP ljepljivost, nije strogo sortiranje od najjeftinijeg                             |
-| `auto/subscription` | Isključivo kvota uključena u plan, provjerena uživo; prazan skup vraća HTTP 503, nikad naplatnu rezervnu opciju                                            |
-| `auto/thrifty`      | pretplata → bez ključa → besplatno → jeftino → premium, jedan nivo odjednom; može naplatiti korištenje                                                     |
-| `auto/offline`      | Daje prednost dostupnosti kvote i zdravlju provajdera (`offline-friendly` paket); nije offline zaključivanje — zahtjevi i dalje idu udaljenim provajderima |
-| `auto/smart`        | Ponderi kojima je kvalitet prioritet uz stopu istraživanja od 10%                                                                                          |
-| `auto/lkgp`         | Eksplicitni LKGP, s istim ponderima kao podrazumijevani `auto`                                                                                             |
-| `auto/chaos`        | Paralelni panel s jednim modelom po provajderu, do pet prema zadanim postavkama, koji vraća jedan odgovor                                                  |
+| Model ID            | Ponašanje                                                                                                                                        |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `auto`              | Modeli prihvatljivih dobavljača, LKGP strategija i uravnoteženi ponderi                                                                          |
+| `auto/coding`       | Ponderi kvaliteta na prvom mjestu za zadatke kodiranja                                                                                           |
+| `auto/fast`         | Pogoduje manjem kašnjenju i zdravim dobavljačima                                                                                                 |
+| `auto/cheap`        | Ponderi za uštedu troškova: favoriziraju niže kataloške cijene; zadržava LKGP ljepljivost, a ne stroga najjeftinija-prvo vrsta                   |
+| `auto/subscription` | Samo kvota uključena u plan, potvrđeno uživo; prazan bazen vraća HTTP 503, nikada naplaćeni rezervni                                             |
+| `auto/thrifty`      | pretplata → bez ključa → besplatno → jeftino → premium, jedna po jedna stepenica; može naplatiti                                                 |
+| `auto/offline`      | Favorizira dostupnost kvota i zdravlje provajdera (`offline-friendly` paket); ne offline inference — zahtjevi i dalje idu udaljenim provajderima |
+| `auto/smart`        | Ponderi na prvom mjestu sa stopom istraživanja od 10%.                                                                                           |
+| `auto/lkgp`         | Eksplicitno LKGP, sa istim težinama kao zadani `auto`                                                                                            |
+| `auto/chaos`        | Paralelni panel sa jednim modelom po provajderu, do pet podrazumevano, vraća jedan odgovor                                                       |
 
-Varijante pondera zadržavaju LKGP ljepljivost, tako da `fast` i `cheap` izražavaju preference,
-a ne garantuju najmanju latenciju ili cijenu pri svakom zahtjevu. `auto/chaos` upućuje više
-poziva prema upstreamu. `auto/thrifty` može koristiti kapacitet koji se naplaćuje; povratak na
-kvotu plana zavisi od obnovljene podobnosti i hlađenja veze, a ne samo od vremena resetovanja. Pogledajte
-[Rutiranje s prioritetom pretplate](./SUBSCRIPTION_LADDER.md).
+Varijante težine zadržavaju LKGP ljepljivost, tako da `fast` i `cheap` izražavaju preferencije umjesto da garantuju najnižu latenciju ili cijenu na svaki zahtjev. `auto/chaos` obavlja više upstream poziva. `auto/thrifty` može koristiti plaćeni kapacitet; povratak na kvotu plana ovisi o obnovljenoj podobnosti i hlađenju veze, a ne samo o vremenu resetovanja. Pogledajte [Pretplata na prvom mjestu](./SUBSCRIPTION_LADDER.md).
 
-### Kompozicija kategorije × nivoa (`auto/<category>:<tier>`)
+### Kategorija × Nivo sastav (`auto/<category>:<tier>`)
 
-Sufiksi u stilu OpenRoutera razdvajaju **koju vrstu rute** (kategoriju) od **načina optimizacije** (nivoa), tako da ih možete slobodno kombinovati (#4235 Phase B, `open-sse/services/autoCombo/suffixComposition.ts`):
+Odvojeni sufiksi u OpenRouter stilu** kakva ruta** (kategorija) od** kako ga optimizirati** (nivo), tako da ih možete slobodno sastaviti (#4235 faza B, `open-sse/services/autoCombo/suffixComposition.ts`):
 
-- **Kategorije**: `coding` · `reasoning` · `vision` · `chat` · `multimodal`. `vision`/`multimodal` zadržavaju modele koji podržavaju vizuelne mogućnosti; `reasoning` zadržava modele za zaključivanje/razmišljanje. `coding` i `chat` ne dodaju filter mogućnosti. Kategorije koje nisu chat biraju pondere kojima je kvalitet prioritet prije bilo kakvog nadjačavanja nivoa.
-- **Nivoi** (odaberite pondere za bodovanje / filter skupa): `fast` (ship-fast) · `cheap` (alias `floor`, ušteda troškova) · `reliable` (zdravlje putem prekidača strujnog kola + stabilnost latencije) · `free` / `pro` (filtriraju skup prema nivou modela putem `classifyTier` — besplatni nivo naspram premium nivoa). `subscription` i `thrifty` primjenjuju [pretplatničku ljestvicu](./SUBSCRIPTION_LADDER.md) zasnovanu na vezi.
+- **Kategorije** : `coding` · `reasoning` · `vision` · `chat` · `multimodal`. `vision`/`multimodal` zadržavaju modele sposobne za vid; `reasoning` zadržava reasoning/thinking modele. `coding` i `chat` ne dodaju filter sposobnosti. Kategorije koje nisu u ćaskanju biraju pondere na prvom mjestu prije bilo kakvog nadjačavanja nivoa.
+- **Tiers** (odaberite bodovne težine/filter bazena): `fast` (brz brod) · `cheap` (alias `floor`, ušteda troškova) · `reliable` (zdravlje prekidača + stabilnost kašnjenja) · `free` / `pro` (filtrirajte bazen prema nivou modela preko `classifyTier` — slobodnog nivoa u odnosu na premium). `subscription` i `thrifty` primjenjuju [ljestvicu pretplate](./SUBSCRIPTION_LADDER.md) zasnovanu na vezi.
 
-| Primjer                | Razrješava se u                                                            |
-| ---------------------- | -------------------------------------------------------------------------- |
-| `auto/coding:fast`     | kvalifikovani skup, ponderi za nisku latenciju                             |
-| `auto/coding:cheap`    | kvalifikovani skup, ponderi za uštedu troškova (alias `auto/coding:floor`) |
-| `auto/reasoning:pro`   | samo modeli za zaključivanje/razmišljanje, premium nivo                    |
-| `auto/vision`          | modeli s vizuelnim mogućnostima, ponderi kojima je kvalitet prioritet      |
-| `auto/multimodal:free` | modeli s multimodalnim mogućnostima, samo besplatni nivo                   |
+| Primjer                | Odlučuje da                                                             |
+| ---------------------- | ----------------------------------------------------------------------- |
+| `auto/coding:fast`     | prihvatljiv skup, ponderi niske latencije                               |
+| `auto/coding:cheap`    | prihvatljivi skup, utezi za uštedu troškova (alias `auto/coding:floor`) |
+| `auto/reasoning:pro`   | Samo reasoning/thinking modeli, premium nivo                            |
+| `auto/vision`          | modeli s mogućnošću vida s utezima na prvom mjestu                      |
+| `auto/multimodal:free` | multimodalni modeli, samo besplatni nivo                                |
 
-Svaki važeći `auto/<category>[:<tier>]` razrješava se na zahtjev; odabrani podskup se oglašava u
-`/v1/models` i kontrolnoj tabli (`AUTO_SUFFIX_VARIANTS` u
-`open-sse/services/autoCombo/builtinCatalog.ts`). Filtriranje kategorije/nivoa je prema zadanim postavkama
-**zatvoreno u slučaju greške**: ako nijedan kvalifikovani model ne odgovara, virtuelna kombinacija ima prazan skup, a
-razrješavač chata vraća HTTP 503 (`src/sse/handlers/chatHelpers.ts`). Filter je
-`narrowPoolByCategoryTier` u `open-sse/services/autoCombo/virtualFactory.ts`.
+Bilo koji važeći `auto/<category>[:<tier>]` rješava se na zahtjev; odabrani podskup se oglašava u `/v1/models` i kontrolnoj tabli (`AUTO_SUFFIX_VARIANTS` u `open-sse/services/autoCombo/builtinCatalog.ts`). Category/tier filtriranje je** fabrički zatvoreno** : ako se nijedan prihvatljiv model ne podudara, ruta se [odbija sa HTTP 503](#when-an-auto-route-is-refused-http-503). Filter je `narrowPoolByCategoryTier` u `open-sse/services/autoCombo/virtualFactory.ts`.
 
-`OMNIROUTE_AUTO_FREE_FALLBACK_TO_FULL_POOL=true` vraća naslijeđeno vraćanje kategorije/nivoa
-na cijeli skup kada filter ne pronađe ništa; time se može odbaciti traženi nivo ili ograničenje mogućnosti.
-Filteri porodice modela nikada ne koriste to vraćanje, a rutiranje samo uz pretplatu i dalje zahtijeva provjereni kapacitet uključen u plan.
+`OMNIROUTE_AUTO_FREE_FALLBACK_TO_FULL_POOL=true` vraća zastarjeli category/tier backback na puni skup kada filter ne odgovara ničemu; ovo može odbaciti traženi nivo ili ograničenje sposobnosti. Filteri porodice modela nikada ne koriste tu rezervnu opciju, rutiranje samo za pretplatu i dalje zahtijeva provjereni kapacitet uključen u plan, a ruta zatvorena postavkama operatera ili isključivanjem računa API ključa ostaje zatvorena.
 
-> **Inteligencija o modelima uživo:** sposobnost automatskog rutiranja procjenjuje se na osnovu rangiranja uživo na **Arena ELO** ljestvici + podataka o nivoima iz **models.dev** kada je zastavica `ARENA_ELO_SYNC_ENABLED` uključena (u suprotnom se koristi statička mapa sposobnosti).
+> **Inteligencija modela uživo:** auto-routing fitness je informiran uživo** Arena ELO** rankings +** models.dev** podaci o nivou kada je `ARENA_ELO_SYNC_ENABLED` zastavica uključena (inače se vraća na statičku mapu fitnesa).
 
 **Kako koristiti:**
 
 ```bash
-# Bilo koji IDE ili CLI alat koji podržava OpenAI format
+# Any IDE or CLI tool that supports OpenAI format
 Base URL: http://localhost:20128/v1
 API Key:  <your-endpoint-key>
 
-# U svom kodu/konfiguraciji postavite model na:
-model: "auto"                 # uravnotežena podrazumijevana opcija
-model: "auto/coding"          # dajte prednost prikladnosti za zadatke programiranja
-model: "auto/fast"            # dajte prednost manjoj latenciji
-model: "auto/cheap"           # dajte prednost nižoj cijeni u katalogu
+# In your code/config, set model to:
+model: "auto"                 # balanced default
+model: "auto/coding"          # favor coding task fit
+model: "auto/fast"            # favor lower latency
+model: "auto/cheap"           # favor lower catalog cost
 ```
 
-**Šta se dešava:**
+**šta se dešava:**
 
-1. OmniRoute otkriva prefiks `auto/` u `src/sse/handlers/chat.ts`
-2. Iz baze podataka preuzima sve **aktivne veze s provajderima**
-3. Primjenjuje filtere vjerodajnica, vidljivosti modela i podobnosti
-4. Od dostupnih modela gradi logičke kandidate provajdera/modela, zadržavajući kvalifikovane liste dozvoljenih naloga za slanje
-5. U memoriji gradi **virtuelnu kombinaciju** (ne pohranjuje se u bazi podataka)
-6. Rutira koristeći profil pondera odabrane varijante + LKGP strategiju
+1. OmniRoute otkriva `auto/` prefiks u `src/sse/handlers/chat.ts`
+2. Sve upite** aktivne veze provajdera** iz baze podataka
+3. Primjenjuje akreditive, vidljivost modela i filtere podobnosti
+4. Izrađuje logične provider/model kandidate iz dostupnih modela, zadržavajući prihvatljive liste dozvoljenih naloga za slanje
+5. Gradi a** virtuelna kombinacija** u memoriji (nije pohranjeno u DB)
+6. Rute koje koriste profil težine odabrane varijante + LKGP strategiju
 
 **Ključna svojstva:**
 
-- ✅ **Uvijek uključeno:** Bez prekidača, kreiranja kombinacije ili potrebne konfiguracije
-- ✅ **Dinamičko:** Automatski odražava trenutno povezane pružatelje usluga
-- ✅ **Ljepljivost sesije:** LKGP osigurava da posljednji uspješni pružatelj usluga ima prioritet
-- ✅ **Svjesno više naloga:** Kandidati logičkog pružatelja usluga/modela zadržavaju liste dozvoljenih naloga
-- ✅ **Nije potrebno sačuvati kombinaciju:** Virtuelna konfiguracija ostaje u memoriji; normalne metrike usmjeravanja i stanje tokom rada i dalje se mogu sačuvati
+- ✅** Uvijek uključeno:** Bez prebacivanja, bez kreiranja kombinacije, nije potrebna konfiguracija
+- ✅** dinamično:** Automatski odražava trenutne povezane provajdere
+- ✅** Lepljivost sesije:** LKGP osigurava da je posljednji uspješan provajder prioritet
+- ✅** Svjestan više računa:** Logički provider/model kandidati zadržavaju kvalifikovane liste dozvoljenih naloga
+- ✅** Nije potrebna sačuvana kombinacija:** Virtuelna konfiguracija ostaje u memoriji; normalna metrika usmjeravanja i stanje vremena izvođenja mogu i dalje postojati
 
-### Kontrola kandidata po ključu (#7819, nivo 1+2)
+### Kada je `auto` ruta odbijena (HTTP 503)
 
-`GET /v1/auto-combo/{channel}/candidates` (`{channel}` = sufiks nakon `auto/`, ili
-doslovni `auto` za osnovni kanal) je krajnja tačka **samo za čitanje** koja navodi trenutni
-skup kandidata kanala `auto/*`, obogaćen podacima o dostupnosti uživo, uz ponovno korištenje
-postojećih očitavanja otpornosti (nikada sirovog stanja prekidača `state`):
+Neke `auto` rute su** zatvoreno** : kada ih niko ne može poslužiti, OmniRoute odgovara HTTP 503 umjesto da ispuni rutu iz ostatka aktivnog kataloga. Zahtjev ne stiže ni do jednog provajdera, a ni globalni rezervni model ne odgovara za njega. Prazna ruta je zatvorena kada:
 
-- prekidač pružatelja usluga — `getCircuitBreaker(provider).getStatus()` / `.canExecute()`
-- period hlađenja veze — `rateLimitedUntil` / `testStatus` u razriješenom redu
-  `provider_connections`
-- zaključavanje modela — `isModelLocked(provider, connectionId, model)`
+- filtrira prema porodici modela (`auto/glm`), po mogućnostima (`auto/vision`) ili prema `free`/`pro` nivou (`auto/coding:free`), ili je `auto/subscription`;
+- postavka operatera odlučuje ko može poslužiti: `freeAccessPolicy: "strict"` uvijek radi, a `hidePaidModels`, lista vidljivosti modela i `excludeTosAvoid` rade kada preskoče model povezanog naloga, čak i onaj koji je pauziran ili koji `auto` izostavlja;
+- API ključ isključuje nalog na tom kanalu (pogledajte sljedeći odjeljak).
 
-Svaki kandidat takođe sadrži oznaku `excluded` za ovaj API ključ. Isključenja se čuvaju
-po API ključu (tabela `auto_candidate_overrides`, migracija `128`) — OmniRoute je
-jednonamjenski sistem bez tabele `users`, pa je `apiKeyId` najbliži stvarni identitet
-pojedinačnog pozivaoca — i primjenjuju se na uskom grlu skupa kandidata u
-`open-sse/services/autoCombo/virtualFactory.ts` putem čiste, jedinično testirane funkcije
-`filterExcludedCandidates()` (`open-sse/services/autoCombo/candidateOverrides.ts`).
-Filter radi po principu **dozvoljenog prolaza u slučaju greške**: nedefinisani apiKeyId/channel
-ili neuspjeh pretraživanja baze podataka ostavljaju skup nefiltriranim, tako da operater bez
-konfigurisanih premošćavanja dobija usmjeravanje identično na nivou bajtova kao prije ove
-funkcionalnosti.
+Svaka druga prazna ruta se i dalje proširuje na aktivne veze.
 
-**Odloženo za naknadni zadatak:** težine po kandidatu + eksplicitno redoslijedanje (nivo 3
-— prosljeđuje se postojećim putanjama strategije ponderisanja/prioriteta) i vezivanje
-određene strategije `combo.ts` po kanalu `auto/*` (nivo 4). Pogledajte plan za #7819
-radi otvorenog pitanja da li premošćavanja treba da ostanu po API ključu ili da postanu
-globalna, s obzirom na jednonamjenski model.
+Kada samo očitavanje nedostajuće kvote ostavi zatvorenu rutu praznom, zahtjev prvo traži kvotu, obnavljajući istekle prijave na račun ako je potrebno. Čeka do 2,5 sekunde, a zatim ponovo provjerava rutu prije nego što bude odbijena.
 
-**U pozadini:**
+Ruta zatvorena samo postavkom ili ključem, bez vlastitog filtera, također čeka da se zaključani model vrati, do 90 sekundi prema zadanim postavkama, ali samo za brave na koje [kombinacija čeka](../architecture/RESILIENCE_GUIDE.md#combo-cooldown-aware-retry). Zaključavanje koje je ostavio 429 od provajdera bez ograničenja po modelu u OmniRoute (OpenAI ili Mistral, na primjer) nije jedno od njih. Za takvo zaključavanje i za pauzirani račun, odbijanje je trenutno i nosi preostalo vrijeme.
+
+Poruka navodi razlog bez imenovanja računa. Razlog gleda samo na račune koje ključ može koristiti:
+
+| Razlog                                                             | Šta pomaže                                                                                                                        |
+| ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| Preostala kvota još nije poznata                                   | Pokušajte ponovo uskoro; ako se nastavi, ponovo se prijavite na račun                                                             |
+| Podudarni računi su pauzirani                                      | Pokušajte ponovo kada se pauza završi                                                                                             |
+| Podudarni računi nemaju preostalu kvotu                            | Pokušajte ponovo nakon resetiranja                                                                                                |
+| Povezani računi pripadaju provajderima označenim ToS "izbjegavati" | Uključite "Uključi provajdere označene ToS: izbjegavajte u auto" na stranici Kombinovane kombinacije ili direktno zatražite model |
+| Trenutne postavke rutiranja ili ključ ne ostavljaju nikoga         | Promijenite ih ili povežite drugi račun                                                                                           |
+| Nema podudaranja povezanog provajdera                              | Povežite jednu ili koristite drugu rutu                                                                                           |
+
+Kada je čekanje poznato, odgovor nosi `Retry-After`. `x-should-retry: false` govori klijentu da ne ponavlja zahtjev jer je čekanje nepoznato ili duže od 60 sekundi. Zahtjev za strimovanje koji je čekao možda već ima otvorenu vezu: prima isti razlog kao i događaj greške, bez ovih zaglavlja.
+
+Model alias `auto` rute dobiva isto odbijanje, isto čekanje za kvotu i iste isključene račune. Može se odmah odbiti tamo gdje bi sama ruta čekala zaključani model.
+
+Korak pohranjene kombinacije se ne odbija: kada je njegova ruta prazna, odgovara sljedeći korak, a ako nijedan korak ne može, globalni rezervni model i dalje može. Običan `auto` korak prvo čeka kvotu; `auto/…` korak ne. Izuzeti nalozi ključa se ne čitaju za korake pohranjene kombinacije, za globalni rezervni model postavljen na `auto` ili za pseudonim koji se koristi dok je automatsko rutiranje isključeno.
+
+### Kontrola kandidata po ključu (#7819, nivo 1 + 2)
+
+`GET /v1/auto-combo/{channel}/candidates` (`{channel}` = sufiks nakon `auto/`, ili literal `auto` za osnovni kanal) je** samo za čitanje** krajnja tačka koja navodi trenutnu grupu kandidata `auto/*` kanala ukrašenu dostupnošću uživo, ponovo koristeći postojeće čitanje otpornosti (nikada sirovi prekidač `state`):
+
+- provajderski prekidač — `getCircuitBreaker(provider).getStatus()` / `.canExecute()`
+- hlađenje veze — `rateLimitedUntil` / `testStatus` na riješenom redu `provider_connections` (status `unavailable` može potrajati pauzu za oko minut, dok rute već koriste račun)
+- model lockout — `isModelLocked(provider, connectionId, model)`
+
+Svaki kandidat također nosi `excluded` zastavicu ovog API ključa. Izuzimanja se pohranjuju po ključu API-ja (`auto_candidate_overrides` tabela, migracija `128`) — OmniRoute je jednokupac bez `users` tablice, tako da je `apiKeyId` najbliži stvarni identitet po pozivaocu — i primjenjuje se na prigušnoj tački skupa kandidata u `open-sse/services/autoCombo/virtualFactory.ts` putem čistog, jedinično testiranog `filterExcludedCandidates()` (`open-sse/services/autoCombo/candidateOverrides.ts`). Filter je** fail-open** : poništeni apiKeyId/channel ili DB neuspjeh pretraživanja ostavljaju spremište nefiltriranim, tako da operator bez konfigurisanih nadjačavanja vidi rutiranje identično bajtu prije ove funkcije. Jednom kada ključ isključi nalog na kanalu, prazan bazen ostaje prazan tamo: zahtjev se [odbija](#when-an-auto-route-is-refused-http-503) umjesto da stigne do isključenog računa.
+
+**Odloženo na naknadno pitanje:** po-kandidatu težine + eksplicitno naručivanje (Nivo 3 — se unosi u postojeće puteve strategije weighted/priority ) i pričvršćivanje specifične `combo.ts` strategije po `auto/*` kanalu (Nivo 4). Pogledajte #7819 plan za otvoreno pitanje o tome da li zaobilaženja treba da ostanu po-API-ključu ili da postanu globalna s obzirom na model sa jednim zakupcem.
+
+**Iza kulisa:**
 
 ```txt
 Request: { model: "auto/coding" }
@@ -135,15 +138,15 @@ handleComboChat (same engine as persisted combos)
 Auto-scoring selects best provider/model per request
 ```
 
-**Datoteke implementacije:**
+**Fajlovi implementacije:**
 
-| Datoteka                                                  | Svrha                                                  |
-| --------------------------------------------------------- | ------------------------------------------------------ |
-| `open-sse/services/autoCombo/autoPrefix.ts`               | Parser prefiksa (`parseAutoPrefix`)                    |
-| `open-sse/services/autoCombo/virtualFactory.ts`           | Kreira virtuelne objekte `AutoComboConfig`             |
-| `open-sse/services/autoCombo/providerRegistryAccessor.ts` | Testna tačka za simuliranje registra pružatelja usluga |
-| `src/sse/handlers/chat.ts`                                | Integracija: kratki spoj automatskog prefiksa          |
-| `src/shared/constants/providers.ts`                       | Sistemski unos `SYSTEM_PROVIDERS.auto`                 |
+| File                                                      | Svrha                                             |
+| --------------------------------------------------------- | ------------------------------------------------- |
+| `open-sse/services/autoCombo/autoPrefix.ts`               | Parser prefiksa (`parseAutoPrefix`)               |
+| `open-sse/services/autoCombo/virtualFactory.ts`           | Kreira virtualne `AutoComboConfig` objekte        |
+| `open-sse/services/autoCombo/providerRegistryAccessor.ts` | Test hook za ismijavanje registra provajdera      |
+| `src/sse/handlers/chat.ts`                                | Integracija: kratki spoj sa automatskim prefiksom |
+| `src/shared/constants/providers.ts`                       | unos sistema `SYSTEM_PROVIDERS.auto`              |
 
 ## Postavke računa za sačuvane automatske kombinacije
 
@@ -339,7 +342,7 @@ OmniRoute combo engine podržava** 22 strategije rutiranja** (deklarirano u `src
 | :------------------ | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `priority`          | Uređena lista prvog cilja s eksplicitnim prioritetom                                                                                                                                                                                                                                                                                                                                                  |
 | `weighted`          | Proporcionalno nasumično izvlačenje po zahtjevu prema ciljnoj težini; ostali ciljevi postaju rezervni (vidi dolje)                                                                                                                                                                                                                                                                                    |
-| `round-robin`       | Prolazite kroz ciljeve redom, u lepljivim serijama (3 uspjeha po meti prema zadanim postavkama; pogledajte dolje)                                                                                                                                                                                                                                                                                     |
+| `round-robin`       | Prolazi kroz ciljeve redom, u lepljivim serijama (3 uspjeha po meti prema zadanim postavkama; vidi dolje)                                                                                                                                                                                                                                                                                             |
 | `context-relay`     | Prioritetni redoslijed plus sažetak primopredaje kada se razgovor premjesti na drugi račun                                                                                                                                                                                                                                                                                                            |
 | `fill-first`        | Popunite kvotu svakog cilja prije nego što pređete na sljedeći                                                                                                                                                                                                                                                                                                                                        |
 | `p2c`               | Probajte dvije mete i preferirajte zdraviju, bržu                                                                                                                                                                                                                                                                                                                                                     |
@@ -362,7 +365,7 @@ OmniRoute combo engine podržava** 22 strategije rutiranja** (deklarirano u `src
 
 ⭐ = Novo u v3.8.0 · 🧬 = Novo u v3.8.36
 
-`jev` strategija obavlja plaćene TypeSafe pozive samo kada je `COMBO_JEV_STRATEGY_ENABLED` omogućen. Pohranjeni TypeSafe ključ ga sam po sebi ne omogućava. Sa isključenom zastavicom, kombinacija zadržava nalog operatera bez upućivanja tog poziva (`open-sse/services/combo/jevAsk.ts`).
+`jev` strategija obavlja plaćene TypeSafe pozive samo kada je `COMBO_JEV_STRATEGY_ENABLED` omogućen. Pohranjeni TypeSafe ključ ga sam po sebi ne omogućava. Sa isključenom zastavicom, kombinacija zadržava nalog operatera bez upućivanja tog poziva (`open-sse/services/combo/jevAsk.ts`). Kada OmniRoute ne pronađe korisnički tekst za slanje, kombinacija također zadržava taj redoslijed bez poziva. Čita samo `messages`, `input` i `prompt`, tako da ovo pokriva pretragu, preuzimanje stranice, ponovno rangiranje, zahtjev za ugrađivanje čiji je `input` lista i sliku u razgovoru bez teksta.
 
 ### Kompatibilnost prioritetnog naloga i zahtjeva
 
@@ -370,21 +373,22 @@ OmniRoute combo engine podržava** 22 strategije rutiranja** (deklarirano u `src
 
 Na primjer, kratki zahtjev može zadržati sačuvanu narudžbu, dok dugi zahtjev može prvo isprobati niže rangirani model. Ako se procijeni da zahtjev premašuje poznato ograničenje konteksta cilja i ostane više kandidata, filter kompatibilnosti može promovirati ciljeve koji izgledaju kao da odgovaraju. Procjena može uključivati i ulazni i traženi izlazni budžet. Promovirani ciljevi zadržavaju svoj sačuvani redoslijed, a ciljevi s nedovoljno veličinom ili nepoznatim kontekstnim prozorom ih prate, također u spremljenom redoslijedu. Mali ili nepoznati kontekstni prozor sam po sebi nije teško isključenje. Jedan slučaj još uvijek mijenja redoslijed ciljeva prilagođavanja: kada je procjena iznad ručnog poništavanja konteksta, ali ne više od pet puta, prvo idu ciljevi prilagođavanja sa pohranjenim nadjačavanjem, zatim taj cilj ručnog nadjačavanja, a zatim ciljevi prilagođavanja čije ograničenje dolazi samo iz kataloga. Pohranjeno poništavanje može doći iz automatskog otkrivanja modela kao i iz uređivanja operatora.
 
-Kombinovana opcija `demoteZeroOutputHeadroom`, podrazumevano isključena, dozvoljava da traženi izlaz takođe promeni redosled. Kada je uključen, kada zahtjev traži obrazloženje i poznati izlazni plafon ciljnog cilja za obrazloženje je jednak `max_tokens`, kasniji ciljevi sa poznatim većim limitom se isprobavaju prije njega, jer razmišljanje može koristiti cijeli budžet prije nego što odgovor počne. Uključite ga u naprednim postavkama kombinacije ("Prvo isprobajte modele s više izlazne prostorije") ili je postavite u `config` kombinacije. Globalna kombinacija podrazumevana i provajder nadjačava to odbija.
+Kombinovana opcija `demoteZeroOutputHeadroom`, podrazumevano isključena, dozvoljava da traženi izlaz takođe promeni redosled. Kada je uključen, kada zahtjev traži obrazloženje i poznati izlazni plafon ciljnog cilja za obrazloženje je jednak `max_tokens`, kasniji ciljevi sa poznatim većim plafonom se isprobavaju prije njega, jer razmišljanje može koristiti cijeli budžet prije nego što odgovor počne. Uključite ga u naprednim postavkama kombinacije ("Prvo isprobajte modele s više izlazne prostorije") ili ga postavite u `config` kombinacije. Globalna kombinacija podrazumevane i provajder nadjačava to odbija.
 
-Opcija mijenja samo redoslijed. Nikada ne podiže `max_tokens` klijenta, tako da sam po sebi šalje istu vrijednost cilju sa većim plafonom (`open-sse/services/reasoningTokenBuffer.ts`). Veći plafon se koristi u dva slučaja:
+Opcija mijenja samo redoslijed. Nikada ne podiže `max_tokens` klijenta, pa sam po sebi šalje istu vrijednost na cilj sa većim plafonom (`open-sse/services/reasoningTokenBuffer.ts`). Veći plafon se koristi u dva slučaja:
 
-- Zahtjev u OpenAI formatu ide do cilja u formatu Claude sa proračunom za numeričko razmišljanje. Prevoditelj dodaje taj budžet u `max_tokens`, do gornje granice cilja (`open-sse/translator/request/openai-to-claude/thinkingBudget.ts`).
+- Zahtjev u OpenAI formatu ide do cilja u Claude formatu s proračunom za numeričko razmišljanje. Prevoditelj dodaje taj budžet u `max_tokens`, do gornje granice cilja (`open-sse/translator/request/openai-to-claude/thinkingBudget.ts`).
 - `OMNIROUTE_REASONING_MIN_BUDGET` je postavljen iznad tražene vrijednosti. OmniRoute zatim podiže `max_tokens` do tog poda, do plafona mete.
 
-Četiri stvari ograničavaju promjenu:
+Pet stvari ograničavaju promjenu:
 
-- Cilj postavljen da napreduje samo po iscrpljenju kvote zadržava svoje mjesto i nijedan kasniji cilj se ne pomiče ispred njega.
+- Cilj postavljen da napreduje samo na iscrpljenju kvote zadržava svoje mjesto i nijedan kasniji cilj se ne pomiče ispred njega.
 - U `weighted` kombinaciji, meta čiji korak ima težinu `0` nikada se ne kreće naprijed. Ostaje rezervni.
 - Cilj sa nepoznatim kontekstnim prozorom nikada ne prolazi kroz onaj za koji se zna da odgovara.
-- `outputLimitAdvisory: true` čuva sačuvanu narudžbu.
+- Nijedan cilj se ne pomiče iz jedne kontekstne grupe u drugu. Kada se procijeni da zahtjev premašuje poznato ograničenje konteksta cilja, odgovarajući ciljevi sa pohranjenim kontekstom nadjačavaju grupu koja ostaje ispred onih samo u katalogu, čak i bez izlazne prostorije. `priority` i `auto` dijele grupe samo kada je procjena iznad ručnog zaobilaženja konteksta, ali ne više od pet puta (`open-sse/services/combo/comboStructure.ts`).
+- `outputLimitAdvisory: true` zadržava sačuvani nalog.
 
-Opcija nema efekta u `round-robin`, `jev`, `fusion` i `pipeline` kombinacijama. Također ne mijenja redoslijed unosa kombinacije koja pokreće ugniježđenu kombinaciju sa `nestedComboMode: "execute"`; ugniježđena kombinacija slijedi vlastitu postavku. U strategijama kao što su `cost-optimized`, `least-used` i `random`, afinitet prompt-cache-a se pokreće kasnije i može ponovo poređati ciljeve.
+Opcija nema efekta u `round-robin`, `jev`, `fusion` i `pipeline` kombinacijama. Također ne mijenja redoslijed unosa kombinacije koja pokreće ugniježđenu kombinaciju sa `nestedComboMode: "execute"`; ugniježđena kombinacija prati vlastitu postavku. U strategijama kao što su `cost-optimized`, `least-used` i `random`, afinitet prompt-cache-a se pokreće kasnije i može ponovo poređati ciljeve. U `context-relay` to se dešava samo kada klijent pošalje `prompt_cache_key`, na najvišem nivou ili u `metadata` (`open-sse/services/combo/targetResolution.ts`).
 
 Odvojeno, ako je `evalRouting` omogućen, prihvatljivi rezultati nedavne evaluacije mogu promijeniti redoslijed ciljeva prije nego što se pokrene filter kompatibilnosti.
 
@@ -433,7 +437,7 @@ Dodatni modeli nakon drugog cilja su naređeni izvršiocima rezervnih kopija. Ne
 }
 ```
 
-Izvršilac može emitovati više nezavisnih poziva u jednom odgovoru. Zavisni pozivi se obrađuju u kasnijim zaokretima klijentskih alata i rezultata, pri čemu planer pregleda svaki rezultat. `maxToolRounds` podrazumevano je `8` i prihvata `1`–`32`; kada se postigne, planer mora dati najbolji dostupni konačni odgovor. Odluke internog planera se čuvaju u međuspremniku, dok odabrani odgovor okrenut klijentu čuva originalnu preferenciju striminga.
+Izvršilac može emitovati više nezavisnih poziva u jednom odgovoru. Zavisni pozivi se obrađuju u kasnijim zaokretima alata-rezultata klijenta, pri čemu planer pregleda svaki rezultat. `maxToolRounds` podrazumevano je `8` i prihvata `1`–`32`; kada se postigne, planer mora dati najbolji dostupni konačni odgovor. Odluke internog planera se čuvaju u međuspremniku, dok odabrani odgovor okrenut klijentu čuva originalnu preferenciju striminga.
 
 ### `round-robin` sticky batch i proširenje naloga
 
@@ -452,7 +456,7 @@ Prema zadanim postavkama, kombinacija urezuje cilj za striming u trenutku kada n
 - Potrebna mu je zastavica funkcije `COMBO_REASONING_HOLDBACK_ENABLED` (podrazumevano** off** ) i `retainReasoningBeforeAnswer: true` u kombinacijama** vlastiti** config. Postavke → Combo zadane postavke to nikada ne odobravaju.
 - Opseg: zahtjev za striming, sa jednim izborom Završetaka ćaskanja s istorijom u obliku običnog teksta (bez alata, rezultata alata ili medija), bez vezane sesije ili zakačenog modela i uzastopno slanje (bez hedžinga, bez zaštićenog cilja prioriteta). Sve ostalo zadržava današnje ponašanje. Pokreće se unutar kapije prvog izlaza po cilju, tako da mu je također potrebno vremensko ograničenje za cilj iznad `0`: sa isključenim timeoutom, zadržavanje se ne primjenjuje (razmišljanje teče kao i obično) i pokretač bilježi upozorenje koje imenuje cilj.
 - Dok cilj šalje samo obrazloženje, događaje uloge ili komentare, stream se održava. Prvi token odgovora, poziv alata, odbijanje, razlog završetka ili neprepoznati okvir ga urezuju i svaki zadržani bajt stiže do klijenta jednom, po redu. Najviše** 64 KiB** se održava, a ciljni preostali budžet za prvi učinak i dalje se primjenjuje.
-- Ako je cilj prekinut, istekne ili premaši ograničenje tokom razmišljanja, kombinacija se pomiče na sljedeću metu. Isto se dešava kada se krug zatvori na izlaznoj granici (`finish_reason` `length`, ili sirovi `max_tokens`) samo nakon rezonovanja: ništa od tog cilja ne stiže do klijenta, a kada nijedan kasniji cilj ne odgovori, kombinacija vraća svoju agregiranu `502` grešku. Samo rez ili timeout ostavljaju propuh; overflow i izlazno ograničenje nikada ne prosljeđuje jedan. Nacrt se prosljeđuje samo cilju čiji je provajder naveden u `reasoningCheckpointProviders` kombinacije, citiran kao nepouzdani JSON podaci u vodećoj sistemskoj poruci sa redigovanim nizovima u obliku vjerodajnice. Cilj koji nije naveden, ili zahtjev koji bi mogao pozvati alate, dobiva originalno tijelo. Potpisano, šifrirano ili skriveno obrazloženje nikada nije dio nacrta.
+- Ako je cilj prekinut, istekne ili premaši ograničenje tokom razmišljanja, kombinacija se pomiče na sljedeću metu. Isto se dešava kada se krug zatvori na izlaznoj granici (`finish_reason` `length`, ili sirovi `max_tokens`) samo nakon rezonovanja: ništa od tog cilja ne stiže do klijenta, a kada nijedan kasniji cilj ne odgovori, kombinacija vraća svoju agregiranu `502` grešku. Samo rez ili timeout ostavljaju propuh; overflow i izlazno ograničenje nikada ne prosljeđuje jedan. Nacrt se prosljeđuje samo cilju čiji je provajder naveden u `reasoningCheckpointProviders` kombinacije, citiran kao nepouzdani JSON podaci u vodećoj sistemskoj poruci sa redigovanim nizovima u obliku vjerodajnice. Cilj koji nije naveden, ili zahtjev koji bi mogao pozvati alate, dobiva originalno tijelo. Potpisano, šifrovano ili skriveno obrazloženje nikada nije dio nacrta.
 - Nacrt ostaje u memoriji samo za zahtjev. Nikada se ne evidentira, a otprema koja ga prosljeđuje se rukuje kao zahtjev bez evidencije: bez evidencije poziva, hvatanja cjevovoda ili zadržanog tereta zahtjeva zadržava tijelo koje ga nosi (brojači korištenja i rezultati se i dalje bilježe).
 
 ```json
@@ -472,7 +476,7 @@ Prema zadanim postavkama, kombinacija urezuje cilj za striming u trenutku kada n
 Gornji zastoj se bavi rezom tokom rasuđivanja. Rez nakon što je dio odgovora stigao do klijenta je drugačiji slučaj: kombinacija ga može nastaviti na sljedećoj meti.
 
 - Potrebna mu je zastavica funkcije `COMBO_STREAM_CHECKPOINT_ENABLED` (podrazumevano** off** ), `resumeStreamFromCheckpoint: true` u kombinacijama** vlastiti** config i neprazan `reasoningCheckpointProviders`; samo kasniji cilj navedenog provajdera može preuzeti. Ne treba `retainReasoningBeforeAnswer`.
-- Opseg je isti kao i zadržavanje (striming, dovršavanje ćaskanja sa jednim izborom, istorija otvorenog teksta, bez vezanih sesija ili zakačenog modela, sekvencijalno slanje).
+- Opseg je isti kao i zadržavanje (striming, dovršavanje ćaskanja sa jednim izborom, istorija otvorenog teksta, bez vezane sesije ili zakačenog modela, sekvencijalno slanje).
 - Jedna zamjena po rezu, dozvoljena normalnim vratima, koristeći jedan utor `maxGlobalAttempts`. Mora odjeknuti tačno sidro iz dostavljenog teksta; klijent tada prima samo ono što slijedi. Bez odgovarajućeg sidra, ili u slučaju bilo kakvog kvara, klijent zadržava svoj prefiks i dobiva originalni kvar.
 
 Detalji, ograničenja i prednost nad nastavkom istog cilja: [`REASONING_REPLAY.md`](REASONING_REPLAY.md#resuming-a-cut-stream-at-the-next-target-opt-in).

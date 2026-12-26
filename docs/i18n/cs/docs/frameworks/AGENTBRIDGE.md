@@ -231,7 +231,7 @@ Některé IDEs — pozoruhodně**Antigravity IDE** a další aplikace Electron /
    ```bash
    export NODE_EXTRA_CA_CERTS=/path/to/omniroute-agentbridge-ca.crt
    ```
-2. **Spusťte IDE z tohoto shellu.** Spuštění z ikony na ploše / Dock / nabídky Start ano** ne** zdědit exporty shellu a `~/.config/environment.d/*.conf` se použije pouze po novém grafickém přihlášení. Úplné ukončení prvního IDE Jednotný zámek — Electron znamená, že druhé spuštění pouze zaměří stávající proces a nové prostředí je ignorováno.
+2. **Spusťte IDE z tohoto shellu.** Spuštění z ikony na ploše / Dock / nabídky Start ano** ne** zdědit exporty shellu a `~/.config/environment.d/*.conf` se použije pouze po novém grafickém přihlášení. Zcela ukončete IDE first — Electron's singleton lock znamená, že druhé spuštění pouze zaměří stávající proces a nové prostředí je ignorováno.
 
 Výše uvedený krok OS-trust + NSS zůstává nezbytný (zásobník sítě Chromium používaný některými toky ověřování čte úložiště NSS pro jednotlivé uživatele a má své vlastní statické piny pro `*.googleapis.com`, které lokálně důvěryhodné CA přepíše). `NODE_EXTRA_CA_CERTS` pokrývá cestu `fetch` uzlu nad ním.
 
@@ -248,7 +248,7 @@ Příklad položek `/etc/hosts` pro GitHub Copilot:
 
 ### 3.4 Mapování modelu
 
-Pomocí tabulky mapování modelu na každé kartě agenta definujte zdrojová mapování cíle → :
+Použijte tabulku mapování modelu na každé kartě agenta k definování zdrojových mapování cíle → :
 
 | Zdrojový model (nativní agent) | Cílový model (OmniRoute) |
 | ------------------------------ | ------------------------ |
@@ -277,7 +277,7 @@ Přístrojová deska odhaluje a** Údržba a diagnostika** karta (`AgentBridgeMa
 
 Každá karta agenta má také svou vlastní** Obnovit výchozí** button (`POST /api/tools/agent-bridge/agents/{id}/reset`) — jedno kliknutí zpět pro každého agenta, které odkryje pouze hostitele daného agenta, vymaže jeho uložená mapování modelu a resetuje jeho stav `dns_enabled`/`setup_completed`, takže IDE po úplném restartu znovu mluví se skutečným upstreamem. To ano** ne** dotknout se sdíleného serveru MITM nebo kořenového CA (ostatní agenti na nich mohou stále záviset) — ti zůstanou dosažitelní prostřednictvím karty serveru a** Odstraňte CA** akce výše. Na Windows také best-effort spouští `ipconfig /flushdns`, protože klient Windows DNS ukládá položky souborů hostitelů do mezipaměti a jinak nezahodí právě odstraněný spoof.
 
-**Diagnostické kontroly** (`summarizeDiagnostics()` v `src/mitm/inspector/diagnostics.ts`). Trasa vede efektivní sondu pro každou z nich a přivádí logické hodnoty do čistého sumarizátoru; vrátí se jeden verdikt `healthy` plus nápověda pro případ selhání:
+**Diagnostické kontroly** (`summarizeDiagnostics()` v `src/mitm/inspector/diagnostics.ts`). Trasa spustí efektivní sondu pro každého a přivede logické hodnoty do čistého sumarizátoru; vrátí se jeden verdikt `healthy` plus nápověda pro případ selhání:
 
 | Zkontrolujte jméno | Co ověřuje                                               | Tip na selhání                                                                                                                             |
 | ------------------ | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -295,7 +295,7 @@ Každá karta agenta má také svou vlastní** Obnovit výchozí** button (`POST
 
 AgentBridge může serializovat** laditelné operátorem** stav do verzovaného JSON blobu, takže nastavení lze replikovat mezi počítači. Serializátor je `src/lib/inspector/configPortability.ts` (`exportConfig()` / `importConfig()`), ověřený `AgentBridgeConfigSchema`.
 
-Export obsahuje přesně tři kusy (vestavěné výchozí hodnoty jsou záměrně**NOT** exportovány, takže import je nikdy neduplikuje ani s nimi nebude bojovat):
+Export obsahuje přesně tři kusy (vestavěné výchozí hodnoty jsou záměrně**NOT** exportováno, takže import je nikdy neduplikuje ani s nimi nebude bojovat):
 
 | Pole             | Zdroj                                                          | Poznámky                                                                    |
 | ---------------- | -------------------------------------------------------------- | --------------------------------------------------------------------------- |
@@ -313,7 +313,7 @@ Export obsahuje přesně tři kusy (vestavěné výchozí hodnoty jsou záměrn�
 }
 ```
 
-**Chování při importu** (`POST /api/tools/agent-bridge/config`): vzory obcházení a mapování podle agentů** nahradit velkoobchod** ; jsou přidáni vlastní hostitelé** idempotentně** (`INSERT OR IGNORE`). Odpověď uvádí, kolik z nich bylo použito:
+**Chování při importu** (`POST /api/tools/agent-bridge/config`): vzory obcházení a mapování podle agentů** nahradit velkoobchod** ; jsou přidáni vlastní hostitelé** idempotentně** (`INSERT OR IGNORE`). Soubor, který mapuje stejný model více než jednou pro jednoho agenta, je odmítnut pomocí `400` a nic se neukládá. Odpověď uvádí, kolik z nich bylo použito:
 
 ```jsonc
 { "ok": true, "bypassPatterns": 1, "customHosts": 1, "agents": 1 }
@@ -472,42 +472,42 @@ Pokud AgentBridge zachytí, ale všechny požadavky selžou:
 
 ---
 
-## §7 Referenční příručka API
+## §7 API reference
 
-Všechny trasy jsou `LOCAL_ONLY` (pouze pro loopback, vynuceno před autorizací) a `SPAWN_CAPABLE`. Viz `src/server/authz/routeGuard.ts`.
+Všechny cesty jsou `LOCAL_ONLY` (pouze zpětná smyčka, vynucené před auth) a `SPAWN_CAPABLE`. Viz `src/server/authz/routeGuard.ts`.
 
 Základní cesta: `/api/tools/agent-bridge/`
 
-| Metoda              | Cesta                                          | Popis                                                                                                                                       |
-| ------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET                 | `/api/tools/agent-bridge/state`                | Globální stav serveru + detekce/stav jednotlivých agentů                                                                                    |
-| GET                 | `/api/tools/agent-bridge/agents`               | Seznam registrovaných agentů (id, název, hostitelé, použitelnost, stav)                                                                     |
-| GET                 | `/api/tools/agent-bridge/agents/{id}`          | Stav jednoho agenta (cílová konfigurace + detekce + uložený stav)                                                                           |
-| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | Aktualizace `setup_completed` pro agenta                                                                                                    |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | Spuštění detekční sondy pro agenta (`installed`, `version?`, `path?`)                                                                       |
-| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | Povolení/zakázání DNS pro agenta (`{enabled: boolean}`)                                                                                     |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Mapování modelů pro agenta                                                                                                                  |
-| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Nahrazení mapování modelů                                                                                                                   |
-| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | Obnovení výchozího stavu: zrušení podvržení DNS tohoto agenta, vymazání jeho mapování a resetování jeho stavu (viz §3.6)                    |
-| POST                | `/api/tools/agent-bridge/server`               | Spuštění/zastavení/restartování serveru (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)                             |
-| GET                 | `/api/tools/agent-bridge/cert`                 | Stav certifikátu (`exists`, `trusted`, `path`)                                                                                              |
-| POST                | `/api/tools/agent-bridge/cert`                 | Nastavení důvěryhodnosti (instalace) kořenové CA pro MITM                                                                                   |
-| DELETE              | `/api/tools/agent-bridge/cert`                 | Zrušení důvěryhodnosti (odebrání) kořenové CA pro MITM — idempotentní (viz §3.6)                                                            |
-| POST                | `/api/tools/agent-bridge/cert/regenerate`      | Opětovné vygenerování aktivního certifikátu beze změny modelu certifikátu (starší koncový certifikát nebo rotace kořenové CA — viz §3.1)    |
-| GET                 | `/api/tools/agent-bridge/cert/download`        | Streamování aktivního certifikátu PEM ke stažení (`ca.crt` u modelu kořenové CA, `server.crt` u instalace se starším koncovým certifikátem) |
-| GET                 | `/api/tools/agent-bridge/bypass`               | Seznam vzorů pro obejití (`default` + `user`)                                                                                               |
-| POST                | `/api/tools/agent-bridge/bypass`               | Úplné nahrazení uživatelsky definovaných vzorů pro obejití                                                                                  |
-| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | Odebrání jednoho uživatelsky definovaného vzoru pro obejití                                                                                 |
-| GET                 | `/api/tools/agent-bridge/diagnose`             | Autotest zpracovatelského řetězce zachytávání (viz §3.6)                                                                                    |
-| POST                | `/api/tools/agent-bridge/repair`               | Vrácení osiřelého systémového stavu MITM zpět (viz §3.6)                                                                                    |
-| GET                 | `/api/tools/agent-bridge/config`               | Export přenosné konfigurace JSON (viz §3.7)                                                                                                 |
-| POST                | `/api/tools/agent-bridge/config`               | Import přenosné konfigurace JSON (viz §3.7)                                                                                                 |
-| GET                 | `/api/tools/agent-bridge/upstream-ca`          | Získání nakonfigurované cesty k nadřazené CA                                                                                                |
-| POST                | `/api/tools/agent-bridge/upstream-ca`          | Ověření + uložení cesty k nadřazené CA                                                                                                      |
-| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | Pouhé ověření (zkušební běh) cesty k nadřazené CA — bez uložení                                                                             |
-| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | Režim transparentního dešifrovacího zachytávání TPROXY — viz `docs/security/MITM-TPROXY-DECRYPT.md` (git; není zkompilováno do `/docs`)     |
+| Metoda              | Cesta                                          | Popis                                                                                                                           |
+| ------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| GET                 | `/api/tools/agent-bridge/state`                | Globální stav serveru + na agenta detection/status                                                                              |
+| GET                 | `/api/tools/agent-bridge/agents`               | Seznam registrovaných agentů (id, jméno, hostitelé, životaschopnost, stav)                                                      |
+| GET                 | `/api/tools/agent-bridge/agents/{id}`          | Stav jednoho agenta (cílová konfigurace + detekce + uložený stav)                                                               |
+| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | Aktualizujte `setup_completed` pro agenta                                                                                       |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | Spustit detekční sondu pro agenta (`installed`, `version?`, `path?`)                                                            |
+| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | Enable/disable DNS pro agenta (`{enabled: boolean}`)                                                                            |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Mapování modelu pro agenta                                                                                                      |
+| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Vyměňte mapování modelu                                                                                                         |
+| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | Obnovit výchozí: zrušte DNS tohoto agenta, vymažte jeho mapování, resetujte jeho stav (viz §3.6)                                |
+| POST                | `/api/tools/agent-bridge/server`               | Start/stop/restart server (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)                               |
+| GET                 | `/api/tools/agent-bridge/cert`                 | Stav certifikátu (`exists`, `trusted`, `path`)                                                                                  |
+| POST                | `/api/tools/agent-bridge/cert`                 | Důvěřujte (nainstalujte) kořenovému MITM CA                                                                                     |
+| DELETE              | `/api/tools/agent-bridge/cert`                 | Zrušte důvěru (odstraňte) kořen MITM CA — idempotent (viz §3.6)                                                                 |
+| POST                | `/api/tools/agent-bridge/cert/regenerate`      | Obnovte aktivní certifikát bez změny modelu certifikátu (starší list nebo rotace kořenového CA — viz §3.1)                      |
+| GET                 | `/api/tools/agent-bridge/cert/download`        | Streamujte aktivní certifikát PEM ke stažení (`ca.crt` pod modelem root-CA, `server.crt` na starší instalaci)                   |
+| GET                 | `/api/tools/agent-bridge/bypass`               | Seznam vzorů vynechání (`default` + `user`)                                                                                     |
+| PUT / POST          | `/api/tools/agent-bridge/bypass`               | Nahraďte uživatelem definované vzory bypassu velkoobchodně; server je přečte při spuštění                                       |
+| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | Odstraňte jeden uživatelsky definovaný vzor vynechání                                                                           |
+| GET                 | `/api/tools/agent-bridge/diagnose`             | Autotest sběrného potrubí (viz §3.6)                                                                                            |
+| POST                | `/api/tools/agent-bridge/repair`               | Vrátit zpět osiřelý stav systému MITM (viz §3.6)                                                                                |
+| GET                 | `/api/tools/agent-bridge/config`               | Export portable config JSON (viz §3.7)                                                                                          |
+| POST                | `/api/tools/agent-bridge/config`               | Importovat přenosnou konfiguraci JSON (viz §3.7)                                                                                |
+| GET                 | `/api/tools/agent-bridge/upstream-ca`          | Nakonfigurujte předřazenou cestu CA                                                                                             |
+| POST                | `/api/tools/agent-bridge/upstream-ca`          | Ověřte + persist upstream CA cestu                                                                                              |
+| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | Cesta CA proti proudu — nepřetrvává pouze pro ověření (suché spuštění).                                                         |
+| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | TPROXY transparentní-dešifrovací režim snímání — viz `docs/security/MITM-TPROXY-DECRYPT.md` (git; není zkompilováno do `/docs`) |
 
-Úplná schémata OpenAPI: `docs/openapi.yaml` → značka `AgentBridge`.
+Úplná schémata OpenAPI : značka `docs/openapi.yaml` → `AgentBridge`.
 
 ---
 

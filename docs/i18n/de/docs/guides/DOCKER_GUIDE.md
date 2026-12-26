@@ -15,6 +15,7 @@
 - [Behälterhärten](#container-hardening)
 - [Konfigurieren von Host- CLI Tools, wenn OmniRoute in Docker ausgeführt wird](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
 - [Redis Beiwagen](#redis-sidecar)
+- [Qdrant Beiwagen](#qdrant-sidecar)
 - [Produktion komponieren](#production-compose)
 - [Dockerfile-Stufen](#dockerfile-stages)
 - [Kritische Umgebungsvariablen](#critical-environment-variables)
@@ -231,6 +232,49 @@ Das **Deaktivieren von Redis** wird nicht empfohlen (der Rate-Limiter wechselt a
 docker compose up -d --scale redis=0
 ```
 
+## Qdrant Beiwagen
+
+Das `memory` Profil führt Qdrant als optionalen Vektorspeicher aus. Wann Sie es verwenden sollten, erfahren Sie unter [Speichersystem](../frameworks/MEMORY.md).
+
+Eine Neuinstallation erfordert keinen zusätzlichen Schritt: `docker compose --profile memory up -d` erstellt ein leeres Volume.
+
+### Aktualisieren eines vorhandenen Qdrant -Volumes
+
+Qdrant unterstützt das Überspringen von Nebenversionen auf einem einzelnen Knoten nicht: Bei jedem Start wird der Speicher von der vorherigen Nebenversion migriert. Das Starten des aktuellen Images auf einem älteren Volume kann beim Start mit `Failed to read segment state` gestoppt werden. Gehen Sie das `omniroute-qdrant-data` Volume schrittweise durch den neuesten Patch jedes Nebenprodukts, bevor Sie mit der neuen Erstellungsdatei beginnen.
+
+1. Stoppen Sie den Sidecar und speichern Sie eine Kopie des Volumes im aktuellen Verzeichnis:
+
+   ```bash
+   docker compose --profile memory rm --stop --force qdrant
+   docker run --rm --entrypoint tar \
+     -v omniroute-qdrant-data:/qdrant/storage:ro -v "$PWD:/backup" \
+     docker.io/qdrant/qdrant:v1.17.1 czf /backup/qdrant-storage.tgz -C /qdrant/storage .
+   ```
+
+2. Starten Sie jede Version der Reihe nach einmal. Die Schleife stoppt bei der ersten Version, die nicht startet oder nicht bereit wird:
+
+   ```bash
+   for version in v1.17.1 v1.18.3 v1.19.2 v1.20.4; do
+     if ! docker run -d --name qdrant-upgrade -p 127.0.0.1:6333:6333 \
+       -v omniroute-qdrant-data:/qdrant/storage "docker.io/qdrant/qdrant:$version"; then
+       echo "Qdrant $version did not start. Free port 6333 and remove any leftover qdrant-upgrade container."
+       break
+     fi
+     if ! timeout 300 bash -c 'until curl -fs -o /dev/null http://127.0.0.1:6333/readyz; do sleep 2; done'; then
+       docker logs --tail 50 qdrant-upgrade
+       echo "Qdrant $version did not become ready"
+       break
+     fi
+     docker stop qdrant-upgrade && docker rm qdrant-upgrade
+   done
+   ```
+
+3. Starten Sie den Beiwagen erneut: `docker compose --profile memory up -d`.
+
+Überspringen Sie die Versionen, auf denen Ihr Volume bereits ausgeführt wurde. OmniRoute v3.8.55 und früher, Qdrant v1.12.4, und v3.8.56, Version 1.17.1; Die Schleife beginnt bei v1.17.1, da sie den von v1.12.4 geschriebenen Speicher öffnet.
+
+Wenn ein Schritt fehlschlägt, entfernen Sie den `qdrant-upgrade` Container und stellen Sie `qdrant-storage.tgz` im Volume wieder her, bevor Sie es erneut versuchen. OmniRoute funktioniert in der Zwischenzeit weiter: Der Abruf erfolgt auf den lokalen Speicher, wenn Qdrant nicht erreichbar ist.
+
 ## Produktion komponieren
 
 Für einen isolierten Produktions-Snapshot, der neben dev ausgeführt wird, verwenden Sie `docker-compose.prod.yml`.
@@ -241,7 +285,7 @@ Für einen isolierten Produktions-Snapshot, der neben dev ausgeführt wird, verw
 | Standard-Dashboard-Port | `PROD_DASHBOARD_PORT=20130` (auf internes `${DASHBOARD_PORT:-20128}` abgebildet)                  |
 | Standard- API Port      | `PROD_API_PORT=20131`                                                                             |
 | Bild                    | `omniroute:prod` (aus `runner-cli` Ziel erstellt)                                                 |
-| Redis Container         | `omniroute-redis-prod` (`redis:8.8.5`, dediziertes `redis-prod-data` Volume)                      |
+| Redis Container         | `omniroute-redis-prod` (`redis:8.8.6`, dediziertes `redis-prod-data` Volume)                      |
 | Datenvolumen            | `omniroute-prod-data` (benannt, bleibt über Neuerstellungen hinweg bestehen)                      |
 | Gesundheitschecks       | `node healthcheck.mjs` + `redis-cli ping`, wobei `depends_on` auf Redis Gesundheit beschränkt ist |
 
@@ -444,7 +488,7 @@ volumes:
   omniroute-data:
 ```
 
-Caddy legt die Standard-Weiterleitungsheader für den Upstream-Container fest. OmniRoute verwendet `NEXT_PUBLIC_BASE_URL` als kanonischen öffentlichen Ursprung für OAuth -Rückrufe und generierte öffentliche Links; Authentifizierte Dashboard-Schreibvorgänge verwenden Anfragen gleichen Ursprungs plus sitzungsgebundenen CSRF Schutz. Aktivieren Sie `OMNIROUTE_TRUST_PROXY` nur für erweiterte Bereitstellungen, bei denen Sie möchten, dass OmniRoute den öffentlichen Ursprung absichtlich aus vertrauenswürdigen weitergeleiteten Headern und nicht aus einer expliziten Konfiguration ableitet.
+Caddy legt die Standard-Weiterleitungsheader für den Upstream-Container fest. OmniRoute verwendet `NEXT_PUBLIC_BASE_URL` als kanonischen öffentlichen Ursprung für OAuth -Rückrufe und generierte öffentliche Links; Authentifizierte Dashboard-Schreibvorgänge verwenden Anfragen gleichen Ursprungs sowie sitzungsgebundenen CSRF Schutz. Aktivieren Sie `OMNIROUTE_TRUST_PROXY` nur für erweiterte Bereitstellungen, bei denen Sie absichtlich möchten, dass OmniRoute den öffentlichen Ursprung aus vertrauenswürdigen weitergeleiteten Headern statt aus expliziter Konfiguration ableitet.
 
 ## Cloudflare Quick Tunnel
 

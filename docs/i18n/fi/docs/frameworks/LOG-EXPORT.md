@@ -68,7 +68,11 @@ Vienti sisältää oletusarvoisesti vain yhteenvetokentät Lokit** lista** näyt
 | `pipeline_error`                 | Putkilinjatason virhetiedot epäonnistuneesta puhelusta                    |
 | `bodies_truncated`               | Totta, kun mikä tahansa yllä oleva kenttä osuu `maxBodyBytes`             |
 
-Tämä on nopeaa sisältöä, niin se on** oletuksena pois päältä** ja tarkoituksella määräpaikkakohtainen valinta. Kojelauta näyttää mitä toimitetaan, koska vienti ja `getCallLogById` jakavat yksityiskohtien erottelukyvyn: hyötykuormat on jo PII-puhdistettu ja salattu, kun niitä kirjoitetaan, ja `noLog` API -avaimella tehty puhelu ei tallenna mitään hyötykuormaa, joten ei ole mitään vietävää.
+Tämä on nopeaa sisältöä, niin se on** oletuksena pois päältä** ja tarkoituksella määräpaikkakohtainen valinta. Kojelauta näyttää mitä toimitetaan, koska vienti ja `getCallLogById` jakavat yksityiskohtien tarkkuuden. Muokkaus tapahtuu, kun puhelu kirjataan lokiin, ei silloin, kun se viedään:
+
+- **Tunnistetiedot:** kentät, kuten `api_key`, `authorization` ja `password` tallennetaan nimellä `[REDACTED]`. Kehotteeseen liitetty avain on tekstiä, ei kenttää, joten se tallennetaan kirjoitettuna.
+- **Henkilötiedot:** tallennettu oletusarvoisesti vastaanotettuna. Kun `PII_RESPONSE_SANITIZATION` on päällä, `redact` (oletustila) tai `block` -tilassa, valikossa valitut tyypit** Dashboard → Settings → Security → PII masking** naamioituvat pyyntöihin ja vastauksiin. Pelkkä `PII_REDACTION_ENABLED` ei riitä: se peittää palveluntarjoajalle lähetetyn pyynnön, kun taas pyyntö sellaisena kuin asiakas sen lähetti ja vastaukset tallennetaan vastaanotettuina. Lipun laittaminen päälle ei muuta jo kirjattuja puheluita.
+- **Ei-log-avaimet:** `noLog` API -avaimella tehty puhelu ei tallenna lainkaan hyötykuormaa, joten ei ole mitään vietävää.
 
 Hyötykuormat luetaan riviä kohden tiedostojärjestelmän artefaktista, joten hydratointi suoritetaan vain kohteissa, jotka sitä pyysivät. Puuttuva tai vioittunut artefakti vie yhteenvedon nollahyötykuormilla sen sijaan, että erä epäonnistuisi ja kohdistin jää päälle.
 

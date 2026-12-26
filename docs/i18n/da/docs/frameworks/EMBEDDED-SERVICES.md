@@ -470,6 +470,16 @@ Bifrost er en Go AI-gateway relay backend (`@maximhq/bifrost`). Den bruger den s
 
 **Ledningsføring:** Når `BIFROST_BASE_URL` er deaktiveret, og den overvågede Bifrost-instans kører, bruger `getBifrostRoutingConfig()` (i `routingBackend.ts`) automatisk `http://127.0.0.1:{port}` som relæbasen URL. Eksplicit `BIFROST_BASE_URL` env har altid forrang.
 
+**Anmodninger, der forbliver på den oprindelige pipeline:** Bifrost vælger sin egen udbyderkonto. De anmodninger, der har brug for kontoen eller registreringerne af OmniRoute betjenes af OmniRoute selv. På `/v1/chat/completions` og `/v1/messages` bærer de overskriften `X-Routing-Fallback: bifrost-ineligible`, også når `OMNIROUTE_RELAY_BACKEND=bifrost`:
+
+- en redigeringskontakt er tændt (anmodning PII, svar PII eller legitimationsoplysninger);
+- en global pre-request hook eller et plugin er aktivt;
+- nøglen har logget af, eller anmodningen bærer `x-omniroute-no-log`;
+- modellen er en combo eller en `auto` -rute, eller nøglen eller anmodningen løser en anden model;
+- API -nøglen har tilladte eller foretrukne konti, en udgående proxy, kvotepuljer, en grænse for samtidige sessioner, et budget (dets eget, dets gruppe eller dets team), en token-grænse eller en per minut eller månedlig nøglekvote.
+
+En sådan anmodning kræver en udbyderkonto i OmniRoute; en konto, der kun findes i Bifrost-konfigurationen, tjener den ikke. Modeller, endepunkter, tidsplan og anmodningsgrænser for en nøgle kontrolleres, før sidevognen kaldes.
+
 ---
 
 ### 4.5 Dario-endepunkter (12 ruter)
@@ -555,9 +565,7 @@ Denne proxy:
 - Fjerner `set-cookie`, `content-security-policy`, `x-frame-options`, `cross-origin-*` fra svaret
 - Omskriver HTML svar for at injicere `<base href>` og normalisere absolutte stier (`/foo` → `/dashboard/.../embed/foo`)
 
-WebSocket opgraderinger til det indlejrede dashboard håndteres af en ledsagerserver på en dedikeret port (se `src/lib/services/embedWsProxy.ts`).
-
-Hver opgradering er autoriseret, før tunnelen åbner, med de samme regler som HTTP indlejringsruten: peeren skal være loopback uden omvendt proxy-videresendelsesheader, en browser- `Origin` skal være en dashboard-oprindelse (`LIVE_WS_ALLOWED_ORIGINS` / `LIVE_WS_ALLOWED_HOSTS` udvider loopback-standarderne), og den, der ringer, har brug for en dashboard-session eller en API -logon-nøgle med administrationsomfang, medmindre dashboardet er disabled.
+WebSocket opgraderinger til det indlejrede dashboard håndteres af en ledsagerserver på en dedikeret port (se `src/lib/services/embedWsProxy.ts`). Hver opgradering er autoriseret, før tunnelen åbner, med de samme regler som HTTP indlejringsruten: peeren skal være loopback uden omvendt proxy-videresendelsesheader, en browser `Origin` skal være en dashboard-oprindelse (`LIVE_WS_ALLOWED_ORIGINS` / `LIVE_WS_ALLOWED_HOSTS` udvider loopback-standarderne), og den, der ringer, har brug for en dashboard-session eller en API -nøgle med administrationsomfang, medmindre dashboardet er disabled.
 
 **Sikkerhed:** Embed proxy-ruterne er klassificeret under `LOCAL_ONLY_API_PREFIXES` og kan kun nås fra loopback. En angriber, der får en JWT via en Cloudflare/Ngrok tunnel, kan ikke proxy ind i indlejrede tjenester.
 

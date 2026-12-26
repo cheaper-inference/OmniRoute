@@ -12,70 +12,57 @@ Toteutus elää `src/lib/compliance/index.ts` (T-43 — "Compliance Controls") j
 
 ## Mitä kirjataan
 
-### Hallinnolliset auditointitapahtumat (`audit_log`)
+### Hallinnolliset tarkastustapahtumat (`audit_log`)
 
-Jokainen kutsu `logAuditEvent({ action, actor, target, details, ... })` tuottaa
-yhden rivin. Toimintomerkkijonot noudattavat
-`domain.verb`- (tai `domain.verb.outcome`-) mallia. Lähdepuussa vahvistetut toimintotyypit
-sisältävät:
+Jokainen puhelu `logAuditEvent({ action, actor, target, details, ... })` tuottaa yhden rivin. Toimintomerkkijonot noudattavat `domain.verb` (tai `domain.verb.outcome`) -mallia. Vahvistettuja puun sisäisiä toimintotyyppejä ovat:
 
-| Toiminto                             | Lähde                                    |
-| ------------------------------------ | ---------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
-| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
+| Toiminta                             | Lähde                                                               |
+| ------------------------------------ | ------------------------------------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`                                   |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`                                  |
+| `auth.oidc.session_ended`            | `src/lib/auth/oidcSessionRevalidation.ts`, `src/lib/db/settings.ts` |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`                                    |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`                                    |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`                                  |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`                             |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`                                       |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts`                            |
 
-Kukin merkintä sisältää kentät `action`, `actor` (oletusarvo on `"system"`), `target`,
-`details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`,
-`request_id` ja `timestamp`. Arkaluonteiset avaimet (`apiKey`, `accessToken`,
-`refreshToken`, `password`, kaikki, jotka vastaavat malleja `*token`/`*secret`/`*apikey`,
-jne.) redaktoidaan rekursiivisesti arvoon `"[redacted]"` ennen rivin kirjoittamista.
+Jokainen merkintä kaappaa `action`, `actor` (oletusarvo `"system"`), `target`, `details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`, `request_id` ja `timestamp`. Herkät näppäimet (`apiKey`, `accessToken`, `refreshToken`, `password`, kaikki, jotka vastaavat `*token`/`*secret`/`*apikey` jne.) redusoidaan rekursiivisesti `"[redacted]"` :ksi ennen rivin kirjoittamista.
 
-`api_key.auth.touch` -rivit tallentavat onnistuneet API-avainten metatieto- ja etsintäluvut
-(GET/HEAD), jotka eivät koskaan päädy pyyntölokiin: mikä avain, milloin ja normalisoitu
-polku, yhdistettyinä ja rajoitettuna 1 000 riviin. Avaimet, joilla on `noLog`, sekä ympäristöavain ohitetaan. Kutsujan IP-osoite ja user-agent lisätään vain, kun
-`API_KEY_AUDIT_CLIENT_DETAILS_ENABLED`-ominaisuuslippu on käytössä (oletusarvoisesti
-pois käytöstä).
+`api_key.auth.touch` rivit tallentavat onnistuneet API-avaimen metatiedot ja etsintälukemat (GET/HEAD), jotka eivät koskaan saavuta pyyntölokia: mikä avain, milloin ja normalisoitu polku, yhdistetty ja rajattu 1 000 riviin. Näppäimet `noLog` llä ja ympäristöavaimella ohitetaan. Soittajan IP -osoite ja käyttäjäagentti lisätään vain, kun `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` -ominaisuuden lippu on päällä (oletusarvoisesti pois päältä).
 
-### MCP-työkalukutsut (`mcp_tool_audit`)
+### MCP työkalukutsut (`mcp_tool_audit`)
 
-Jokainen MCP-työkalun kutsu kirjoittaa rivin tiedoston
-`open-sse/mcp-server/audit.ts` kautta. Skeema (tiedostosta
-`src/lib/db/migrations/002_mcp_a2a_tables.sql`):
+Jokainen MCP -työkalukutsu kirjoittaa rivin `open-sse/mcp-server/audit.ts` kautta. Kaavio ( `src/lib/db/migrations/002_mcp_a2a_tables.sql`:stä):
 
-| Sarake           | Huomautukset                                          |
-| ---------------- | ----------------------------------------------------- |
-| `id`             | automaattisesti kasvava                               |
-| `tool_name`      | MCP-työkalun tunniste                                 |
-| `input_hash`     | syötteen sha256-tiiviste (hyötykuormaa ei tallenneta) |
-| `output_summary` | lyhyt, katkaistu yhteenveto                           |
-| `duration_ms`    | kulunut aika                                          |
-| `api_key_id`     | kutsuja (voi olla tyhjä)                              |
-| `success`        | `1` / `0`                                             |
-| `error_code`     | päätevirheen koodi virheen sattuessa                  |
-| `created_at`     | ISO-aikaleima                                         |
+| Sarake           | Huomautuksia                                   |
+| ---------------- | ---------------------------------------------- |
+| `id`             | automaattinen lisäys                           |
+| `tool_name`      | MCP työkalun tunniste                          |
+| `input_hash`     | syötteen sha256 (ei tallennettua hyötykuormaa) |
+| `output_summary` | lyhyt, katkaistu yhteenveto                    |
+| `duration_ms`    | seinä aika                                     |
+| `api_key_id`     | soittaja (nullable)                            |
+| `success`        | `1` / `0`                                      |
+| `error_code`     | päätteen virhekoodi epäonnistuessa             |
+| `created_at`     | ISO aikaleima                                  |
 
-### Pyyntö- ja käyttölokit
+### Pyyntö-/käyttölokit
 
-Nämä ovat operatiivista telemetriaa (eivät tiukasti ottaen hallinnollista auditointia), mutta
-ne käyttävät samaa säilytysputkea:
+Nämä ovat operatiivista telemetriaa (ei pelkästään järjestelmänvalvojan tarkastusta), mutta niillä on sama säilytysputki:
 
-- `usage_history` — pyyntökohtainen käytön koonti
-- `call_logs` — täydellinen pyyntökohtainen loki (rivirajoituksen alainen, katso jäljempänä)
-- `proxy_logs` — välityspalvelimen liikenneloki (rivirajoituksen alainen)
-- `request_detail_logs` — vanha yksityiskohtainen pyyntöloki (siivotaan edelleen, jos se on olemassa)
+- `usage_history` — pyyntökohtainen käyttökeräys
+- `call_logs` — täydellinen pyyntökohtainen loki (rivirajoitusten mukaan, katso alla)
+- `proxy_logs` — välityspalvelimen liikenneloki (rivirajoituksen mukaan)
+- `request_detail_logs` — legacy yksityiskohtainen pyyntöloki (vielä karsittu, jos sellainen on)
 
 ## Tallennusskeema
 

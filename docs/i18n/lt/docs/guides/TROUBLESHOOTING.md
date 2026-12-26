@@ -498,18 +498,18 @@ Jei teikėjas pakartotinai pereina į OPEN būseną:
 
 ---
 
-## Garso transkribavimo problemos
+## Garso transkripcijos problemos
 
-### Klaida „Nepalaikomas modelis“
+### Klaida „Nepalaikomas modelis“.
 
-- Naudokite modelio ID, kurio pirmasis segmentas yra teikėjas, kurio prisijungimo duomenis turite (`openai/whisper-1`, `openrouter/deepgram/nova-3`). Norint naudoti vien `deepgram/nova-3`, reikalingas vietinis Deepgram raktas.
-- Įsitikinkite, kad teikėjas prijungtas skiltyje **Valdymo skydas → Teikėjai**
+- Naudokite modelio ID, kurio pirmasis segmentas yra teikėjas, kurio kredencialus turite (`openai/gpt-transcribe`, `openrouter/deepgram/nova-3`), arba tą, kurį taip pat nurodo kitas prijungtas teikėjas.
+- Patikrinkite, ar teikėjas yra prijungtas** Prietaisų skydelio → teikėjai**
 
-### Transkribavimo rezultatas tuščias arba transkribavimas nepavyksta
+### Transkripcija pateikiama tuščia arba nepavyksta
 
 - Patikrinkite palaikomus garso formatus: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
-- Įsitikinkite, kad failo dydis neviršija teikėjo apribojimų (paprastai < 25MB)
-- Teikėjo kortelėje patikrinkite teikėjo API rakto galiojimą
+- Patikrinkite, ar failo dydis neviršija teikėjo apribojimų (paprastai < 25 MB)
+- Patikrinkite teikėjo API rakto galiojimą teikėjo kortelėje
 
 ---
 

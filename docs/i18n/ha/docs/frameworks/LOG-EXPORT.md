@@ -24,7 +24,7 @@ server (decrypt + validate config, reconcile cursor)
           → next batch; done IPC → server records success
 ```
 
-- **Jadawalin** — daya `JobRegistry` cron job, `log_export`, sabawa zuwa `0 * * * *` (sa'a, UTC). Rajista a `src/lib/initCloudSync.ts`; m tare da `OMNIROUTE_LOG_EXPORT_CRON`. Kowane kaska yana magudana kowane** kunna** makoma, bi da bi.
+- **Jadawalin** — daya `JobRegistry` cron job, `log_export`, sabawa zuwa `0 * * * *` (sa'a, UTC). An yi rajista a `src/lib/initCloudSync.ts`; m tare da `OMNIROUTE_LOG_EXPORT_CRON`. Kowane kaska yana magudana kowane** kunna** makoma, bi da bi.
 - **Cursor** — SQLite ta fayyace `call_logs.rowid`, ya dage a kowace manufa a cikin `log_export_destinations.cursor_row_id`. `timestamp` ba da gangan ba ne siginan kwamfuta: masu kira za su iya ba da ƙimar kansu, don haka za a iya rubuta buƙatun jinkiri bayan wanda ya fara sauri daga baya, kuma siginan lokaci na lokaci zai tsallake shi.
 - **Batching** layuka — `batch_size` a kowane buƙatu (tsoho 500), layin `max_rows_per_run` a kowace gudu (default 10000) don haka babban maƙallan baya yana magudana akan ticks da yawa maimakon toshe ɗaya.
 - **Bayarwa** — mai siginar ya ci gaba ne kawai bayan `send()` ya warware. Batch ɗin da bai yi nasara ba yana barin siginan kwamfuta inda yake, don haka ana sake gwada layuka iri ɗaya akan gudu na gaba. Garanti shine aƙalla-sau ɗaya tare da kwafin-gefen-gefen, ba gaskiya bane sau ɗaya: maɓallan BigQuery kowane jere ta ID ɗin kira, wanda yake girmamawa akan ingantaccen ƙoƙari a cikin taga da aka raba.
@@ -39,10 +39,10 @@ Yaron yana buɗe uwar garken warware `DATA_DIR/storage.sqlite` karanta-kawai ta 
 
 Bayan kowane rukunin da aka karɓa, yaron yana jiran sanarwa. Sabar ta fara dage siginan kwamfuta da `advanceLogExportCursor`, sannan ta aika da `ack`; babu wani rukuni na gaba da zai fara kafin shi. Rashin gazawar aika, karo ko ƙarewar lokaci yana rikodin gazawar ba tare da haɓaka wannan rukunin ba. Batches da aka yarda da su a baya sun kasance masu himma; a mafi yawan abin da ba a san shi ba za a iya sake aikawa. Ana yin rikodin nasara ne kawai bayan `done` da fitar da yaro mai tsabta. Rashin gazawa yana ƙare yaron da SIGTERM, yana ƙaruwa zuwa SIGKILL bayan 500 ms, kuma mai gudu yana jiran rufewar tsari.
 
-| Canjin yanayi                                 | Default | Manufar                                    |
-| --------------------------------------------- | ------- | ------------------------------------------ |
-| `OMNIROUTE_LOG_EXPORT_RUN_TIMEOUT_MS`         | 900000  | Iyakar bangon agogon kowane-wuri           |
-| `OMNIROUTE_LOG_EXPORT_CHILD_MAX_OLD_SPACE_MB` | 1024    | Yaro V8 iyakar sararin samaniya a cikin MB |
+| Canjin yanayi                                 | Tsohuwar | Manufar                                    |
+| --------------------------------------------- | -------- | ------------------------------------------ |
+| `OMNIROUTE_LOG_EXPORT_RUN_TIMEOUT_MS`         | 900000   | Iyakar bangon agogon kowane-wuri           |
+| `OMNIROUTE_LOG_EXPORT_CHILD_MAX_OLD_SPACE_MB` | 1024     | Yaro V8 iyakar sararin samaniya a cikin MB |
 
 ƙimar Invalid/non-positive/non-integer suna amfani da abubuwan da ba a so. Saitin tarin ba jimlar RSS ba ne; Manya-manyan batches har yanzu suna iya kawar da ƙwaƙwalwar yara kuma su kasa gudu cikin aminci. Tsohuwar 1024 MB tana barin ɗakin kai don tsohowar jeri 500 na kayan tarihi na 512 KiB tare da kunna jikin, gami da jeri na BigQuery's byte-chunked JSON. Ba ya sanya rukunin jikkuna mai jere 10000 lafiya. Rashin gajiyar tudu na V8 yana rikodin gazawar da za a iya aiwatarwa: ƙaramin tsari ko haɓaka `OMNIROUTE_LOG_EXPORT_CHILD_MAX_OLD_SPACE_MB`; siginan kwamfuta ya tsaya a ƙarshen da aka yarda da shi. Jikin inline/disk na tarihi ba su rufe da hular kayan tarihi na zamani. Masu aiki dole ne su tsara kasafin RSS daban, musamman a cikin kwantena masu iyakacin ƙwaƙwalwar ajiya.
 
@@ -54,7 +54,7 @@ Lokacin da aka kunna `includeBodies`, fi son matakin matakin minti ɗaya kamar `
 
 ### Abubuwan da aka biya (sarrafa da kammalawa)
 
-Ta tsohuwa fitarwa tana ɗaukar filayen taƙaice kawai Logs** jeri** nuna. Kunnawa** Fitar da tsokaci da martani** (`includeBodies`) kuma suna jigilar abin da logs** daki-daki** Rubutun yana nuna kowane kira:
+Ta tsohuwa fitarwa tana ɗaukar filayen taƙaice kawai Logs** jeri** nuna. Kunnawa** Fitar da tsokaci da martani** (`includeBodies`) kuma suna jigilar abin da Lokulan** daki-daki** Rubutun yana nuna kowane kira:
 
 | Filin                            | Abin da ya rike                                                                   |
 | -------------------------------- | --------------------------------------------------------------------------------- |
@@ -68,7 +68,11 @@ Ta tsohuwa fitarwa tana ɗaukar filayen taƙaice kawai Logs** jeri** nuna. Kunna
 | `pipeline_error`                 | Dalla-dalla kuskuren matakin bututu don kiran da bai yi nasara ba                 |
 | `bodies_truncated`               | Gaskiya ne lokacin da kowane filin da ke sama ya buga `maxBodyBytes`              |
 
-Wannan abun cikin gaggawa ne, haka yake** kashe ta tsohuwa** kuma da gangan zaɓin makoma. Abin da jirgin ruwa shi ne abin da dashboard ya nuna, saboda fitarwa da `getCallLogById` suna raba ƙuduri dalla-dalla: an riga an cire kayan aikin PII kuma an cire su a asirce lokacin da aka rubuta su, kuma kiran da aka yi tare da maɓalli na `noLog` API ba a adana kaya ba kwata-kwata, don haka babu wani abu don fitarwa.
+Wannan abun cikin gaggawa ne, haka yake** kashe ta tsohuwa** kuma da gangan zabin makoma. Abin da jirgi shine abin da dashboard ya nuna, saboda fitarwa da `getCallLogById` suna raba ƙuduri dalla-dalla. Sakewa yana faruwa lokacin da aka shigar da kira, ba lokacin da aka fitar dashi ba:
+
+- **Takaddun shaida:** filayen kamar `api_key`, `authorization` da `password` ana adana su azaman `[REDACTED]`. Maɓalli da aka liƙa a cikin gaggawa rubutu ne, ba fili ba, don haka ana adana shi kamar yadda aka buga.
+- **Bayanan sirri:** adana kamar yadda aka karɓa ta tsohuwa. Tare da kunna `PII_RESPONSE_SANITIZATION`, a cikin `redact` (yanayin tsoho) ko yanayin `block`, nau'ikan da aka zaɓa a ciki** Dashboard → Saituna → Tsaro → PII rufe fuska** an rufe su a cikin buƙatun da martani. `PII_REDACTION_ENABLED` kadai bai isa ba: yana rufe buƙatun da aka aika zuwa ga mai bayarwa, yayin da buƙatun kamar yadda abokin ciniki ya aika kuma ana adana amsoshin kamar yadda aka karɓa. Kunna tuta baya canza kiran da aka riga aka shigar.
+- **Maɓallai marasa rajista:** kiran da aka yi da maɓalli na `noLog` API babu kaya ko kaɗan, don haka babu abin da za a fitar.
 
 Ana karanta abubuwan biyan kuɗi a jere daga kayan aikin tsarin fayil, don haka ruwa yana gudana ne kawai don wuraren da ya nemi sa. Wani ɓoyayyen kayan tarihi da ya ɓace ko ɓarna yana fitar da taƙaitaccen bayanin sa tare da kayan aikin da ba shi da amfani maimakon gazawar tsari da kuma ɗaure siginan kwamfuta.
 

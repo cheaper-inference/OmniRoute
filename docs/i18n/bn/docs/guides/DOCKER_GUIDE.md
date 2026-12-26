@@ -15,6 +15,7 @@
 - [কন্টেইনার শক্ত করা](#container-hardening)
 - [OmniRoute যখন Docker এ চলে তখন হোস্ট CLI টুল কনফিগার করা](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
 - [Redis Sidecar](#redis-sidecar)
+- [Qdrant Sidecar](#qdrant-sidecar)
 - [উত্পাদন রচনা](#production-compose)
 - [ডকারফাইল পর্যায়গুলি](#dockerfile-stages)
 - [ক্রিটিকাল এনভায়রনমেন্ট ভেরিয়েবল](#critical-environment-variables)
@@ -230,6 +231,49 @@ OmniRoute বিতরণকৃত রেট লিমিটার ও শেয
 docker compose up -d --scale redis=0
 ```
 
+## Qdrant Sidecar
+
+`memory` প্রোফাইল একটি ঐচ্ছিক ভেক্টর স্টোর হিসাবে Qdrant চালায়। কখন এটি ব্যবহার করতে হবে তার জন্য [মেমরি সিস্টেম](../frameworks/MEMORY.md) দেখুন।
+
+একটি নতুন ইনস্টলেশনের জন্য কোন অতিরিক্ত পদক্ষেপের প্রয়োজন নেই: `docker compose --profile memory up -d` একটি খালি ভলিউম তৈরি করে।
+
+### একটি বিদ্যমান Qdrant ভলিউম আপগ্রেড করা হচ্ছে
+
+Qdrant একটি একক নোডে ছোটখাট সংস্করণগুলি এড়িয়ে যাওয়া সমর্থন করে না: প্রতিটি শুরু পূর্ববর্তী মাইনর থেকে স্টোরেজ স্থানান্তরিত করে। একটি পুরানো ভলিউমে বর্তমান চিত্র শুরু করা `Failed to read segment state` দিয়ে স্টার্টআপে থামতে পারে। আপনি নতুন রচনা ফাইল শুরু করার আগে প্রতিটি নাবালকের সর্বশেষ প্যাচের মাধ্যমে `omniroute-qdrant-data` ভলিউম ধাপ করুন।
+
+1. সাইডকার বন্ধ করুন এবং বর্তমান ডিরেক্টরিতে ভলিউমের একটি অনুলিপি সংরক্ষণ করুন:
+
+   ```bash
+   docker compose --profile memory rm --stop --force qdrant
+   docker run --rm --entrypoint tar \
+     -v omniroute-qdrant-data:/qdrant/storage:ro -v "$PWD:/backup" \
+     docker.io/qdrant/qdrant:v1.17.1 czf /backup/qdrant-storage.tgz -C /qdrant/storage .
+   ```
+
+2. ক্রমানুসারে প্রতিটি সংস্করণ একবার শুরু করুন। লুপটি প্রথম সংস্করণে থামে যা শুরু হয় না বা প্রস্তুত হয় না:
+
+   ```bash
+   for version in v1.17.1 v1.18.3 v1.19.2 v1.20.4; do
+     if ! docker run -d --name qdrant-upgrade -p 127.0.0.1:6333:6333 \
+       -v omniroute-qdrant-data:/qdrant/storage "docker.io/qdrant/qdrant:$version"; then
+       echo "Qdrant $version did not start. Free port 6333 and remove any leftover qdrant-upgrade container."
+       break
+     fi
+     if ! timeout 300 bash -c 'until curl -fs -o /dev/null http://127.0.0.1:6333/readyz; do sleep 2; done'; then
+       docker logs --tail 50 qdrant-upgrade
+       echo "Qdrant $version did not become ready"
+       break
+     fi
+     docker stop qdrant-upgrade && docker rm qdrant-upgrade
+   done
+   ```
+
+3. সাইডকার আবার শুরু করুন: `docker compose --profile memory up -d`।
+
+আপনার ভলিউম ইতিমধ্যে চলমান সংস্করণগুলি এড়িয়ে যান৷ OmniRoute v3.8.55 এবং পূর্বে পাঠানো Qdrant v1.12.4, এবং v3.8.56 পাঠানো v1.17.1; লুপ v1.17.1 এ শুরু হয় কারণ এটি v1.12.4 দ্বারা লেখা স্টোরেজ খোলে।
+
+একটি ধাপ ব্যর্থ হলে, `qdrant-upgrade` ধারকটি সরান এবং পুনরায় চেষ্টা করার আগে `qdrant-storage.tgz` ভলিউমে পুনরুদ্ধার করুন। এই সময়ে OmniRoute কাজ করতে থাকে: যখন Qdrant পৌঁছানো যায় না তখন পুনরুদ্ধার স্থানীয় স্টোরে ফিরে আসে।
+
 ## উত্পাদন রচনা
 
 dev এর পাশাপাশি চলমান একটি বিচ্ছিন্ন প্রোডাকশন স্ন্যাপশটের জন্য, `docker-compose.prod.yml` ব্যবহার করুন।
@@ -240,7 +284,7 @@ dev এর পাশাপাশি চলমান একটি বিচ্ছ
 | ডিফল্ট ড্যাশবোর্ড পোর্ট | `PROD_DASHBOARD_PORT=20130` (অভ্যন্তরীণ `${DASHBOARD_PORT:-20128}` তে ম্যাপ করা হয়েছে) |
 | ডিফল্ট API পোর্ট      | `PROD_API_PORT=20131`                                                               |
 | ছবি                 | `omniroute:prod` ( `runner-cli` টার্গেট থেকে নির্মিত)                                 |
-| Redis ধারক          | `omniroute-redis-prod` (`redis:8.8.5`, ডেডিকেটেড `redis-prod-data` ভলিউম)           |
+| Redis ধারক          | `omniroute-redis-prod` (`redis:8.8.6`, ডেডিকেটেড `redis-prod-data` ভলিউম)           |
 | ডেটা ভলিউম          | `omniroute-prod-data` (নামযুক্ত, পুনর্নির্মাণ জুড়ে অব্যাহত)                                |
 | স্বাস্থ্য পরীক্ষা       | `node healthcheck.mjs` + `redis-cli ping`, Redis স্বাস্থ্যের উপর `depends_on` গেটেড সহ |
 

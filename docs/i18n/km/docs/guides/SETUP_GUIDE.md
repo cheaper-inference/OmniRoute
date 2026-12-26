@@ -140,23 +140,23 @@ omniroute providers validate
 
 ---
 
-## ការកំណត់រចនាសម្ព័ន្ធឧបករណ៍ CLI
+## CLI ការកំណត់រចនាសម្ព័ន្ធឧបករណ៍
 
 ### 1) ភ្ជាប់អ្នកផ្តល់សេវា និងបង្កើត API Key
 
-1. បើក Dashboard → `Providers` ហើយភ្ជាប់អ្នកផ្តល់សេវាយ៉ាងហោចណាស់មួយ (OAuth ឬ API key)។
-2. បើក Dashboard → `Endpoints` ហើយបង្កើត API key។
-3. (ជាជម្រើស) បើក Dashboard → `Combos` ហើយកំណត់ខ្សែសង្វាក់បម្រុងរបស់អ្នក។
+1. បើកផ្ទាំងគ្រប់គ្រង → `Providers` ហើយភ្ជាប់យ៉ាងហោចណាស់អ្នកផ្តល់សេវាមួយ (OAuth ឬ API key) ។
+2. បើកផ្ទាំងគ្រប់គ្រង → `Endpoints` ហើយបង្កើតកូនសោ API ។
+3. (ជាជម្រើស) បើកផ្ទាំងគ្រប់គ្រង → `Combos` ហើយកំណត់ខ្សែសង្វាក់ជំនួសរបស់អ្នក។
 
-### 2) តម្រង់ឧបករណ៍សរសេរកូដរបស់អ្នក
+### 2) ចង្អុលឧបករណ៍សរសេរកូដរបស់អ្នក។
 
 ```txt
 Base URL: http://localhost:20128/v1
-API Key:  [ចម្លងពីទំព័រ Endpoint]
-Model:    if/qwen3.8-max-preview (ឬបុព្វបទអ្នកផ្តល់សេវា/ម៉ូដែលណាមួយ)
+API Key:  [copy from Endpoint page]
+Model:    if/qwen3.8-max-preview (or any provider/model prefix)
 ```
 
-ប្រសិនបើកម្មវិធីកែសម្រួលរបស់អ្នកមិនអាចផ្ញើ `Authorization: Bearer ...` បានទេ សូមប្រើមូលដ្ឋានភាពឆបគ្នាដែលមានថូខឹនជំនួសវិញ៖
+ប្រសិនបើអ្នកកែសម្រួលរបស់អ្នកមិនអាចផ្ញើ `Authorization: Bearer ...` បានទេ សូមប្រើមូលដ្ឋានភាពឆបគ្នានៃសញ្ញាសម្ងាត់ជំនួសវិញ៖
 
 ```txt
 Base URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/
@@ -165,21 +165,23 @@ Chat URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
 Ollama Tags URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
 ```
 
-ដំណើរការជាមួយ Claude Code, Codex CLI, Cursor, Cline, OpenClaw, OpenCode និង SDK ដែលឆបគ្នាជាមួយ OpenAI។
+កំណត់ហេតុសំណើ និងប្រវត្តិប្រើប្រាស់រក្សាទុកផ្លូវទាំងនេះជាមួយ `[redacted]` ជំនួសសោ។ ប្រូកស៊ីបញ្ច្រាស ឬកំណត់ហេតុចូលប្រើនៅពីមុខ OmniRoute នៅតែឃើញ URL ពេញលេញ ដូច្នេះចូលចិត្តបឋមកថា `Authorization` នៅពេលណាដែលកម្មវិធីនិពន្ធអាចផ្ញើវាបាន។
+
+ដំណើរការជាមួយ Claude Code, Codex CLI, Cursor, Cline, OpenClaw, OpenCode, និង OpenAI-compatible SDKs។
 
 #### កំណត់រចនាសម្ព័ន្ធដោយស្វ័យប្រវត្តិជាមួយ `setup-*`
 
-ជំនួសឱ្យការបិទភ្ជាប់ URL មូលដ្ឋាន និង key ដោយដៃ អនុញ្ញាតឱ្យ OmniRoute សរសេរការកំណត់រចនាសម្ព័ន្ធផ្ទាល់ខ្លួនរបស់ឧបករណ៍នីមួយៗពីបញ្ជីម៉ូដែលបច្ចុប្បន្ន។ ប្រើមួយ command សម្រាប់ឧបករណ៍នីមួយៗ៖
+ជំនួសឱ្យការបិទភ្ជាប់ URL មូលដ្ឋាន និងគន្លឹះដោយដៃ អនុញ្ញាតឱ្យ OmniRoute សរសេរការកំណត់ផ្ទាល់ខ្លួនរបស់ឧបករណ៍នីមួយៗពីកាតាឡុកគំរូផ្ទាល់។ ពាក្យបញ្ជាមួយក្នុងមួយឧបករណ៍៖
 
 ```bash
-omniroute setup-codex        # profile នៅក្នុង ~/.codex/<name>.config.toml
+omniroute setup-codex        # ~/.codex/<name>.config.toml profiles
 omniroute setup-claude       # ~/.claude/profiles/<name>/settings.json
-omniroute setup-opencode     # ~/.config/opencode/opencode.json (ឆបគ្នាជាមួយ OpenAI)
-omniroute setup-cline        # ការកំណត់ Cline CLI + ផ្នែកបន្ថែម VS Code
+omniroute setup-opencode     # ~/.config/opencode/opencode.json (openai-compatible)
+omniroute setup-cline        # Cline CLI + VS Code extension settings
 omniroute setup-kilo         # Kilo Code
 omniroute setup-continue     # ~/.continue/config.yaml (Continue / cn)
-omniroute setup-cursor       # បង្ហាញជំហានក្នុងកម្មវិធីរបស់ Cursor
-omniroute setup-roo          # ការនាំចូល Roo Code + ទ្រនិច autoImport
+omniroute setup-cursor       # prints Cursor's in-app steps
+omniroute setup-roo          # Roo Code import + autoImport pointer
 omniroute setup-crush        # ~/.config/crush/crush.json
 omniroute setup-zed          # ~/.config/zed/settings.json (openai_compatible)
 omniroute setup-goose        # ~/.config/goose/config.yaml
@@ -187,11 +189,11 @@ omniroute setup-aider        # ~/.aider.conf.yml
 omniroute setup-qwen         # ~/.qwen/settings.json + ~/.qwen/.env
 ```
 
-នីមួយៗទទួលយក `--remote <url> --api-key <key>` ដើម្បីកំណត់រចនាសម្ព័ន្ធឧបករណ៍មូលដ្ឋានឱ្យប្រើជាមួយ OmniRoute **ពីចម្ងាយ** ព្រមទាំង `--dry-run` សម្រាប់មើលជាមុន។ ដើម្បីដំណើរការ CLI ដោយបញ្ចូល env ត្រឹមត្រូវ និងមិនសរសេរការកំណត់រចនាសម្ព័ន្ធអ្វីទាំងអស់ សូមប្រើកម្មវិធីបើកដំណើរការទូទៅ `omniroute run <target>` (claude, codex, aider, goose, opencode, qwen, gemini)។ កម្មវិធីបើកដំណើរការចាស់តាមឧបករណ៍នីមួយៗ `omniroute launch` (Claude Code) និង `omniroute launch-codex` (Codex) នៅតែអាចប្រើបាន។
+នីមួយៗទទួលយក `--remote <url> --api-key <key>` ដើម្បីកំណត់រចនាសម្ព័ន្ធឧបករណ៍មូលដ្ឋានប្រឆាំងនឹង a** ពីចម្ងាយ** OmniRoute បូក `--dry-run` ដើម្បីមើលជាមុន។ ដើម្បីបើកដំណើរការ CLI ជាមួយនឹងការចាក់ env ត្រឹមត្រូវ ហើយមិនមានការសរសេរ config អ្វីទាំងអស់ សូមប្រើ launcher `omniroute run <target>` ទូទៅ (claude, codex, aider, goose, opencode, qwen, gemini); កេរ្តិ៍ដំណែលកម្មវិធីបើកដំណើរការឧបករណ៍មួយ `omniroute launch` (Claude Code) និង `omniroute launch-codex` (Codex) នៅតែមាន។
 
-សម្រាប់តារាងពេញលេញ (អ្វីដែល command នីមួយៗសរសេរ flag ទាំងអស់ មូលដ្ឋានធៀបនឹងពីចម្ងាយ និងអនុសញ្ញា URL មូលដ្ឋាន `/v1`) សូមមើល **[ការរួមបញ្ចូល CLI](./CLI-INTEGRATIONS.md)**។
+សម្រាប់តារាងពេញលេញ (អ្វីដែលពាក្យបញ្ជានីមួយៗសរសេរ ទង់នីមួយៗ មូលដ្ឋានទល់នឹងពីចម្ងាយ មូលដ្ឋាន-URL `/v1` អនុសញ្ញា) សូមមើល** [CLI សមាហរណកម្ម](./CLI-INTEGRATIONS.md)** .
 
-សម្រាប់ការកំណត់រចនាសម្ព័ន្ធលម្អិតតាមឧបករណ៍នីមួយៗ (Claude Code, Codex CLI, Cursor, Cline, OpenClaw, Kilo Code, Copilot និងឧបករណ៍ផ្សេងទៀត) សូមមើល **[មគ្គុទ្ទេសក៍ឧបករណ៍ CLI](../reference/CLI-TOOLS.md)** ដែលបានរៀបចំជាពិសេស។
+សម្រាប់ការកំណត់រចនាសម្ព័ន្ធឧបករណ៍នីមួយៗលម្អិត (Claude Code, Codex CLI, Cursor, Cline, OpenClaw, Kilo Code, Copilot និងច្រើនទៀត) សូមមើលការឧទ្ទិស** [CLI មគ្គុទ្ទេសក៍ឧបករណ៍](../reference/CLI-TOOLS.md)** .
 
 ---
 

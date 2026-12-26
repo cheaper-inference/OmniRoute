@@ -12,72 +12,57 @@ Izvedba živi v `src/lib/compliance/index.ts` (T-43 — "Kontrole skladnosti") i
 
 ## Kaj se beleži
 
-### Skrbniški revizijski dogodki (`audit_log`)
+### Upravni revizijski dogodki (`audit_log`)
 
-Vsak klic funkcije `logAuditEvent({ action, actor, target, details, ... })` ustvari
-eno vrstico. Nizi dejanj sledijo vzorcu
-`domain.verb` (ali `domain.verb.outcome`). Potrjene vrste dejanj v drevesu
-vključujejo:
+Vsak klic `logAuditEvent({ action, actor, target, details, ... })` ustvari eno vrstico. Nizi dejanj sledijo vzorcu `domain.verb` (ali `domain.verb.outcome`). Potrjene vrste dejanj v drevesu vključujejo:
 
-| Dejanje                              | Vir                                      |
-| ------------------------------------ | ---------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
-| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
+| Akcija                               | Vir                                                                 |
+| ------------------------------------ | ------------------------------------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`                                   |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`                                  |
+| `auth.oidc.session_ended`            | `src/lib/auth/oidcSessionRevalidation.ts`, `src/lib/db/settings.ts` |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`                                    |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`                                    |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`                                  |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`                             |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`                                       |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts`                            |
 
-Vsak vnos zajema `action`, `actor` (privzeto `"system"`), `target`,
-`details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`,
-`request_id` in `timestamp`. Občutljivi ključi (`apiKey`, `accessToken`,
-`refreshToken`, `password`, vse, kar se ujema z vzorci `*token`/`*secret`/`*apikey`,
-itd.) se pred zapisom vrstice rekurzivno nadomestijo z vrednostjo `"[redacted]"`.
+Vsak vnos zajame `action`, `actor` (privzeto `"system"`), `target`, `details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`, `request_id` in `timestamp`. Občutljivi ključi (`apiKey`, `accessToken`, `refreshToken`, `password`, vse, kar se ujema `*token`/`*secret`/`*apikey` itd.) so rekurzivno redigirani v `"[redacted]"` preden je vrstica zapisana.
 
-Vrstice `api_key.auth.touch` beležijo uspešne bralne operacije metapodatkov
-ključev API in odkrivanja (GET/HEAD), ki nikoli ne dosežejo dnevnika zahtev:
-kateri ključ je bil uporabljen, kdaj in normalizirano pot; vnosi se združujejo
-in omejijo na 1.000 vrstic. Ključi z možnostjo `noLog` in okoljski ključ se
-preskočijo. IP-naslov in uporabniški agent klicatelja se dodata samo, ko je
-zastavica funkcije `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` vklopljena
-(privzeto je izklopljena).
+Vrstice `api_key.auth.touch` beležijo uspešne metapodatke ključa API in branja odkritja (GET/HEAD), ki nikoli ne dosežejo dnevnika zahtev: kateri ključ, kdaj in normalizirana pot, združena in omejena na 1000 vrstic. Ključi z `noLog` in ključ okolja so preskočeni. Klicateljev naslov IP in uporabniški agent sta dodana samo, ko je zastavica funkcije `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` vklopljena (privzeto izklopljena).
 
-### Klici orodij MCP (`mcp_tool_audit`)
+### klici orodja MCP (`mcp_tool_audit`)
 
-Vsak priklic orodja MCP zapiše vrstico prek
-`open-sse/mcp-server/audit.ts`. Shema (iz
-`src/lib/db/migrations/002_mcp_a2a_tables.sql`):
+Vsak priklic orodja MCP zapiše vrstico skozi `open-sse/mcp-server/audit.ts`. Shema (iz `src/lib/db/migrations/002_mcp_a2a_tables.sql`):
 
-| Stolpec          | Opombe                                         |
-| ---------------- | ---------------------------------------------- |
-| `id`             | samodejno povečevanje                          |
-| `tool_name`      | identifikator orodja MCP                       |
-| `input_hash`     | sha256 vhodnih podatkov (vsebina se ne shrani) |
-| `output_summary` | kratek, skrajšan povzetek                      |
-| `duration_ms`    | pretečeni čas                                  |
-| `api_key_id`     | klicatelj (lahko `null`)                       |
-| `success`        | `1` / `0`                                      |
-| `error_code`     | končna koda napake ob neuspehu                 |
-| `created_at`     | časovni žig ISO                                |
+| Stolpec          | Opombe                               |
+| ---------------- | ------------------------------------ |
+| `id`             | samoinkrement                        |
+| `tool_name`      | identifikator orodja MCP             |
+| `input_hash`     | sha256 vnosa (ni shranjenega tovora) |
+| `output_summary` | kratek, okrnjen povzetek             |
+| `duration_ms`    | stenski čas                          |
+| `api_key_id`     | klicatelj (nullable)                 |
+| `success`        | `1` / `0`                            |
+| `error_code`     | koda napake terminala ob okvari      |
+| `created_at`     | časovni ISO                          |
 
-### Dnevniki zahtev / uporabe
+### Dnevniki zahtev/uporabe
 
-To so operativni telemetrijski podatki (ne strogo skrbniški revizijski podatki),
-vendar uporabljajo isti cevovod za hrambo:
+To je operativna telemetrija (ni strogo skrbniška revizija), vendar ima isti sistem zadrževanja:
 
-- `usage_history` — zbirni podatki o uporabi za posamezno zahtevo
-- `call_logs` — celoten dnevnik posamezne zahteve (z omejitvijo števila vrstic, glejte spodaj)
-- `proxy_logs` — dnevnik prometa posredniškega strežnika (z omejitvijo števila vrstic)
-- `request_detail_logs` — podrobni podedovani dnevnik zahtev (če je prisoten, se še vedno obrezuje)
+- `usage_history` — zbiranje uporabe na zahtevo
+- `call_logs` — celoten dnevnik na zahtevo (odvisno od omejitve vrstic, glejte spodaj)
+- dnevnik prometa proxy `proxy_logs` — (odvisno od omejitve vrstic)
+- podedovan dnevnik zahtev `request_detail_logs` — (še vedno odrezan, če je prisoten)
 
 ## Shema shranjevanja
 

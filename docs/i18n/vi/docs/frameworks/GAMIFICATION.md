@@ -783,19 +783,18 @@ Tuyến → Kiểm tra sơ bộ CORS → Xác thực nội dung (Zod) → Xác t
 
 ## Công cụ MCP (8)
 
-Được đăng ký trong `open-sse/mcp-server/` cùng với các công cụ hiện có. Được giới hạn trong
-phạm vi quyền `gamification`.
+Đã đăng ký tại [gamificationTools.ts](../../open-sse/mcp-server/tools/gamificationTools.ts). Cơ quan đăng ký khai báo `read:gamification` cho các công cụ đọc và `write:gamification` để chuyển và tạo lời mời. `?` đánh dấu một đầu vào có thể bị bỏ qua.
 
-| Công cụ                    | Mô tả                                                 | Lược đồ đầu vào              |           |
-| -------------------------- | ----------------------------------------------------- | ---------------------------- | --------- |
-| `gamification_leaderboard` | Lấy bảng xếp hạng theo phạm vi/kỳ                     | `{ scope, period?, limit? }` |
-| `gamification_rank`        | Lấy thứ hạng và các vị trí lân cận của người gọi      | `{ scope }`                  |
-| `gamification_profile`     | Lấy thông tin tóm tắt về XP, cấp độ, danh hiệu, chuỗi | `{}`                         |
-| `gamification_badges`      | Liệt kê huy hiệu đã đạt hoặc tất cả định nghĩa        | `{ earned?: boolean }`       |
-| `gamification_transfer`    | Gửi token cho người dùng khác                         | `{ to, amount }`             |
-| `gamification_invite`      | Tạo hoặc liệt kê mã mời                               | `{ action: "create"          | "list" }` |
-| `gamification_servers`     | Liệt kê hoặc kết nối các máy chủ cộng đồng            | `{ action, token? }`         |
-| `gamification_anomalies`   | Xem báo cáo bất thường (phạm vi quản trị viên)        | `{ limit?, since? }`         |
+| Dụng cụ                    | Sự miêu tả                                                            | Lược đồ đầu vào                                                                                                        |
+| -------------------------- | --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `gamification_leaderboard` | Nhận thứ hạng bảng xếp hạng cho một phạm vi                           | `scope?` (enum: `global`, `weekly`, `monthly`, `tokens_shared`; `global` mặc định ), `limit?` (số, 1–100; mặc định 50) |
+| `gamification_rank`        | Nhận thứ hạng của khóa API trong phạm vi bảng xếp hạng                | `apiKeyId` (chuỗi), `scope?` (enum: `global`, `weekly`, `monthly`, `tokens_shared`; `global` định )                    |
+| `gamification_profile`     | Nhận XP, cấp độ, danh hiệu, chuỗi và huy hiệu cho khóa API            | `apiKeyId` (chuỗi)                                                                                                     |
+| `gamification_badges`      | Liệt kê các định nghĩa huy hiệu hoặc huy hiệu kiếm được cho khóa API  | `apiKeyId?` (chuỗi), `category?` (chuỗi)                                                                               |
+| `gamification_transfer`    | Chuyển mã thông báo giữa các khóa API                                 | `fromApiKeyId` (chuỗi), `toApiKeyId` (chuỗi), `amount` (số dương), `reason?` (chuỗi)                                   |
+| `gamification_invite`      | Tạo mã thông báo mời cho kết nối máy chủ                              | `apiKeyId` (chuỗi), `serverUrl?` (chuỗi), `maxUses?` (số dương; mặc định 1)                                            |
+| `gamification_servers`     | Liệt kê các máy chủ cộng đồng được kết nối                            | `{}`                                                                                                                   |
+| `gamification_anomalies`   | Nhận hoạt động XP bất thường được gắn cờ (chỉ dành cho quản trị viên) | `{}`                                                                                                                   |
 
 ---
 

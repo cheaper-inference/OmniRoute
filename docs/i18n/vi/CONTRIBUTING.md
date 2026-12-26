@@ -166,7 +166,7 @@ Phạm vi (v3.8): `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci
 npm run test:all
 
 # Single test file (Node.js native test runner — most tests use this)
-node --import tsx/esm --test tests/unit/your-file.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/your-file.test.ts
 
 # Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
 npm run test:scoped            # changes in the last commit (or the working tree)
@@ -224,7 +224,7 @@ Ghi chú bảo hiểm:
 
 Trước khi mở PR, hãy sử dụng [Con đường vàng đóng góp](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) để chạy vòng lặp tập trung cho những gì bạn đã thay đổi. Bộ đơn vị đầy đủ (được phân chia trong CI, xem [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, tầng phủ sóng và bánh cóc (xem "Ghi chú bảo hiểm" ở trên) và bản dựng sản xuất là trách nhiệm của CI— chạy chúng cục bộ sẽ không thêm tín hiệu nào khi kiểm tra PR sẽ chưa cung cấp cho bạn và trên các máy nhỏ hơn, nó có thể bão hòa máy chủ (#8084):
 
-- Chạy các tệp kiểm tra bao gồm thay đổi của bạn: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- Chạy các tệp kiểm tra bao gồm thay đổi của bạn: `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts`
 - Chạy `npm run lint`
 - Bao gồm hoặc cập nhật các thử nghiệm tự động trong cùng một PR bất cứ khi nào mã sản xuất thay đổi
 - Trong các tệp `node:test`, đặt mọi `await` cấp cao nhất (chẳng hạn như `await import(...)`) trước `test()` / `describe()` đầu tiên: dưới `--test-force-exit`, các bài kiểm tra được đăng ký sau nó có thể không bao giờ chạy âm thầm (#18045; được thực thi bởi `npm run check:test-tla-order`)
@@ -403,7 +403,7 @@ Viết các kiểm thử đơn vị trong `tests/unit/`, tối thiểu bao gồm
 
    ```bash
    npm run check:free-catalog-evidence
-   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/catalog-drift-live-manifest.test.ts
    ```
 
 6. Mở PR và thêm `Closes #<issue>` vào mô tả của nó.

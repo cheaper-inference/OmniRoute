@@ -14,129 +14,87 @@ OmniRoute van egy útvonal-tudatos engedélyezési folyamata, amely minden API k
 
 ## Két hitelesítési mód
 
-### 1. API-kulcs (Bearer)
+### 1. API kulcs (hordozó)
 
-Az OpenAI-/Anthropic-/Gemini-kompatibilis kliens-API-khoz, valamint néhány kezelési útvonalhoz használatos, amikor a kulcs rendelkezik a `manage` hatókörrel.
+A OpenAI/Anthropic/Gemini-compatible APIs klienshez és néhány kezelési útvonalhoz használatos, amikor a kulcs `manage` hatókörrel rendelkezik.
 
 ```
 Authorization: Bearer <api-key>
 ```
 
-Az érvényesség ellenőrzését az `src/sse/services/auth.ts` fájlban található `isValidApiKey()` / `extractApiKey()` végzi, amelyeket az `src/shared/utils/apiAuth.ts` újraexportál. Az érvényesítő az `OMNIROUTE_API_KEY` / `ROUTER_API_KEY` környezeti változókat is állandó átengedési kulcsként fogadja el (#1350-es issue).
+`isValidApiKey()` / `extractApiKey()` ellenőrzi `src/sse/services/auth.ts` -ben, és újraexportálta `src/shared/utils/apiAuth.ts` keresztül. Az érvényesítő a `OMNIROUTE_API_KEY` / `ROUTER_API_KEY` env vars-t is elfogadja állandó áthárító kulcsként ( #1350 probléma).
 
-### 2. Dashboard-munkamenet (`auth_token` cookie)
+### 2. Irányítópult-munkamenet (auth_token cookie)
 
-A dashboard oldalaihoz és az adminisztrációs műveletekhez.
+Irányítópult-oldalakhoz és adminisztrátori műveletekhez.
 
 ```
 Cookie: auth_token=<JWT signed with JWT_SECRET>
 ```
 
-A cookie csak akkor munkamenet, ha a JWT ellenőrzése sikeres, **és** tartalmazza az `authenticated: true` értéket
-(`src/shared/utils/dashboardSessionToken.ts` → `verifyDashboardSessionToken`). A cookie minden felhasználója (a dashboard útvonalvédelme (`isDashboardSessionAuthenticated()`), az authz-folyamat frissítése, a WebSocket-kézfogás, az éles szerver, valamint az `/api/settings/require-login` és az `/api/auth/status`) ezen a segédfüggvényen keresztül működik.
-Léteznek más, `JWT_SECRET` által aláírt JWT-k is — a Cursor CLI átengedési funkciója `iss "omniroute" / aud "cursor-cli"` tokeneket bocsát ki a kulcstulajdonosok számára —, ezek azonban soha nem munkamenetek
-(#13298).
+A cookie csak akkor munkamenet, amikor a JWT ellenőrzi** és** `authenticated: true` t hordoz (`src/shared/utils/dashboardSessionToken.ts` → `verifyDashboardSessionToken`). A cookie minden fogyasztója (műszerfali útvonal őr (`isDashboardSessionAuthenticated()`), authz pipeline frissítés, WebSocket kézfogás, élő szerver, `/api/settings/require-login`, `/api/auth/status`) átmegy ezen a segítőn. Más, `JWT_SECRET` -vel aláírt JWTs létezik — a Cursor CLI passthrough ment `iss "omniroute" / aud "cursor-cli"` tokeneket — kulcstartóknak, és soha nem munkamenetek (#13298).
 
-Ellenőrzését az `src/shared/utils/apiAuth.ts` fájlban található `isDashboardSessionAuthenticated()` végzi. A folyamat automatikusan frissíti a JWT-t, ha a 30 napos élettartamából kevesebb mint 7 nap van hátra.
+`isDashboardSessionAuthenticated()` ellenőrizte a `src/shared/utils/apiAuth.ts`. A folyamat automatikusan frissíti a JWT ha kevesebb, mint 7 nap van hátra a 30 napos élettartamból.
 
-A munkamenet a 30 nap lejárta előtt is véget érhet, mivel minden kibocsátás a `mintDashboardSessionToken` függvényen keresztül történik (egy kiadási időponttal, `iat`, és egy azonosítóval, `jti`), az ellenőrző pedig két beállítást vizsgál: a `sessionsValidAfter` értéket, amelyet jelszóváltoztatás állít be, így minden korábban kibocsátott munkamenet ellenőrzése meghiúsul (a jelszót módosító böngésző új cookie-t kap), valamint a `revokedDashboardSessions` értéket, amelyhez a `POST /api/auth/logout` hozzáadja a kijelentkezett munkamenet `jti` értékét. A régebbi kiadás által kibocsátott munkamenetek egyik claimet sem tartalmazzák, és az első jelszóváltoztatásig érvényesek maradnak. Ha a beállítások nem olvashatók be, a munkamenet nem tekinthető megbízhatónak.
+A munkamenet a 30 nap letelte előtt is véget érhet, mert minden minter átmegy `mintDashboardSessionToken` (egy kiadási idő `iat` és egy azonosító `jti`), és a hitelesítő két beállítást ellenőrz: `sessionsValidAfter`, amelyet jelszómódosítással állítanak be, így minden, mielőtt leállna az ellenőrzés (a jelszót megváltoztató böngésző friss cookie-t kap), és `revokedDashboardSessions` munkamenet, amelyhez hozzáadódik a `POST /api/auth/logout` `jti`. A régebbi kiadás által készített munkamenetek semmilyen követelést nem tartalmaznak, és az első jelszómódosításig érvényesek. Ha a beállítások nem olvashatók, a munkamenet nem megbízható.
 
-Egyes kezelési útvonalak **bármelyik** módot elfogadják: cookie-t **vagy** `Bearer <key>` értéket, ha az API-kulcs rendelkezik a `manage` (vagy `admin`) hatókörrel. Ez teszi lehetővé a v3.8-ban hozzáadott „API-hívásokkal konfigurálható” munkafolyamatot.
+Egyes kezelési útvonalak elfogadják** bármelyik** mód: cookie OR `Bearer <key>` ha a API kulcs `manage` (vagy `admin`) hatókörrel rendelkezik. Ez teszi lehetővé a 3.8-as verzióban hozzáadott " API hívásokkal konfigurálható" munkafolyamatot.
 
-#### Opcionális OIDC-bejelentkezési kapu (#6973)
+#### Opcionális OIDC bejelentkezési kapu (#6973)
 
-A dashboard adminisztrátori bejelentkezése az alapértelmezett jelszavas bejelentkezés mellett egy **bekapcsolható** OIDC- (OpenID Connect-) folyamatot is támogat
-a jelszavas bejelentkezést nem távolítja el, csak
-kiegészíti:
+Az irányítópult adminisztrátori bejelentkezése is támogatja a** feliratkozás** OIDC (OpenID Connect) folyamat az alapértelmezett jelszó bejelentkezés mellett. — jelszó bejelentkezés soha nem törlődik, csak kiegészítve:
 
-- Letiltva, kivéve ha a `settings.oidcEnabled === true` **és** az
-  `oidcIssuer` / `oidcClientId` / `oidcClientSecret` mind konfigurálva vannak (Beállítások → Hitelesítés).
-  A `GET /api/auth/oidc/login` egyébként `400` választ ad.
-- A `GET /api/auth/oidc/login` lekéri az `authorization_endpoint` értékét a kibocsátó
-  `/.well-known/openid-configuration` végpontjáról (tartalék megoldásként az
-  `<issuer>/authorize` végpontot használja), a beérkező kérésből állítja elő az átirányítási URI-t
-  (`x-forwarded-proto` figyelembevételével), majd egy véletlenszerű `state` értékkel átirányítja a
-  klienst az IdP-hez, amelyet egy `httpOnly` `oidc_state` cookie-ban tárol.
-- A `GET /api/auth/oidc/callback` ellenőrzi a `state` értéket, kicseréli az engedélyezési
-  kódot, és ellenőrzi az ID-token aláírását a kibocsátó JWKS-e alapján
-  (a `jose` `createRemoteJWKSet` függvényével, JWKS URI-nként gyorsítótárazva), valamint
-  az `issuer`/`audience` értékeket. Az irányítópultra való belépéshez nem üres
-  `oidcAllowedSubjects` lista, `oidcAdmissionClaim` házirend, vagy mindkettő szükséges.
-  A tárgylista csak akkor egyezik a `sub` vagy `email` értékével, ha az
-  `email_verified === true`. Az opcionális claim-házirend egy pontokkal elválasztott
-  ID-token claim-útvonalat (például `realm_access.roles`) és az elfogadott értékek tömbjét
-  fogadja; a feloldott claimnek karakterláncokból álló tömbnek kell lennie, amely legalább
-  egy elfogadott értéket tartalmaz. Ha mindkét házirend konfigurálva van, mindkettőnek
-  teljesülnie kell. A hiányzó vagy hibás formátumú claim-ek alapértelmezés szerint elutasításra
-  kerülnek, és egyik házirend hiányában a callback megtagadja a bejelentkezést
-  (`not_configured`). A meglévő, csak tárgyalapú konfigurációk változatlanul működnek.
-- A Keycloak általában a realm-szerepeket access tokenekbe képezi le, nem feltétlenül
-  ID-tokenekbe. A `admin` realm-szerep megköveteléséhez konfiguráljon protokoll-leképezőt
-  ehhez a klienshez, amely az `realm_access.roles` értéket belefoglalja az **ID-tokenbe**,
-  majd állítsa az `oidcAdmissionClaim` értékét erre:
-  `{ "path": "realm_access.roles", "values": ["admin"] }`.
-  A szerepalapú beléptetés engedélyezése előtt ellenőrizze a kliens tényleges ID-token
-  claim-jét; az alkalmazás nem olvassa az access-token szerepeit. Az IdP oldali
-  tokenmegtagadás kiegészítheti, de nem helyettesíti ezt az alkalmazásoldali ellenőrzést.
-- Sikeres bejelentkezéskor pontosan **ugyanazt** a 30 napos `auth_token` JWT-t állítja elő,
-  mint amit a jelszavas bejelentkezés használ (`src/app/api/auth/login/route.ts`), ezért az
-  irányítópult munkamenetének további folyamata (automatikus frissítés, cookie-jelzők)
-  változatlan marad — az OIDC csak azt váltja fel, ahogyan a cookie létrejön, azt nem,
-  hogy milyen jogosultságot biztosít. Az IdP-szerepek vagy -csoportok módosítása nem
-  érvényteleníti a meglévő OmniRoute-munkameneteket; azok élettartamát továbbra is a
-  kijelentkezés, a jelszórotáció vagy a munkamenet lejárata határozza meg.
-- Minden `oidc*` beállítás (`oidcEnabled`, `oidcDisablePasswordLogin`,
-  `oidcIssuer`, `oidcClientId`, `oidcClientSecret`, `oidcAllowedSubjects`,
-  `oidcAdmissionClaim`, `oidcRedirectPath`, `oidcScopes`)
-  szerepel a `SECURITY_IMPACTING_SETTINGS_KEYS` listában
-  (`src/shared/constants/securityImpactingSettings.ts`): a `PATCH /api/settings`
-  `400 PASSWORD_REQUIRED` választ ad, ha a törzs nem tartalmazza a kezelési jelszót
-  `currentPassword` értékként (`401 PASSWORD_MISMATCH` választ ad, ha az hibás).
-  Az `oidcDisablePasswordLogin` megtagadja a jelszavas _bejelentkezést_
-  (`POST /api/auth/login`), de megtartja a tárolt jelszó-hash-t, és az újbóli
-  hitelesítés továbbra is ellenőrzi vele a `currentPassword` értékét.
-- A `corsOrigins` és a `bruteForceProtection` szintén szerepel a
-  `SECURITY_IMPACTING_SETTINGS_KEYS` listában: bármelyik lazítása gyengíti a
-  bejelentkezés védelmét, ezért ugyanazt a `currentPassword` értékkel végzett
-  újrahitelesítést igénylik (a Biztonság lap kéri ezt), és a JSON-import kihagyja őket.
-- Minden biztonsági házirendhez tartozó kulcs — a `SECURITY_IMPACTING_SETTINGS_KEYS`
-  bejegyzései, minden `oidc*` kulcs és az irányítópult munkamenetének állapota —
-  **csak operátori jogosultsággal** használható a `PATCH /api/settings` végponton:
-  a manage-hatókörű API-kulcs vagy az `oma_` hozzáférési token akkor is elutasításra kerül
-  `403` hibával, ha a megfelelő `currentPassword` értéket küldi, és az elutasítás
-  `settings.update_failed` eseményként, `reason: OPERATOR_REQUIRED` okkal kerül naplózásra
-  (`requireOperatorCredential()` itt található: `src/lib/api/operatorCredential.ts`).
-  A szokásos beállítások (téma, megjelenítési beállítások) továbbra is írhatók egy
-  `manage` kulccsal vagy egy `admin` hozzáférési tokennel. A `/api/settings` végpont
-  minden módosításához (valamint a `/api/settings/require-login` végponthoz) szükséges
-  az `admin` hozzáférési tokenscope is (`ADMIN_MUTATION_EXACT_PATHS` itt található:
-  `src/server/authz/accessScopes.ts`, pontos útvonal-egyezéssel); a `GET` továbbra is
-  `read`, a többi `/api/settings/*` alútvonal (proxyk, kombinált alapértékek,
-  modell-aliasok, tömörítés, törlések stb.) pedig megtartja a metódus alapján kikövetkeztetett
-  `write` hatókört.
-- A `POST /api/settings/import-json` kihagyja ezt az újrahitelesítést, ezért írás előtt
-  eltávolít minden, az `IMPORT_STRIPPED_SETTINGS_KEYS` listában szereplő kulcsot
-  (ugyanabban a fájlban): a jelszót és a `currentPassword` értéket, a
-  `SECURITY_IMPACTING_SETTINGS_KEYS` minden bejegyzését, valamint az irányítópult
-  munkamenetének állapotát (`sessionsValidAfter`, `revokedDashboardSessions`).
-  Egy régebbi biztonsági mentés importálása ezért nem állíthat vissza olyan munkamenetet,
-  amelyet egy jelszócsere vagy kijelentkezés már lezárt.
+- Letiltva, hacsak nem `settings.oidcEnabled === true`** és** `oidcIssuer` / `oidcClientId` / `oidcClientSecret` mindegyik konfigurálva van (Beállítások → Auth). `GET /api/auth/oidc/login` egyébként `400` ad vissza.
+- `GET /api/auth/oidc/login` felfedezi a `authorization_endpoint` a kibocsátó `/.well-known/openid-configuration` (visszaesik `<issuer>/authorize` re), felépíti a URI átirányítást a bejövő kérésből (`x-forwarded-proto` -aware), és egy `httpOnly` `oidc_state` cookie-ban tárolt véletlenszerű `state` vel átirányítja a IdP.
+- `GET /api/auth/oidc/callback` ellenőrzi `state`, kicseréli az engedélyezési kódot, és ellenőrzi a ID token aláírását a kibocsátó JWKS jén (`jose`'s `createRemoteJWKSet`, cache per JWKS URI) `issuer`/`audience` ellenőrzésekkel. Az irányítópulthoz való belépéshez egy üres `oidcAllowedSubjects` lista, egy `oidcAdmissionClaim` szabályzat vagy mindkettő szükséges. A tárgylista csak akkor felel meg `sub` vagy `email`, ha `email_verified === true`. Az opcionális jogcímházirend pontokkal elválasztott ID-token követelési útvonalat (például `realm_access.roles`) és elfogadott értékek tömbjét vesz fel; a megoldott követelésnek legalább egy elfogadott értéket tartalmazó karakterláncok tömbjének kell lennie. Ha mindkét házirend be van állítva, mindkettőnek át kell mennie. Missing/malformed követelések sikertelen lezárása, és bármelyik házirend nélkül a visszahívás megtagadja a bejelentkezést (`not_configured`). A meglévő csak alanyi konfigurációk változatlanok maradnak.
+- A Keycloak általában a tartományi szerepeket hozzáférési jogkivonatokká képezi le, nem feltétlenül ID tokenekre. A `admin` tartományi szerepkör megköveteléséhez állítson be egy protokollleképezőt ehhez az ügyfélhez, amely tartalmazza `realm_access.roles`**ID token** , majd állítsa `oidcAdmissionClaim` `{ "path": "realm_access.roles", "values": ["admin"] }` értékre. Ellenőrizze az ügyfél tényleges ID-token igényét, mielőtt engedélyezi a csak szerepköri hozzáférést; az alkalmazás nem olvassa be a hozzáférési jogkivonat szerepköreit. Az IdP-oldali jogkivonat elutasítása kiegészítheti, de nem helyettesíti ezt az alkalmazásoldali ellenőrzést.
+- Siker esetén ugyanazt a 30 napos `auth_token` JWT rögzíti a jelszóbejelentkezési problémákat (`src/app/api/auth/login/route.ts`), valamint egy `oidc: true` igényt, amely jelzi a munkamenet megnyitásának módját. Az irányítópult-munkamenet többi része (automatikus frissítés, cookie-jelzők) változatlan. — OIDC csak a süti létrehozásának módját helyettesíti, azt nem, hogy mit engedélyez. Alapértelmezés szerint IdP roles/groups módosításai nem érvénytelenítik a meglévő OmniRoute szekciókat; A kijelentkezés, a jelszó elforgatása vagy a munkamenet lejárata továbbra is meghatározza élettartamukat. Ennek megváltoztatásához tekintse meg [OIDC munkamenet újraérvényesítését](#oidc-session-revalidation).
+- Minden `oidc*` beállítás (`oidcEnabled`, `oidcDisablePasswordLogin`, `oidcIssuer`, `oidcClientId`, `oidcClientSecret`, `oidcAllowedSubjects`, `oidcAdmissionClaim`, `oidcRedirectPath`, `oidcScopes`, `oidcSessionRevalidationMinutes`) `SECURITY_IMPACTING_SETTINGS_KEYS` (`src/shared/constants/securityImpactingSettings.ts`) -ban van: `PATCH /api/settings` `400 PASSWORD_REQUIRED` val válaszol (hacsak a test nem `401 PASSWORD_MISMATCH` `currentPassword` küld). `oidcDisablePasswordLogin` megtagadja a _login_ (`POST /api/auth/login`) jelszót, de megtartja a tárolt jelszó hash-t, és az újraauth továbbra is ellenőrzi `currentPassword`.
+- `corsOrigins` és `bruteForceProtection` is `SECURITY_IMPACTING_SETTINGS_KEYS` ben van: a lazítás vagy gyengíti a bejelentkezési védelmet, így ugyanazt a `currentPassword` re-auth-ot veszik (a Security fül kéri), és a JSON import eldobja őket.
+- Minden biztonsági házirend-kulcs — a `SECURITY_IMPACTING_SETTINGS_KEYS` bejegyzések, minden `oidc*` kulcs és a műszerfali munkamenet állapota —** csak kezelő számára** `PATCH /api/settings` n: egy kezelhető hatókörű API kulcs vagy egy `oma_` hozzáférési jogkivonat visszautasításra kerül `403` val még akkor is, ha a megfelelő `currentPassword` küldi, és az elutasítás `settings.update_failed` -ként kerül auditálásra `reason: OPERATOR_REQUIRED` (`requireOperatorCredential()` a `src/lib/api/operatorCredential.ts`-ben). A szokásos beállítások (téma, megjelenítési beállítások) írhatók maradnak egy `manage` kulcshoz vagy egy `admin` hozzáférési tokenhez. Magának `/api/settings` (és `/api/settings/require-login`-nek) is szüksége van a `admin` hozzáférési token hatókörére (`ADMIN_MUTATION_EXACT_PATHS` in `src/server/authz/accessScopes.ts`, pontos elérési út); `GET` `read` marad, és a többi `/api/settings/*` alútvonal (proxyk, kombinált alapértelmezések, modellálnevek, tömörítés, tisztítás…) megtartja a metódusból kikövetkeztetett `write` hatókört.
+- `POST /api/settings/import-json` kihagyja ezt az újrahitelesítést, így `IMPORT_STRIPPED_SETTINGS_KEYS` ben (ugyanabban a fájlban) minden kulcsot eldob, mielőtt írna: a jelszót és `currentPassword`, minden `SECURITY_IMPACTING_SETTINGS_KEYS` bejegyzést és a műszerfali munkamenet állapotát (`sessionsValidAfter`, `oidcSessionsValidAfter`, `revokedDashboardSessions`). Egy régebbi biztonsági másolat importálása ezért nem tudja újraéleszteni azt a munkamenetet, amelynél a jelszómódosítás vagy a kijelentkezés már véget ért.
 
-#### Opcionális TOTP-alapú kétfaktoros bejelentkezés (#16619)
+#### OIDC munkamenet újraérvényesítés
 
-A Beállítások → Biztonság részből aktiválható; mindaddig ki van kapcsolva, amíg az
-operátor be nem kapcsolja (`src/server/auth/dashboardMfa.ts`).
+`oidcSessionRevalidationMinutes` (alapértelmezett `0` = off, legfeljebb `1440`) arra készteti OmniRoute hogy újra megkérdezze az identitásszolgáltatót, hogy folytatódhat-e a OIDC irányítópult munkamenet. `15` ésszerű kezdet. Állítsa be a `PATCH /api/settings`. `STORAGE_ENCRYPTION_KEY` kell hozzá; egy nélkül a kérés meghiúsul `OIDC_REVALIDATION_ENCRYPTION_REQUIRED` segítségével. A jelszó- és jelkulcs-munkameneteket, valamint OIDC tokeneket `/v1/*` nem érinti.
 
-- **Mit fed le:** jelszavas bejelentkezés (`POST /api/auth/login`, amely ezt követően igényli a
-  `POST /api/auth/mfa/verify` végpontot) és az `omniroute connect` (`POST /api/cli/connect`,
-  amely elutasítja a csak jelszót tartalmazó cserét, és a kódot `totp` néven veszi át).
-- **Mit nem fed le:** OIDC / SSO-bejelentkezés (`/api/auth/oidc/callback`) nem kéri az OmniRoute TOTP-jét. Az identitásszolgáltató saját második faktorára támaszkodik, ezért az IdP-ben kényszerítse ki az MFA-t, ha az OIDC engedélyezve van.
-- **Helyreállítás** (elveszett eszköz, nem maradt helyreállítási kód, vagy egy faktor már nem ellenőrizhető, például a `STORAGE_ENCRYPTION_KEY` módosítása után):
-  1. Indítsa újra a szervert a `OMNIROUTE_DISABLE_MFA=true` beállítással.
-  2. Magán a gazdagépen (loopback partnerrel és loopback `Host` fejléccel, például
-     `http://localhost:20128`) jelentkezzen be a jelszóval. A második faktor csak ennél a forrásnál marad ki; minden más forrás továbbra is igényli a kódot.
-  3. A Beállítások → Biztonság → Letiltás alatt adja meg a jelszót, és hagyja üresen a kódot. A `POST /api/auth/mfa/disable` csak akkor fogad el `code` nélküli törzset, amikor a változó be van állítva, és a kérés a gazdagépről érkezik; továbbra is megköveteli a vezérlőpult-munkamenetet és az aktuális jelszót, és `auth.mfa.disabled` eseményként naplózza `secondFactor: "recovery_switch"` értékkel.
-  4. Szüntesse meg a `OMNIROUTE_DISABLE_MFA` beállítását, indítsa újra, és szükség esetén végezze el újra a regisztrációt.
+**Hogyan működik.** Bejelentkezéskor a frissítési jogkivonatot a kiszolgáló tárolja, titkosítva az adott munkamenet rekordjában. Soha nem kerül bele cookie-ba, naplóba vagy API válaszba. Az intervallum letelte után az irányítópultot használó személy következő kérése normál `grant_type=refresh_token` hívást (`src/lib/auth/oidcSessionRevalidation.ts`) indít el. A párhuzamos kérések egy híváson osztoznak, és egy elforgatott frissítési jogkivonat mentésre kerül a munkamenet folytatása előtt.
+
+| Szolgáltató válasza                                                                                    | Eredmény                                                                                                                                                                                        |
+| ------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Siker, ID tokennel ugyanarra a `iss` és `sub`, amely megfelel a felvételi szabályoknak                 | Az ülés folytatódik                                                                                                                                                                             |
+| Siker ID token nélkül                                                                                  | A munkamenet folytatódik, ha az aktuális engedélyezési lista továbbra is egyezik a bejelentkezéskor mentett tárgy vagy ellenőrzött e-mail címmel;** a szerepek nem kerülnek újra ellenőrzésre** |
+| Érvénytelen ID token, másik felhasználó, vagy olyan felhasználó, aki már nem felel meg a beléptetésnek | Az ülés véget ér                                                                                                                                                                                |
+| `invalid_grant`                                                                                        | Az ülés véget ér                                                                                                                                                                                |
+| Időtúllépés, hálózati hiba, 5xx vagy más hiba, például `invalid_client` (rossz ügyféltitok)            | Minden percben újra próbálkozott; az ülés további 10 perc múlva véget ér                                                                                                                        |
+
+A befejezett munkamenet mindenütt elutasításra kerül, ahol a cookie-t elfogadják, és `auth.oidc.session_ended` auditálják a `reason` és `sessionFingerprint` paraméterekkel.
+
+**Visszavonás késése.** A szolgáltatónál eltávolított felhasználó a következő ellenőrzésig használhatja az irányítópultot, tehát az adott időtartamig. Ha a szolgáltató nem érhető el, vagy a lap csak lekérdezést végez, a határ az intervallum plusz 10 perc. A normál munkamenet élettartama továbbra is érvényes: ez a mód csak egy munkamenetet fejezhet be korábban.
+
+**Korlátok és mellékhatások:**
+
+- **Frissítési token szükséges.** Ha a szolgáltató egyiket sem ad vissza, a bejelentkezés meghiúsul `oidc_error=no_refresh_token` val, ahelyett, hogy egy nem ellenőrizhető munkamenetet nyitna meg. Néhány szolgáltatónak szüksége van `offline_access` a `oidcScopes`. Egy ilyen token túlélheti a szolgáltató saját SSO munkamenetét, így előfordulhat, hogy az ott történő kijelentkezés nem fejezi be a OmniRoute munkamenetet. Állítsa be `oidcSessionRevalidationMinutes` rövidebbre, mint a szolgáltató frissítési jogkivonatának élettartama; egyébként minden ellenőrzés találkozik egy lejárt tokennel, és befejezi a munkamenetet.
+- **A szerepekhez frissített ID tokenre van szükség.** OpenID Connect lehetővé teszi, hogy a szolgáltató kihagyja. Ezután a rendszer továbbra is ellenőrzi az engedély végét, és az aktuális subject/verified-email engedélyezési listát alkalmazza a tárgyra és a bejelentkezéskor mentett ellenőrzött e-mailekre, de az eltávolított szerepkört nem veszi észre. A frissített ID token, amelyből hiányzik az igény vagy az ellenőrzött e-mail, amelyet a belépési szabály olvas, nem felel meg, és a munkamenet véget ér.
+- **Tétlen lapok.** A frissítés tevékenységnek számíthat a szolgáltatónál. Csak egy oldal megnyitása vagy egy kérés a mutató vagy a billentyűzet bevitelétől számított egy percen belül aktivál egy oldalt. A műszerfal a rövid élettartamú `omniroute_active` cookie-val jelzi a bemenetet, ami semmit sem ad. A nyitva hagyott lap továbbra is lekérdez, de a plusz 10 perc elteltével elutasítja. Amikor a személy visszatér, akkor az ellenőrzés megtörténik, és a munkamenet folytatódik, ha sikeres. Sikertelen ellenőrzés után ez a határidő végleges.
+- **Az üzemmód bekapcsolása** leállítja a meglévő OIDC munkameneteket, mert nincs tárolt frissítési token. A funkció nélküli kiadással megnyitott munkameneteken nincs `oidc` jelzés, és nem különböztethetők meg a jelszavas munkamenetektől: kijelentkezésig, jelszómódosításig vagy lejáratig tartanak. Amíg az egyik használatban van, a csúszó munkamenet-megújítás előremozdítja a lejáratát, hacsak `DASHBOARD_SESSION_MAX_AGE_HOURS` nem állít be rövidebb abszolút határt. Változtassa meg a felügyeleti jelszót, hogy azokat azonnal leállítsa. A mód bekapcsolása megtagadva, ha a jelszavas bejelentkezés le van tiltva, mert a meglévő OIDC munkamenetek véget érnek, és a következő bejelentkezés attól függ, hogy a szolgáltató visszaküldi-e a frissítési jogkivonatot.
+- **Az üzemmód kikapcsolása** törli az összes tárolt frissítési tokent. A kijelentkezés, a jelszó megváltoztatása és a munkamenet vége ezeket is törli. A lejárt rekord eltávolításra kerül a következő munkamenet írásánál vagy ütemezett tisztításánál (6 óránként), attól függően, hogy melyik következik be előbb.
+- **`oidcIssuer` vagy `oidcClientId` megváltoztatása** a következő ellenőrzéskor befejezi az érintett munkameneteket. A tokent soha nem küldi el az új szolgáltatónak.
+- **A felügyeleti jelszó megváltoztatása** egy OIDC munkamenetből ezt a böngészőt is kijelenti. Újra be kell jelentkeznie a szolgáltatón keresztül.
+- **A kijelentkezés helyi.** Törli a tárolt tokent, de nem vonja vissza a szolgáltatónál.
+- **Biztonsági mentések.** A teljes adatbázis-mentés más tárolt hitelesítő adatokhoz hasonlóan tartalmazza a titkosított tokeneket. Az export JSON része nem.
+
+#### Opcionális TOTP kétfaktoros bejelentkezés (#16619)
+
+Beiratkozott a Beállítások → Security-ből; kikapcsolva, amíg a kezelő be nem kapcsolja (`src/server/auth/dashboardMfa.ts`).
+
+- **Mit takar:** jelszó bejelentkezés (`POST /api/auth/login`, amelyhez ezután `POST /api/auth/mfa/verify` kell ) és `omniroute connect` (`POST /api/cli/connect`, amely megtagadja a csak jelszó cseréjét, és a kódot `totp`-nek veszi).
+- **Amire nem terjed ki:** OIDC / SSO bejelentkezés (`/api/auth/oidc/callback`) nem kéri a OmniRoute TOTP. Az identitásszolgáltató saját második tényezőjére támaszkodik, ezért kényszerítse ki MFA a IdP -ben, ha OIDC engedélyezve van.
+- **Helyreállítás** (elveszett eszköz, nem maradt helyreállító kód, vagy olyan tényező, amely már nem ellenőrizhető, például `STORAGE_ENCRYPTION_KEY` megváltoztatása után):
+  1. Indítsa újra a szervert `OMNIROUTE_DISABLE_MFA=true` segítségével.
+  2. Magán a gazdagépen (loopback peer és loopback `Host`, például `http://localhost:20128`) jelentkezzen be a jelszóval. A második tényezőt csak az adott eredetnél hagyjuk ki; minden más eredetnek továbbra is szüksége van a kódra.
+  3. A Beállítások → Security → Disable részben adja meg a jelszót, és hagyja üresen a kódot. `POST /api/auth/mfa/disable` csak akkor fogad el `code` nélküli törzset, ha a változó be van állítva, és a kérés a gazdagéptől érkezik; továbbra is megköveteli az irányítópult-munkamenetet és az aktuális jelszót, és `auth.mfa.disabled` ként auditálja `secondFactor: "recovery_switch"` vel.
+  4. Szüntesse meg `OMNIROUTE_DISABLE_MFA` beállítását, indítsa újra, és szükség esetén regisztráljon újra.
 
 ## Útvonal osztályok
 

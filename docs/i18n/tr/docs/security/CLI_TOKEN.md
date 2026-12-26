@@ -35,13 +35,13 @@ uç noktalarını çağırmasına olanak tanır.
 
 ## Güvenlik özellikleri
 
-| Özellik                          | Ayrıntı                                                                                                                                                                                                              |
-| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Yalnızca geri döngü**          | Yalnızca sunucunun güvenilir eş yerelliği damgası (gerçek TCP eş adresinden türetilir) geri döngüyü gösterdiğinde kabul edilir. İstemci tarafından kontrol edilen `Host` üstbilgisine yerellik için asla güvenilmez. |
-| **Sabit zamanlı karşılaştırma**  | `crypto.timingSafeEqual`, zamanlama saldırılarını önler.                                                                                                                                                             |
-| **Geri döndürülemez**            | HMAC çıktısından makine kimliği elde edilemez.                                                                                                                                                                       |
-| **`always` korumasını aşma yok** | `isAlwaysProtectedPath()`, CLI belirteci kontrolünden önce değerlendirilir. `/api/shutdown` ve `/api/settings/database` her zaman JWT gerektirir.                                                                    |
-| **Dışa aktarılamaz**             | Belirteç hiçbir zaman diske yazılmaz veya günlüğe kaydedilmez.                                                                                                                                                       |
+| Mülk                                | Detay                                                                                                                                                                                                                         |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Yalnızca geri döngü**             | Yalnızca sunucunun güvenilir eş konum damgasında (gerçek TCP eş adresinden türetilmiş) geridöngü belirtildiğinde kabul edilir. İstemci tarafından kontrol edilen `Host` başlığına yerellik açısından hiçbir zaman güvenilmez. |
+| **Sabit zamanlı karşılaştırma**     | `crypto.timingSafeEqual` zamanlama saldırılarını önler.                                                                                                                                                                       |
+| **Geri döndürülemez**               | HMAC çıktısı makine kimliğini kurtaramaz.                                                                                                                                                                                     |
+| **`always` -protected rotalarında** | Diğer yönetim yollarında olduğu gibi kabul edilir: belirteç `isAlwaysProtectedPath()` önce kontrol edilir, bu yalnızca oturum açma devre dışı bırakıldığında bu yolları kilitli tutar.                                        |
+| **Dışa aktarılamaz**                | Belirteç hiçbir zaman diske yazılmaz veya günlüğe kaydedilmez.                                                                                                                                                                |
 
 ## Varsayılan salt (kurulum başına rastgele)
 

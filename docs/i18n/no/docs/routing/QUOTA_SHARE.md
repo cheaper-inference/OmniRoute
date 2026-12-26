@@ -438,17 +438,16 @@ Straffen brukes etter alle andre scoringsfaktorer. Det reduserer sannsynligheten
 
 Komponenter (alt i `src/app/(dashboard)/dashboard/costs/quota-share/`):
 
-| Komponent              | Hensikt                                                                    |
-| ---------------------- | -------------------------------------------------------------------------- |
-| `QuotaConceptCard`     | Introduksjonskort som forklarer kvotedeling til nye brukere                |
-| `CreatePoolModal`      | Opprett en ny kvotepool (connection + name + initial allocations)          |
-| `PoolCard`             | Per-pool oppsummering: navn, tilknytning, tildelingstall                   |
-| `DimensionBar`         | Stablet stolpe per dimensjon: hver nøkkels andel + global bruk             |
-| `AllocationTable`      | Bord med konsumert, rettferdig andel, deficit/surplus, låneflagg           |
-| `BurnRateChart`        | EMA burn-rate linjediagram (lat Recharts via `dynamic()`)                  |
-| `EditAllocationsModal` | Rediger tildelingsvekter, tak og retningslinjer for en pool                |
-| `BorrowModeField`      | Lånemodusvelger (`saturation` eller `consent`) i veiviseren                |
-| `LendingBadge`         | Skrivebeskyttet merke på en nøkkel som låner ut, kun i `consent` bassenger |
+| Komponent          | Hensikt                                                                    |
+| ------------------ | -------------------------------------------------------------------------- |
+| `QuotaConceptCard` | Introduksjonskort som forklarer kvotedeling til nye brukere                |
+| `PoolWizard`       | Opprett eller rediger en pool: konto, plangrenser, nøkler og tildelinger   |
+| `PoolCard`         | Per-pool oppsummering: navn, tilknytning, tildelingstall                   |
+| `DimensionBar`     | Stablet stolpe per dimensjon: hver nøkkels andel + global bruk             |
+| `AllocationTable`  | Bord med konsumert, rettferdig andel, deficit/surplus, låneflagg           |
+| `BurnRateChart`    | EMA burn-rate linjediagram (lat Recharts via `dynamic()`)                  |
+| `BorrowModeField`  | Lånemodusvelger (`saturation` eller `consent`) i veiviseren                |
+| `LendingBadge`     | Skrivebeskyttet merke på en nøkkel som låner ut, kun i `consent` bassenger |
 
 Utlånsmerket viser prosentandelen og, når den er satt, fristen i UTC med sonen oppgitt. Den bedømmer fristen på tidspunktet for bruksøyeblikksbildet. En utløpt eller uleselig frist vises som `lending expired`.
 
@@ -460,11 +459,11 @@ Siden hekter:
 
 Tastetrinnet til bassengveiviseren har en `Show usage by member to key holders` boks. Den angir bassengets `memberBreakdown` alternativ (se [Medlemsbruk](#member-usage) ). Under den advarer veiviseren om at noen som vet hvilken nøkkel som ble brukt, kan matche en stolpe til den nøkkelen. Med boksen huket av, står det slik når trinnet viser færre enn tre eller mer enn 20 nøkler, da stolpene da forblir skjult. Den teller nøklene i trinnet og kan ikke fortelle hvem av dem som kan sende forespørsler.
 
-### `/dashboard/costs/quota-share/plans` — Leverandørplankonfig
+### Leverandørplankonfig
 
-- `ProviderPlanConfigClient.tsx`: rullegardin for å velge en leverandør, se løst plan (automatisk fra katalog eller manuell overstyring), og redigere dimensjoner.
+- Det andre trinnet i bassengveiviseren redigerer plandimensjonene til bassengets første tilkobling.
 - Endringer skrives til `PUT /api/quota/plans/[connectionId]`.
-- Sletting går tilbake til katalog eller tom plan.
+- `DELETE` på samme bane går tilbake til katalogen eller til en tom plan.
 
 ---
 

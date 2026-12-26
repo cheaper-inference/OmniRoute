@@ -12,139 +12,89 @@ OmniRoute יש צינור הרשאות מודע למסלול שמסגר כל ב�
 
 > מקור: [diagrams/authz-pipeline.mmd](../diagrams/authz-pipeline.mmd)
 
-## שני מצבי אימות
+## שני מצבי אישור
 
-### 1. מפתח API (Bearer)
+### 1. מפתח API (נושא)
 
-משמש עבור ממשקי הלקוח התואמים ל-OpenAI/Anthropic/Gemini, וכן עבור כמה נתיבי ניהול כאשר למפתח יש את תחום ההרשאות `manage`.
+משמש עבור OpenAI/Anthropic/Gemini-compatible client APIs וכמה מסלולי ניהול כאשר למפתח יש את scope `manage`.
 
 ```
 Authorization: Bearer <api-key>
 ```
 
-האימות מתבצע באמצעות `isValidApiKey()` / `extractApiKey()` בקובץ `src/sse/services/auth.ts`, והם מיוצאים מחדש דרך `src/shared/utils/apiAuth.ts`. המאמת מקבל גם את משתני הסביבה `OMNIROUTE_API_KEY` / `ROUTER_API_KEY` כמפתחות מעבר קבועים (issue #1350).
+מאומת על ידי `isValidApiKey()` / `extractApiKey()` ב- `src/sse/services/auth.ts` ומיוצא מחדש דרך `src/shared/utils/apiAuth.ts`. האימות מקבל גם את `OMNIROUTE_API_KEY` / `ROUTER_API_KEY` env vars כמפתחות מעבר מתמשכים (בעיה #1350).
 
-### 2. סשן לוח מחוונים (קובץ cookie בשם auth_token)
+### 2. הפעלת לוח המחוונים (קובץ cookie auth_token)
 
-עבור דפי לוח המחוונים ופעולות ניהול.
+עבור דפי לוח מחוונים ופעולות אדמין.
 
 ```
 Cookie: auth_token=<JWT signed with JWT_SECRET>
 ```
 
-קובץ cookie נחשב לסשן רק כאשר ה-JWT מאומת **ונושא את הערך `authenticated: true`**
-(`src/shared/utils/dashboardSessionToken.ts` → `verifyDashboardSessionToken`). כל
-צרכן של קובץ ה-cookie (שומר נתיבי לוח המחוונים (`isDashboardSessionAuthenticated()`), רענון צינור ההרשאות, לחיצת יד של WebSocket, שרת חי,
-`/api/settings/require-login`, `/api/auth/status`) עובר דרך עוזר זה.
-קיימים JWT-ים אחרים שנחתמו באמצעות `JWT_SECRET` — ה-passthrough של Cursor CLI מנפיק
-אסימונים עם `iss "omniroute" / aud "cursor-cli"` עבור בעלי מפתחות — והם לעולם אינם סשנים
-(#13298).
+קובץ Cookie הוא הפעלה רק כאשר ה- JWT מאמת** ו** נושא `authenticated: true` (`src/shared/utils/dashboardSessionToken.ts` → `verifyDashboardSessionToken`). כל צרכן של קובצי ה-cookie (מגן מסלול של לוח המחוונים (`isDashboardSessionAuthenticated()`), רענון צינורות authz, לחיצת יד של WebSocket, שרת חי, `/api/settings/require-login`, `/api/auth/status`) עובר את העוזר הזה. JWTs אחרים החתומים עם `JWT_SECRET` קיימים — the Cursor CLI passthrough mints `iss "omniroute" / aud "cursor-cli"` tokens עבור בעלי מפתח — והם לעולם לא סשנים (#13298).
 
-האימות מתבצע באמצעות `isDashboardSessionAuthenticated()` ב-`src/shared/utils/apiAuth.ts`. הצינור מרענן אוטומטית את ה-JWT כאשר נותרו לו פחות מ-7 ימים מתוך אורך החיים שלו, העומד על 30 יום.
+מאומת על ידי `isDashboardSessionAuthenticated()` ב- `src/shared/utils/apiAuth.ts`. הצינור מרענן אוטומטית את ה- JWT כאשר נותרו לו פחות מ-7 ימים במהלך חייו של 30 יום.
 
-סשן יכול להסתיים גם לפני שיחלפו 30 הימים שלו, מכיוון שכל מנפיק עובר דרך `mintDashboardSessionToken` (חותמת זמן הנפקה `iat` ומזהה `jti`), והמאמת בודק שתי הגדרות: `sessionsValidAfter`, שמוגדרת בעת שינוי סיסמה, כך שכל סשן שהונפק לפניה מפסיק להיות מאומת (הדפדפן ששינה את הסיסמה מקבל קובץ cookie חדש), וכן `revokedDashboardSessions`, שאליה `POST /api/auth/logout` מוסיף את `jti` של הסשן שממנו בוצעה יציאה. סשנים שהונפקו בגרסה קודמת אינם כוללים אף אחת מהטענות הללו ונשארים תקפים עד לשינוי הסיסמה הראשון. אם לא ניתן לקרוא את ההגדרות, הסשן אינו מהימן.
+סשן יכול להסתיים גם לפני ש-30 הימים שלו נגמרו, כי כל שרת עובר את `mintDashboardSessionToken` (זמן בעיה `iat` ו-id `jti`) והמאמת בודק שתי הגדרות: `sessionsValidAfter`, שהוגדרה על ידי שינוי סיסמה כך שכל הפעלה שהונפקה לפני שהוא מפסיק לאמת (הדפדפן ששינה את הסיסמה מקבל קובץ cookie טרי), ו- `revokedDashboardSessions`, שאליה ה- `POST /api/auth/logout` מוסיף ה- `jti`. הפעלות שנטבעו על ידי מהדורה ישנה יותר אינם נושאים אף אחת מהטענות והן נשארות בתוקף עד לשינוי הסיסמה הראשון. אם לא ניתן לקרוא את ההגדרות, ההפעלה אינה מהימנה.
 
-נתיבי ניהול מסוימים מקבלים **כל אחד משני המצבים**: קובץ cookie או `Bearer <key>` כאשר למפתח ה-API יש את תחום ההרשאות `manage` (או `admin`). כך מתאפשר תהליך העבודה של "הגדרה באמצעות קריאות API", שנוסף ב-v3.8.
+חלק ממסלולי הניהול מקבלים** אוֹ** מצב: cookie OR `Bearer <key>` כאשר למפתח API יש את היקף `manage` (או `admin`). זה מה שמאפשר את זרימת העבודה "ניתנת להגדרה באמצעות שיחות API " שנוספה בגרסה 3.8.
 
-#### שער התחברות OIDC אופציונלי (#6973)
+#### שער כניסה אופציונלי OIDC (#6973)
 
-התחברות מנהל לוח המחוונים תומכת גם בתהליך OIDC (OpenID Connect) שניתן
-להפעיל באופן יזום, לצד התחברות הסיסמה המוגדרת כברירת מחדל — התחברות באמצעות סיסמה לעולם אינה מוסרת, אלא
-רק מתווספת:
+התחברות לניהול של לוח המחוונים תומך גם ב-** הצטרפות** זרימת OIDC (OpenID Connect) לצד ברירת המחדל לכניסת סיסמת הכניסה לסיסמת — לעולם אינה מוסרת, אלא רק מתווספת:
 
-- מושבת אלא אם `settings.oidcEnabled === true` **וגם** `oidcIssuer` /
-  `oidcClientId` / `oidcClientSecret` מוגדרים כולם (הגדרות → אימות).
-  `GET /api/auth/oidc/login` מחזיר `400` אחרת.
-- `GET /api/auth/oidc/login` מגלה את `authorization_endpoint` מתוך
-  `/.well-known/openid-configuration` של המנפיק (וחוזר אל
-  `<issuer>/authorize` אם הגילוי נכשל), בונה את כתובת ההפניה מהבקשה הנכנסת
-  (עם תמיכה ב-`x-forwarded-proto`), ומפנה אל ספק הזהויות עם `state` אקראי
-  המאוחסן בעוגיית `oidc_state` בעלת המאפיין `httpOnly`.
-- `GET /api/auth/oidc/callback` מאמת את `state`, מחליף את קוד ההרשאה ומאמת את
-  חתימת אסימון הזהות באמצעות ה-JWKS של המנפיק
-  (`createRemoteJWKSet` של `jose`, עם מטמון לפי URI של JWKS), כולל בדיקות
-  `issuer`/`audience`. הכניסה ללוח המחוונים מחייבת רשימת
-  `oidcAllowedSubjects` שאינה ריקה, מדיניות `oidcAdmissionClaim`, או את שתיהן.
-  רשימת הנושאים תואמת ל-`sub` או ל-`email` רק כאשר
-  `email_verified === true`. מדיניות התביעה האופציונלית מקבלת נתיב תביעה
-  מופרד בנקודות באסימון הזהות (לדוגמה, `realm_access.roles`) ומערך של ערכים
-  מאושרים; התביעה שנפתרה חייבת להיות מערך של מחרוזות המכיל לפחות ערך מאושר
-  אחד. אם שתי המדיניות מוגדרות, שתיהן חייבות לעבור. תביעות חסרות או במבנה
-  שגוי נכשלות באופן סגור כברירת מחדל, ובהיעדר אחת מהמדיניות ה-callback מסרב
-  להתחברות (`not_configured`). תצורות קיימות המבוססות רק על נושא ממשיכות
-  לפעול ללא שינוי.
-- Keycloak ממפה בדרך כלל תפקידי realm לאסימוני גישה, ולא בהכרח לאסימוני
-  זהות. כדי לדרוש את תפקיד ה-realm `admin`, הגדירו ממפה פרוטוקול עבור לקוח זה
-  שכולל את `realm_access.roles` ב**אסימון הזהות** שלו, ולאחר מכן הגדירו את
-  `oidcAdmissionClaim` לערך `{ "path": "realm_access.roles", "values": ["admin"] }`.
-  בדקו את תביעת אסימון הזהות בפועל עבור לקוח זה לפני הפעלת כניסה המבוססת רק
-  על תפקידים; היישום אינו קורא תפקידי אסימוני גישה. סירוב לאסימון מצד ספק
-  הזהויות יכול להשלים את הבדיקה, אך אינו מחליף את הבדיקה מצד היישום.
-- במקרה של הצלחה, המערכת מנפיקה את אותו JWT **בדיוק** של `auth_token` ל-30
-  יום שמנפיק מנגנון ההתחברות באמצעות סיסמה
-  (`src/app/api/auth/login/route.ts`), ולכן שאר צינור ההפעלה של סשן לוח
-  המחוונים (רענון אוטומטי, דגלי עוגיות) נותר ללא שינוי — OIDC רק מחליף את
-  האופן שבו העוגייה מונפקת, ולא את ההרשאות שהיא מעניקה. שינויים בתפקידי או
-  בקבוצות ספק הזהויות אינם מבטלים סשנים קיימים של OmniRoute; התנתקות, החלפת
-  סיסמה או פקיעת הסשן עדיין קובעים את משך חייהם.
-- כל הגדרת `oidc*` (`oidcEnabled`, `oidcDisablePasswordLogin`,
-  `oidcIssuer`, `oidcClientId`, `oidcClientSecret`, `oidcAllowedSubjects`,
-  `oidcAdmissionClaim`, `oidcRedirectPath`, `oidcScopes`) נמצאת ב-
-  `SECURITY_IMPACTING_SETTINGS_KEYS`
-  (`src/shared/constants/securityImpactingSettings.ts`):
-  `PATCH /api/settings` עונה `400 PASSWORD_REQUIRED` אלא אם גוף הבקשה
-  מכיל את סיסמת הניהול בתור `currentPassword` (`401 PASSWORD_MISMATCH` כאשר
-  היא שגויה). `oidcDisablePasswordLogin` מסרב להתחברות באמצעות סיסמה
-  (`POST /api/auth/login`), אך שומר את גיבוב הסיסמה, ואימות מחדש עדיין בודק
-  את `currentPassword` מולו.
-- `corsOrigins` ו-`bruteForceProtection` נמצאים גם הם ב-
-  `SECURITY_IMPACTING_SETTINGS_KEYS`: הקלה של אחת מהן מחלישה את הגנות
-  ההתחברות, ולכן הן דורשות את אותו אימות מחדש באמצעות `currentPassword`
-  (הכרטיסייה אבטחה מבקשת אותו), וייבוא JSON משמיט אותן.
-- כל מפתח של מדיניות אבטחה — הרשומות של `SECURITY_IMPACTING_SETTINGS_KEYS`,
-  כל מפתח `oidc*` ומצב סשן לוח המחוונים — הוא **למפעיל בלבד** ב-
-  `PATCH /api/settings`: מפתח API עם הרשאת manage או אסימון גישה `oma_`
-  נדחה עם `403` גם כאשר הוא שולח את `currentPassword` הנכון, והסירוב נרשם
-  ביומן הביקורת בתור `settings.update_failed` עם
-  `reason: OPERATOR_REQUIRED`
-  (`requireOperatorCredential()` ב-`src/lib/api/operatorCredential.ts`).
-  הגדרות רגילות (ערכת נושא, העדפות תצוגה) נותרות ניתנות לכתיבה באמצעות מפתח
-  `manage` או אסימון גישה `admin`. כל שינוי ב-`/api/settings` עצמו (וגם ב-
-  `/api/settings/require-login`) דורש בנוסף את תחום הגישה `admin` של אסימון
-  הגישה (`ADMIN_MUTATION_EXACT_PATHS` ב-
-  `src/server/authz/accessScopes.ts`, התאמה לנתיב מדויק); `GET` נותר עם
-  `read`, ותתי-הנתיבים האחרים של `/api/settings/*` (פרוקסים, ברירות מחדל
-  משולבות, כינויים למודלים, דחיסה, ניקויים…) ממשיכים להשתמש בתחום `write`
-  הנקבע לפי המתודה.
-- `POST /api/settings/import-json` מדלג על אימות מחדש, ולכן הוא משמיט כל מפתח
-  שנמצא ב-`IMPORT_STRIPPED_SETTINGS_KEYS` (באותו קובץ) לפני הכתיבה: את
-  הסיסמה ואת `currentPassword`, כל רשומה של `SECURITY_IMPACTING_SETTINGS_KEYS`,
-  ואת מצב סשן לוח המחוונים (`sessionsValidAfter`, `revokedDashboardSessions`).
-  לכן ייבוא גיבוי ישן אינו יכול להחיות סשן שכבר הסתיים בעקבות שינוי סיסמה או
-  התנתקות.
+- מושבת אלא אם כן `settings.oidcEnabled === true`** ו** `oidcIssuer` / `oidcClientId` / `oidcClientSecret` כולם מוגדרים (Settings → Auth). `GET /api/auth/oidc/login` מחזיר `400` אחרת.
+- `GET /api/auth/oidc/login` מגלה את ה- `authorization_endpoint` מה- `/.well-known/openid-configuration` של המנפיק (נופל בחזרה ל- `<issuer>/authorize`), בונה את ההפניה URI מהבקשה הנכנסת (`x-forwarded-proto` -aware), ומפנה ל- IdP עם `state` אקראי המאוחסן בעוגייה `httpOnly` `oidc_state`.
+- `GET /api/auth/oidc/callback` מאמת את `state`, מחליף את קוד ההרשאה ומאמת את חתימת ה- ID token באמצעות JWKS של המנפיק (`jose`'s `createRemoteJWKSet`, cached per JWKS URI) עם בדיקות `issuer`/`audience`. כניסה ללוח המחוונים דורשת רשימת `oidcAllowedSubjects` לא ריקה, מדיניות `oidcAdmissionClaim` או שניהם. רשימת הנושאים תואמת `sub` או `email` רק כאשר `email_verified === true`. מדיניות התביעה האופציונלית לוקחת נתיב תביעה עם קוד מזהה מופרד (לדוגמה, `realm_access.roles`) ומערך של ערכים מקובלים; התביעה שנפתרה חייבת להיות מערך של מחרוזות המכילות לפחות ערך מקובל אחד. אם שתי המדיניות מוגדרות, שתיהן חייבות לעבור. תביעות Missing/malformed נכשלות נסגרו, וללא אף אחת מהמדיניות ה-callback מסרב להתחבר (`not_configured`). התצורות הקיימות בנושא נושא בלבד נמשכות ללא שינוי.
+- Keycloak בדרך כלל ממפה את תפקידי הממלכה לאסימוני גישה, לא בהכרח לאסימוני ID. כדי לדרוש את תפקיד התחום `admin`, הגדר ממפה פרוטוקול עבור לקוח זה הכולל את `realm_access.roles`** אסימון ID** , ואז הגדר `oidcAdmissionClaim` ל- `{ "path": "realm_access.roles", "values": ["admin"] }`. בדוק את תביעת קוד המזהה בפועל עבור לקוח זה לפני הפעלת קבלה לתפקיד בלבד; היישום אינו קורא תפקידי אסימון גישה. סירוב אסימון בצד IdP יכול להשלים אך אינו מחליף בדיקה זו בצד האפליקציה.
+- עם הצלחה, הוא יוצר את אותו `auth_token` JWT של 30 יום את בעיות הכניסה לסיסמה (`src/app/api/auth/login/route.ts`), בתוספת טענה של `oidc: true` שמסמנת כיצד ההפעלה נפתחה. שאר צינור ההפעלה של לוח המחוונים (רענון אוטומטי, דגלי קובצי Cookie) ללא שינוי. — OIDC רק מחליף את האופן שבו קובץ ה-cookie נטבע, לא את מה שהוא מעניק. כברירת מחדל, שינויים ב- IdP roles/groups אינם מבטלים הפעלות קיימות OmniRoute ; התנתקות, סיבוב סיסמה או תפוגה של הפעלה עדיין שולטים בחייהם. ראה [אימות מחדש של הפעלת OIDC](#oidc-session-revalidation) כדי לשנות זאת.
+- כל הגדרת `oidc*` (`oidcEnabled`, `oidcDisablePasswordLogin`, `oidcIssuer`, `oidcClientId`, `oidcClientSecret`, `oidcAllowedSubjects`, `oidcAdmissionClaim`, `oidcRedirectPath`, `oidcScopes`, `oidcSessionRevalidationMinutes`) היא ב- `SECURITY_IMPACTING_SETTINGS_KEYS` (`src/shared/constants/securityImpactingSettings.ts`): `PATCH /api/settings` עונה `400 PASSWORD_REQUIRED` אלא אם הגוף נושא את סיסמת הניהול כ- `currentPassword` (`401 PASSWORD_MISMATCH` כשהיא שגויה). `oidcDisablePasswordLogin` מסרב לסיסמה _login_ (`POST /api/auth/login`) אך שומר את ה-hash של הסיסמה המאוחסנת, ו-reauth עדיין בודק `currentPassword` נגדה.
+- `corsOrigins` ו- `bruteForceProtection` נמצאים גם ב- `SECURITY_IMPACTING_SETTINGS_KEYS` : התרופפות מחלישה את הגנות ההתחברות, אז הם לוקחים את אותו `currentPassword` אישור מחדש (הלשונית Security מבקשת את זה) והייבוא JSON מפיל אותם.
+- כל מפתח מדיניות אבטחה — ערכי `SECURITY_IMPACTING_SETTINGS_KEYS`, כל מפתח `oidc*` ומצב ההפעלה של לוח המחוונים — הוא** למפעיל בלבד** ב- `PATCH /api/settings`: מפתח API בטווח ניהול או אסימון גישה `oma_` מסורבים עם `403` גם כאשר הם שולחים את ה- `currentPassword` הנכון, והסירוב נבדק כ- `settings.update_failed` עם `reason: OPERATOR_REQUIRED` (`requireOperatorCredential()` in `src/lib/api/operatorCredential.ts`). הגדרות רגילות (ערכת נושא, העדפות תצוגה) נשארות ניתנות לכתיבה עבור מפתח `manage` או אסימון גישה של `admin`. כל מוטציה של `/api/settings` עצמה (ושל `/api/settings/require-login`) זקוקה גם ל- `admin` access-token scope (`ADMIN_MUTATION_EXACT_PATHS` ב- `src/server/authz/accessScopes.ts`, התאמה מדויקת של נתיב); `GET` נשאר `read`, ושאר מסלולי `/api/settings/*` (פרוקסי, ברירות מחדל משולבות, כינויים של מודל, דחיסה, טיהורים...) שומרים על היקף `write` המוסיק מהשיטה.
+- `POST /api/settings/import-json` מדלג על האישור מחדש, אז הוא מפיל כל מפתח ב- `IMPORT_STRIPPED_SETTINGS_KEYS` (אותו קובץ) לפני הכתיבה: הסיסמה וה- `currentPassword`, כל ערך `SECURITY_IMPACTING_SETTINGS_KEYS`, ומצב ההפעלה של לוח המחוונים (`sessionsValidAfter`, `oidcSessionsValidAfter`, `revokedDashboardSessions`). ייבוא גיבוי ישן יותר אינו יכול להחיות הפעלה ששינוי סיסמה או יציאה כבר הסתיימו.
 
-#### התחברות אופציונלית עם אימות דו-שלבי TOTP (#16619)
+#### אימות מחדש של הפעלת OIDC
 
-ההרשמה מתבצעת דרך הגדרות → אבטחה; התכונה כבויה עד שהמפעיל מפעיל אותה
-(`src/server/auth/dashboardMfa.ts`).
+`oidcSessionRevalidationMinutes` (ברירת מחדל `0` = כבוי, לכל היותר `1440`) גורם OmniRoute לשאול שוב את ספק הזהות אם הפעלת לוח המחוונים OIDC עשויה להימשך. `15` היא התחלה סבירה. הגדר אותו עם `PATCH /api/settings`. זה צריך `STORAGE_ENCRYPTION_KEY`; בלי אחד הבקשה נכשלת עם `OIDC_REVALIDATION_ENCRYPTION_REQUIRED`. הפעלות סיסמה ומפתחות ואסימוני OIDC ב- `/v1/*` אינם מושפעים.
 
-- **מה זה מכסה:** התחברות באמצעות סיסמה (`POST /api/auth/login`, שלאחריה נדרשת
-  `POST /api/auth/mfa/verify`) ו־`omniroute connect` (`POST /api/cli/connect`,
-  שמסרב להחלפה המבוססת על סיסמה בלבד ומקבל את הקוד בתור `totp`).
-- **מה זה לא מכסה:** התחברות באמצעות OIDC / SSO (`/api/auth/oidc/callback`) אינה
-  מבקשת את ה־TOTP של OmniRoute. היא מסתמכת על גורם האימות השני של ספק הזהויות,
-  לכן יש לאכוף MFA אצל ספק הזהויות אם OIDC מופעל.
-- **שחזור** (מכשיר שאבד, לא נותרו קודי שחזור, או גורם שאי אפשר עוד
-  לאמת, לדוגמה לאחר שינוי `STORAGE_ENCRYPTION_KEY`):
-  1. הפעילו מחדש את השרת עם `OMNIROUTE_DISABLE_MFA=true`.
-  2. במארח עצמו (עמית loopback ו־`Host` של loopback, כגון
-     `http://localhost:20128`), התחברו באמצעות הסיסמה. הגורם השני מדולג עבור מקור זה בלבד; כל מקור אחר עדיין דורש את הקוד.
-  3. ב'הגדרות' → 'אבטחה' → 'השבתה', הזינו את הסיסמה והשאירו את הקוד
-     ריק. `POST /api/auth/mfa/disable` מקבל גוף ללא `code` רק כאשר
-     המשתנה מוגדר והבקשה מגיעה מהמארח; הוא עדיין דורש את סשן לוח הבקרה ואת הסיסמה הנוכחית, ומתועד בביקורת בתור
-     `auth.mfa.disabled` עם `secondFactor: "recovery_switch"`.
-  4. בטלו את ההגדרה של `OMNIROUTE_DISABLE_MFA`, הפעילו מחדש, ורשמו גורם
-     חדש אם יש צורך.
+**איך זה עובד.** בעת הכניסה אסימון הרענון מאוחסן בשרת, מוצפן, ברשומה של אותה הפעלה. זה אף פעם לא מוכנס לעוגייה, ביומן או בתגובת API. לאחר שהמרווח חלף, הבקשה הבאה מאדם המשתמש בלוח המחוונים מפעילה שיחת `grant_type=refresh_token` רגילה (`src/lib/auth/oidcSessionRevalidation.ts`). בקשות מקבילות חולקות שיחה אחת, ואסימון רענון מסובב נשמר לפני המשך ההפעלה.
+
+| תשובת הספק                                                                  | תוֹצָאָה                                                                                                                |
+| --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| הצלחה, עם אסימון ID עבור אותו `iss` ו- `sub` שעוברים את כללי הקבלה          | הפגישה נמשכת                                                                                                         |
+| הצלחה ללא אסימון ID                                                         | ההפעלה נמשכת אם רשימת ההיתרים הנוכחית עדיין תואמת את הנושא או האימייל המאומת שנשמר בכניסה;** תפקידים לא נבדקים שוב** |
+| אסימון ID לא חוקי, משתמש אחר או משתמש שכבר לא עובר את הקבלה                 | הפגישה מסתיימת                                                                                                       |
+| `invalid_grant`                                                             | הפגישה מסתיימת                                                                                                       |
+| פסק זמן, שגיאת רשת, 5xx או שגיאה אחרת כגון `invalid_client` (סוד לקוח שגוי) | ניסו שוב בכל דקה; הפגישה מסתיימת לאחר 10 דקות נוספות                                                                 |
+
+הפעלה שהסתיימה נדחתה בכל מקום שבו עוגיה מתקבלת, ונבדקת כ- `auth.oidc.session_ended` עם `reason` ו- `sessionFingerprint`.
+
+**עיכוב ביטול.** משתמש שהוסר אצל הספק יכול להמשיך להשתמש בלוח המחוונים עד לבדיקה הבאה, כך עד למרווח הזמן. אם לא ניתן להגיע לספק, או שהכרטיסייה היא רק סקר, המגבלה היא המרווח בתוספת 10 דקות. משך החיים הרגיל של ההפעלה עדיין תקף: מצב זה יכול לסיים רק הפעלה מוקדם יותר.
+
+**מגבלות ותופעות לוואי:**
+
+- **נדרש רענון אסימון.** אם הספק לא מחזיר אף אחד, הכניסה נכשלת עם `oidc_error=no_refresh_token` במקום לפתוח הפעלה שלא ניתן לבדוק. חלק מהספקים צריכים `offline_access` ב- `oidcScopes`. אסימון כזה עשוי להאריך ימים את סשן SSO של הספק עצמו, כך שיציאה לשם עשויה לא לסיים את סשן OmniRoute. הגדר `oidcSessionRevalidationMinutes` קצר יותר משך החיים של אסימון הרענון של הספק; אחרת כל צ'ק פוגש אסימון שפג תוקפו ומסיים את הפגישה.
+- **תפקידים צריכים אסימון ID רענן.** OpenID Connect מאפשר לספק להשמיט אותו. אז סוף ההענקה עדיין מסומן ורשימת ההיתרים הנוכחית subject/verified-email מוחלת על הנושא והאימייל המאומת שנשמר בכניסה, אך לא מבחינים בתפקיד שהוסר. אסימון ID רענן שאין בו את התביעה או האימייל המאומת שכלל הקבלה שלך קורא לא עובר אותו, וההפעלה מסתיימת.
+- **כרטיסיות סרק.** רענון יכול להיחשב כפעילות אצל הספק. רק פתיחת דף, או בקשה תוך דקה מקלט מצביע או מקלדת, מפעילה אחד. לוח המחוונים מסמן קלט עם קובץ `omniroute_active` לזמן קצר, שאינו נותן דבר. לשונית שנותרה פתוחה ממשיכה להצביע, אך נדחתה לאחר המרווח בתוספת 10 דקות. כאשר האדם חוזר, הבדיקה מתבצעת אז והפגישה נמשכת אם היא עוברת. לאחר בדיקה שנכשלה המועד האחרון הוא סופי.
+- **הפעלת המצב** מסיים מפגשי OIDC קיימים, מכיוון שאין להם אסימון רענון מאוחסן. להפעלות שנפתחות על ידי מהדורה ללא תכונה זו אין סימן `oidc` ולא ניתן להבחין בהן מלבד הפעלות סיסמה: הן נמשכות עד ליציאה, לשינוי סיסמה או לפקיעת תוקף. בזמן שאחד נשאר בשימוש, חידוש הפגישה ההזזה מזיז את תפוגה קדימה, אלא אם כן `DASHBOARD_SESSION_MAX_AGE_HOURS` מגדיר גבול מוחלט קצר יותר. שנה את סיסמת הניהול כדי לסיים אותם בבת אחת. הפעלת המצב נדחתה בזמן שהכניסה לסיסמה מושבתת, מכיוון שההפעלות הקיימות OIDC מסתיימות והכניסה הבאה תהיה תלויה בכך שהספק יחזיר אסימון רענון.
+- **כיבוי המצב** מוחק את כל אסימוני הרענון המאוחסנים. יציאה, שינוי סיסמה וסיום הפעלה תמחק גם אותם. רשומה שפג תוקפו מוסרת בכתיבת הפגישה הבאה או בניקוי המתוכנן (כל 6 שעות), המוקדם מביניהם.
+- **שינוי `oidcIssuer` או `oidcClientId`** מסיים את המפגשים המושפעים בבדיקה הבאה שלהם. האסימון לעולם לא נשלח לספק החדש.
+- **שינוי סיסמת הניהול** מסשן OIDC מסמן את הדפדפן הזה גם כן. עליו להיכנס שוב דרך הספק.
+- **היציאה היא מקומית.** הוא מוחק את האסימון המאוחסן אך אינו מבטל אותו אצל הספק.
+- **גיבויים.** גיבוי מלא של מסד נתונים מכיל את האסימונים המוצפנים, כמו אישורים מאוחסנים אחרים. החלק JSON של ייצוא לא.
+
+#### התחברות אופציונלית דו-גורמי TOTP (#16619)
+
+נרשם מהגדרות → Security; כבוי עד שהמפעיל יפעיל אותו (`src/server/auth/dashboardMfa.ts`).
+
+- **מה זה מכסה:** כניסה לסיסמא (`POST /api/auth/login`, שצריכה אז `POST /api/auth/mfa/verify`) ו- `omniroute connect` (`POST /api/cli/connect`, שמסרבת להחליף סיסמא בלבד ולוקחת את הקוד כ- `totp`).
+- **מה זה לא מכסה:** כניסה OIDC / SSO (`/api/auth/oidc/callback`) לא מבקשת את OmniRoute TOTP. זה מסתמך על הגורם השני של ספק הזהות עצמו, אז אכוף MFA ב- IdP אם OIDC מופעל.
+- **הִתאוֹשְׁשׁוּת** (מכשיר שאבד, לא נותרו קודי שחזור או גורם שלא ניתן עוד לאימות, למשל לאחר שינוי `STORAGE_ENCRYPTION_KEY` ):
+  1. הפעל מחדש את השרת עם `OMNIROUTE_DISABLE_MFA=true`.
+  2. במארח עצמו (loopback peer ו-loopback `Host`, כגון `http://localhost:20128`), היכנס עם הסיסמה. הגורם השני נדלג למקור זה בלבד; כל מקור אחר עדיין צריך את הקוד.
+  3. בהגדרות → Security → Disable, הזינו את הסיסמה והשאירו את הקוד ריק. `POST /api/auth/mfa/disable` מקבל גוף ללא `code` רק בזמן שהמשתנה מוגדר והבקשה מגיעה מהמארח; זה עדיין דורש את הפעלת לוח המחוונים ואת הסיסמה הנוכחית, והוא נבדק כ- `auth.mfa.disabled` עם `secondFactor: "recovery_switch"`.
+  4. בטל את ההגדרה `OMNIROUTE_DISABLE_MFA`, הפעל מחדש והירשם שוב במידת הצורך.
 
 ## מחלקות נתיבים
 

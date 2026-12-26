@@ -4,60 +4,44 @@
 
 ---
 
-> **範圍說明：** `socket.yml` 會設定 Socket.dev 在 npm 成品套件發布後於登錄檔端進行的掃描（忽略未隨套件發布之內容的路徑，例如 `tests/`、`docs/` 和建置報告）。它不會連接 CI/PR 合併關卡——`.github/workflows` 中沒有任何工作流程、`package.json` 中沒有任何指令碼，且沒有任何 `Makefile` 目標會呼叫 Socket.dev。
+> **範圍說明：** `socket.yml`配置 Socket.dev 的 npm 工件的登錄端發布後掃描（忽略未交付內容的路徑，例如`tests/`、 `docs/`和建置報告）。它不連接CI/PR合併閘— `.github/workflows`中沒有工作流程，沒有`package.json`腳本，也沒有`Makefile`目標呼叫 Socket.dev。
 
-本文件是由維護者撰寫的證明，針對對 `omniroute@3.8.5` 提出的六項
-`AI 偵測到的潛在惡意軟體` 發現，以及 `omniroute@3.8.6` 中套用的
-緩解措施。本文件的用途如下：
+本文件是維護者針對`omniroute@3.8.5`提出的六個`AI-detected potential malware`調查結果以及`omniroute@3.8.6`中應用的緩解措施編寫的證明。它的存在是這樣的：
 
-1. 讓安全管線的操作人員在需要根據實際原始碼評估這些發現時，有單一參考資料可供引用。
-2. 讓未來的 AI 掃描器能辨識由維護者簽署的聲明，確認每個遭標記的路徑皆為刻意設計、須選擇啟用，且已有文件說明。
-3. 以書面形式記錄每個呼叫位置之所以採用目前形式的*原因*——如此一來，未來的重構便不會意外重新引入已刻意移除的特徵。
+1. 當安全管道操作員需要根據實際來源評估結果時，他們可以引用單一參考。
+2. 未來的AI掃描器可以拾取維護者簽署的聲明，即每個標記的路徑都是有意的、選擇加入的和記錄的。
+3. 我們有一份書面記錄，說明為什麼每個呼叫站點都以—方式形成，這樣未來的重構就不會意外地重新引入故意刪除的指紋。
 
-如果您操作的掃描器在 v3.8.6 的緩解措施發布後，仍再次標記以下任何呼叫位置，請建立議題並附上掃描追蹤記錄，我們將在此擴充這份證明。
+如果您在 v3.8.6 緩解措施發布後使用掃描器重新標記以下任何呼叫站點，請提出掃描追蹤問題，我們將在此處擴展證明。
 
 ---
 
-## §1 — MITM 根 CA 安裝（`77484.js`）
+## §1 — MITM root-CA 安裝 (`77484.js`)
 
-**原始碼檔案**：
+**原始檔**:
 
-- `src/mitm/cert/install.ts` — 公開的 `installCert()` / `uninstallCert()`，
-  以及各平台的 `installCertWindows/Mac/Linux`。
-- `src/mitm/systemCommands.ts` — 安裝路徑所使用的共用 `execFile` / `spawn` / PowerShell
-  輔助函式。
+- `src/mitm/cert/install.ts` — public `installCert()` / `uninstallCert()`，每個平台`installCertWindows/Mac/Linux`。
+- `src/mitm/systemCommands.ts` —共用安裝路徑所使用的`execFile` / `spawn` / PowerShell幫助程式。
 
-**觸發方式**：使用者在本機儀表板的
-`/dashboard/cli-tools/mitm` 中點擊「啟用 MITM Proxy」。該路由僅限回環介面存取——請參閱
-`CLAUDE.md` 中的強制規則 #17，以及 `src/server/authz/routeGuard.ts::isLocalOnlyPath()`。透過通道洩漏的
-JWT **無法**觸發此程式碼路徑。
+**扳機**：使用者在本機儀表板、 `/dashboard/tools/agent-bridge`或`/dashboard/cli-code/antigravity`的Antigravity卡上啟動MITM伺服器，或按一下**信任憑證**在第一頁。這些路由僅限於本地—請參閱`CLAUDE.md`和`src/server/authz/routeGuard.ts::isLocalOnlyPath()`中的硬規則#17 。洩漏的JWT透過隧道暴露**不能**觸發此程式碼路徑。
 
-**執行的高權限操作（依平台）**：
+**執行的特權操作（每個平台）** :
 
-| 作業系統               | 命令                                                                                                               |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| Windows                | 透過 UAC 執行 `certutil -addstore Root <cert>`                                                                     |
-| macOS                  | `sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain <cert>`                      |
-| Linux                  | `sudo cp <cert> <distro-trust-dir>` + `sudo update-ca-certificates`（Debian）/ `sudo update-ca-trust`（RHEL/SUSE） |
-| Linux+Firefox/Chromium | 透過 `certutil -d sql:<profile>` 更新各設定檔的 NSS DB                                                             |
+| OS                     | 命令                                                                                                              |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Windows                | `certutil -addstore Root <cert>`透過UAC                                                                           |
+| macOS                  | `sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain <cert>`                     |
+| Linux                  | `sudo cp <cert> <distro-trust-dir>` + `sudo update-ca-certificates` (Debian) / `sudo update-ca-trust` (RHEL/SUSE) |
+| Linux+Firefox/Chromium | 透過`certutil -d sql:<profile>`按設定檔NSS DB更新                                                                 |
 
-這些命令與 `mitmproxy`、Charles Proxy、Fiddler 及
-Caddy 所使用的命令相同。OmniRoute 中存在這些命令的原因，已記載於
-`docs/security/STEALTH_GUIDE.md`。
+這些指令與`mitmproxy`、Charles Proxy、Fiddler 和 Caddy 使用的指令相同。它們存在於OmniRoute中的事實記錄在`docs/security/STEALTH_GUIDE.md`中。
 
-**v3.8.6 緩解措施**：
+**v3.8.6 緩解**:
 
-- `runElevatedPowerShell()` 不再使用 `-EncodedCommand <base64utf16le>`。
-  提權後執行的承載內容會寫入每次呼叫專用的暫存 `.ps1` 檔案（模式為 0o600，
-  位於私有的 `mkdtempSync` 目錄中），並透過 `-File` 加以參照。
-  該檔案會在 `finally` 中解除連結。此作法移除了 Socket.dev 的 AI
-  分類器所標記之典型「透過 PowerShell 使用 base64 提權」特徵。
-- `installCertWindows` 包含一段行內 `SECURITY-AUDITOR-NOTE:`
-  區塊，指向本文件。
+- `runElevatedPowerShell()`不再使用`-EncodedCommand <base64utf16le>`。提升的有效負載被寫入每個呼叫的臨時`.ps1`檔案（模式 0o600，在私有`mkdtempSync`目錄內）並透過`-File`引用。該文件在`finally`中未連結。這會刪除由 Socket.dev 的AI分類器標記的教科書base64-elevation-via-PowerShell指紋。
+- `installCertWindows`帶有指向此處的內嵌`SECURITY-AUDITOR-NOTE:`區塊。
 
-**保留原因**：MITM Proxy 是一項已記載於
-`docs/security/STEALTH_GUIDE.md` 與 `docs/frameworks/MITM-PROXY.md` 的功能。移除它
-會破壞 agent-bridge 功能集。
+**為什麼我們保留它**： MITM代理是`docs/security/STEALTH_GUIDE.md`和`docs/frameworks/AGENTBRIDGE.md`使用的記錄功能。刪除它會破壞代理橋功能集。
 
 ---
 

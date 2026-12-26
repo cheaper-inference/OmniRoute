@@ -189,12 +189,12 @@ AGENTBRIDGE_UPSTREAM_CA_CERT=/path/to/corporate-ca.pem
 
 השתמש בכרטיס שרת AgentBridge ב- `/dashboard/tools/agent-bridge`:
 
-| פְּעוּלָה         | תֵאוּר                                                                                                                                                                                                                                                                                                 |
+| פְּעוּלָה             | תֵאוּר                                                                                                                                                                                                                                                                                                   |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | הפעל שרת          | מולידה `src/mitm/server.cjs` ביציאה 443. תחת מודל ה-root-CA הוא יוצר `ca.crt` בהתחלה הראשונה ונותן אמון באישור הפעיל כאשר סיסמת sudo זמינה                                                                                                                                                             |
 | עצור שרת          | מכבה בחן את תהליך הילד                                                                                                                                                                                                                                                                                 |
 | הפעל מחדש את השרת | עצור + start (קולט שינויים ביעד ואישור מחודש)                                                                                                                                                                                                                                                          |
-| תעודת אמון        | מתקין את האישור הפעיל בחנות האמון OS : `DATA_DIR/mitm/ca.crt` תחת מודל root-CA, `DATA_DIR/mitm/server.crt` בהתקנה מדור קודם                                                                                                                                                                            |
+| תעודת אמון        | מתקין את האישור הפעיל בחנות האמון OS : `DATA_DIR/mitm/ca.crt` תחת מודל ה-root-CA, `DATA_DIR/mitm/server.crt` בהתקנה מדור קודם                                                                                                                                                                          |
 | הורד אישור        | מוריד את האישור הפעיל להתקנה ידנית (`omniroute-mitm-ca.crt` = `ca.crt`, או `omniroute-mitm.crt` = `server.crt` בהתקנה מדור קודם)                                                                                                                                                                       |
 | אישור מחדש        | לעולם אל תשנה את דגם האישור. התקנת עלה מדור קודם: מטביע `server.crt`/`server.key` חדש (הפעל מחדש את השרת כדי לשרת אותו). מודל Root-CA: מסתובב `ca.crt`/`ca.key`, סירב בזמן שהשרת פועל; CA ישן מהימן אינו מהימן תחילה (זקוק לסיסמת sudo), או שהסיבוב מבוטל. לקוחות חייבים לסמוך שוב על CA החדש לאחר מכן |
 
@@ -233,7 +233,7 @@ certutil -addstore -f Root $env:USERPROFILE\.omniroute\mitm\ca.crt
    ```
 2. **הפעל את ה- IDE מהקליפה הזו.** הפעלתו מסמל שולחן העבודה / Dock / תפריט התחל עושה זאת** לֹא** יורש יצוא מעטפת, ו- `~/.config/environment.d/*.conf` חל רק לאחר כניסה גרפית חדשה. צא לגמרי מה- IDE first מנעול הסינגלטון של — Electron אומר שהשקה שנייה רק ממקדת את התהליך הקיים ומתעלמים מהסביבה החדשה.
 
-השלב של OS-trust + NSS שלמעלה נשאר הכרחי (מחסנית הרשת Chromium המשמשת חלק מזרימות ההסמכה קוראת את חנות NSS לכל משתמש, ויש לה פינים סטטיים משלה עבור `*.googleapis.com` ש- CA מהימן מקומית עוקפת). `NODE_EXTRA_CA_CERTS` מכסה את נתיב ה-Node `fetch` על גביו.
+השלב של OS-trust + NSS שלמעלה נשאר הכרחי (מחסנית הרשת Chromium המשמשת חלק מזרימות ההסמכה קוראת את חנות NSS לכל משתמש, ויש לה פינים סטטיים משלה עבור `*.googleapis.com` ש- CA מהימן מקומית עוקפת). `NODE_EXTRA_CA_CERTS` מכסה את נתיב ה-Node `fetch` מעליו.
 
 ### ניתוב 3.3 DNS
 
@@ -261,23 +261,23 @@ Wildcard `*` ממפה כל דגם לא מזוהה למטרה שצוינה. הת�
 
 ### 3.5 הודעת סיכון
 
-AgentBridge מיירט אישורים (אסימוני OAuth, מפתחות API ) שה- IDE משתמש בהם כדי לאמת עם ספקים במעלה הזרם. אלו הם** רעולי פנים לפני רישום** (ראה §2.7) אך הם גלויים לשכבת MITM של OmniRoute. הפעלה ראשונה של כל סוכן מציגה מודאל של הודעת סיכון שניתן לפסול.
+AgentBridge מיירט אישורים (אסימוני OAuth, מפתחות API ) שה- IDE משתמש בהם כדי לאמת עם ספקים במעלה הזרם. אלה הם** רעולי פנים לפני רישום** (ראה §2.7) אך הם גלויים לשכבת MITM של OmniRoute. הפעלה ראשונה של כל סוכן מציגה מודאל של הודעת סיכון שניתן לפסול.
 
 ### 3.6 תחזוקה ואבחון
 
 לוח המחוונים חושף את א** תחזוקה ואבחון** כרטיס (`AgentBridgeMaintenanceCard`, ב- `src/app/(dashboard)/dashboard/tools/agent-bridge/components/`) שמציג מסלולי MITM מבצעיים שקודם לכן לא היה להם UI. כותרת המשנה שלו: _"בדוק בעצמך את צינור הלכידה, בטל את מצב המערכת שנותר, והעבר את ההגדרות שלך בין מכונות."_ עוזרי לקוח הכרטיס גרים ב- `src/lib/inspector/agentBridgeMaintenanceApi.ts`.
 
-| לַחְצָן         | מַסלוּל                                | מה זה עושה                                                                                                                                              |
+| לַחְצָן            | מַסלוּל                                  | מה זה עושה                                                                                                                                              |
 | --------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **לְאַבחֵן**    | `GET /api/tools/agent-bridge/diagnose` | מפעיל את הבדיקה העצמית של לכידת צינור ומציג דוח לכל בדיקה (רמז לתיקון ✓/✗ + ).                                                                          |
-| **לְתַקֵן**     | `POST /api/tools/agent-bridge/repair`  | מבטל מצב מערכת MITM מיותם (כניסות זיוף DNS, root CA, מערכת proxy) שהושאר מאחור על ידי קריסה או SIGKILL. Idempotent — מדווח "אין מה לתקן" כאשר המצב נקי. |
-| **הסר CA**      | `DELETE /api/tools/agent-bridge/cert`  | מבטל את האמון ומסיר את השורש MITM CA מחנות האמון OS (מפורש, אידמפוטנטי). מוצג רק כאשר ה- CA הוא מהימן כעת; דורש מובנה "הסר CA?" אִשׁוּר.                |
+| **לְאַבחֵן**       | `GET /api/tools/agent-bridge/diagnose` | מפעיל את הבדיקה העצמית של לכידת צינור ומציג דוח לכל בדיקה (רמז לתיקון ✓/✗ + ).                                                                          |
+| **לְתַקֵן**        | `POST /api/tools/agent-bridge/repair`  | מבטל מצב מערכת MITM מיותם (כניסות זיוף DNS, root CA, מערכת proxy) שהושאר מאחור על ידי קריסה או SIGKILL. Idempotent — מדווח "אין מה לתקן" כאשר המצב נקי. |
+| **הסר CA**      | `DELETE /api/tools/agent-bridge/cert`  | מבטל את האמון ומסיר את השורש MITM CA מחנות האמון OS (מפורש, אידמפוטנטי). מוצג רק כאשר ה- CA הוא מהימן כעת; דורש מובנה "הסר CA?" אִשׁוּר.                   |
 | **ייצוא תצורה** | `GET /api/tools/agent-bridge/config`   | מוריד את התצורה הניידת JSON (ראה §3.7).                                                                                                                 |
 | **ייבוא תצורה** | `POST /api/tools/agent-bridge/config`  | מעלה תצורת JSON שיצאה בעבר (ראה §3.7).                                                                                                                  |
 
 לכל כרטיס סוכן יש גם משלו** שחזר ברירת מחדל** כפתור (`POST /api/tools/agent-bridge/agents/{id}/reset`) — ביטול בלחיצה אחת, לכל סוכן המבטל רק את המארחים של הסוכן הזה, מנקה את מיפויי המודל השמורים שלו, ומאפס את מצב `dns_enabled`/`setup_completed` שלו, כך שה- IDE מדבר שוב עם ה-upstream האמיתי לאחר הפעלה מחדש מלאה. זה כן** לֹא** לגעת בשרת MITM המשותף או בשורש CA (ייתכן שסוכנים אחרים עדיין תלויים בהם) — אלה נשארים נגישים דרך כרטיס השרת וה-** הסר את CA** פעולה למעלה. ב- Windows הוא גם מריץ `ipconfig /flushdns` במאמץ הטוב ביותר, מכיוון שה- Windows DNS Client מאחסן ערכים של קבצי מארח ולא יפיל זיוף שזה עתה הוסר אחרת.
 
-**בדיקות אבחון** (`summarizeDiagnostics()` `src/mitm/inspector/diagnostics.ts`). המסלול מפעיל את הבדיקה האפקטיבית עבור כל אחד ומזין את הבוליאנים לתוך הסיכום הטהור; מוחזר פסק דין יחיד `healthy` בתוספת רמז לכל כישלון:
+**בדיקות אבחון** (`summarizeDiagnostics()` `src/mitm/inspector/diagnostics.ts`). המסלול מפעיל את הבדיקה האפקטיבית עבור כל אחד מהם ומזין את הבוליאנים לתוך הסיכום הטהור; מוחזר פסק דין יחיד `healthy` בתוספת רמז לכל כישלון:
 
 | בדוק שם            | מה זה מאמת                                    | רמז על כישלון                                                                                                            |
 | ------------------ | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
@@ -293,15 +293,15 @@ AgentBridge מיירט אישורים (אסימוני OAuth, מפתחות API ) 
 
 ### 3.7 תצורה ניידת import/export
 
-AgentBridge יכול לעשות בסידרה את** ניתן לכיוון המפעיל** מצב ל- JSON בלוק מנוסח כך שניתן לשכפל הגדרה בין מכונות. ה-serializer הוא `src/lib/inspector/configPortability.ts` (`exportConfig()` / `importConfig()`), מאומת על ידי `AgentBridgeConfigSchema`.
+AgentBridge יכול לעשות בסידרה את** ניתן לכיוון המפעיל** מצב ל- JSON בלוק מנוסח כך שניתן לשכפל הגדרה בין מחשבים. ה-serializer הוא `src/lib/inspector/configPortability.ts` (`exportConfig()` / `importConfig()`), מאומת על ידי `AgentBridgeConfigSchema`.
 
 הייצוא כולל בדיוק שלושה חלקים (ברירות מחדל מובנות הן בכוונה**NOT** מיוצא, כך שהיבוא לעולם אינו משכפל או נלחם בהם):
 
-| שָׂדֶה           | מָקוֹר                                                        | הערות                                                             |
+| שָׂדֶה              | מָקוֹר                                                          | הערות                                                             |
 | ---------------- | ------------------------------------------------------------- | ----------------------------------------------------------------- |
 | `bypassPatterns` | דפוסי עקיפה המוגדרים על ידי המשתמש (`agent_bridge_bypass`)    | דפוסי bank/gov/okta המוגדרים כברירת מחדל אינם נכללים              |
 | `customHosts`    | מארחים מותאמים אישית של בודק תנועה (`inspector_custom_hosts`) | כל אחד: `{ host, kind: "llm"\|"app"\|"custom", label? }`          |
-| `agentMappings`  | מיפויי מודל לכל סוכן (`agent_bridge_mappings`)                | `{ [agentId]: [{ source, target }] }` עבור כל סוכן שיש לו מיפויים |
+| `agentMappings`  | מיפוי מודלים לכל סוכן (`agent_bridge_mappings`)               | `{ [agentId]: [{ source, target }] }` עבור כל סוכן שיש לו מיפויים |
 
 ```jsonc
 // GET /api/tools/agent-bridge/config
@@ -313,7 +313,7 @@ AgentBridge יכול לעשות בסידרה את** ניתן לכיוון המפ
 }
 ```
 
-**התנהגות ייבוא** (`POST /api/tools/agent-bridge/config`): עוקפים דפוסים ומיפויים לכל סוכן** להחליף סיטונאי** ; מתווספים מארחים מותאמים אישית** בצורה אידימית** (`INSERT OR IGNORE`). התגובה מדווחת כמה מכל אחד הוחלו:
+**התנהגות ייבוא** (`POST /api/tools/agent-bridge/config`): עוקפים דפוסים ומיפויים לכל סוכן** להחליף סיטונאי** ; מתווספים מארחים מותאמים אישית** בצורה אידימית** (`INSERT OR IGNORE`). קובץ שממפה את אותו דגם יותר מפעם אחת עבור סוכן אחד נדחה עם `400` ושום דבר לא מאוחסן. התגובה מדווחת כמה מכל אחד הוחלו:
 
 ```jsonc
 { "ok": true, "bypassPatterns": 1, "customHosts": 1, "agents": 1 }
@@ -362,7 +362,7 @@ export async function detectAgent(agentId: AgentId): Promise<DetectionResult>;
 
 ### חלים כללים קשים
 
-| כְּלָל                            | בַּקָשָׁה                                                                            |
+| כְּלָל                               | בַּקָשָׁה                                                                                 |
 | --------------------------------- | ------------------------------------------------------------------------------------ |
 | **#12** `sanitizeErrorMessage`    | כל שגיאות המטפל עוברות חיטוי לפני כניסת תגובה או מאגר                                |
 | **#13** מעטפת מעטפת               | עריכות `/etc/hosts` משתמשות באפשרות `env` — ללא אינטרפולציה של נתיבים למחרוזות       |
@@ -472,42 +472,42 @@ ipconfig /flushdns
 
 ---
 
-## §7 תיעוד API
+## §7 התייחסות API
 
-כל הנתיבים הם `LOCAL_ONLY` (לגישה מ-loopback בלבד, נאכף לפני האימות) ו-`SPAWN_CAPABLE`. ראו `src/server/authz/routeGuard.ts`.
+כל המסלולים הם `LOCAL_ONLY` (לולאה-בק בלבד, נאכף לפני אישור) ו- `SPAWN_CAPABLE`. ראה `src/server/authz/routeGuard.ts`.
 
 נתיב בסיס: `/api/tools/agent-bridge/`
 
-| שיטה                | נתיב                                           | תיאור                                                                                                                 |
-| ------------------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| GET                 | `/api/tools/agent-bridge/state`                | מצב שרת גלובלי + זיהוי/סטטוס לכל סוכן                                                                                 |
-| GET                 | `/api/tools/agent-bridge/agents`               | הצגת הסוכנים הרשומים (מזהה, שם, מארחים, כשירות, מצב)                                                                  |
-| GET                 | `/api/tools/agent-bridge/agents/{id}`          | מצב של סוכן אחד (תצורת יעד + זיהוי + מצב שמור)                                                                        |
-| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | עדכון `setup_completed` עבור סוכן                                                                                     |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | הפעלת בדיקת זיהוי עבור סוכן (`installed`, `version?`, `path?`)                                                        |
-| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | הפעלה/השבתה של DNS עבור סוכן (`{enabled: boolean}`)                                                                   |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | מיפויי מודלים עבור סוכן                                                                                               |
-| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | החלפת מיפויי מודלים                                                                                                   |
-| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | שחזור ברירת המחדל: ביטול זיוף ה-DNS של סוכן זה, ניקוי המיפויים שלו ואיפוס מצבו (ראו §3.6)                             |
-| POST                | `/api/tools/agent-bridge/server`               | הפעלה/עצירה/הפעלה מחדש של השרת (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)                |
-| GET                 | `/api/tools/agent-bridge/cert`                 | סטטוס האישור (`exists`, `trusted`, `path`)                                                                            |
-| POST                | `/api/tools/agent-bridge/cert`                 | מתן אמון (התקנה) לרשות האישורים הבסיסית של ה-MITM                                                                     |
-| DELETE              | `/api/tools/agent-bridge/cert`                 | ביטול אמון (הסרה) ברשות האישורים הבסיסית של ה-MITM — פעולה אידמפוטנטית (ראו §3.6)                                     |
-| POST                | `/api/tools/agent-bridge/cert/regenerate`      | יצירה מחדש של האישור הפעיל מבלי לשנות את מודל האישורים (אישור עלה מדור קודם, או החלפת רשות אישורים בסיסית — ראו §3.1) |
-| GET                 | `/api/tools/agent-bridge/cert/download`        | הזרמת אישור ה-PEM הפעיל להורדה (`ca.crt` במודל רשות האישורים הבסיסית, `server.crt` בהתקנת אישור עלה מדור קודם)        |
-| GET                 | `/api/tools/agent-bridge/bypass`               | הצגת תבניות מעקף (`default` + `user`)                                                                                 |
-| POST                | `/api/tools/agent-bridge/bypass`               | החלפה מלאה של תבניות המעקף שהוגדרו על ידי המשתמש                                                                      |
-| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | הסרת תבנית מעקף אחת שהוגדרה על ידי המשתמש                                                                             |
-| GET                 | `/api/tools/agent-bridge/diagnose`             | בדיקה עצמית של צינור עיבוד הלכידה (ראו §3.6)                                                                          |
-| POST                | `/api/tools/agent-bridge/repair`               | ביטול מצב מערכת MITM יתום (ראו §3.6)                                                                                  |
-| GET                 | `/api/tools/agent-bridge/config`               | ייצוא תצורה ניידת בפורמט JSON (ראו §3.7)                                                                              |
-| POST                | `/api/tools/agent-bridge/config`               | ייבוא תצורה ניידת בפורמט JSON (ראו §3.7)                                                                              |
-| GET                 | `/api/tools/agent-bridge/upstream-ca`          | קבלת הנתיב המוגדר לרשות האישורים במעלה הזרם                                                                           |
-| POST                | `/api/tools/agent-bridge/upstream-ca`          | אימות ושמירה של הנתיב לרשות האישורים במעלה הזרם                                                                       |
-| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | אימות בלבד (הרצה יבשה) של נתיב לרשות אישורים במעלה הזרם — ללא שמירה                                                   |
-| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | מצב לכידה עם פענוח שקוף של TPROXY — ראו `docs/security/MITM-TPROXY-DECRYPT.md` (ב-git; אינו נכלל בבנייה של `/docs`)   |
+| שִׁיטָה                | נָתִיב                                           | תֵאוּר                                                                                                  |
+| ------------------- | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| GET                 | `/api/tools/agent-bridge/state`                | מצב שרת גלובלי + per-agent detection/status                                                           |
+| GET                 | `/api/tools/agent-bridge/agents`               | רשימת סוכנים רשומים (מזהה, שם, מארחים, כדאיות, מדינה)                                                 |
+| GET                 | `/api/tools/agent-bridge/agents/{id}`          | מצב של סוכן אחד (מצב מאוחסן של תצורת יעד + זיהוי + )                                                  |
+| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | עדכן `setup_completed` לסוכן                                                                          |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | הפעל בדיקת זיהוי עבור סוכן (`installed`, `version?`, `path?`)                                         |
+| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | Enable/disable DNS לסוכן (`{enabled: boolean}`)                                                       |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | מיפוי מודלים לסוכן                                                                                    |
+| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | החלף מיפוי מודלים                                                                                     |
+| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | שחזר ברירת מחדל: בטל זיוף של DNS של סוכן זה, נקה את המיפויים שלו, אפס את מצבו (ראה §3.6)              |
+| POST                | `/api/tools/agent-bridge/server`               | שרת Start/stop/restart (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)        |
+| GET                 | `/api/tools/agent-bridge/cert`                 | סטטוס אישור (`exists`, `trusted`, `path`)                                                             |
+| POST                | `/api/tools/agent-bridge/cert`                 | אמון (התקן) את השורש MITM CA                                                                          |
+| DELETE              | `/api/tools/agent-bridge/cert`                 | בטל אמון (הסר) את השורש MITM CA — idempotent (ראה §3.6)                                               |
+| POST                | `/api/tools/agent-bridge/cert/regenerate`      | צור מחדש את האישור הפעיל מבלי לשנות את מודל האישור (עלה מדור קודם, או סיבוב שורש-CA — ראה §3.1)       |
+| GET                 | `/api/tools/agent-bridge/cert/download`        | הזרם את PEM cert הפעיל להורדה (`ca.crt` תחת מודל ה-root-CA, `server.crt` בהתקנה מדור קודם)            |
+| GET                 | `/api/tools/agent-bridge/bypass`               | רשימת תבניות עוקפות (`default` + `user`)                                                              |
+| PUT / POST          | `/api/tools/agent-bridge/bypass`               | החלפת דפוסי עוקף המוגדרים על ידי המשתמש בסיטונאי; השרת קורא אותם כשהוא מתחיל                          |
+| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | הסר דפוס עוקף יחיד המוגדר על ידי המשתמש                                                               |
+| GET                 | `/api/tools/agent-bridge/diagnose`             | בדיקה עצמית של לכידת צינור (ראה §3.6)                                                                 |
+| POST                | `/api/tools/agent-bridge/repair`               | בטל מצב מערכת MITM מיותם (ראה §3.6)                                                                   |
+| GET                 | `/api/tools/agent-bridge/config`               | ייצוא תצורה ניידת JSON (ראה §3.7)                                                                     |
+| POST                | `/api/tools/agent-bridge/config`               | ייבוא תצורה ניידת JSON (ראה §3.7)                                                                     |
+| GET                 | `/api/tools/agent-bridge/upstream-ca`          | קבל תצורה של נתיב CA במעלה הזרם                                                                       |
+| POST                | `/api/tools/agent-bridge/upstream-ca`          | אמת את + מתמיד במעלה CA                                                                               |
+| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | אימות בלבד (הרצה יבשה) נתיב CA במעלה הזרם — אינו נמשך                                                 |
+| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | TPROXY שקוף-פענוח מצב לכידה — see `docs/security/MITM-TPROXY-DECRYPT.md` (git; לא הידור לתוך `/docs`) |
 
-סכמות OpenAPI מלאות: `docs/openapi.yaml` ← התגית `AgentBridge`.
+סכימות OpenAPI מלאות: `docs/openapi.yaml` → tag `AgentBridge`.
 
 ---
 

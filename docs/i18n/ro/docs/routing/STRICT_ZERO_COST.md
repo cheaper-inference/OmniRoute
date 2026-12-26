@@ -61,98 +61,51 @@ imediat după `filterPaidOnlyCandidates`):
      nouă) și raportează un `remainingFreeAllowance` peste o mică marjă de siguranță.
 4. **`freeType: "discontinued"`** → întotdeauna exclus.
 
-## Siguranța conexiunilor (verificare per conexiune, niciodată per candidat)
+## Siguranța conexiunii (verificare per conexiune, niciodată pentru fiecare candidat)
 
-Un candidat din pool-ul auto-combo nu este întotdeauna asociat unei singure conexiuni. Un candidat „logic”
-(`connectionId: null`) conține o listă de permisiuni `allowedConnectionIds` — una sau mai multe
-conexiuni/conturi reale ale furnizorului, oricare dintre acestea putând deservi cererea — iar contul utilizat
-efectiv este decis ulterior, în momentul expedierii, de `open-sse/services/combo/autoStrategy.ts`
-(prin intersectarea `allowedConnectionIds` cu propria logică de selectare a conexiunii, aproximativ liniile 315-331).
+Un candidat din grupul auto-combo nu este întotdeauna legat de o singură conexiune. Un candidat „logic” (`connectionId: null`) poartă o listă de permise `allowedConnectionIds` — unul sau mai mulți furnizori actuali connections/accounts dintre care oricare ar putea servi cererea — și contul utilizat efectiv este decis mai târziu, la momentul expedierii, prin `open-sse/services/combo/autoStrategy.ts` (intersectând `allowedConnectionIds` cu propria logică de selecție a conexiunii, ~ linia 315-3).
 
-STRICT_ZERO_COST verifică individual starea accesului gratuit pentru **fiecare conexiune din lista de permisiuni**
-(`evaluateCandidateConnections()` din `strictZeroCostFilter.ts`) și restrânge
-`allowedConnectionIds` exact la submulțimea pentru care rezultatul a fost `SAFE` — niciodată la lista
-inițială completă și niciodată la un singur membru ales arbitrar. Concret:
+STRICT_ZERO_COST verifică starea de acces liber a** fiecare conexiune din lista de permise în mod individual** (`evaluateCandidateConnections()` în `strictZeroCostFilter.ts`) și rescrie `allowedConnectionIds` până la exact subsetul care a revenit `SAFE` — niciodată lista originală completă și niciodată un singur membru ales arbitrar. Concret:
 
-- Contul A este `SAFE`, contul B este `UNKNOWN`/epuizat/facturabil → numai A rămâne selectabil.
-- Toate conturile sunt `UNKNOWN` → candidatul este eliminat complet (set sigur gol).
-- Un candidat cu o singură conexiune (`connectionId` setat direct, fără listă de permisiuni) care nu trece verificarea este
-  eliminat definitiv, nefiind returnat niciodată cu un `allowedConnectionIds` gol.
+- Contul A `SAFE`, contul B `UNKNOWN`/exhausted/facturabil → doar A rămâne selectabil.
+- Toate conturile `UNKNOWN` → candidatul este abandonat în întregime (setul de siguranță gol).
+- Un candidat cu o singură conexiune (`connectionId` set direct, no allowlist) care nu reușește este abandonat definitiv, nu returnat niciodată cu un `allowedConnectionIds` gol.
 
-Deoarece `autoStrategy.ts` aplică deja `allowedConnectionIds` drept listă strictă de permisiuni înainte
-de a selecta o conexiune către care să expedieze cererea, restrângerea acesteia la submulțimea verificată ca `SAFE` este suficientă pentru a
-garanta că acea conexiune utilizată efectiv la expediere este întotdeauna una verificată de acest filtru —
-niciodată un alt cont neverificat al aceluiași candidat. Consultați
-`tests/unit/autoCombo/strict-zero-cost-connection-safety.test.ts` pentru demonstrația de regresie
-(cazurile A/B/C de ocolire fără cheie, cazurile 1-5 cu mai multe conturi).
+Deoarece `autoStrategy.ts` impune deja `allowedConnectionIds` ca o listă de permisiuni rigide înainte de a selecta o conexiune la care să se expedieze, rescrierea acesteia în subsetul verificat-SAFE este suficientă pentru a garanta că conexiunea utilizată efectiv la expediere este întotdeauna una, acest filtru însuși verificat — niciodată un cont diferit, neverificat pentru același candidat. Consultați `tests/unit/autoCombo/strict-zero-cost-connection-safety.test.ts` pentru dovada regresiei (cazuri de ocolire fără cheie A/B/C, cazuri cu mai multe conturi 1-5).
 
-`descoperit automat`: un furnizor/model lansat mâine cu metadatele corecte (în
-catalog, cu un adaptor de utilizare, `hardStopGuaranteed: true`) poate fi utilizat din momentul în care OmniRoute află
-despre el — fără modificări ale codului, fără intrări într-o listă de permisiuni și fără nimic de editat în acest modul. Unul eliminat din
-catalog dispare în același mod. Consultați
-`tests/unit/autoCombo/strict-zero-cost-autodiscovery.test.ts` pentru demonstrația de regresie (prin
-fixture-uri injectabile, nu prin modificarea catalogului real).
+`discovered automatically`: un provider/model livrat mâine cu metadatele potrivite (în catalog, cu un adaptor de utilizare, `hardStopGuaranteed: true`) este utilizabil în momentul în care OmniRoute știe despre el — nicio schimbare de cod, nicio intrare în lista albă, nimic de editat în acest modul. Unul scos din catalog dispare la fel. Vezi `tests/unit/autoCombo/strict-zero-cost-autodiscovery.test.ts` pentru dovada regresiei (prin dispozitive injectabile, nu prin mutarea catalogului real).
 
-## Memorarea în cache a cotelor (`open-sse/services/autoCombo/freeAccessQuota.ts`)
+## Memorarea cotelor în cache (`open-sse/services/autoCombo/freeAccessQuota.ts`)
 
-Reutilizează `getUsageForProvider()` — fără un al doilea sistem de cote. În fața acestuia se află un cache
-în memorie, de scurtă durată și valabil pe durata de viață a procesului (cu TTL egal cu valoarea implicită
-`autoRefreshProviderQuotaInterval`), astfel încât o rată de cereri la scara Telegram să nu declanșeze câte un apel live
-către API-ul de facturare pentru fiecare candidat și pentru fiecare cerere. Citirile sunt sincrone: o ratare a cache-ului returnează
-`undefined` (→ exclus, comportament fail-closed) și pornește o reîmprospătare în fundal pentru _următoarea_ citire —
-nimic din calea de construire a pool-ului de candidați nu așteaptă vreodată finalizarea unui apel de rețea.
+Refolosește `getUsageForProvider()` — no al doilea sistem de cote. Un cache scurt, în memorie, pe durata de viață a procesului, se află în fața acestuia (TTL egal cu `autoRefreshProviderQuotaInterval` implicit), astfel încât o rată de solicitare la scară Telegram nu declanșează niciodată un apel API de facturare în direct per candidat per cerere. Citirile sunt sincrone: o pierdere a memoriei cache returnează `undefined` (→ exclus, fail-closed) și începe o reîmprospătare de fundal pentru _next_ read — nimic din calea de construire a pool-ului de candidat nu așteaptă vreodată un apel de rețea. Solicitarea în sine așteaptă o dată: atunci când o citire lipsă este tot ceea ce lasă o rută închisă goală, `buildAutoRoute()` (`src/sse/handlers/autoRouting.ts`) o citește, timp de până la 2,5 secunde, și construiește din nou grupul înainte ca ruta să fie [refuzată](./AUTO-COMBO.md#when-an-auto-route-is-refused-http-503). Acea citire reînnoiește mai întâi un jeton OAuth expirat; cei de fundal nu fac niciodată.
 
-`invalidateFreeAccessState(provider, connectionId)` este apelată din
-`src/sse/services/auth.ts::markAccountUnavailable()` în momentul în care o conexiune eșuează din orice
-motiv, astfel încât următoarea construire a pool-ului să întâlnească o ratare curată a cache-ului, în locul unei intrări `SAFE` perimate —
-fără a aștepta expirarea TTL-ului după un răspuns 402/403/de cotă epuizată.
+`invalidateFreeAccessState(provider, connectionId)` este apelat de la `src/sse/services/auth.ts::markAccountUnavailable()` în momentul în care o conexiune eșuează din orice motiv, așa că chiar următoarea compilare a pool-ului citește o pierdere de cache curată în loc de o intrare `SAFE` învechită — no așteptând TTL după un răspuns 402/403/quota-exhausted.
 
-## Protecția ToS (independentă de siguranța economică)
+## protectie ToS (independenta de siguranta economica)
 
-`excludeTosAvoid` (implicit `false`) elimină orice candidat al cărui verdict `tos` configurat
-(`FreeModelBudget.tos`) este `"avoid"` — reutilizează același câmp pe care documentația înrudită cu `hidePaidModels`
-(`docs/reference/FREE_TIERS.md`) îl populează deja. Este separat în mod deliberat de
-`freeAccessPolicy`: un candidat poate fi `SAFE` din punct de vedere economic și totuși exclus aici din
-motive contractuale sau poate fi păstrat când această protecție este dezactivată, chiar și cu `freeAccessPolicy: "strict"` activat.
+`excludeTosAvoid` (implicit `true`) elimină orice candidat al cărui verdict `tos` (`FreeModelBudget.tos`) este `"avoid"` — reutiliza același câmp documentele frate (`docs/reference/FREE_TIERS.md`) deja populate de `hidePaidModels`. Separat în mod deliberat de `freeAccessPolicy`: un candidat poate fi `SAFE` din punct de vedere economic și totuși exclus aici din motive contractuale, sau lăsat atunci când acest gard este oprit chiar și cu `freeAccessPolicy: "strict"` activat.
 
-## Cum puteți vedea ce exclude protecția
+## Văzând ce exclude paznicul
 
-`GET /v1/auto-combo/{channel}/candidates` enumeră fiecare candidat, inclusiv pe cei pe care această protecție
-i-ar exclude din procesul de expediere, iar fiecare conține `freeAccessExclusion` — `null` când condițiile protecției sunt
-îndeplinite, iar în caz contrar motivul. Lista doar raportează; nu aplică niciodată politica. Dezactivarea politicii
-lasă câmpul `null` peste tot și nu implică niciun cost.
+`GET /v1/auto-combo/{channel}/candidates` listează fiecare candidat, inclusiv pe cei pe care acest gardian i-ar ține departe de expediere și fiecare poartă `freeAccessExclusion` — `null` atunci când gardianul este mulțumit, în caz contrar motivul. Rapoartele de listare; nu se impune niciodată. Dezactivarea poliței lasă câmpul `null` peste tot și nu costă nimic.
 
-| `freeAccessExclusion`  | Ce înseamnă                                                                                                                                | Ce trebuie făcut                                                                                                                                               |
-| :--------------------- | :----------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `not-in-catalog`       | Perechea furnizor/model lipsește din `FREE_MODEL_BUDGETS`.                                                                                 | Adăugați o intrare configurată sau acceptați că perechile noi sunt excluse inițial — acesta este comportamentul proiectat.                                     |
-| `regime-not-free`      | Este catalogată, dar valoarea sa `freeType` nu este una care acordă acces gratuit (de exemplu, un nivel întrerupt).                        | Nimic de remediat. Modelul costă bani.                                                                                                                         |
-| `no-hard-stop`         | Regimul este gratuit, dar `hardStopGuaranteed` nu este `true`, astfel încât depășirea limitei ar putea începe facturarea fără avertisment. | Verificați termenii furnizorului și setați indicatorul, menționând sursa într-un comentariu — niciodată doar pentru a extinde catalogul.                       |
-| `contradictory-noauth` | Un candidat fără autentificare a cărui intrare din catalog nu este `keyless`. Se oprește în mod sigur în cazul metadatelor inconsecvente.  | Corectați intrarea din catalog; cele două informații se contrazic.                                                                                             |
-| `exhausted`            | O citire recentă arată că alocația a fost epuizată.                                                                                        | Așteptați resetarea. Această situație se rezolvă de la sine.                                                                                                   |
-| `state-unknown`        | Nu există nicio citire a cotei sau aceasta este prea veche pentru a fi considerată de încredere.                                           | Verificați: este posibil ca furnizorul să nu aibă înregistrat niciun adaptor de utilizare sau ca preluarea cotei să eșueze.                                    |
-| `no-connection`        | Candidatul nu conține deloc un cont care să poată fi verificat.                                                                            | Nu este o problemă de cotă: candidatul a fost construit fără o conexiune, astfel încât nu a existat nimic de interogat. Verificați cum a fost alcătuit grupul. |
+| `freeAccessExclusion`  | Ce înseamnă                                                                                                              | Ce să faci în privința asta                                                                                                                               |
+| :--------------------- | :----------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `not-in-catalog`       | Perechea provider/model este absentă din `FREE_MODEL_BUDGETS`.                                                           | Adăugați o intrare selectată sau acceptați ca perechile noi să înceapă excluse — care este designul.                                                      |
+| `regime-not-free`      | Catalogat, dar `freeType` său nu este unul care oferă acces gratuit (un nivel întrerupt, de exemplu).                    | Nimic de reparat. Modelul costa bani.                                                                                                                     |
+| `no-hard-stop`         | Regim gratuit, dar `hardStopGuaranteed` nu este `true`, așa că depășirea alocației ar putea începe în tăcere facturarea. | Verificați termenii furnizorului și setați steag cu sursa într-un comentariu — să nu crească niciodată catalogul.                                         |
+| `contradictory-noauth` | Un candidat fără autorizare a cărui intrare în catalog nu este `keyless`. Eroare închisă pe metadate inconsecvente.      | Remediați intrarea în catalog; cele două fapte nu sunt de acord.                                                                                          |
+| `exhausted`            | O nouă lectură spune că alocația este epuizată.                                                                          | Așteptați resetarea. Acesta se rezolva singur.                                                                                                            |
+| `state-unknown`        | Fără citire a cotelor sau una prea veche pentru a avea încredere.                                                        | Priviți: este posibil ca furnizorul să nu aibă niciun adaptor de utilizare înregistrat sau preluarea cotei nu eșuează.                                    |
+| `no-connection`        | Candidatul nu are niciun cont de verificat.                                                                              | Nu este o problemă de cotă: candidatul a fost construit fără conexiune, așa că nimic nu a fost niciodată căutat. Verificați cum a fost asamblată piscina. |
 
-Ultimele două merită diferențiate. O alocație epuizată se resetează singură; o citire
-care nu sosește niciodată înseamnă că însăși interogarea este defectă, iar până acum ambele păreau identice din
-exterior — candidatul pur și simplu dispărea.
+Ultimele două sunt perechea care merită despărțită. O alocație epuizată se resetează de la sine; o lectură care nu ajunge niciodată înseamnă că căutarea în sine este întreruptă și până acum ambele păreau identice din afara — candidatul pur și simplu a dispărut.
 
-**Rămâne o lacună, iar aceasta este deliberată.** `excludeTosAvoid` elimină în continuare candidații înainte ca
-lista să fie construită, astfel încât un model configurat cu `tos: "avoid"` lipsește fără să fie oferit vreun motiv — aceeași
-invizibilitate pe care această secțiune tocmai a eliminat-o pentru protecția privind costul zero. Eliminarea și a acestei lacune presupune să se decidă ce
-ar trebui să raporteze o excludere ToS, ceea ce reprezintă o chestiune separată de siguranța economică; această pagină indică
-lacuna în loc să pretindă că nu există.
+**Rămâne un gol și este deliberat.** `excludeTosAvoid` încă elimină candidații înainte ca listarea să fie construită, așa că un model `tos: "avoid"` curat este absent fără niciun motiv, având în — aceeași invizibilitate în această secțiune tocmai pentru paza cu costuri zero. Închiderea acestuia înseamnă și a decide ce ar trebui să raporteze o excludere ToS, care este o întrebare separată de siguranța economică; această pagină numește decalajul în loc să pretindă că nu există.
 
-Pentru o comparație offline înainte/după, `npx tsx scripts/ad-hoc/dry-run-strict-zero-cost.ts` funcționează în continuare
-cu rezultatul candidaților unei instanțe active; acesta citește valoarea `connectionId` reală a fiecărui candidat, astfel încât
-testează și calea de siguranță a conexiunii. Candidații fără cheie trebuie să sosească având valoarea sintetică
-`connectionId` fără autentificare, niciodată o conexiune reală. numărul exact de candidați
-depinde în continuare de descoperirea în timp real a modelelor și trebuie măsurat în implementarea țintă, nu
-copiat dintr-o rulare mai veche. Un candidat `recurring-*` este acceptat numai când are atât un
-adaptor de utilizare înregistrat, cât și `hardStopGuaranteed: true`; metadatele incomplete continuă să determine oprirea în mod sigur.
+Pentru un before/after offline, `npx tsx scripts/ad-hoc/dry-run-strict-zero-cost.ts` încă funcționează împotriva rezultatului candidat al unei instanțe live; citește `connectionId` real al fiecărui candidat, deci exercită și calea de siguranță a conexiunii. Candidații fără cheie trebuie să sosească cu `connectionId` sintetic no-auth, niciodată o conexiune reală. Numărul exact de candidați depinde în continuare de descoperirea modelului în direct și ar trebui măsurat pe implementarea țintă în loc să fie copiat dintr-o rulare mai veche. Un candidat `recurring-*` trece numai atunci când are atât un adaptor de utilizare înregistrat, cât și `hardStopGuaranteed: true`; metadatele incomplete rămân închise.
 
-Cu `excludeTosAvoid: true`, fiecare candidat configurat cu `tos: "avoid"` este eliminat.
-Acesta este un compromis așteptat al activării protecției ToS, nu o eroare: protecția este `false`
-în mod implicit tocmai din acest motiv (consultați „Protecția ToS” de mai sus).
+Cu `excludeTosAvoid: true`, implicit, fiecare candidat selectat ca `tos: "avoid"` este eliminat, ceea ce poate goli pool-ul rămas fără cheie al unei implementări. Acesta este compromisul așteptat al gărzii ToS, nu o eroare. Pentru a accepta acei furnizori în rutele `auto`, activați „Include furnizorii marcați ToS: evitați în automat” pe pagina Combo sau salvați `excludeTosAvoid: false`.
 
 ## Activare
 
@@ -161,5 +114,4 @@ PUT /api/settings
 { "freeAccessPolicy": "strict", "excludeTosAvoid": false }
 ```
 
-Ambele setări noi folosesc implicit valorile anterioare introducerii funcționalității (`"off"` / `false`) — dacă niciuna nu este activată,
-comportamentul existent de rutare `auto/*` nu se modifică.
+`freeAccessPolicy` este implicit `"off"`, care nu schimbă nimic în rutarea `auto/*`. `excludeTosAvoid` este implicit `true`; exemplul de mai sus îl dezactivează.

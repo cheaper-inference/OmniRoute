@@ -35,7 +35,7 @@ OmniRoute-ի առկա տեղակայման կառուցվածքն արդեն ի�
 
 | Ծառայություն | Պատկեր                  | Նավահանգիստներ | Նշումներ                                          |
 | ------------ | ----------------------- | -------------- | ------------------------------------------------- |
-| `qdrant`     | `qdrant/qdrant:v1.17.1` | `6333` HTTP    | HNSW ինդեքս; համառ ծավալը `omniroute_qdrant_data` |
+| `qdrant`     | `qdrant/qdrant:v1.20.4` | `6333` HTTP    | HNSW ինդեքս; համառ ծավալը `omniroute-qdrant-data` |
 
 **Ակտիվացում:** մատով խփել `qdrantEnabled = true` կարգավորումներում UI** կամ** սահմանել `QDRANT_HOST=qdrant` env. Տե՛ս [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) գերակայության կանոնների համար (կարգավորումների աղյուսակ → env var → լռելյայն):
 
@@ -55,7 +55,7 @@ OmniRoute-ի առկա տեղակայման կառուցվածքն արդեն ի�
 | ------------ | --------------------------------- | -------------- | ---------------------------------------------------------------------------------------- |
 | `bifrost`    | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080`         | Go-ի վրա հիմնված Tier-1 երթուղիչ; համառ տեղեկամատյանների ծավալը `omniroute_bifrost_logs` |
 
-**Ակտիվացում:** սահմանել `BIFROST_BASE_URL=http://bifrost:8080` in `.env.example`. [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) ում գտնվող կողային վագոնի վստահված երթուղին (ավելացվել է PR #4381 ում) դա ինքնաբերաբար կվերցնի:
+**Ակտիվացում:** սահմանել `BIFROST_BASE_URL=http://bifrost:8080` in `.env.example`. Գոյություն ունեցող կողային վագոնի վստահված երթուղին [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) ում (ավելացվել է PR #4381 ում) դա ինքնաբերաբար կվերցնի:
 
 **Env vars:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` (տե՛ս `.env.example` տողեր 1685-1695)։
 

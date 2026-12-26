@@ -10,7 +10,7 @@
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env      # then edit the 2 lines marked "EDIT ME"
@@ -47,11 +47,11 @@ Nie jest potrzebny żaden zestaw narzędzi do kompilacji, żaden węzeł, nie je
 
 ## Krok 1 — Konfiguracja (1 min)
 
-Pobierz dwa pliki self-host do pustego katalogu, przypięte do znacznika wydania i utwórz `.env` na podstawie szablonu:
+Pobierz dwa pliki self-host do pustego katalogu i utwórz `.env` na podstawie szablonu. Oddział `main` zawiera najnowszą wersję:
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env
@@ -84,7 +84,7 @@ Pozostałe zmienne (`DASHBOARD_PORT`, `API_PORT`, `LIVE_WS_PORT`, `OMNIROUTE_MEM
 docker compose -f docker-compose.selfhost.yml up -d
 ```
 
-Pobiera `cheaperinference/omniroute:latest` (multi-arch AMD64 + ARM64, ~ 530 MB skompresowany) i `redis:8.8.5-alpine`, uruchamia oba i czeka, aż Redis będzie zdrowy, zanim aplikacja zostanie uruchomiona.
+Pobiera `cheaperinference/omniroute:latest` (multi-arch AMD64 + ARM64, ~ 530 MB skompresowany) i `redis:8.8.6-alpine`, uruchamia oba i czeka, aż Redis będzie zdrowy, zanim aplikacja zostanie uruchomiona.
 
 ### Krok 3 — Weryfikacja (30 s)
 
@@ -204,7 +204,7 @@ W przypadku domeny TLS /a uruchom Caddy lub Traefik z przodu i pozostaw `APP_BIN
 <details>
 <summary><code>cp: cannot stat '.env.selfhost.example': No such file or directory</code></summary>
 
-Pliki hostowane samodzielnie nie znajdują się w bieżącym katalogu. Najpierw je pobierz (patrz [krok 1](#step-1--configure-1-min) ); są dostarczane od wersji 3.8.51, więc URLs z przypiętymi tagami nie istnieją w wersji 3.8.50 i wcześniejszych. W wersji 3.8.50 użyj [przepływu `docker run`](../guides/DOCKER_GUIDE.md#quick-run).
+Pliki hostowane samodzielnie nie znajdują się w bieżącym katalogu. Najpierw je pobierz (patrz [krok 1](#step-1--configure-1-min) ). Dotyczą wersji 3.8.51 i nowszych. W wersji 3.8.50 użyj [przepływu `docker run`](../guides/DOCKER_GUIDE.md#quick-run).
 </details>
 
 <details>
@@ -243,7 +243,7 @@ Podnieś `OMNIROUTE_MEMORY_MB` w `.env` (np. `4096`), a następnie `docker compo
 <details>
 <summary><code>EACCES: permission denied</code> pisze do <code>/app/data</code></summary>
 
-`docker-compose.selfhost.yml` bind domyślnie montuje `./data:/app/data`, więc kontener dziedziczy własność katalogu hosta. Na niektórych platformach do wdrażania zarządzanego uruchamiany jest demon Docker jako root, podczas gdy proces kontenera działa jako użytkownik nieuprzywilejowany, co może powodować wystąpienie `EACCES` przy pierwszym zapisie.
+`docker-compose.selfhost.yml` bind domyślnie montuje `./data:/app/data`, więc kontener dziedziczy własność katalogu hosta. Na niektórych platformach do wdrażania zarządzanego uruchamiany jest demon Docker jako root, podczas gdy proces kontenera działa jako użytkownik nieuprzywilejowany, co może spowodować, że `EACCES` przy pierwszym zapisie.
 
 Można to naprawić na dwa sposoby, bez zmiany udokumentowanych ustawień domyślnych:
 

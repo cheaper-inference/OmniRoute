@@ -577,14 +577,14 @@ Als dit iets anders dan `ok` retourneert, **stop dan onmiddellijk met het gebrui
 
 ---
 
-## Herstel na calamiteiten
+## Herstel na een ramp
 
-### Scenario 1: WAL-bestand verloren
+### Scenario 1: WAL bestand verloren
 
-Het `-wal`-bestand ontbreekt, maar `-shm` en de hoofddatabase zijn intact:
+Het `-wal` bestand ontbreekt, maar `-shm` en hoofd- DB zijn intact:
 
 ```bash
-# Wordt automatisch hersteld bij de volgende opening
+# Recovers automatically on next open
 omniroute
 ```
 
@@ -596,29 +596,28 @@ sqlite3 recovered.db < recovered.sql
 mv recovered.db ~/.omniroute/storage.sqlite
 ```
 
-### Scenario 2: Hoofddatabasebestand beschadigd
+### Scenario 2: Hoofd- DB -bestand beschadigd
 
-Herstel vanuit een back-up:
+Herstellen vanaf back-up:
 
 ```bash
-omniroute backup restore <backup-id>
+omniroute restore <backup-id>
 ```
 
-`omniroute sync pull [outPath]` downloadt alleen een volledig `.tar.gz`-archief van een actieve server
-(`GET /api/db-backups/exportAll`, operatorreferenties vereist); er wordt niets hersteld.
+`omniroute sync pull [outPath]` downloadt alleen een volledig `.tar.gz` -archief van een draaiende server (`GET /api/db-backups/exportAll`, operatorreferentie vereist); het herstelt niets.
 
 ### Scenario 3: Encryptiesleutel verloren
 
-**Herstel is niet mogelijk** zonder de sleutel. De versleutelde velden zijn onleesbaar. Voeg alle providers handmatig opnieuw toe met nieuwe referenties.
+**Geen herstel mogelijk** zonder de sleutel. De gecodeerde velden zijn onleesbaar. Voeg alle providers handmatig opnieuw toe met nieuwe inloggegevens.
 
-> **Beperkende maatregel**: Maak altijd afzonderlijk een back-up van de encryptiesleutel, bij voorkeur in een wachtwoordbeheerder of KMS.
+> **Verzachting** : Maak altijd een aparte back-up van de coderingssleutel, idealiter in een wachtwoordbeheerder of KMS.
 
 ### Scenario 4: Schijf vol
 
-SQLite retourneert `SQLITE_FULL`-fouten. Maak schijfruimte vrij en voer vervolgens het volgende uit:
+SQLite retourneert `SQLITE_FULL` fouten. Vrije schijfruimte en vervolgens:
 
 ```bash
-# Voer een checkpoint uit op de WAL om ruimte vrij te maken
+# Checkpoint WAL to free up space
 sqlite3 ~/.omniroute/storage.sqlite "PRAGMA wal_checkpoint(TRUNCATE);"
 ```
 

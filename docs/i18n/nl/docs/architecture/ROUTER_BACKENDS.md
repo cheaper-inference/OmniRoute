@@ -91,7 +91,7 @@ en 17). Ze via een openbare tunnel benaderen levert bewust een `403` op.
 
 ## Axis B — relaisrouteringsbackend (verzendingszijde)
 
-Alleen het relay-proxypad `/api/v1/relay/chat/completions` selecteert een dispatch-backend; het hoofdoppervlak `/api/v1/chat/completions` raadpleegt nooit `routingBackend.ts`.
+Het relay-proxypad `/api/v1/relay/chat/completions` selecteert een dispatch-backend. `/v1/chat/completions` en `/v1/messages` lezen dezelfde instelling via `src/shared/services/bifrost/bifrostRouting.ts` en houden enkele verzoeken op de native pijplijn: zie [Bifrost endpoints](../frameworks/EMBEDDED-SERVICES.md#44-bifrost-endpoints-8-routes).
 
 - **Selectie** (`resolveRelayRoutingBackend`): een enkele globale env-schakelaar — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. Indien niet ingesteld, `auto` wanneer Bifrost is geconfigureerd + ingeschakeld, anders `ts`.
 - **Gedrag:**

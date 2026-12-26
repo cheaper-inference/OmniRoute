@@ -627,28 +627,28 @@ Tá dhá dhénártha nochtaithe in `package.json` → `bin`:
 
 ## 7. `tests/`
 
-| Eolaire                                              | Cineál                                                                                                      |
-| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `tests/unit/`                                        | Tástálacha aonaid trí reathaí tástála dúchais Node (1821 comhad, móide fofhóilte `api/`, `auth/`, `authz/`) |
-| `tests/integration/`                                 | Tástálacha tras-mhodúil + staid DB                                                                          |
-| `tests/e2e/`                                         | Tástálacha UI Playwright                                                                                    |
-| `tests/e2e/protocol-clients.test.ts`                 | e2e prótacal MCP/A2A                                                                                        |
-| `tests/translator/`                                  | Tástálacha sainiúla aistritheora                                                                            |
-| `tests/security/`                                    | Cúlchéimnithe slándála                                                                                      |
-| `tests/load/`                                        | Tástálacha ualaigh / struis                                                                                 |
-| `tests/golden-set/`                                  | Aschuir thagartha do chúlchéimnithe aistritheora                                                            |
-| `tests/helpers/`, `tests/fixtures/`, `tests/manual/` | Tacaíocht                                                                                                   |
+| Eolaire                                              | Cineál                                                                                                  |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `tests/unit/`                                        | Tástálacha aonaid trí rádala tástála dúchais Nód (1821 comhad, móide `api/`, `auth/`, `authz/` subdirs) |
+| `tests/integration/`                                 | Trasmhodúl + DB-stáit tástálacha                                                                        |
+| `tests/e2e/`                                         | tástálacha Playwright UI                                                                                |
+| `tests/e2e/protocol-clients.test.ts`                 | MCP/A2A prótacal e2e                                                                                    |
+| `tests/translator/`                                  | Tástálacha a bhaineann go sonrach le haistritheoirí                                                     |
+| `tests/security/`                                    | Aischéimniú slándála                                                                                    |
+| `tests/load/`                                        | Luchtaigh / tástálacha struis                                                                           |
+| `tests/golden-set/`                                  | Aschuir tagartha le haghaidh aischéimniú aistritheoirí                                                  |
+| `tests/helpers/`, `tests/fixtures/`, `tests/manual/` | Tacaíocht                                                                                               |
 
 Orduithe coitianta:
 
-| Ordú                                                     | Cad a ritheann sé                                                               |
-| -------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `npm run test:unit`                                      | Gach `tests/unit/*.test.ts` trí reathaí tástála dúchais Node (comhreathanna 10) |
-| `npm run test:vitest`                                    | Sraith Vitest (MCP, autoCombo, cache)                                           |
-| `npm run test:e2e`                                       | Sraith UI Playwright                                                            |
-| `npm run test:protocols:e2e`                             | e2e prótacal MCP + A2A                                                          |
-| `npm run test:coverage`                                  | Geata clúdaigh (≥60% línte/ráitis/feidhmeanna/brainsí)                          |
-| `node --import tsx/esm --test tests/unit/<file>.test.ts` | Rith comhaid aonair                                                             |
+| Ordú                                                                                                                                          | Cad a ritheann sé                                                     |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `npm run test:unit`                                                                                                                           | Gach `tests/unit/*.test.ts` trí rádala tástála Nód (comhairgeadra 10) |
+| `npm run test:vitest`                                                                                                                         | Vitest suite (MCP, autoCombo, taisce)                                 |
+| `npm run test:e2e`                                                                                                                            | Playwright UI suite                                                   |
+| `npm run test:protocols:e2e`                                                                                                                  | MCP + A2A e2e                                                         |
+| `npm run test:coverage`                                                                                                                       | Geata clúdaigh (≥ 60% lines/statements/functions/branches)            |
+| `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts` | Rith comhad amháin                                                    |
 
 ---
 

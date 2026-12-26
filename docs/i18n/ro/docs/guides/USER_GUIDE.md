@@ -769,7 +769,7 @@ Aceste chei merg în `providerSpecificData` a unei conexiuni (de exemplu, prin `
 
 - `toolNameMaxLength` (întreg, 1–1024) — pentru conexiuni compatibile cu formatul chat OpenAI al căror gateway respinge numele lungi de instrumente. Numele mai lungi sunt trimise ca aliasuri scurte și restaurate în răspuns. OpenAI, Azure OpenAI, Azure AI Foundry, Mistral, NVIDIA, OpenCode Zen/Go și Muse Code numesc deja alias de peste 64 de caractere fără nicio setare. O valoare de conexiune înlocuiește valoarea implicită Azure OpenAI / Azure AI Foundry (o conexiune Azure în spatele unui gateway mai strict) și stabilește limita pentru un nod compatibil personalizat; OpenAI, Mistral, NVIDIA, OpenCode Zen/Go și Muse Code își păstrează limita de registry și o ignoră.
 - `quotaEndpoint` — punctul final quota/credits al gateway-ului, citiți pentru banda de cote din tabloul de bord și rutare în funcție de cotă. Funcționează atât pe conexiuni compatibile cu OpenAI, cât și cu Anthropic; forma completă este documentată în `open-sse/services/usage/openaiCompatible.ts`.
-- `cache.cacheControlPassthrough`: setați-l la `"openai-format"` pentru a păstra marcatorii `cache_control` de client în cererile în format OpenAI, pentru upstream-uri care le acceptă, cum ar fi LiteLLM sau proxy-uri compatibile cu Anthropic. Este dezactivat implicit. Conexiunile compatibile cu OpenAI îl au și în tabloul de bord, așa cum** Cache control passthrough** în casetele de dialog Adăugați și Editați conexiunea. Această opțiune nu este suficientă singură. Cu** Client Cache Control** pe automat (implicit), marcatorii sunt păstrați numai pentru solicitările de cod Claude și numai atunci când conexiunea setează și `cache.supportsPromptCaching` la `true`, ca în exemplul de mai jos. Pentru a le păstra pentru fiecare client, alegeți** Păstrează întotdeauna** în schimb. `PUT` înlocuiește întregul obiect `cache`, deci trimiteți ambele chei.
+- `cache.cacheControlPassthrough`: setați-l la `"openai-format"` pentru a păstra marcatorii `cache_control` de client în cererile în format OpenAI, pentru upstream-uri care le acceptă, cum ar fi LiteLLM sau proxy-uri compatibile cu Anthropic. Este dezactivat implicit. Conexiunile compatibile cu OpenAI îl au și în tabloul de bord, așa cum** Cache control passthrough** în casetele de dialog Adăugați și Editați conexiunea. Această opțiune nu este suficientă singură. Cu** Client Cache Control** pe automat (implicit), marcatorii sunt păstrați numai pentru solicitările de cod Claude și numai atunci când conexiunea setează și `cache.supportsPromptCaching` la `true`, ca în exemplul de mai jos. Pentru a le păstra pentru fiecare client, lăsați accesul activat și setați** Client Cache Control** la** Păstrează întotdeauna** . `PUT` înlocuiește întregul obiect `cache`, deci trimiteți ambele chei.
 
 ```json
 {
@@ -1031,7 +1031,7 @@ OmniRoute implementează rezistența la nivel de furnizor cu cinci componente:
    - **Max solicitări simultane** — Numărul maxim de solicitări simultane per cont
 
 2. **Răcirea conexiunii** — Configurație de tip per-auth pentru o singură conexiune după eșecuri care pot fi reîncercate:
-   - **Răcire de bază** — Fereastra de răcire implicită pentru eșecurile din amonte care pot fi reîncercate
+   - **Cooldown de bază** — Fereastra de răcire implicită pentru eșecurile din amonte care pot fi reîncercate
    - **Utilizați sfaturi de reîncercare în amonte** — Onorează `Retry-After` autorizat sau resetează sugestiile atunci când sunt furnizate
    - **Pași de retragere maximă** — Nivel maxim de retragere exponențială pentru defecțiuni repetate
 3. **Furnizor Circuit Breaker** — Urmărește eșecurile furnizorului de la capăt la capăt, marchează un furnizor degradat la pragul de avertizare configurat și deschide întrerupătorul atunci când este atins pragul de eșec configurat:
@@ -1143,10 +1143,10 @@ Content-Type: multipart/form-data
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@audio.mp3" \
-  -F "model=openai/whisper-1"
+  -F "model=openai/gpt-transcribe"
 ```
 
-`deepgram/nova-3` este ruta nativă Deepgram și are nevoie de o cheie Deepgram API. Dacă este configurat numai OpenRouter, utilizați `openrouter/deepgram/nova-3`.
+Prefixul alege furnizorul. Când furnizorul respectiv nu are cheie, cererea se duce la primul furnizor conectat care listează același model, așa că `deepgram/nova-3` trece prin OpenRouter dacă numai OpenRouter are o cheie.
 
 **Speech-to-Text (transcriere)** furnizori:
 

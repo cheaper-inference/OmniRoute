@@ -92,58 +92,37 @@ STRICT_ZERO_COST 会逐一验证该允许列表中**每个连接**的免费访�
 `tests/unit/autoCombo/strict-zero-cost-autodiscovery.test.ts`（通过可注入的测试夹具实现，
 而非修改真实目录）。
 
-## 配额缓存（`open-sse/services/autoCombo/freeAccessQuota.ts`）
+## 配额缓存 (`open-sse/services/autoCombo/freeAccessQuota.ts`)
 
-复用 `getUsageForProvider()`——不引入第二套配额系统。其前方设置了一个短期的、进程生命周期内
-有效的内存缓存（TTL 等于默认的 `autoRefreshProviderQuotaInterval`），因此，即使请求速率达到
-Telegram 的规模，也绝不会导致每个请求中的每个候选项都触发一次实时的计费 API 调用。读取操作
-是同步的：缓存未命中时返回 `undefined`（→ 排除，故障时默认拒绝），并在后台触发刷新，供
-_下一次_读取使用——候选池构建路径中的任何部分都不会等待网络调用。
+重用`getUsageForProvider()` —无第二个配额系统。一个简短的、内存中的、进程生命周期的缓存位于它的前面（TTL等于默认的`autoRefreshProviderQuotaInterval`），因此 Telegram 规模的请求率永远不会触发每个候选人每个请求的实时计费 API 调用。读取是同步的：缓存未命中返回`undefined` （排除→ ，失败关闭）并为 _next_ 读取—启动后台刷新，候选池构建路径中没有任何内容等待网络调用。请求本身会等待一次：当缺少读取导致关闭的路由为空时， `buildAutoRoute()` (`src/sse/handlers/autoRouting.ts`) 会读取它，最多持续 2.5 秒，并在路由被[拒绝](./AUTO-COMBO.md#when-an-auto-route-is-refused-http-503)之前再次构建池。该读取首先更新过期的OAuth令牌；背景的永远不会。
 
-当连接因任何原因失败时，`src/sse/services/auth.ts::markAccountUnavailable()` 会立即调用
-`invalidateFreeAccessState(provider, connectionId)`，因此下一次构建池时读取到的是干净的
-缓存未命中，而不是过期的 `SAFE` 条目——在收到 402/403/配额耗尽响应后，无需等待 TTL 到期。
+当连接因任何原因失败时，`invalidateFreeAccessState(provider, connectionId)`会从`src/sse/services/auth.ts::markAccountUnavailable()`调用，因此下一个池构建会读取干净的缓存未命中，而不是过时的`SAFE`条目—在402/403/quota-exhausted响应后不会等待TTL 。
 
-## ToS 防护（独立于经济安全性）
+## ToS守卫（独立于经济安全）
 
-`excludeTosAvoid`（默认为 `false`）会丢弃人工审核的 `tos` 结论
-（`FreeModelBudget.tos`）为 `"avoid"` 的所有候选项——它复用了 `hidePaidModels` 的同级文档
-（`docs/reference/FREE_TIERS.md`）已经填充的同一字段。此防护刻意与
-`freeAccessPolicy` 分离：候选项可能在经济上属于 `SAFE`，但仍会因合同原因在此处被排除；
-而当此防护关闭时，即使启用了 `freeAccessPolicy: "strict"`，该候选项也可以保留。
+`excludeTosAvoid` （默认`true`）删除任何其策划的`tos`判决（`FreeModelBudget.tos`）为— `"avoid"` `hidePaidModels`的兄弟文档（`docs/reference/FREE_TIERS.md`）已填充的相同字段。故意与`freeAccessPolicy`分开：候选人可以在经济上成为`SAFE` ，但仍因合同原因被排除在外，或者即使在`freeAccessPolicy: "strict"`开启的情况下，当此防护措施关闭时仍留在其中。
 
-## 查看防护排除了哪些内容
+## 看看守卫排除了什么
 
-`GET /v1/auto-combo/{channel}/candidates` 会列出所有候选项，包括此防护原本会阻止进入调度的候选项，
-并且每个候选项都带有 `freeAccessExclusion`——满足防护条件时为 `null`，否则为具体原因。
-该列表只负责报告，绝不执行排除。关闭此策略后，该字段在所有候选项上均为 `null`，且不会产生任何开销。
+`GET /v1/auto-combo/{channel}/candidates`列出了每个候选人，包括该警卫将不予调度的候选人，并且当警卫满意时，每个候选人都携带`freeAccessExclusion` — `null` ，否则携带原因。上市报告；它从不强制执行。关闭该策略将使`null`无处不在，并且无需任何成本。
 
-| `freeAccessExclusion`  | 含义                                                                                                | 处理方式                                                                                           |
-| :--------------------- | :-------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------- |
-| `not-in-catalog`       | `FREE_MODEL_BUDGETS` 中不存在该提供者/模型组合。                                                    | 添加人工审核的条目，或接受新组合默认被排除——这是有意为之的设计。                                   |
-| `regime-not-free`      | 已收录在目录中，但其 `freeType` 不属于可授予免费访问权限的类型（例如已终止的套餐）。                | 无需修复。该模型需要付费。                                                                         |
-| `no-hard-stop`         | 属于免费机制，但 `hardStopGuaranteed` 不为 `true`，因此超出配额后可能会在不作提示的情况下开始计费。 | 核实提供者的条款，并在注释中注明来源后设置该标志——绝不能仅仅为了扩大目录而设置。                   |
-| `contradictory-noauth` | 无需身份验证的候选项，其目录条目却不是 `keyless`。元数据不一致时按失败关闭处理。                    | 修复目录条目；这两项事实相互矛盾。                                                                 |
-| `exhausted`            | 最新读数表明配额已用尽。                                                                            | 等待重置。此问题会自行解决。                                                                       |
-| `state-unknown`        | 没有配额读数，或读数过旧而不可信。                                                                  | 进行检查：提供者可能尚未注册用量适配器，或配额获取操作可能失败。                                   |
-| `no-connection`        | 候选项完全没有可供检查的账户。                                                                      | 这不是配额问题：候选项是在没有连接的情况下构建的，因此从未执行过任何查询。请检查候选池的组装方式。 |
+| `freeAccessExclusion`  | 这意味着什么                                                                 | 该怎么办                                                                                       |
+| :--------------------- | :--------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------- |
+| `not-in-catalog`       | `FREE_MODEL_BUDGETS`中缺少provider/model对。                                 | 添加精选条目，或接受新对开始排除—这就是设计。                                                  |
+| `regime-not-free`      | 已编目，但其`freeType`不是授予免费访问的权限（例如，已停止的层级）。         | 没什么可修复的。模型要花钱。                                                                   |
+| `no-hard-stop`         | 免费制度，但`hardStopGuaranteed`不是`true`，因此超出限额可能会默默开始计费。 | 验证提供者的条款并在评论—中设置源标记，以防止目录增长。                                        |
+| `contradictory-noauth` | 目录条目不是`keyless`的无身份验证候选者。元数据不一致时失败关闭。            | 修复目录条目；这两个事实不一致。                                                               |
+| `exhausted`            | 最新的读数显示津贴已用完。                                                   | 等待重置。这个问题可以自行解决。                                                               |
+| `state-unknown`        | 没有配额阅读，或者一本太旧而无法信任。                                       | 去看看：提供者可能没有注册使用适配器，或者配额获取失败。                                       |
+| `no-connection`        | 候选人根本没有账户可供检查。                                                 | 不是配额问题：候选程序是在没有连接的情况下构建的，因此不会查找任何内容。检查水池是如何组装的。 |
 
-最后两个原因尤其值得区分。已耗尽的配额会自行重置；而始终没有读数则意味着查询本身已损坏。
-此前，从外部看这两种情况完全相同——候选项只会直接消失。
+最后两个是值得分开的一对。用完的津贴会自行重置；从未到达的读数意味着查找本身已被破坏，并且直到现在，从—外部看起来两者都相同，候选者就消失了。
 
-**仍有一个缺口，而且这是有意保留的。** `excludeTosAvoid` 仍会在构建列表之前移除候选项，
-因此人工审核为 `tos: "avoid"` 的模型会在不提供任何原因的情况下消失——这与本节刚刚为零成本防护解决的不可见性问题相同。
-若也要弥补此缺口，就必须决定 ToS 排除应报告什么内容；这是一个独立于经济安全性的问题。
-本页明确指出此缺口，而不是假装它不存在。
+**仍然存在一个差距，而且这是故意的。** `excludeTosAvoid`仍然会在列表构建之前删除候选者，因此考虑到—与刚刚为零成本守卫关闭的此部分相同的隐形性，策划的`tos: "avoid"`模型毫无理由地缺席。关闭它也意味着决定ToS排除应该报告什么，这是与经济安全不同的问题；此页面列出了该间隙，而不是假装它不存在。
 
-如需进行离线前后对比，`npx tsx scripts/ad-hoc/dry-run-strict-zero-cost.ts` 仍可针对运行中实例的候选项输出使用；
-它会读取每个候选项的真实 `connectionId`，因此也会覆盖连接安全路径。无密钥候选项必须使用合成的无需身份验证
-`connectionId`，绝不能使用真实连接。确切的候选项数量仍取决于实时模型发现，
-应在目标部署上进行测量，而不应从旧的运行结果中复制。`recurring-*` 候选项仅在同时具有已注册的用量适配器和
-`hardStopGuaranteed: true` 时才会通过；元数据不完整时仍按失败关闭处理。
+对于离线before/after， `npx tsx scripts/ad-hoc/dry-run-strict-zero-cost.ts`仍然适用于实时实例的候选输出；它读取每个候选人的真实`connectionId`，因此它还执行连接安全路径。无密钥候选人必须带着合成的无身份验证`connectionId`到达，而不是真正的连接。确切的候选计数仍然取决于实时模型发现，并且应该在目标部署上进行测量，而不是从旧的运行中复制。仅当`recurring-*`候选者同时具有已注册的使用适配器和`hardStopGuaranteed: true`时，它才会通过；不完整的元数据仍然会失败。
 
-启用 `excludeTosAvoid: true` 后，所有人工审核为 `tos: "avoid"` 的候选项都会被移除。这是启用 ToS 防护时预期的权衡，而不是错误：
-正因如此，该防护默认设置为 `false`（请参阅上文的“ToS 防护”）。
+默认情况下，使用`excludeTosAvoid: true`时，将删除作为`tos: "avoid"`策划的每个候选者，这可能会清空部署的剩余无密钥池。这是ToS守卫的预期权衡，而不是 bug。要接受`auto`路由中的这些提供者，请在组合页面上启用“包含标记为ToS提供者：在自动中避免”，或保存`excludeTosAvoid: false`。
 
 ## 启用
 
@@ -152,4 +131,4 @@ PUT /api/settings
 { "freeAccessPolicy": "strict", "excludeTosAvoid": false }
 ```
 
-这两项新设置均默认采用该功能推出前的值（`"off"` / `false`）——两者均未启用时，不会改变任何现有的 `auto/*` 路由行为。
+`freeAccessPolicy`默认为`"off"`，这不会改变`auto/*`路由。 `excludeTosAvoid`默认为`true`；上面的例子将其关闭。

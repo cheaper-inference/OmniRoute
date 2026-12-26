@@ -732,12 +732,12 @@ Vai izmantojiet informācijas paneli:** Providers → [Provider] → Custom Mode
 
 Piezīmes:
 
-- OpenRouter un OpenAI/Anthropic-compatible pakalpojumu sniedzēji tiek pārvaldīti no** Pieejamie modeļi** tikai. Manuāli pievienojiet, importējiet un sinhronizējiet visu, kas atrodas tajā pašā pieejamo modeļu sarakstā, tāpēc šiem pakalpojumu sniedzējiem nav atsevišķas pielāgoto modeļu sadaļas.
+- OpenRouter un OpenAI/Anthropic-compatible pakalpojumu sniedzēji tiek pārvaldīti no** Pieejamie modeļi** tikai. Manuāla pievienošana, importēšana un automātiska sinhronizēšana visu zemi vienā pieejamo modeļu sarakstā, tāpēc šiem pakalpojumu sniedzējiem nav atsevišķas pielāgoto modeļu sadaļas.
 - The** Pielāgoti modeļi** sadaļa ir paredzēta pakalpojumu sniedzējiem, kuri neatklāj pārvaldīto pieejamo modeļu importēšanu.
 
 ### Iebūvēts Anthropic ar pielāgotu ziņojumu galapunktu
 
-Lai nosūtītu iebūvēto**Anthropic** API atslēgas savienojums caur vārteju, rediģējiet savienojumu, izvēlieties** Papildu: ignorēt bāzes URL** un ievadiet vārtejas pilno ziņojumu galapunktu, piemēram `https://gateway.example/v1/messages?deployment=blue`. OmniRoute izmanto šo URL pieprasījumiem un savienojuma pārbaudei. Tas pievieno `beta=true` tikai tad, ja vaicājumam nav `beta` parametra, un pārējā vaicājuma daļa tiek atstāta uzrakstīta, tāpēc parakstīts URL turpina darboties. URL, kas netiek parsēts vai kas nav `http` vai `https`, neizpilda pieprasījumu, nevis atgriežas uz `api.anthropic.com`.
+Lai nosūtītu iebūvēto**Anthropic** API atslēgas savienojums, izmantojot vārteju, rediģējiet savienojumu, izvēlieties** Papildu: ignorēt bāzes URL** un ievadiet vārtejas pilno ziņojumu galapunktu, piemēram `https://gateway.example/v1/messages?deployment=blue`. OmniRoute izmanto šo URL pieprasījumiem un savienojuma pārbaudei. Tas pievieno `beta=true` tikai tad, ja vaicājumam nav `beta` parametra, un pārējā vaicājuma daļa tiek atstāta uzrakstīta, tāpēc parakstīts URL turpina darboties. URL, kas netiek parsēts vai kas nav `http` vai `https`, neizpilda pieprasījumu, nevis atgriežas uz `api.anthropic.com`.
 
 Galapunkts attiecas tikai uz API taustiņiem. Claude OAuth marķieris (`sk-ant-oat…`) šajā savienojumā saglabā paša Anthropic galapunktu. Iestatīšanas pilnvaras pieder Claude koda nodrošinātājam, skatiet [sadaļu Claude kods ar `claude setup-token` pilnvaru](../providers/CLAUDE_CODE_SETUP_TOKEN.md).
 
@@ -770,7 +770,7 @@ Izvēlieties atšķirīgu prefiksu (`mygw`, `acme-proxy`). Ja pieprasījumi piel
 
 - `toolNameMaxLength` (vesels skaitlis, 1–1024) — ar OpenAI tērzēšanas formātu saderīgiem savienojumiem, kuru vārteja noraida garus rīku nosaukumus. Garāki vārdi tiek nosūtīti kā īsi aizstājvārdi un atjaunoti atbildē. OpenAI, Azure OpenAI, Azure AI Foundry, Mistral, NVIDIA, OpenCode Zen/Go un Muse Code jau ir aizstājvārdi, kas pārsniedz 64 rakstzīmes bez iestatījuma. Savienojuma vērtība aizstāj Azure OpenAI /Azure AI Foundry noklusējuma (Azure savienojums aiz stingrākas vārtejas) un nosaka ierobežojumu pielāgotam saderīgam mezglam; OpenAI, Mistral, NVIDIA, OpenCode Zen/Go un Muse Code saglabā savu reģistra ierobežojumu un ignorē to.
 - `quotaEndpoint` — vārtejas quota/credits galapunkts, izlasiet informācijas paneļa kvotu joslu un kvotām atbilstošu maršrutēšanu. Darbojas gan ar OpenAI, gan ar Anthropic saderīgajiem savienojumiem; pilna forma ir dokumentēta `open-sse/services/usage/openaiCompatible.ts`.
-- `cache.cacheControlPassthrough`: iestatiet to uz `"openai-format"`, lai saglabātu klienta `cache_control` marķierus OpenAI formāta pieprasījumos augšējiem avotiem, kas tos pieņem, piemēram, LiteLLM vai ar Anthropic saderīgiem starpniekserveriem. Pēc noklusējuma tas ir izslēgts. Ar OpenAI saderīgiem savienojumiem tas ir pieejams arī informācijas panelī, kā** Kešatmiņas kontroles caurlaide** savienojuma pievienošanas un rediģēšanas dialoglodziņos. Ar šo iespēju vien nepietiek. Ar** Klienta kešatmiņas kontrole** automātiskā režīmā (noklusējums) marķieri tiek saglabāti tikai Claude koda pieprasījumiem un tikai tad, ja savienojums arī iestata `cache.supportsPromptCaching` uz `true`, kā parādīts tālāk esošajā piemērā. Lai tos paturētu katram klientam, izvēlieties** Vienmēr saglabājiet** vietā. `PUT` aizstāj visu `cache` objektu, tāpēc nosūtiet abas atslēgas.
+- `cache.cacheControlPassthrough`: iestatiet to uz `"openai-format"`, lai saglabātu klienta `cache_control` marķierus OpenAI formāta pieprasījumos augšējiem avotiem, kas tos pieņem, piemēram, LiteLLM vai ar Anthropic saderīgiem starpniekserveriem. Pēc noklusējuma tas ir izslēgts. Ar OpenAI saderīgiem savienojumiem tas ir pieejams arī informācijas panelī, kā** Kešatmiņas kontroles caurlaide** savienojuma pievienošanas un rediģēšanas dialoglodziņos. Ar šo iespēju vien nepietiek. Ar** Klienta kešatmiņas kontrole** automātiskā režīmā (noklusējums) marķieri tiek saglabāti tikai Claude koda pieprasījumiem un tikai tad, ja savienojums arī iestata `cache.supportsPromptCaching` uz `true`, kā parādīts tālāk esošajā piemērā. Lai tos saglabātu katram klientam, atstājiet caurlaidi ieslēgtu un iestatiet** Klienta kešatmiņas kontrole** uz** Vienmēr saglabājiet** . `PUT` aizstāj visu `cache` objektu, tāpēc nosūtiet abas atslēgas.
 
 ```json
 {
@@ -1112,10 +1112,10 @@ Vispārīgi vairs nedublē tikai lasāmas reģistrēšanas un kešatmiņas piez�
 
 Piekļuve, izmantojot** Informācijas paneļa → izmaksas** .
 
-| Tab                 | Mērķis                                                                                                                 |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| **Budžets**         | Iestatiet izdevumu ierobežojumus vienai API atslēgai, izmantojot daily/weekly/monthly budžetus un reāllaika izsekošanu |
-| **Cenu noteikšana** | Skatiet un rediģējiet modeļu cenu noteikšanas ierakstus — maksa par 1000 input/output marķieru vienam nodrošinātājam   |
+| Tab                 | Mērķis                                                                                                                       |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| **Budžets**         | Iestatiet izdevumu ierobežojumus vienai API atslēgai, izmantojot daily/weekly/monthly budžetus un reāllaika izsekošanu       |
+| **Cenu noteikšana** | Skatiet un rediģējiet modeļu cenu noteikšanas ierakstus — maksa par 1000 input/output marķieru vienam pakalpojumu sniedzējam |
 
 ```bash
 # API: Set a budget
@@ -1144,10 +1144,10 @@ Content-Type: multipart/form-data
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@audio.mp3" \
-  -F "model=openai/whisper-1"
+  -F "model=openai/gpt-transcribe"
 ```
 
-`deepgram/nova-3` ir vietējais Deepgram maršruts, un tam ir nepieciešama Deepgram API atslēga. Ja ir konfigurēts tikai OpenRouter, izmantojiet `openrouter/deepgram/nova-3`.
+Prefikss izvēlas pakalpojumu sniedzēju. Ja šim pakalpojumu sniedzējam nav atslēgas, pieprasījums tiek nosūtīts pirmajam pievienotajam pakalpojumu sniedzējam, kas norāda to pašu modeli, tāpēc `deepgram/nova-3` pāriet caur OpenRouter, ja tikai OpenRouter ir atslēga.
 
 **Runa tekstā (transkripcija)** pakalpojumu sniedzēji:
 
@@ -1197,7 +1197,7 @@ Var iestatīt globālos kombinētos noklusējuma iestatījumus** Informācijas p
 
 Nulles latentuma kombinēto optimizāciju var izvēlēties. Aiziet** Nulles latentuma optimizācija** atspējoti, lai novērstu šo latentuma funkciju sacīkšu ar atkāpšanās mērķiem, mērķu izlaišanu, pamatojoties uz TTFT vēsturi, vai atkāpšanās pieprasījumu saspiešanu; Iespējojot to, tiek nodrošināta konfigurēta riska ierobežošana, paredzamās TTFT izlaišanas un proaktīva atkāpšanās saspiešana, lai routing/request precizitāti mainītu uz mazāku aizture latentumu.
 
-Atspējot** Pamatojuma pilnvaras buferis** kad augšupējie pakalpojumu sniedzēji pieprasa stingrus `max_tokens` / `maxOutputTokens` ierobežojumus. Ja tas ir iespējots, kombinētā maršrutēšana tikai palielina argumentācijas modeļa brīvību modeļiem ar zināmu izvades ierobežojumu un atstāj klienta pilnvaras ierobežojumu nemainīgu, ja drošā bufera vērtība pārsniegtu šo ierobežojumu. Ja klienta ierobežojums jau pārsniedz zināmo maksimālo robežu, OmniRoute piespiež to līdz šim ierobežojumam pirms augšupējā pieprasījuma nosūtīšanas.
+Atspējot** Pamatojuma pilnvaras buferis** kad augšupējie pakalpojumu sniedzēji pieprasa stingrus `max_tokens` / `maxOutputTokens` ierobežojumus. Ja tas ir iespējots, kombinētā maršrutēšana tikai palielina argumentācijas modeļa brīvību modeļiem ar zināmu izvades ierobežojumu un atstāj klienta pilnvaras ierobežojumu nemainīgu, ja drošā bufera vērtība pārsniegtu šo ierobežojumu. Ja klienta ierobežojums jau pārsniedz zināmo ierobežojumu, OmniRoute piespiež to līdz šim ierobežojumam pirms augšupējā pieprasījuma nosūtīšanas.
 
 ---
 

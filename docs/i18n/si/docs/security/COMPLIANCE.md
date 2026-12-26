@@ -10,58 +10,59 @@ OmniRoute පරිපාලන ක්‍රියා, සත්‍යාපන 
 
 ක්‍රියාත්මක කිරීම `src/lib/compliance/index.ts` (T-43 — "අනුකූලතා පාලන") සහ `src/lib/compliance/providerAudit.ts` හි පවතී. විගණන ලිවීම් කිසි විටෙකත් විසි නොකරයි: කිසියම් අසාර්ථක වීමක් මත ඇමතුම නිහඬව ගිල දමනු ලැබේ, එබැවින් විගණන ලොග් වීම ප්‍රධාන ඉල්ලීම් ප්‍රවාහය බිඳ දැමිය නොහැක.
 
-## ලොග් වන දේ
+## ලොග් වෙන දේ
 
 ### පරිපාලන විගණන සිදුවීම් (`audit_log`)
 
-`logAuditEvent({ action, actor, target, details, ... })` වෙත කරන සෑම ඇමතුමක්ම එක් පේළියක් නිපදවයි. ක්රියා තන්තු `domain.verb` (හෝ `domain.verb.outcome`) රටාව අනුගමනය කරයි. ගස තුළ තහවුරු කළ ක්රියා වර්ග මෙන්න:
+`logAuditEvent({ action, actor, target, details, ... })` වෙත සෑම ඇමතුමක්ම එක් පේළියක් නිපදවයි. ක්‍රියා තන්තු `domain.verb` (හෝ `domain.verb.outcome`) රටාවක් අනුගමනය කරයි. තහවුරු කරන ලද ගස තුළ ක්‍රියා වර්ගවලට ඇතුළත් වන්නේ:
 
-| ක්රියාව                              | මූලාශ්රය                                 |
-| ------------------------------------ | ---------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
-| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
+| ක්‍රියාව                               | මූලාශ්රය                                                              |
+| ------------------------------------ | ------------------------------------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`                                   |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`                                  |
+| `auth.oidc.session_ended`            | `src/lib/auth/oidcSessionRevalidation.ts`, `src/lib/db/settings.ts` |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`                                    |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`                                    |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`                                  |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`                             |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`                                       |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts`                            |
 
-සෑම ප්රවේශයක්ම `action`, `actor` (පෙරනිමියෙන් `"system"`), `target`, `details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`, `request_id`, සහ `timestamp` ග්රහණය කරයි. සංවේදී යතුරු (`apiKey`, `accessToken`, `refreshToken`, `password`, `*token`/`*secret`/`*apikey` සමඟ ගැළපෙන ඕනෑම දෙයක් ආදිය) පේළිය ලිවීමට පෙර පුනරාවර්තීව `"[redacted]"` ලෙස සඟවනු ලැබේ.
+සෑම ප්‍රවේශයක්ම `action`, `actor` ( `"system"` වෙත පෙරනිමි), `target`, `details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`, `request_id`, සහ `timestamp` ග්‍රහණය කරයි. සංවේදී යතුරු (`apiKey`, `accessToken`, `refreshToken`, `password`, ඕනෑම දෙයක් ගැළපෙන `*token`/`*secret`/`*apikey`, ආදිය) පේළිය ලිවීමට පෙර `"[redacted]"` වෙත පුනරාවර්තනය වේ.
 
-`api_key.auth.touch` පේළි මඟින් ඉල්ලීම් ලොගයට කිසිවිටෙක ළඟා නොවන සාර්ථක API යතුරු metadata සහ සොයාගැනීම් කියවීම් (GET/HEAD) වාර්තා කරයි: කුමන යතුරද, කවදාද, සහ සාමාන්යකරණය කළ මාර්ගය කුමක්ද යන්න. මේවා එකට එකතු කර පේළි 1,000කට සීමා කරනු ලැබේ. `noLog` සහ පරිසර යතුර සහිත යතුරු මඟ හරිනු ලැබේ. `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` විශේෂාංග ධජය සක්රිය කර ඇති විට පමණක් (පෙරනිමියෙන් අක්රියයි) ඇමතුම්කරුගේ IP ලිපිනය සහ user-agent එක් කරනු ලැබේ.
+`api_key.auth.touch` පේළි සාර්ථක API-යතුරු පාර-දත්ත වාර්තා කරයි සහ සොයාගැනීම් කියවීම් (GET/HEAD) කිසි විටෙක ඉල්ලීම් ලොගය වෙත ළඟා නොවේ: කුමන යතුර, කවදාද සහ සාමාන්‍යකරණය කළ මාර්ගය, පේළි 1,000 කින් එකලස් කර ආවරණය කර ඇත. `noLog` සහිත යතුරු සහ පරිසර යතුර මඟ හරිනු ලැබේ. ඇමතුම්කරුගේ IP ලිපිනය සහ පරිශීලක නියෝජිතයා එකතු කරනු ලබන්නේ `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` විශේෂාංග ධජය ක්‍රියාත්මක වූ විට පමණි (පෙරනිමියෙන් අක්‍රිය).
 
 ### MCP මෙවලම් ඇමතුම් (`mcp_tool_audit`)
 
-සෑම MCP මෙවලම් ආයාචනයක්ම `open-sse/mcp-server/audit.ts` හරහා පේළියක් ලියයි. ක්රමලේඛය (`src/lib/db/migrations/002_mcp_a2a_tables.sql` වෙතින්):
+සෑම MCP මෙවලම් ආමන්ත්‍රණයක්ම `open-sse/mcp-server/audit.ts` හරහා පේළියක් ලියයි. යෝජනා ක්රමය ( `src/lib/db/migrations/002_mcp_a2a_tables.sql` වෙතින්):
 
-| තීරුව            | සටහන්                               |
-| ---------------- | ----------------------------------- |
-| `id`             | ස්වයංක්රීයව වැඩිවන අගය              |
-| `tool_name`      | MCP මෙවලම් හඳුනාගැනීමේ නාමය         |
-| `input_hash`     | ආදානයේ sha256 (payload ගබඩා නොකරයි) |
-| `output_summary` | කෙටි, සීමා කළ සාරාංශය               |
-| `duration_ms`    | ගත වූ සම්පූර්ණ කාලය                 |
-| `api_key_id`     | ඇමතුම්කරු (හිස් විය හැක)            |
-| `success`        | `1` / `0`                           |
-| `error_code`     | අසාර්ථක වූ විට අවසාන දෝෂ කේතය       |
-| `created_at`     | ISO වේලා මුද්රාව                    |
+| තීරුව              | සටහන්                             |
+| ---------------- | -------------------------------- |
+| `id`             | ස්වයං වර්ධක                        |
+| `tool_name`      | MCP මෙවලම් හඳුනාගැනීම               |
+| `input_hash`     | ආදානයේ sha256 (ගෙවීම් ගබඩා කර නැත) |
+| `output_summary` | කෙටි, කප්පාදු සාරාංශය               |
+| `duration_ms`    | බිත්ති කාලය                         |
+| `api_key_id`     | අමතන්නා (අවශ්‍ය)                   |
+| `success`        | `1` / `0`                        |
+| `error_code`     | අසමත් වීම මත ටර්මිනල් දෝෂ කේතය        |
+| `created_at`     | ISO මුද්‍රාව                       |
 
-### ඉල්ලීම් / භාවිත ලොග්
+### ඉල්ලීම් / භාවිත ලොග
 
-මේවා මෙහෙයුම් ටෙලිමෙට්රි වේ (දැඩි අර්ථයෙන් පරිපාලන විගණන නොවේ), නමුත් එකම රඳවාගැනීමේ නලිකාව බෙදා ගනී:
+මේවා ක්‍රියාකාරී ටෙලිමෙට්‍රි (දැඩි පරිපාලක විගණනය නොවේ) නමුත් එකම රඳවා ගැනීමේ නල මාර්ගය බෙදා ගනී:
 
-- `usage_history` — එක් ඉල්ලීමකට අදාළ භාවිතයේ සමුච්චිත සාරාංශය
-- `call_logs` — එක් ඉල්ලීමකට අදාළ සම්පූර්ණ ලොගය (පේළි සීමාවට යටත්යි, පහත බලන්න)
-- `proxy_logs` — ප්රොක්සි ගමනාගමන ලොගය (පේළි සීමාවට යටත්යි)
-- `request_detail_logs` — පැරණි විස්තරාත්මක ඉල්ලීම් ලොගය (තිබේ නම් තවමත් පිරිසිදු කරනු ලැබේ)
+- `usage_history` — එක් ඉල්ලීමකට භාවිතා කිරීම රෝල්-අප්
+- `call_logs` — සම්පූර්ණ ඉල්ලීමකට ලොගය (පේළි-කැප් වලට යටත්ව, පහත බලන්න)
+- `proxy_logs` — ප්‍රොක්සි ගමනාගමන ලොගය (පේලි-කැප් එකට යටත්ව)
+- `request_detail_logs` — උරුමය සවිස්තරාත්මක ඉල්ලීම් ලොගය (තිබේ නම් තවමත් කප්පාදු කර ඇත)
 
 ## ගබඩා යෝජනා ක්රමය
 
@@ -89,12 +90,12 @@ CREATE TABLE IF NOT EXISTS audit_log (
 
 වෙනම රඳවා ගැනීමේ කවුළු දෙකක් ගෞරවයට පාත්‍ර වේ:
 
-| Env var                     | පෙරනිමිය | සඳහා අදාළ වේ                                                      |
+| Env var                     | පෙරනිමිය   | සඳහා අදාළ වේ                                                      |
 | --------------------------- | -------- | ----------------------------------------------------------------- |
 | `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                                     |
 | `CALL_LOG_RETENTION_DAYS`   | `7`      | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | `call_logs` සඳහා පේළි-කැප් ටිම්                                   |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | `proxy_logs` සඳහා පේළි-කැප් ටිම්                                  |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | `call_logs` සඳහා පේළි-කැප් ටිම්                                       |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | `proxy_logs` සඳහා පේළි-කැප් ටිම්                                      |
 
 `cleanupExpiredLogs()` රඳවා ගැනීමේ අවසර පත්‍රය ධාවනය කරයි. එය බලාපොරොත්තු නොවී `src/instrumentation-node.ts` වෙතින් සේවාදායක ආරම්භයෙන් පසුව කාලසටහන්ගත කර ඇත, එබැවින් ආරම්භය විශාල කල් ඉකුත් වූ `usage_history` පසුබෑමක් පෙරළීමට සහ මකා දැමීමට බලා නොසිටිනු ඇත. අවසර පත්‍රය පසුබිමේ එක් ප්‍රකාශයකට එක් UTC දිනක් ධාවනය වන අතර දින අතර අස්වැන්නක් ලබා දෙයි (සෑම දිනකම පෙරළීම සහ මකා දැමීම තවමත් SQLite මත සමමුහුර්තව ක්‍රියාත්මක වේ), සහ නියමිත රඳවා ගැනීමේ අවසර පත්‍රය අතිච්ඡාදනය වීම වෙනුවට එය පිටුපස අනුක්‍රමික වේ. සෑම ධාවනයක්ම `compliance.cleanup` විගණන ඉසව්වක් එක් වගුවකට මකාදැමීම් ගණන් සමඟ ලොග් කරයි, සහ භාවිත ඉතිහාසය අවසර පත්‍රය මකා දැමූ දිනකට එක් ප්‍රගති රේඛාවක් සටහන් කරයි. දිගු ලිවීම් අගුලු වළක්වා ගැනීම සඳහා ප්‍රොක්සි ලොග් කැපීම (`BATCH_SIZE = 5000`) කර ඇත. කල් ඉකුත් වූ `call_logs` පේළි සහ `call_logs` තොප්පියට ඉහළින් ඇති පේළි වරකට 500ක් මකා දමනු ලැබේ. මෙම එක් එක් කාණ්ඩවලට පසුව අවසර පත්‍රය සිදුවීම් පුඩුවට ලබා දෙයි, එබැවින් ඉල්ලීම් ඒ අතර ලබා දෙනු ලැබේ.
 
@@ -132,11 +133,11 @@ curl -X POST http://localhost:20128/api/keys \
 
 ## REST API
 
-| අන්ත ලක්ෂ්යය                | ක්රමය | විස්තරය                                           | සත්යාපනය   |
-| --------------------------- | ----- | ------------------------------------------------- | ---------- |
+| අන්ත ලක්ෂ්යය                   | ක්රමය  | විස්තරය                                  | සත්යාපනය    |
+| --------------------------- | ----- | -------------------------------------- | ---------- |
 | `/api/compliance/audit-log` | `GET` | පෙරහන් සහිත පිටුගත කළ පරිපාලක විගණන ඇතුළත් කිරීම් | management |
-| `/api/mcp/audit`            | `GET` | පිටුගත කළ MCP මෙවලම් විගණන ඇතුළත් කිරීම්          | (open-sse) |
-| `/api/mcp/audit/stats`      | `GET` | සමුච්චිත MCP විගණන සංඛ්යාලේඛන                     | (open-sse) |
+| `/api/mcp/audit`            | `GET` | පිටුගත කළ MCP මෙවලම් විගණන ඇතුළත් කිරීම්        | (open-sse) |
+| `/api/mcp/audit/stats`      | `GET` | සමුච්චිත MCP විගණන සංඛ්යාලේඛන               | (open-sse) |
 
 දැනට CSV නිර්යාත අන්ත ලක්ෂ්යයක් සපයා නැත — උපකරණ පුවරුවෙන් නිර්යාත කරන්න හෝ
 SQLite දත්ත සමුදාය සෘජුවම විමසන්න.

@@ -15,6 +15,7 @@
 - [कन्टेनर कडा](#container-hardening)
 - [OmniRoute Docker मा चल्दा होस्ट CLI उपकरणहरू कन्फिगर गर्दै](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
 - [Redis साइडकार](#redis-sidecar)
+- [Qdrant साइडकार](#qdrant-sidecar)
 - [उत्पादन रचना](#production-compose)
 - [डकरफाइल चरणहरू](#dockerfile-stages)
 - [क्रिटिकल वातावरण चर](#critical-environment-variables)
@@ -229,6 +230,49 @@ OmniRoute ले वितरित दर सीमक र साझा क्�
 docker compose up -d --scale redis=0
 ```
 
+## Qdrant साइडकार
+
+`memory` प्रोफाइलले Qdrant वैकल्पिक भेक्टर स्टोरको रूपमा चलाउँछ। कहिले प्रयोग गर्ने भनेर [मेमोरी प्रणाली](../frameworks/MEMORY.md) हेर्नुहोस्।
+
+नयाँ स्थापनालाई कुनै अतिरिक्त चरणको आवश्यकता पर्दैन: `docker compose --profile memory up -d` खाली भोल्युम सिर्जना गर्दछ।
+
+### अवस्थित Qdrant भोल्युम अपग्रेड गर्दै
+
+Qdrant ले एकल नोडमा साना संस्करणहरू छोड्न समर्थन गर्दैन: प्रत्येक सुरुले अघिल्लो माइनरबाट भण्डारण स्थानान्तरण गर्दछ। पुरानो भोल्युममा हालको छवि सुरु गर्दा `Failed to read segment state` सँग स्टार्टअपमा रोकिन सक्छ। तपाईंले नयाँ कम्पोज फाइल सुरु गर्नु अघि प्रत्येक नाबालिगको नवीनतम प्याच मार्फत `omniroute-qdrant-data` भोल्युमलाई चरण दिनुहोस्।
+
+1. साइडकार रोक्नुहोस् र हालको डाइरेक्टरीमा भोल्युमको प्रतिलिपि बचत गर्नुहोस्:
+
+   ```bash
+   docker compose --profile memory rm --stop --force qdrant
+   docker run --rm --entrypoint tar \
+     -v omniroute-qdrant-data:/qdrant/storage:ro -v "$PWD:/backup" \
+     docker.io/qdrant/qdrant:v1.17.1 czf /backup/qdrant-storage.tgz -C /qdrant/storage .
+   ```
+
+2. प्रत्येक संस्करण एक पटक सुरु गर्नुहोस्, क्रममा। लूप पहिलो संस्करणमा रोकिन्छ जुन सुरु हुँदैन वा तयार हुँदैन:
+
+   ```bash
+   for version in v1.17.1 v1.18.3 v1.19.2 v1.20.4; do
+     if ! docker run -d --name qdrant-upgrade -p 127.0.0.1:6333:6333 \
+       -v omniroute-qdrant-data:/qdrant/storage "docker.io/qdrant/qdrant:$version"; then
+       echo "Qdrant $version did not start. Free port 6333 and remove any leftover qdrant-upgrade container."
+       break
+     fi
+     if ! timeout 300 bash -c 'until curl -fs -o /dev/null http://127.0.0.1:6333/readyz; do sleep 2; done'; then
+       docker logs --tail 50 qdrant-upgrade
+       echo "Qdrant $version did not become ready"
+       break
+     fi
+     docker stop qdrant-upgrade && docker rm qdrant-upgrade
+   done
+   ```
+
+3. साइडकार फेरि सुरु गर्नुहोस्: `docker compose --profile memory up -d`।
+
+तपाईंको भोल्युम पहिले नै चलेको संस्करणहरू छोड्नुहोस्। OmniRoute v3.8.55 र पहिले पठाइएको Qdrant v1.12.4, र v3.8.56 पठाइएको v1.17.1; लूप v1.17.1 मा सुरु हुन्छ किनभने यसले v1.12.4 द्वारा लेखिएको भण्डारण खोल्छ।
+
+यदि एक चरण असफल भयो भने, `qdrant-upgrade` कन्टेनर हटाउनुहोस् र `qdrant-storage.tgz` भोल्युममा पुनर्स्थापित गर्नुहोस् तपाईंले फेरि प्रयास गर्नु अघि। OmniRoute यस बीचमा काम गरिरहन्छ: Qdrant पहुँचयोग्य नभएको बेला पुनःप्राप्ति स्थानीय स्टोरमा हुन्छ।
+
 ## उत्पादन रचना
 
 dev सँगसँगै चलिरहेको पृथक उत्पादन स्न्यापसटको लागि, `docker-compose.prod.yml` प्रयोग गर्नुहोस्।
@@ -239,7 +283,7 @@ dev सँगसँगै चलिरहेको पृथक उत्पा�
 | पूर्वनिर्धारित ड्यासबोर्ड पोर्ट | `PROD_DASHBOARD_PORT=20130` (आन्तरिक `${DASHBOARD_PORT:-20128}` मा म्याप गरिएको)  |
 | पूर्वनिर्धारित API पोर्ट      | `PROD_API_PORT=20131`                                                           |
 | छवि                       | `omniroute:prod` ( `runner-cli` लक्ष्यबाट निर्मित)                                 |
-| Redis कन्टेनर               | `omniroute-redis-prod` (`redis:8.8.5`, समर्पित `redis-prod-data` भोल्युम)          |
+| Redis कन्टेनर               | `omniroute-redis-prod` (`redis:8.8.6`, समर्पित `redis-prod-data` भोल्युम)          |
 | डाटा भोल्युम                | `omniroute-prod-data` (नाम, पुनर्निर्माणमा जारी)                                   |
 | स्वास्थ्य जाँच                | `node healthcheck.mjs` + `redis-cli ping`, Redis स्वास्थ्यमा `depends_on` gated संग |
 

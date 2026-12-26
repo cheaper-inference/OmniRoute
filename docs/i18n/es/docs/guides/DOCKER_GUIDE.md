@@ -15,6 +15,7 @@
 - [Endurecimiento del contenedor](#container-hardening)
 - [Configuración de herramientas host CLI cuando OmniRoute se ejecuta en Docker](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
 - [sidecar Redis](#redis-sidecar)
+- [sidecar Qdrant](#qdrant-sidecar)
 - [Producción componer](#production-compose)
 - [Etapas del archivo Docker](#dockerfile-stages)
 - [Variables ambientales críticas](#critical-environment-variables)
@@ -229,6 +230,49 @@ Variables de entorno relacionadas:
 docker compose up -d --scale redis=0
 ```
 
+## sidecar Qdrant
+
+El perfil `memory` ejecuta Qdrant como un almacén de vectores opcional. Consulte [Sistema de memoria](../frameworks/MEMORY.md) para saber cuándo usarlo.
+
+Una nueva instalación no necesita ningún paso adicional: `docker compose --profile memory up -d` crea un volumen vacío.
+
+### Actualizar un volumen Qdrant existente
+
+Qdrant no admite omitir versiones menores en un solo nodo: cada inicio migra el almacenamiento del menor anterior. Iniciar la imagen actual en un volumen anterior puede detenerse al iniciar con `Failed to read segment state`. Pase el volumen `omniroute-qdrant-data` por el último parche de cada menor antes de iniciar el nuevo archivo de redacción.
+
+1. Detenga el sidecar y guarde una copia del volumen en el directorio actual:
+
+   ```bash
+   docker compose --profile memory rm --stop --force qdrant
+   docker run --rm --entrypoint tar \
+     -v omniroute-qdrant-data:/qdrant/storage:ro -v "$PWD:/backup" \
+     docker.io/qdrant/qdrant:v1.17.1 czf /backup/qdrant-storage.tgz -C /qdrant/storage .
+   ```
+
+2. Inicie cada versión una vez, en orden. El bucle se detiene en la primera versión que no se inicia o no está lista:
+
+   ```bash
+   for version in v1.17.1 v1.18.3 v1.19.2 v1.20.4; do
+     if ! docker run -d --name qdrant-upgrade -p 127.0.0.1:6333:6333 \
+       -v omniroute-qdrant-data:/qdrant/storage "docker.io/qdrant/qdrant:$version"; then
+       echo "Qdrant $version did not start. Free port 6333 and remove any leftover qdrant-upgrade container."
+       break
+     fi
+     if ! timeout 300 bash -c 'until curl -fs -o /dev/null http://127.0.0.1:6333/readyz; do sleep 2; done'; then
+       docker logs --tail 50 qdrant-upgrade
+       echo "Qdrant $version did not become ready"
+       break
+     fi
+     docker stop qdrant-upgrade && docker rm qdrant-upgrade
+   done
+   ```
+
+3. Arrancar el sidecar nuevamente: `docker compose --profile memory up -d`.
+
+Omita las versiones en las que su volumen ya se ha ejecutado. OmniRoute v3.8.55 y versiones anteriores incluyeron Qdrant v1.12.4 y v3.8.56 incluyeron v1.17.1; el bucle comienza en v1.17.1 porque abre el almacenamiento escrito en v1.12.4.
+
+Si un paso falla, elimine el contenedor `qdrant-upgrade` y restaure `qdrant-storage.tgz` en el volumen antes de volver a intentarlo. Mientras tanto, OmniRoute sigue funcionando: la recuperación vuelve al almacén local cuando no se puede acceder a Qdrant.
+
 ## Producción componer
 
 Para una instantánea de producción aislada que se ejecuta junto con el desarrollador, use `docker-compose.prod.yml`.
@@ -239,7 +283,7 @@ Para una instantánea de producción aislada que se ejecuta junto con el desarro
 | Puerto predeterminado del panel | `PROD_DASHBOARD_PORT=20130` (asignado a `${DASHBOARD_PORT:-20128}` interno)         |
 | Puerto API predeterminado       | `PROD_API_PORT=20131`                                                               |
 | Imagen                          | `omniroute:prod` (construido a partir del objetivo `runner-cli` )                   |
-| contenedor Redis                | `omniroute-redis-prod` (`redis:8.8.5`, volumen `redis-prod-data` dedicado)          |
+| contenedor Redis                | `omniroute-redis-prod` (`redis:8.8.6`, volumen `redis-prod-data` dedicado)          |
 | Volumen de datos                | `omniroute-prod-data` (nombrado, persistido a lo largo de las reconstrucciones)     |
 | Controles de salud              | `node healthcheck.mjs` + `redis-cli ping`, con `depends_on` cerrado en Redis Health |
 

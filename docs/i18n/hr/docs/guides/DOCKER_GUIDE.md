@@ -15,6 +15,7 @@
 - [Stvrdnjavanje posude](#container-hardening)
 - [Konfiguriranje host CLI alata kada OmniRoute radi u Docker](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
 - [Redis Sidecar](#redis-sidecar)
+- [Qdrant Sidecar](#qdrant-sidecar)
 - [Proizvodnja Compose](#production-compose)
 - [Dockerfile faze](#dockerfile-stages)
 - [Kritične varijable okruženja](#critical-environment-variables)
@@ -229,6 +230,49 @@ Povezane varijable okruženja:
 docker compose up -d --scale redis=0
 ```
 
+## Qdrant Sidecar
+
+`memory` profil pokreće Qdrant kao izbornu vektorsku pohranu. Pogledajte [Memorijski sustav](../frameworks/MEMORY.md) za informacije o tome kada ga koristiti.
+
+Nova instalacija ne treba dodatni korak: `docker compose --profile memory up -d` stvara prazan volumen.
+
+### Nadogradnja postojećeg Qdrant volumena
+
+Qdrant ne podržava preskakanje sporednih verzija na jednom čvoru: svaki početak migrira pohranu iz prethodne sporedne. Pokretanje trenutne slike na starijem volumenu može prestati pri pokretanju s `Failed to read segment state`. Prođite `omniroute-qdrant-data` volumen kroz najnoviju zakrpu svakog sporednog prije pokretanja nove datoteke za sastavljanje.
+
+1. Zaustavite prikolicu i spremite kopiju volumena u trenutni direktorij:
+
+   ```bash
+   docker compose --profile memory rm --stop --force qdrant
+   docker run --rm --entrypoint tar \
+     -v omniroute-qdrant-data:/qdrant/storage:ro -v "$PWD:/backup" \
+     docker.io/qdrant/qdrant:v1.17.1 czf /backup/qdrant-storage.tgz -C /qdrant/storage .
+   ```
+
+2. Pokrenite svaku verziju jednom, redom. Petlja se zaustavlja na prvoj verziji koja se ne pokreće ili nije spremna:
+
+   ```bash
+   for version in v1.17.1 v1.18.3 v1.19.2 v1.20.4; do
+     if ! docker run -d --name qdrant-upgrade -p 127.0.0.1:6333:6333 \
+       -v omniroute-qdrant-data:/qdrant/storage "docker.io/qdrant/qdrant:$version"; then
+       echo "Qdrant $version did not start. Free port 6333 and remove any leftover qdrant-upgrade container."
+       break
+     fi
+     if ! timeout 300 bash -c 'until curl -fs -o /dev/null http://127.0.0.1:6333/readyz; do sleep 2; done'; then
+       docker logs --tail 50 qdrant-upgrade
+       echo "Qdrant $version did not become ready"
+       break
+     fi
+     docker stop qdrant-upgrade && docker rm qdrant-upgrade
+   done
+   ```
+
+3. Ponovno pokrenite bočnu prikolicu: `docker compose --profile memory up -d`.
+
+Preskočite verzije na kojima je vaš volumen već pokrenut. OmniRoute v3.8.55 i ranije isporučen Qdrant v1.12.4, i v3.8.56 isporučen v1.17.1; petlja počinje u v1.17.1 jer otvara pohranu koju je napisao v1.12.4.
+
+Ako korak ne uspije, uklonite `qdrant-upgrade` spremnik i vratite `qdrant-storage.tgz` na volumen prije nego što pokušate ponovno. OmniRoute u međuvremenu nastavlja raditi: dohvaćanje se vraća u lokalnu trgovinu kada je Qdrant nedostupan.
+
 ## Proizvodnja Compose
 
 Za izoliranu produkcijsku snimku koja radi uz dev, koristite `docker-compose.prod.yml`.
@@ -239,7 +283,7 @@ Za izoliranu produkcijsku snimku koja radi uz dev, koristite `docker-compose.pro
 | Zadani priključak nadzorne ploče | `PROD_DASHBOARD_PORT=20130` (preslikan na interni `${DASHBOARD_PORT:-20128}`)            |
 | Zadani API port                  | `PROD_API_PORT=20131`                                                                    |
 | Slika                            | `omniroute:prod` (izgrađen od cilja `runner-cli` )                                       |
-| Redis kontejner                  | `omniroute-redis-prod` (`redis:8.8.5`, namjenski `redis-prod-data` volumen)              |
+| Redis kontejner                  | `omniroute-redis-prod` (`redis:8.8.6`, namjenski `redis-prod-data` volumen)              |
 | Količina podataka                | `omniroute-prod-data` (nazvan, postojao kroz ponovne izgradnje)                          |
 | Zdravstveni pregledi             | `node healthcheck.mjs` + `redis-cli ping`, sa `depends_on` ograničenim na Redis zdravlje |
 

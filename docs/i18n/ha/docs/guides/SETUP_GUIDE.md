@@ -140,47 +140,48 @@ omniroute providers validate
 
 ---
 
-## Daidaita Kayan Aikin CLI
+## CLI Kanfigareshan Kayan aiki
 
-### 1) Haɗa Masu Bayarwa kuma Ƙirƙiri Maɓallin API
+### 1) Haɗa Masu samarwa da Ƙirƙiri maɓallin API
 
-1. Buɗe Dashboard → `Providers` sannan ka haɗa aƙalla mai bayarwa ɗaya (OAuth ko maɓallin API).
-2. Buɗe Dashboard → `Endpoints` sannan ka ƙirƙiri maɓallin API.
-3. (Na zaɓi) Buɗe Dashboard → `Combos` sannan ka saita jerin madadinka.
+1. Buɗe Dashboard → `Providers` kuma haɗa aƙalla mai bayarwa ɗaya (maɓallin OAuth ko API ).
+2. Buɗe Dashboard → `Endpoints` kuma ƙirƙirar maɓallin API.
+3. (Na zaɓi) Buɗe Dashboard → `Combos` kuma saita sarkar dawo da ku.
 
-### 2) Nuna wa Kayan Aikin Rubuta Lambarka Hanya
-
-```txt
-Tushen URL: http://localhost:20128/v1
-Maɓallin API:  [kwafa daga shafin Endpoint]
-Samfuri:    if/qwen3.8-max-preview (ko kowane prefix na mai bayarwa/samfuri)
-```
-
-Idan editanka ba zai iya aika `Authorization: Bearer ...` ba, yi amfani da tushen da aka saka token don dacewa a maimakonsa:
+### 2) Nuna Kayan Aikin Ka
 
 ```txt
-Tushen URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/
-URL na Samfura: http://localhost:20128/api/v1/vscode/YOUR_KEY/models
-URL na Tattaunawa: http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
-URL na Alamomin Ollama: http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
+Base URL: http://localhost:20128/v1
+API Key:  [copy from Endpoint page]
+Model:    if/qwen3.8-max-preview (or any provider/model prefix)
 ```
 
-Yana aiki da Claude Code, Codex CLI, Cursor, Cline, OpenClaw, OpenCode, da SDKs masu dacewa da OpenAI.
+Idan editan ku ba zai iya aika `Authorization: Bearer ...` ba, yi amfani da tushen dacewa da alamar maimakon:
 
-#### Yi daidaitawa ta atomatik da `setup-*`
+```txt
+Base URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/
+Models URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/models
+Chat URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
+Ollama Tags URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
+```
 
-Maimakon manna tushen URL da maɓallin da hannu, bari OmniRoute ya rubuta saitunan kowane kayan aiki
-daga kundin samfuran da ke aiki. Umurni ɗaya ga kowane kayan aiki:
+Rubutun buƙatun da tarihin amfani suna adana waɗannan hanyoyi tare da `[redacted]` a madadin maɓalli. Reverse proxy ko log log a gaban OmniRoute har yanzu yana ganin cikakken URL, don haka fi son taken `Authorization` a duk lokacin da editan zai iya aika shi.
+
+Yana aiki tare da lambar Claude, Codex CLI, Cursor, Cline, OpenClaw, OpenCode, da SDKs mai jituwa na OpenAI.
+
+#### Saita ta atomatik tare da `setup-*`
+
+Maimakon liƙa tushen URL da maɓalli da hannu, bari OmniRoute ya rubuta tsarin kowane kayan aiki daga kundin tsarin ƙirar rayuwa. Umarni ɗaya akan kowane kayan aiki:
 
 ```bash
-omniroute setup-codex        # bayanan martaba na ~/.codex/<name>.config.toml
+omniroute setup-codex        # ~/.codex/<name>.config.toml profiles
 omniroute setup-claude       # ~/.claude/profiles/<name>/settings.json
-omniroute setup-opencode     # ~/.config/opencode/opencode.json (mai dacewa da openai)
-omniroute setup-cline        # Saitunan Cline CLI + tsawaitawar VS Code
+omniroute setup-opencode     # ~/.config/opencode/opencode.json (openai-compatible)
+omniroute setup-cline        # Cline CLI + VS Code extension settings
 omniroute setup-kilo         # Kilo Code
 omniroute setup-continue     # ~/.continue/config.yaml (Continue / cn)
-omniroute setup-cursor       # yana buga matakan cikin manhajar Cursor
-omniroute setup-roo          # shigar da Roo Code + manunin autoImport
+omniroute setup-cursor       # prints Cursor's in-app steps
+omniroute setup-roo          # Roo Code import + autoImport pointer
 omniroute setup-crush        # ~/.config/crush/crush.json
 omniroute setup-zed          # ~/.config/zed/settings.json (openai_compatible)
 omniroute setup-goose        # ~/.config/goose/config.yaml
@@ -188,17 +189,11 @@ omniroute setup-aider        # ~/.aider.conf.yml
 omniroute setup-qwen         # ~/.qwen/settings.json + ~/.qwen/.env
 ```
 
-Kowannensu yana karɓar `--remote <url> --api-key <key>` don daidaita kayan aikin gida da
-OmniRoute na **nesa**, tare da `--dry-run` don samfoti. Don ƙaddamar da CLI tare da
-env ɗin da ya dace da aka saka ba tare da rubuta wani saitin ba, yi amfani da mai ƙaddamarwa na gama-gari
-`omniroute run <target>` (claude, codex, aider, goose, opencode, qwen, gemini);
-tsofaffin masu ƙaddamarwa na kowane kayan aiki `omniroute launch` (Claude Code) da
-`omniroute launch-codex` (Codex) suna nan har yanzu.
+Kowannensu yana karɓar `--remote <url> --api-key <key>` don saita kayan aiki na gida akan a** m** OmniRoute, da `--dry-run` don dubawa. Don ƙaddamar da CLI tare da alluran env na dama kuma ba a rubuta saiti kwata-kwata, yi amfani da `omniroute run <target>` ƙaddamar da ƙima (claude, codex, aider, goose, opencode, qwen, gemini); Sauran abubuwan ƙaddamar da kayan aiki na gado `omniroute launch` (Lambar Claude ) da `omniroute launch-codex` (Codex) suna nan.
 
-Don cikakken jadawalin (abin da kowane umurni ke rubutawa, dukkan tutoci, na gida da na nesa, ƙa'idodin tushen URL
-na `/v1`), duba **[Haɗaɗɗun CLI](./CLI-INTEGRATIONS.md)**.
+Don cikakken tebur (abin da kowane umarni ke rubutawa, kowane tuta, gida vs m, tushen-URL `/v1` tarurruka), duba** [CLI Haɗin kai](./CLI-INTEGRATIONS.md)** .
 
-Don cikakken bayani kan daidaita kowane kayan aiki (Claude Code, Codex CLI, Cursor, Cline, OpenClaw, Kilo Code, Copilot, da sauransu), duba keɓaɓɓen **[Jagoran Kayan Aikin CLI](../reference/CLI-TOOLS.md)**.
+Don cikakkun saitunan kowane kayan aiki (Lambar Claude, Codex CLI, Cursor, Cline, OpenClaw, Lambar Kilo, Copilot, da ƙari), duba sadaukarwa** [Jagoran Kayan Aikin CLI](../reference/CLI-TOOLS.md)** .
 
 ---
 

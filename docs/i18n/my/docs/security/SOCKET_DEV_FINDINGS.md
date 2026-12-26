@@ -26,46 +26,30 @@ v3.8.6 ၏ လျော့ပါးသက်သာစေရေး အစီအ�
 
 ## §1 — MITM root-CA ထည့်သွင်းခြင်း (`77484.js`)
 
-**Source file များ**:
+**အရင်းအမြစ်ဖိုင်များ** :
 
-- `src/mitm/cert/install.ts` — အများသုံး `installCert()` / `uninstallCert()` နှင့်
-  platform တစ်ခုချင်းစီအလိုက် `installCertWindows/Mac/Linux`။
-- `src/mitm/systemCommands.ts` — ထည့်သွင်းရေး path များက အသုံးပြုသော မျှဝေထားသည့် `execFile` / `spawn` / PowerShell
-  helper များ။
+- `src/mitm/cert/install.ts` — အများသူငှာ `installCert()` / `uninstallCert()`၊ per-platform `installCertWindows/Mac/Linux`
+- `src/mitm/systemCommands.ts` — မျှဝေထားသော `execFile` / `spawn` / PowerShell လမ်းကြောင်းများကို ထည့်သွင်းခြင်းဖြင့် အသုံးပြုသည်။
 
-**စတင်လုပ်ဆောင်စေသည့်အရာ**: အသုံးပြုသူသည် local dashboard ရှိ
-`/dashboard/cli-tools/mitm` တွင် "Enable MITM proxy" ကို နှိပ်သည်။ ဤ route သည် loopback-only ဖြစ်သည် —
-`CLAUDE.md` ရှိ တင်းကျပ်သော စည်းမျဉ်း #17 နှင့်
-`src/server/authz/routeGuard.ts::isLocalOnlyPath()` ကို ကြည့်ပါ။ Tunnel မှတစ်ဆင့် ပေါက်ကြားသွားသော
-JWT သည် ဤ code path ကို **စတင်လုပ်ဆောင်စေနိုင်ခြင်းမရှိပါ**။
+**အစပျိုးသည်။** − အသုံးပြုသူသည် ဒေသဆိုင်ရာ ဒက်ရှ်ဘုတ်တွင် `/dashboard/tools/agent-bridge` သို့မဟုတ် Antigravity ကတ်တွင် `/dashboard/cli-code/antigravity` သို့မဟုတ် ကလစ်နှိပ်ခြင်းဖြင့် MITM ဆာဗာကို စတင်သည်** ယုံကြည်မှုလက်မှတ်** ပထမစာမျက်နှာတွင်။ လမ်းကြောင်းများသည် ဒေသဆိုင်ရာသီးသန့် — တွင် hard rule #17 `CLAUDE.md` နှင့် `src/server/authz/routeGuard.ts::isLocalOnlyPath()` တွင်တွေ့နိုင်သည်။ ဥမင်တစ်ခုမှတစ်ဆင့် ပေါက်ကြားလာသော JWT တစ်ခု** မရနိုင်ပါ။** ဤကုဒ်လမ်းကြောင်းကို အစပျိုးပါ။
 
-**လုပ်ဆောင်သည့် အထူးအခွင့်အရေးလိုအပ်သော operation များ (platform တစ်ခုချင်းစီအလိုက်)**:
+**အခွင့်ထူးခံလုပ်ဆောင်မှုများ လုပ်ဆောင်ခဲ့သည် (ပလပ်ဖောင်းတစ်ခုစီ)** :
 
-| OS                     | Command များ                                                                                                      |
+| OS                     | အမိန့်(များ)                                                                                                         |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Windows                | UAC မှတစ်ဆင့် `certutil -addstore Root <cert>`                                                                    |
+| Windows                | `certutil -addstore Root <cert>` မှတဆင့် UAC                                                                         |
 | macOS                  | `sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain <cert>`                     |
 | Linux                  | `sudo cp <cert> <distro-trust-dir>` + `sudo update-ca-certificates` (Debian) / `sudo update-ca-trust` (RHEL/SUSE) |
-| Linux+Firefox/Chromium | `certutil -d sql:<profile>` မှတစ်ဆင့် profile တစ်ခုချင်းစီ၏ NSS DB ကို update လုပ်ခြင်း                           |
+| Linux+Firefox/Chromium | `certutil -d sql:<profile>` မှတစ်ဆင့် ပရိုဖိုင် NSS DB အပ်ဒိတ်                                                                |
 
-ဤ command များသည် `mitmproxy`, Charles Proxy, Fiddler နှင့်
-Caddy တို့က အသုံးပြုသည့် command များနှင့် အတူတူဖြစ်သည်။ ၎င်းတို့ OmniRoute တွင် ရှိနေသည့်အချက်ကို
-`docs/security/STEALTH_GUIDE.md` တွင် မှတ်တမ်းတင်ထားသည်။
+ဤအရာများသည် `mitmproxy`၊ Charles Proxy ၊ Fiddler နှင့် Caddy မှအသုံးပြုသောတူညီသော command များဖြစ်သည်။ ၎င်းတို့သည် OmniRoute တွင်တည်ရှိသည်ဟူသောအချက်ကို `docs/security/STEALTH_GUIDE.md` တွင်မှတ်တမ်းတင်ထားသည်။
 
-**v3.8.6 လျော့ပါးရေးအစီအမံ**:
+**v3.8.6 လျှော့ချရေး** :
 
-- `runElevatedPowerShell()` သည် `-EncodedCommand <base64utf16le>` ကို မသုံးတော့ပါ။
-  အထူးအခွင့်အရေးဖြင့် လုပ်ဆောင်မည့် payload ကို ခေါ်ယူမှုတစ်ကြိမ်စီအတွက် ယာယီ `.ps1` file တစ်ခုအဖြစ် (mode 0o600 ဖြင့်
-  သီးသန့် `mkdtempSync` directory အတွင်း) ရေးသားပြီး `-File` မှတစ်ဆင့် ရည်ညွှန်းသည်။ ထို
-  file ကို `finally` အတွင်း unlink လုပ်သည်။ ဤပြောင်းလဲမှုက Socket.dev ၏ AI
-  classifier မှ flag လုပ်ထားသော စံပြနမူနာအဖြစ် လူသိများသည့်
-  PowerShell မှတစ်ဆင့် base64 elevation fingerprint ကို ဖယ်ရှားပေးသည်။
-- `installCertWindows` တွင် ဤနေရာကို ညွှန်ပြထားသည့် inline `SECURITY-AUDITOR-NOTE:` block
-  ပါဝင်သည်။
+- `runElevatedPowerShell()` `-EncodedCommand <base64utf16le>` မသုံးတော့ပါ။ မြင့်မားသော payload အား ခေါ်ဆိုမှုတိုင်း temp `.ps1` ဖိုင် (မုဒ် 0o600၊ သီးသန့် `mkdtempSync` လမ်းညွှန်အတွင်း) သို့ စာရေးပြီး `-File` မှတဆင့် ကိုးကားပါသည်။ ဖိုင်ကို `finally` တွင် လင့်ခ်ဖြုတ်ထားသည်။ ၎င်းသည် Socket.dev ၏ AI အမျိုးအစားခွဲခြားမှုဖြင့် အလံပြထားသော base64-elevation-via-PowerShell လက်ဗွေကို ဖယ်ရှားသည်။
+- `installCertWindows` သည် ဤနေရာတွင် ညွှန်ပြနေသည့် inline `SECURITY-AUDITOR-NOTE:` ဘလောက်တစ်ခုကို သယ်ဆောင်သည်။
 
-**ဆက်လက်ထားရှိရသည့်အကြောင်းရင်း**: MITM proxy သည်
-`docs/security/STEALTH_GUIDE.md` နှင့် `docs/frameworks/MITM-PROXY.md` တို့တွင် အသုံးပြုထားသော မှတ်တမ်းတင်ပြီးသား feature တစ်ခုဖြစ်သည်။ ၎င်းကို ဖယ်ရှားပါက
-agent-bridge feature အစုကို ပျက်စီးစေမည်ဖြစ်သည်။
+**ဘာကြောင့် သိမ်းထားတာလဲ။** : MITM proxy သည် `docs/security/STEALTH_GUIDE.md` နှင့် `docs/frameworks/AGENTBRIDGE.md` မှအသုံးပြုသော မှတ်တမ်းအင်္ဂါရပ်တစ်ခုဖြစ်သည်။ ၎င်းကိုဖယ်ရှားခြင်းသည် အေးဂျင့်-တံတား အင်္ဂါရပ်အစုံကို ချိုးဖျက်သွားမည်ဖြစ်သည်။
 
 ---
 

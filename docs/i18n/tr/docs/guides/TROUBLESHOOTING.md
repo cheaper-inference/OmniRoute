@@ -497,18 +497,18 @@ Bir sağlayıcı tekrar tekrar OPEN durumuna giriyorsa:
 
 ---
 
-## Ses Transkripsiyonu Sorunları
+## Ses Transkripsiyon Sorunları
 
 ### "Desteklenmeyen model" hatası
 
-- İlk bölümü, kimlik bilgilerine sahip olduğunuz bir sağlayıcı olan model kimliğini kullanın (`openai/whisper-1`, `openrouter/deepgram/nova-3`). Yalnızca `deepgram/nova-3` kullanımı, yerel bir Deepgram anahtarı gerektirir.
-- Sağlayıcının **Kontrol Paneli → Sağlayıcılar** bölümünde bağlı olduğunu doğrulayın
+- İlk segmenti, kimlik bilgilerine sahip olduğunuz bir sağlayıcı (`openai/gpt-transcribe`, `openrouter/deepgram/nova-3`) veya başka bir bağlı sağlayıcının da listelediği bir model kimliğini kullanın.
+- Sağlayıcının bağlı olduğunu doğrulayın** Kontrol Paneli → Sağlayıcıları**
 
 ### Transkripsiyon boş dönüyor veya başarısız oluyor
 
-- Desteklenen ses biçimlerini kontrol edin: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
-- Dosya boyutunun sağlayıcı sınırları içinde olduğunu doğrulayın (genellikle < 25MB)
-- Sağlayıcı kartında API anahtarının geçerliliğini kontrol edin
+- Desteklenen ses formatlarını kontrol edin: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
+- Dosya boyutunun sağlayıcı sınırları dahilinde olduğunu doğrulayın (genellikle < 25MB)
+- Sağlayıcı kartındaki sağlayıcı API anahtarının geçerliliğini kontrol edin
 
 ---
 

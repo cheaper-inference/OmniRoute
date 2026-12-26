@@ -33,8 +33,8 @@
 ```bash
 npm run check:provider-consistency
 npm run check:provider-assets
-node --import tsx/esm --test tests/unit/provider-translate-path-golden.test.ts
-node --import tsx/esm --test tests/unit/<provider-or-executor>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/provider-translate-path-golden.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<provider-or-executor>.test.ts
 npm run gen:provider-reference   # preview the generated reference; do not commit it
 npm run lint
 ```
@@ -53,7 +53,7 @@ npm run lint
 **නාභිගත ලූපය**
 
 ```bash
-node --import tsx/esm --test tests/unit/combo-<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/combo-<behavior>.test.ts
 npm run test:combo:matrix        # strategy or dispatch changes
 npm run check:known-symbols      # strategy registration changes
 npm run lint
@@ -72,7 +72,7 @@ npm run lint
 **නාභිගත ලූපය**
 
 ```bash
-node --import tsx --test tests/unit/dashboard/<feature>.test.ts
+node --import tsx --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/dashboard/<feature>.test.ts
 npx vitest run --config vitest.config.ts tests/unit/ui/<component>.test.tsx
 npm run check:dashboard-typecheck
 npm run lint
@@ -117,14 +117,14 @@ npm run lint
 **නාභිගත ලූපය**
 
 ```bash
-node --import tsx/esm --test tests/unit/cli/<command>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/cli/<command>.test.ts
 node scripts/check/check-cli-i18n.mjs --mode=pr
 npm run build:cli             # generated/bundled CLI changes
 npm run check:pack-policy     # package-surface changes
 npm run lint
 ```
 
-හැසිරීම විග්‍රහ කිරීම, ගොනු, හෝ පිටවීමේ තත්ත්වය මත රඳා පවතින විට තාවකාලික දත්ත නාමාවලියක නිශ්චිත විධානය භාවිතා කරන්න. CI පුළුල් පැකේජ පුරාවස්තු සහ පරිසර පද්ධති පරීක්ෂාවන් සිදු කරයි.
+හැසිරීම විග්‍රහ කිරීම, ගොනු හෝ පිටවීමේ තත්ත්වය මත රඳා පවතින විට තාවකාලික දත්ත නාමාවලියක නිශ්චිත විධානය භාවිතා කරන්න. CI පුළුල් පැකේජ පුරාවස්තු සහ පරිසර පද්ධති පරීක්ෂාවන් සිදු කරයි.
 
 ### දත්ත සමුදාය
 
@@ -139,8 +139,8 @@ npm run lint
 ```bash
 npm run check:migration-numbering
 npm run check:db-rules
-node --import tsx/esm --test tests/unit/db/<domain>.test.ts
-node --import tsx/esm --test tests/unit/db/migration-<number>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/<domain>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/migration-<number>.test.ts
 npm run lint
 ```
 
@@ -157,7 +157,7 @@ npm run lint
 **නාභිගත ලූපය**
 
 ```bash
-node --import tsx/esm --test tests/unit/build/<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/build/<behavior>.test.ts
 npm run check:build-scope
 npm run check:lockfile         # dependency or lockfile changes
 npm run check:pack-policy      # published package surface changes
@@ -202,11 +202,11 @@ npm run dev:candidate -- run --from-tarball <file.tgz>  # වෙනත් තැ
 
 ## දේශීය ලූපය සහ CI අතර වෙනස
 
-| සෑම පැච් එකක් සඳහාම දේශීයව ධාවනය කරන්න                                              | CI මඟින් පුළුල් සංඥාව සපයයි                                          |
-| ----------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| ඉහත සෘජු හැසිරීම් පරීක්ෂණ සහ ප්රවර්ග ද්වාර                                          | කොටස් කළ සම්පූර්ණ ඒකක පරීක්ෂණ කට්ටලය සහ අනුක්රමික පරීක්ෂණ            |
-| `npm run lint`                                                                      | Vitest පරීක්ෂණ කට්ටල සහ ආවරණ/ගුණාත්මකතා රැචට්                        |
-| බලපෑමට ලක් වූ ගිවිසුමට අවශ්ය විට පමණක් වර්ග පරීක්ෂාව හෝ ගොඩනැගීම                    | නිෂ්පාදන ගොඩනැගීම, ආරක්ෂාව, ලේඛන, පරායත්තතා සහ PR-ප්රතිපත්ති ද්වාර   |
+| සෑම පැච් එකක් සඳහාම දේශීයව ධාවනය කරන්න                              | CI මඟින් පුළුල් සංඥාව සපයයි                                     |
+| --------------------------------------------------------------- | --------------------------------------------------------- |
+| ඉහත සෘජු හැසිරීම් පරීක්ෂණ සහ ප්රවර්ග ද්වාර                               | කොටස් කළ සම්පූර්ණ ඒකක පරීක්ෂණ කට්ටලය සහ අනුක්රමික පරීක්ෂණ             |
+| `npm run lint`                                                  | Vitest පරීක්ෂණ කට්ටල සහ ආවරණ/ගුණාත්මකතා රැචට්                   |
+| බලපෑමට ලක් වූ ගිවිසුමට අවශ්ය විට පමණක් වර්ග පරීක්ෂාව හෝ ගොඩනැගීම            | නිෂ්පාදන ගොඩනැගීම, ආරක්ෂාව, ලේඛන, පරායත්තතා සහ PR-ප්රතිපත්ති ද්වාර  |
 | ස්වයංක්රීයකරණයට හැසිරීම තහවුරු කළ නොහැකි විට පමණක් අතින් අන්තර්ක්රියා/සජීවී පරීක්ෂණ | කාර්ය ප්රවාහය මඟින් වින්යාස කළ කාර්ය-අතර ඒකාබද්ධතා සහ වේදිකා පරීක්ෂණ |
 
 සාර්ථක ඉලක්කගත ලූපයක් යනු වෙනස් කළ ගිවිසුම පිළිබඳ සාක්ෂියක් මිස සම්බන්ධ නොවන CI පරීක්ෂණ

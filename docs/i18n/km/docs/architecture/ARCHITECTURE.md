@@ -6,79 +6,78 @@
 
 🌐 **ភាសា:** 🇺🇸 [អង់គ្លេស](./ARCHITECTURE.md) | 🇪🇹 [អាំហារិក](../i18n/am/docs/architecture/ARCHITECTURE.md) | 🇸🇦 [អារ៉ាប់](../i18n/ar/docs/architecture/ARCHITECTURE.md) | 🇦🇿 [អាសែរបៃហ្សង់](../i18n/az/docs/architecture/ARCHITECTURE.md) | 🇧🇬 [ប៊ុលហ្គារី](../i18n/bg/docs/architecture/ARCHITECTURE.md) | 🇧🇩 [បង់ឡា](../i18n/bn/docs/architecture/ARCHITECTURE.md) | 🇧🇦 [បូស្ន៊ី](../i18n/bs/docs/architecture/ARCHITECTURE.md) | 🇨🇿 [ឆេក](../i18n/cs/docs/architecture/ARCHITECTURE.md) | 🇩🇰 [ដាណឺម៉ាក](../i18n/da/docs/architecture/ARCHITECTURE.md) | 🇩🇪 [អាល្លឺម៉ង់](../i18n/de/docs/architecture/ARCHITECTURE.md) | 🇬🇷 [ក្រិក](../i18n/el/docs/architecture/ARCHITECTURE.md) | 🇪🇸 [អេស្ប៉ាញ](../i18n/es/docs/architecture/ARCHITECTURE.md) | 🇪🇪 [អេស្តូនី](../i18n/et/docs/architecture/ARCHITECTURE.md) | 🇮🇷 [ពែរ្ស](../i18n/fa/docs/architecture/ARCHITECTURE.md) | 🇫🇮 [ហ្វាំងឡង់](../i18n/fi/docs/architecture/ARCHITECTURE.md) | 🇫🇷 [បារាំង](../i18n/fr/docs/architecture/ARCHITECTURE.md) | 🇮🇪 [អៀរឡង់](../i18n/ga/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [គុយយ៉ារ៉ាទី](../i18n/gu/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [ហៅសា](../i18n/ha/docs/architecture/ARCHITECTURE.md) | 🇮🇱 [ហេប្រឺ](../i18n/he/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ហិណ្ឌី](../i18n/hi/docs/architecture/ARCHITECTURE.md) | 🇭🇷 [ក្រូអាត](../i18n/hr/docs/architecture/ARCHITECTURE.md) | 🇭🇺 [ហុងគ្រី](../i18n/hu/docs/architecture/ARCHITECTURE.md) | 🇦🇲 [អាមេនី](../i18n/hy/docs/architecture/ARCHITECTURE.md) | 🇮🇩 [ឥណ្ឌូណេស៊ី](../i18n/id/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [អ៊ីកបូ](../i18n/ig/docs/architecture/ARCHITECTURE.md) | 🇮🇹 [អ៊ីតាលី](../i18n/it/docs/architecture/ARCHITECTURE.md) | 🇯🇵 [ជប៉ុន](../i18n/ja/docs/architecture/ARCHITECTURE.md) | 🇬🇪 [ហ្សកហ្ស៊ី](../i18n/ka/docs/architecture/ARCHITECTURE.md) | 🇰🇭 [ខ្មែរ](../i18n/km/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [កណ្ណដា](../i18n/kn/docs/architecture/ARCHITECTURE.md) | 🇰🇷 [កូរ៉េ](../i18n/ko/docs/architecture/ARCHITECTURE.md) | 🇱🇹 [លីទុយអានី](../i18n/lt/docs/architecture/ARCHITECTURE.md) | 🇱🇻 [ឡាតវី](../i18n/lv/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ម៉ាឡាយ៉ាឡាំ](../i18n/ml/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ម៉ារ៉ាធី](../i18n/mr/docs/architecture/ARCHITECTURE.md) | 🇲🇾 [ម៉ាឡេ](../i18n/ms/docs/architecture/ARCHITECTURE.md) | 🇲🇹 [ម៉ាល់តា](../i18n/mt/docs/architecture/ARCHITECTURE.md) | 🇲🇲 [ភូមា](../i18n/my/docs/architecture/ARCHITECTURE.md) | 🇳🇵 [នេប៉ាល់](../i18n/ne/docs/architecture/ARCHITECTURE.md) | 🇳🇱 [ហូឡង់](../i18n/nl/docs/architecture/ARCHITECTURE.md) | 🇳🇴 [ន័រវែស](../i18n/no/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [អូឌីយ៉ា](../i18n/or/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [បញ្ចាប៊ី](../i18n/pa/docs/architecture/ARCHITECTURE.md) | 🇵🇭 [ហ្វីលីពីន](../i18n/phi/docs/architecture/ARCHITECTURE.md) | 🇵🇱 [ប៉ូឡូញ](../i18n/pl/docs/architecture/ARCHITECTURE.md) | 🇵🇹 [ព័រទុយហ្គាល់ (ព័រទុយហ្គាល់)](../i18n/pt/docs/architecture/ARCHITECTURE.md) | 🇧🇷 [ព័រទុយហ្គាល់ (ប្រេស៊ីល)](../i18n/pt-BR/docs/architecture/ARCHITECTURE.md) | 🇷🇴 [រូម៉ានី](../i18n/ro/docs/architecture/ARCHITECTURE.md) | 🇷🇺 [រុស្ស៊ី](../i18n/ru/docs/architecture/ARCHITECTURE.md) | 🇱🇰 [ស៊ីនហាឡា](../i18n/si/docs/architecture/ARCHITECTURE.md) | 🇸🇰 [ស្លូវ៉ាគី](../i18n/sk/docs/architecture/ARCHITECTURE.md) | 🇸🇮 [ស្លូវេនី](../i18n/sl/docs/architecture/ARCHITECTURE.md) | 🇷🇸 [ស៊ែប៊ី](../i18n/sr/docs/architecture/ARCHITECTURE.md) | 🇸🇪 [ស៊ុយអែត](../i18n/sv/docs/architecture/ARCHITECTURE.md) | 🇰🇪 [ស្វាហ៊ីលី](../i18n/sw/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [តាមីល](../i18n/ta/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [តេលូហ្គូ](../i18n/te/docs/architecture/ARCHITECTURE.md) | 🇹🇭 [ថៃ](../i18n/th/docs/architecture/ARCHITECTURE.md) | 🇹🇷 [ទួរគី](../i18n/tr/docs/architecture/ARCHITECTURE.md) | 🇺🇦 [អ៊ុយក្រែន](../i18n/uk-UA/docs/architecture/ARCHITECTURE.md) | 🇵🇰 [អ៊ូរឌូ](../i18n/ur/docs/architecture/ARCHITECTURE.md) | 🇺🇿 [អ៊ូសបេគីស្ថាន](../i18n/uz/docs/architecture/ARCHITECTURE.md) | 🇻🇳 [វៀតណាម](../i18n/vi/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [យូរូបា](../i18n/yo/docs/architecture/ARCHITECTURE.md) | 🇨🇳 [ចិន (អក្សរសាមញ្ញ)](../i18n/zh-CN/docs/architecture/ARCHITECTURE.md) | 🇹🇼 [ចិន (អក្សរបុរាណ)](../i18n/zh-TW/docs/architecture/ARCHITECTURE.md)。
 
-## សេចក្តីសង្ខេបសម្រាប់អ្នកប្រតិបត្តិ
+## សង្ខេបប្រតិបត្តិ
 
-OmniRoute គឺជាច្រកផ្លូវ និងផ្ទាំងគ្រប់គ្រង AI ក្នុងមូលដ្ឋាន ដែលបង្កើតឡើងលើ Next.js។
-វាផ្តល់ endpoint តែមួយដែលអាចប្រើជាមួយ OpenAI (`/v1/*`) ហើយបញ្ជូនចរាចរណ៍ឆ្លងកាត់អ្នកផ្តល់សេវាខាងលើជាច្រើន ដោយមានការបកប្រែ ការប្តូរបម្រុង ការធ្វើឱ្យ token ស្រស់ និងការតាមដានការប្រើប្រាស់។
+OmniRoute គឺជាច្រកចេញដំណើរតាមទីតាំង AI និងផ្ទាំងគ្រប់គ្រងដែលបានបង្កើតឡើងនៅលើ Next.js។ វាផ្តល់នូវចំណុចបញ្ចប់ដែលត្រូវគ្នាជាមួយ OpenAI តែមួយ (`/v1/*`) និងបញ្ជូនចរាចរឆ្លងកាត់អ្នកផ្តល់សេវាខាងលើជាច្រើនជាមួយនឹងការបកប្រែ ការធ្លាក់ចុះ ការធ្វើឱ្យស្រស់សញ្ញាសម្ងាត់ និងការតាមដានការប្រើប្រាស់។
 
-សមត្ថភាពសំខាន់ៗ៖
+សមត្ថភាពស្នូល៖
 
-- ផ្ទៃ API ដែលអាចប្រើជាមួយ OpenAI សម្រាប់ CLI/ឧបករណ៍ (អ្នកផ្តល់សេវា 541 និងម៉ូឌុលប្រតិបត្តិ 159)
-- ការបកប្រែសំណើ/ការឆ្លើយតបរវាងទម្រង់របស់អ្នកផ្តល់សេវា
-- ការប្តូរបម្រុងរបស់ model combo (លំដាប់ម៉ូដែលច្រើន)
-- ជំហាន combo ដែលមានរចនាសម្ព័ន្ធ (`provider + model + connection`) ជាមួយការរៀបលំដាប់ពេលដំណើរការដោយ `compositeTiers`
-- ការប្តូរបម្រុងកម្រិតគណនី (គណនីច្រើនក្នុងមួយអ្នកផ្តល់សេវា)
-- ការត្រួតពិនិត្យ quota ជាមុន និងការជ្រើសរើសគណនី P2C ដែលដឹងអំពី quota នៅក្នុងផ្លូវជជែកសំខាន់
-- ការគ្រប់គ្រងការតភ្ជាប់អ្នកផ្តល់សេវាតាម OAuth និង API key (ម៉ូឌុលអ្នកផ្តល់សេវា OAuth 27)
-- ការបង្កើត embedding តាម `/v1/embeddings` (អ្នកផ្តល់សេវា 18)
-- ការបង្កើតរូបភាពតាម `/v1/images/generations` (អ្នកផ្តល់សេវា 10+ និងម៉ូដែល 20+)
-- ការបម្លែងសំឡេងទៅជាអត្ថបទតាម `/v1/audio/transcriptions` (អ្នកផ្តល់សេវា 18)
-- ការបម្លែងអត្ថបទទៅជាសំឡេងតាម `/v1/audio/speech` (អ្នកផ្តល់សេវាដែលភ្ជាប់មកជាមួយ 24)
-- ការបង្កើតវីដេអូតាម `/v1/videos/generations` (ComfyUI + SD WebUI)
-- ការបង្កើតតន្ត្រីតាម `/v1/music/generations` (ComfyUI)
-- ការស្វែងរកតាមអ៊ីនធឺណិតតាម `/v1/search` (អ្នកផ្តល់សេវា 20)
-- ការត្រួតពិនិត្យតាម `/v1/moderations`
-- ការរៀបចំលំដាប់លទ្ធផលឡើងវិញតាម `/v1/rerank`
-- ការញែក tag គិត (`<think>...</think>`) សម្រាប់ម៉ូដែល reasoning
-- ការសម្អាតការឆ្លើយតប ដើម្បីឱ្យត្រូវគ្នាយ៉ាងតឹងរឹងជាមួយ OpenAI SDK
-- ការធ្វើឱ្យ role មានស្តង់ដារ (developer→system, system→user) សម្រាប់ភាពឆបគ្នាឆ្លងកាត់អ្នកផ្តល់សេវា
+- ផ្ទៃ API ដែលត្រូវគ្នាជាមួយ OpenAI សម្រាប់ CLI/tools (អ្នកផ្តល់សេវា 541, ម៉ូឌុលប្រតិបត្តិ 159)
+- ការបកប្រែRequest/response ឆ្លងកាត់ទម្រង់អ្នកផ្តល់សេវា
+- បន្សំគំរូថយក្រោយ (លំដាប់ច្រើនម៉ូដែល)
+- ជំហានបន្សំដែលមានរចនាសម្ព័ន្ធ (`provider + model + connection`) ជាមួយនឹងការបញ្ជាពេលវេលាដំណើរការដោយ `compositeTiers`
+- ការថយក្រោយកម្រិតគណនី (គណនីច្រើនក្នុងមួយអ្នកផ្តល់សេវា)
+- Quota preflight និង quota-aware P2C ការជ្រើសរើសគណនីនៅក្នុងផ្លូវជជែកសំខាន់
+- OAuth + ការគ្រប់គ្រងការតភ្ជាប់អ្នកផ្តល់សេវាគន្លឹះ API (ម៉ូឌុលអ្នកផ្តល់សេវា OAuth 27)
+- ការបញ្ចូលជំនាន់តាមរយៈ `/v1/embeddings` (អ្នកផ្តល់សេវា 18 នាក់)
+- ការបង្កើតរូបភាពតាមរយៈ `/v1/images/generations` (អ្នកផ្តល់សេវា 10 +, 20 គំរូ+ )
+- ការចម្លងសំឡេងតាមរយៈ `/v1/audio/transcriptions` (អ្នកផ្តល់សេវា 18 នាក់)
+- អត្ថបទទៅការនិយាយតាមរយៈ `/v1/audio/speech` (អ្នកផ្តល់សេវាដែលភ្ជាប់មកជាមួយ 24)
+- ការបង្កើតវីដេអូតាមរយៈ `/v1/videos/generations` (ComfyUI + SD WebUI)
+- ការបង្កើតតន្ត្រីតាមរយៈ `/v1/music/generations` (ComfyUI)
+- ការស្វែងរកតាមអ៊ីនធឺណិតតាមរយៈ `/v1/search` (អ្នកផ្តល់សេវាចំនួន 20)
+- ការសម្របសម្រួលតាមរយៈ `/v1/moderations`
+- ចំណាត់ថ្នាក់ឡើងវិញតាមរយៈ `/v1/rerank`
+- គិតការញែកស្លាក (`<think>...</think>`) សម្រាប់គំរូហេតុផល
+- ការឆ្លើយតបអនាម័យសម្រាប់ភាពឆបគ្នា OpenAI SDK ដ៏តឹងរឹង
+- ការធ្វើឱ្យមុខងារធម្មតា (ប្រព័ន្ធ → អ្នកអភិវឌ្ឍន៍ អ្នកប្រើប្រាស់ប្រព័ន្ធ →) សម្រាប់ភាពឆបគ្នារវាងអ្នកផ្តល់សេវាឆ្លង
 - ការបម្លែងលទ្ធផលដែលមានរចនាសម្ព័ន្ធ (json_schema → Gemini responseSchema)
-- ការរក្សាទុកក្នុងមូលដ្ឋានសម្រាប់អ្នកផ្តល់សេវា keys aliases combos settings pricing (ម៉ូឌុល DB 122)
-- ការតាមដានការប្រើប្រាស់/ថ្លៃដើម និងការកត់ត្រាសំណើ
-- ការធ្វើសមកាលកម្ម cloud ជាជម្រើស សម្រាប់ការធ្វើសមកាលកម្មឧបករណ៍/ស្ថានភាពច្រើន
-- បញ្ជីអនុញ្ញាត/បញ្ជីទប់ស្កាត់ IP សម្រាប់ការគ្រប់គ្រងការចូលប្រើ API
-- ការគ្រប់គ្រងថវិកា Thinking (passthrough/auto/custom/adaptive)
-- ការបញ្ចូល system prompt ជាសកល
-- ការតាមដាន session និង fingerprinting
-- ការកំណត់អត្រាដែលបានពង្រឹងតាមគណនី ជាមួយ profile ជាក់លាក់សម្រាប់អ្នកផ្តល់សេវា
-- លំនាំ circuit breaker សម្រាប់ភាពធន់របស់អ្នកផ្តល់សេវា
-- ការការពារការកកស្ទះសំណើដោយ mutex locking
-- ឃ្លាំងសម្ងាត់ deduplication សំណើផ្អែកលើ signature
-- ស្រទាប់ domain៖ ច្បាប់ថ្លៃដើម គោលការណ៍ប្តូរបម្រុង គោលការណ៍ lockout
-- Context Relay៖ សេចក្តីសង្ខេបផ្ទេរ session សម្រាប់រក្សាបន្តភាពនៅពេលប្តូរគណនី
-- ការរក្សាទុកស្ថានភាព domain (ឃ្លាំងសម្ងាត់ write-through របស់ SQLite សម្រាប់ការប្តូរបម្រុង ថវិកា lockout និង circuit breaker)
-- ម៉ាស៊ីនគោលការណ៍សម្រាប់វាយតម្លៃសំណើជាកណ្តាល (lockout → budget → fallback)
-- Telemetry របស់សំណើ ជាមួយការប្រមូលផ្តុំ latency p50/p95/p99
-- Telemetry គោលដៅ combo និងសុខភាពគោលដៅ combo ប្រវត្តិសាស្ត្រ តាម `combo_execution_key` / `combo_step_id`
-- Correlation ID (X-Request-Id) សម្រាប់ការតាមដានពីចុងដល់ចុង
-- ការកត់ត្រាសវនកម្មអនុលោមភាព ជាមួយជម្រើសបិទតាម API key
-- Framework វាយតម្លៃសម្រាប់ការធានាគុណភាព LLM
-- ផ្ទាំងសុខភាព ជាមួយស្ថានភាព circuit breaker របស់អ្នកផ្តល់សេវាតាមពេលជាក់ស្តែង
-- MCP Server (ឧបករណ៍ 110) ជាមួយ transport 3 ប្រភេទ (stdio/SSE/Streamable HTTP)
-- A2A Server (JSON-RPC 2.0 + SSE) ជាមួយជំនាញ និងវដ្តជីវិត task
-- ប្រព័ន្ធ Memory (ការដកស្រង់ ការបញ្ចូល ការទាញយក និងការសង្ខេប)
-- ប្រព័ន្ធ Skills (registry, executor, sandbox និង skills ដែលភ្ជាប់មកជាមួយ)
-- Proxy MITM ជាមួយការគ្រប់គ្រង certificate និងការដោះស្រាយ DNS
-- Middleware ការពារការបញ្ចូល prompt
-- Pipeline បង្រួម prompt ជាមួយ Caveman, RTK, stacked pipelines, compression combos, language packs និង analytics
-- Registry របស់ ACP (Agent Communication Protocol)
-- អ្នកផ្តល់សេវា OAuth ជាម៉ូឌុល (ម៉ូឌុលឯករាជ្យ 22 នៅក្រោម `src/lib/oauth/providers/`)
-- Script លុបដំឡើង/លុបដំឡើងពេញលេញ
-- សកម្មភាពជួសជុល environment របស់ OAuth
-- ស្ពាន WebSocket សម្រាប់ client WS ដែលអាចប្រើជាមួយ OpenAI (`/v1/ws`)
-- ការគ្រប់គ្រង sync token (ចេញ/ដកហូត និងទាញយក config bundle ដែលមានកំណែ ETag)
-- GLM Thinking (`glmt`) ជា preset អ្នកផ្តល់សេវាលំដាប់ទីមួយ
-- ការរាប់ token បែប Hybrid (ប្រើ `/messages/count_tokens` ខាងអ្នកផ្តល់សេវា ជាមួយការប៉ាន់ស្មានជាជម្រើសបម្រុង)
-- ការបង្កើត model alias ដោយស្វ័យប្រវត្តិ (ការធ្វើ normalization នៃ dialect ឆ្លងកាត់ proxy 30+ នៅពេលចាប់ផ្តើម)
-- ការទាញយក outbound ដោយសុវត្ថិភាព ជាមួយការការពារ SSRF ការទប់ស្កាត់ URL ឯកជន និងការសាកល្បងឡើងវិញដែលអាចកំណត់រចនាសម្ព័ន្ធបាន
-- ការសាកល្បងសំណើជជែកឡើងវិញដែលដឹងអំពី cooldown ជាមួយ `requestRetry` និង `maxRetryIntervalSec` ដែលអាចកំណត់រចនាសម្ព័ន្ធបាន
-- ការផ្ទៀងផ្ទាត់ environment ពេលដំណើរការ ដោយប្រើ Zod នៅពេលចាប់ផ្តើម
-- សវនកម្មអនុលោមភាព v2 ជាមួយ pagination ព្រឹត្តិការណ៍ CRUD របស់អ្នកផ្តល់សេវា និងការកត់ត្រាការផ្ទៀងផ្ទាត់ដែលត្រូវបានទប់ស្កាត់ដោយ SSRF
+- ការតស៊ូក្នុងតំបន់សម្រាប់អ្នកផ្តល់សេវា កូនសោ ឈ្មោះក្លែងក្លាយ បន្សំ ការកំណត់ តម្លៃ (ម៉ូឌុល DB 122)
+- Usage/cost តាមដាននិងស្នើសុំការកាប់ឈើ
+- សមកាលកម្មពពកស្រេចចិត្តសម្រាប់ការធ្វើសមកាលកម្ម multi-device/state
+- IP allowlist/blocklist សម្រាប់ការគ្រប់គ្រងការចូលប្រើ API
+- ការគ្រប់គ្រងថវិកាគិត (passthrough/auto/custom/adaptive)
+- ការចាក់បញ្ចូលប្រព័ន្ធសកល
+- ការតាមដានវគ្គ និងការបោះពុម្ពស្នាមម្រាមដៃ
+- ការកំណត់អត្រាការធ្វើឱ្យប្រសើរឡើងក្នុងមួយគណនីជាមួយនឹងទម្រង់ជាក់លាក់របស់អ្នកផ្តល់សេវា
+- គំរូឧបករណ៍បំលែងសៀគ្វីសម្រាប់ភាពធន់របស់អ្នកផ្តល់សេវា
+- ការការពារហ្វូងសត្វផ្គរលាន់ជាមួយនឹងការចាក់សោ mutex
+- ឃ្លាំងសម្ងាត់ការដកស្ទួនសំណើផ្អែកលើហត្ថលេខា
+- ស្រទាប់ដែន៖ ច្បាប់ចំណាយ គោលការណ៍ថយក្រោយ គោលការណ៍ចាក់សោ
+- ការបញ្ជូនបន្តតាមបរិបទ៖ វគ្គសង្ខេបការបញ្ជូនបន្តសម្រាប់វគ្គបន្តនៃការបង្វិលគណនី
+- ភាពស្ថិតស្ថេរនៃរដ្ឋដែន (SQLite សរសេរតាមរយៈឃ្លាំងសម្ងាត់សម្រាប់ការធ្លាក់ចុះ ថវិកា ការចាក់សោរ ឧបករណ៍បំបែកសៀគ្វី)
+- ម៉ាស៊ីនគោលការណ៍សម្រាប់ការវាយតម្លៃសំណើកណ្តាល (ចាក់សោរ → ថវិកា → ថយក្រោយ)
+- ស្នើសុំ telemetry ជាមួយ p50/p95/p99 latency សរុប
+- ការរួមបញ្ចូលគ្នានៃ telemetry គោលដៅ និងសុខភាពគោលដៅបន្សំជាប្រវត្តិសាស្ត្រតាមរយៈ `combo_execution_key` / `combo_step_id`
+- ទំនាក់ទំនង ID (X-Request-Id) សម្រាប់ការតាមដានពីចុងដល់ចប់
+- ការចុះកំណត់ហេតុសវនកម្មអនុលោមភាពជាមួយនឹងការបដិសេធក្នុងមួយគ្រាប់ចុច API
+- ក្របខ័ណ្ឌ Eval សម្រាប់ការធានាគុណភាព LLM
+- ផ្ទាំងគ្រប់គ្រងសុខភាពជាមួយនឹងស្ថានភាពឧបករណ៍បំប្លែងសៀគ្វីរបស់អ្នកផ្តល់សេវាតាមពេលវេលាជាក់ស្តែង
+- ម៉ាស៊ីនមេMCP (110 ឧបករណ៍) ជាមួយនឹងការដឹកជញ្ជូន 3 (stdio/SSE/Streamable HTTP)
+- A2A Server (JSON-RPC 2.0 + SSE) ជាមួយនឹងជំនាញ និងវដ្តជីវិតការងារ
+- ប្រព័ន្ធសតិ (ស្រង់ចេញ ចាក់ ទាញយក សង្ខេប)
+- ប្រព័ន្ធជំនាញ (បញ្ជីឈ្មោះ ប្រតិបត្តិករ ប្រអប់ខ្សាច់ ជំនាញដែលភ្ជាប់មកជាមួយ)
+- MITM ប្រូកស៊ីជាមួយនឹងការគ្រប់គ្រងវិញ្ញាបនបត្រនិងការគ្រប់គ្រង DNS
+- ជំរុញអ្នកការពារផ្នែកកណ្តាល
+- ជម្រុញបំពង់បង្ហាប់ជាមួយ Caveman, RTK, បំពង់ដាក់ជង់, បន្សំបង្ហាប់, កញ្ចប់ភាសា និងការវិភាគ
+- ACP (ពិធីសារទំនាក់ទំនងភ្នាក់ងារ) បញ្ជីឈ្មោះ
+- អ្នកផ្តល់សេវា OAuth ម៉ូឌុល (ម៉ូឌុលបុគ្គលចំនួន 22 នៅក្រោម `src/lib/oauth/providers/`)
+- ស្គ្រីប Uninstall/full-uninstall
+- សកម្មភាពជួសជុលបរិស្ថាន OAuth
+- ស្ពាន WebSocket សម្រាប់អតិថិជន WS ដែលត្រូវគ្នាជាមួយ OpenAI (`/v1/ws`)
+- ការគ្រប់គ្រងនិមិត្តសញ្ញាសមកាលកម្ម (issue/revoke, ETag-versioned config bundle download)
+- GLM Thinking (`glmt`) កំណត់ជាមុនអ្នកផ្តល់សេវាលំដាប់ទីមួយ
+- ការរាប់និមិត្តសញ្ញាកូនកាត់ ( `/messages/count_tokens` ខាងអ្នកផ្តល់សេវាជាមួយនឹងការប៉ាន់ស្មានថយក្រោយ)
+- គំរូឈ្មោះក្លែងក្លាយដែលបណ្ដុះដោយស្វ័យប្រវត្តិ (ការធ្វើឱ្យប្រក្រតីនៃគ្រាមភាសាឆ្លងប្រូកស៊ី 30 + ពេលចាប់ផ្ដើម)
+- ការនាំយកចេញដោយសុវត្ថិភាពជាមួយនឹង SSRF guard ការទប់ស្កាត់ URL ឯកជន និងការព្យាយាមម្ដងទៀតដែលអាចកំណត់រចនាសម្ព័ន្ធបាន។
+- Cooldown-aware Chat ព្យាយាមម្តងទៀតជាមួយនឹង `requestRetry` និង `maxRetryIntervalSec` ដែលអាចកំណត់រចនាសម្ព័ន្ធបាន។
+- សុពលភាពនៃបរិស្ថានពេលដំណើរការជាមួយ Zod នៅពេលចាប់ផ្តើម
+- សវនកម្មអនុលោមភាព v2 ជាមួយនឹងការបិទទំព័រ ព្រឹត្តិការណ៍ CRUD អ្នកផ្តល់សេវា និងការកត់ត្រាសុពលភាពដែលត្រូវបានទប់ស្កាត់ SSRF
 
-ម៉ូដែល runtime ចម្បង៖
+គំរូពេលវេលាដំណើរការបឋម៖
 
-- ផ្លូវ app របស់ Next.js ក្រោម `src/app/api/*` អនុវត្តទាំង API របស់ផ្ទាំងគ្រប់គ្រង និង API ឆបគ្នា
-- ស្នូល SSE/routing ដែលចែករំលែកនៅក្នុង `src/sse/*` + `open-sse/*` គ្រប់គ្រងការប្រតិបត្តិអ្នកផ្តល់សេវា ការបកប្រែ ការបញ្ជូនជាបន្ត ការប្តូរបម្រុង និងការប្រើប្រាស់
+- ផ្លូវកម្មវិធីNext.js ក្រោម `src/app/api/*` អនុវត្តទាំងផ្ទាំងគ្រប់គ្រង APIs និងភាពឆបគ្នា APIs
+- ស្នូល SSE/routing ចែករំលែកនៅក្នុង `src/sse/*` + `open-sse/*` ដោះស្រាយការប្រតិបត្តិ ការបកប្រែ ការចាក់ផ្សាយ ការធ្លាក់ចុះ និងការប្រើប្រាស់របស់អ្នកផ្តល់សេវា
 
 ## ដ្យាក្រាមយោង
 
@@ -112,51 +111,46 @@ OmniRoute គឺជាច្រកផ្លូវ និងផ្ទាំងគ
 - SLA/control plane របស់ provider ដែលនៅក្រៅ process ក្នុងមូលដ្ឋាន
 - ឯកសារប្រតិបត្តិ CLI ខាងក្រៅផ្ទាល់ (Claude CLI, Codex CLI ជាដើម)
 
-## ផ្ទៃ Dashboard (បច្ចុប្បន្ន)
+## ផ្ទៃផ្ទាំងគ្រប់គ្រង (បច្ចុប្បន្ន)
 
-ទំព័រសំខាន់ៗនៅក្រោម `src/app/(dashboard)/dashboard/`៖
+ទំព័រសំខាន់ៗនៅក្រោម `src/app/(dashboard)/dashboard/`:
 
-- `/dashboard` — ការចាប់ផ្ដើមរហ័ស + ទិដ្ឋភាពទូទៅនៃអ្នកផ្ដល់សេវា
-- `/dashboard/endpoint` — ផ្ទាំង endpoint proxy + MCP + A2A + API endpoint
-- `/dashboard/providers` — ការតភ្ជាប់ និងព័ត៌មានសម្ងាត់របស់អ្នកផ្ដល់សេវា
-- `/dashboard/combos` — យុទ្ធសាស្ត្រ combo, template, កម្មវិធីបង្កើតតាមជំហាន, ច្បាប់កំណត់ផ្លូវ model និងលំដាប់ដែលបានរក្សាទុកដោយដៃ
-- `/dashboard/auto-combo` — Auto Combo Engine៖ ទម្ងន់ពិន្ទុ, mode pack, virtual factory preset និង telemetry
-- `/dashboard/costs` — ការបូកសរុបចំណាយ និងការមើលឃើញតម្លៃ
-- `/dashboard/analytics` — ការវិភាគការប្រើប្រាស់, ការវាយតម្លៃ និងស្ថានភាពគោលដៅ combo
-- `/dashboard/limits` — ការគ្រប់គ្រងកូតា/អត្រា
-- `/dashboard/cli-tools` — ការណែនាំចាប់ផ្ដើម CLI, ការរកឃើញ runtime និងការបង្កើតការកំណត់រចនាសម្ព័ន្ធ
-- `/dashboard/agents` — ACP agent ដែលបានរកឃើញ + ការចុះឈ្មោះ agent ផ្ទាល់ខ្លួន
-- `/dashboard/cloud-agents` — កិច្ចការរបស់ agent ដែលបង្ហោះលើ cloud (Codex Cloud, Devin, Jules) និងវដ្តជីវិតកិច្ចការ
-- `/dashboard/skills` — បញ្ជីជំនាញ A2A, ការប្រតិបត្តិក្នុង sandbox និងកាតាឡុកជំនាញដែលភ្ជាប់មកជាមួយ
-- `/dashboard/memory` — ការត្រួតពិនិត្យ និងការទាញយកអង្គចងចាំសន្ទនាអចិន្ត្រៃយ៍
-- `/dashboard/webhooks` — ការជាវ webhook ចេញ, ការប្ដូរ secret និងស្ថិតិនៃការព្យាយាមឡើងវិញ
-- `/dashboard/batch` — ការដាក់ស្នើ batch job និងវឌ្ឍនភាព
-- `/dashboard/cache` — ស្ថិតិ read-through cache និង reasoning cache ព្រមទាំងការគ្រប់គ្រងការបណ្ដេញទិន្នន័យ
-- `/dashboard/playground` — ទីលានសាកល្បងជជែកអន្តរកម្មជាមួយ combo/model ដែលបានកំណត់រចនាសម្ព័ន្ធណាមួយ
-- `/dashboard/changelog` — កម្មវិធីមើលបញ្ជីផ្លាស់ប្ដូរនៅក្នុងកម្មវិធី (បង្ហាញ `CHANGELOG.md`)
-- `/dashboard/system` — ការវិនិច្ឆ័យ runtime, ព័ត៌មានកំណែ និងផ្ទៃផ្ទៀងផ្ទាត់បរិស្ថាន
-- `/dashboard/onboarding` — អ្នកជំនួយការរៀបចំសម្រាប់ការដំណើរការលើកដំបូងនៃការដំឡើងថ្មី
-- `/dashboard/media` — ទីលានសាកល្បងរូបភាព/វីដេអូ/តន្ត្រី
-- `/dashboard/search-tools` — ការសាកល្បងអ្នកផ្ដល់សេវាស្វែងរក និងប្រវត្តិ
-- `/dashboard/health` — រយៈពេលដំណើរការ, circuit breaker, ដែនកំណត់អត្រា និង session ដែលត្រូវបានត្រួតពិនិត្យកូតា
-- `/dashboard/logs` — កំណត់ហេតុ request/proxy/audit/console
-- `/dashboard/settings` — ផ្ទាំងការកំណត់ប្រព័ន្ធ (ទូទៅ, ការកំណត់ផ្លូវ, លំនាំដើម combo ជាដើម)
-- `/dashboard/context/caveman` — ច្បាប់បង្ហាប់ Caveman, language pack, ការមើលជាមុន និងទម្រង់ output
-- `/dashboard/context/rtk` — តម្រង output របស់ command RTK, ការមើលជាមុន និងការកំណត់សុវត្ថិភាព runtime
-- `/dashboard/context/combos` — pipeline បង្ហាប់ដែលមានឈ្មោះ និងត្រូវបានចាត់តាំងទៅ routing combo
-- `/dashboard/translator` — ការត្រួតពិនិត្យកម្មវិធីបកប្រែ និងការមើលជាមុននៃការបម្លែងទម្រង់ request
-- `/dashboard/audit` — កម្មវិធីរុករកកំណត់ហេតុសវនកម្មអនុលោមភាព ដែលមានការបែងចែកទំព័រ និង metadata មានរចនាសម្ព័ន្ធ
-- `/dashboard/usage` — កម្មវិធីរុករកការប្រើប្រាស់សម្រាប់ request នីមួយៗ ដែលភ្ជាប់ជាមួយ `usage_history`
-- `/dashboard/compression` — ការវិភាគការបង្ហាប់, ស្ថិតិ និងការចាត់តាំង pipeline
-- `/dashboard/api-manager` — វដ្តជីវិត API key និងសិទ្ធិប្រើប្រាស់ model
+- `/dashboard` — ចាប់ផ្តើមរហ័ស ទិដ្ឋភាពទូទៅនៃអ្នកផ្តល់សេវា +
+- `/dashboard/endpoint` — endpoint proxy + MCP + A2A + API
+- `/dashboard/providers` — ការតភ្ជាប់អ្នកផ្តល់សេវា និងលិខិតសម្គាល់
+- `/dashboard/combos` — យុទ្ធសាស្ត្របន្សំ, គំរូ, អ្នកបង្កើតជំហាន, ច្បាប់កំណត់ផ្លូវគំរូ, ការបញ្ជាទិញបន្តដោយដៃ
+- `/dashboard/auto-combo` — Auto Combo Engine: ទម្ងន់ពិន្ទុ, កញ្ចប់របៀប, ការកំណត់រោងចក្រនិម្មិតជាមុន, telemetry
+- `/dashboard/costs` — ការចំណាយសរុប និងការមើលឃើញតម្លៃ
+- `/dashboard/analytics` — ការវិភាគការប្រើប្រាស់ ការវាយតម្លៃ សុខភាពគោលដៅបន្សំ
+- ការត្រួតពិនិត្យ `/dashboard/limits` — quota/rate
+- `/dashboard/cli-tools` — CLI onboarding, runtime detection, config generation
+- `/dashboard/agents` — បានរកឃើញភ្នាក់ងារ ACP + ការចុះឈ្មោះភ្នាក់ងារផ្ទាល់ខ្លួន
+- `/dashboard/cloud-agents` — cloud-hosted agent tasks (Codex Cloud, Devin, Jules) និងវដ្ដកិច្ចការ
+- ការចុះបញ្ជីជំនាញ `/dashboard/skills` — A2A ការប្រតិបត្តិប្រអប់ខ្សាច់ កាតាឡុកជំនាញដែលភ្ជាប់មកជាមួយ
+- `/dashboard/memory` — ការត្រួតពិនិត្យការចងចាំការសន្ទនាជាប់លាប់ និងការទាញយកមកវិញ
+- `/dashboard/webhooks` — ការជាវ webhook ខាងក្រៅ ការបង្វិលសម្ងាត់ ព្យាយាមស្ថិតិម្តងទៀត
+- `/dashboard/batch` — batch ការបញ្ជូនការងារ និងវឌ្ឍនភាព
+- `/dashboard/cache` — អានតាមរយៈ និងហេតុផលស្ថិតិឃ្លាំងសម្ងាត់ ការគ្រប់គ្រងការបណ្តេញចេញ
+- `/dashboard/playground` — កន្លែងជជែកអន្តរកម្មប្រឆាំងនឹង combo/model ដែលបានកំណត់រចនាសម្ព័ន្ធណាមួយ។
+- `/dashboard/changelog` — in-app changelog viewer (renders `CHANGELOG.md`)
+- `/dashboard/runtime` — ឧបករណ៍បំបែកសៀគ្វីបន្តផ្ទាល់ ការចុះត្រជាក់ ការចាក់សោរគំរូ វគ្គ និងការជូនដំណឹងអំពីកូតា
+- `/dashboard/system/proxy` — ការកំណត់ប្រូកស៊ីខាងលើសម្រាប់ការតភ្ជាប់អ្នកផ្តល់សេវាក្រៅប្រទេស
+- `/dashboard/onboarding` — អ្នកជំនួយការដំឡើងដំណើរការដំបូងសម្រាប់ការដំឡើងថ្មី។
+- អ្នកផ្តល់សេវា`/dashboard/media-providers` — ដាក់ជាក្រុមតាមប្រភេទប្រព័ន្ធផ្សព្វផ្សាយ ដូចជារូបភាព វីដេអូ តន្ត្រី និងការនិយាយ
+- `/dashboard/search-tools` — ការធ្វើតេស្តអ្នកផ្តល់សេវាស្វែងរកនិងប្រវត្តិ
+- ពេលវេលាដំណើរការ `/dashboard/health` —, ឧបករណ៍បំបែកសៀគ្វី, ដែនកំណត់អត្រា, វគ្គត្រួតពិនិត្យកូតា
+- `/dashboard/logs` — request/proxy/audit/console កំណត់ហេតុ
+- ផ្ទាំងការកំណត់ប្រព័ន្ធ `/dashboard/settings` — (ទូទៅ ការកំណត់ផ្លូវ លំនាំដើមបន្សំ។ល។)
+- `/dashboard/context/caveman` — ច្បាប់បង្ហាប់ Caveman កញ្ចប់ភាសា ការមើលជាមុន និងរបៀបលទ្ធផល
+- `/dashboard/context/rtk` — RTK តម្រងលទ្ធផលពាក្យបញ្ជា ការមើលជាមុន និងការកំណត់សុវត្ថិភាពពេលដំណើរការ
+- `/dashboard/context/combos` — បានដាក់ឈ្មោះបំពង់បង្ហាប់ដែលត្រូវបានកំណត់ទៅការកំណត់ផ្លូវបន្សំ
+- ការត្រួតពិនិត្យអ្នកបកប្រែ`/dashboard/translator` — និងស្នើសុំមើលការបំប្លែងទ្រង់ទ្រាយជាមុន
+- កម្មវិធីរុករកកំណត់ហេតុសវនកម្មការអនុលោមតាម `/dashboard/audit` — ជាមួយនឹងការកំណត់ទំព័រ និងទិន្នន័យមេតាដែលមានរចនាសម្ព័ន្ធ
+- `/dashboard/usage` — per-request use browser linked to `usage_history`
+- `/dashboard/compression` — ការវិភាគការបង្ហាប់ ស្ថិតិ និងការចាត់តាំងបំពង់
+- `/dashboard/api-manager` — API key វដ្តជីវិត និងការអនុញ្ញាតគំរូ
 
-ស្រទាប់ UI៖ គ្រប់ទំព័រទាំងអស់ត្រូវបានបង្ហាញនៅក្នុង shell តែមួយ — `src/app/(dashboard)/layout.tsx` →
-`src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` (`SidebarProvider`/`SidebarInset` របស់ kit និង
-`Sidebar.tsx` ព្រមទាំង `Header.tsx` របស់ OmniRoute)។ ទំព័រនានា import ផ្នែកស្ថាបនារបស់ខ្លួនពី
-`@/shared/components` (adapter លើ Keak CI UI Kit ដែលបានបញ្ចូលក្នុង
-`packages/ui-kit`) ឬពី subpath នៃ component របស់ kit (`@omniroute/ui-kit/table`, `…/page-header`) ហើយ
-icon តាមរយៈ `<Icon>` (`ICON_MAP` → Lucide)។ Theme (`system` ជាលំនាំដើម, light/dark) និង token មកពី
-kit តាមរយៈ bridge នៅក្នុង `src/app/globals.css`។ ព័ត៌មានលម្អិត៖ `docs/architecture/DESIGN_SYSTEM.md`។
+UI ស្រទាប់៖ រាល់ទំព័របង្ហាញនៅខាងក្នុងសែលមួយ — `src/app/(dashboard)/layout.tsx` → `src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` ( `SidebarProvider`/`SidebarInset` របស់ឧបករណ៍ , OmniRoute's `Sidebar.tsx` និង `Header.tsx`) ។ ទំព័រនាំចូលប្លុកអគាររបស់ពួកគេពី `@/shared/components` (អាដាប់ទ័រលើអ្នកលក់ Keak CI UI Kit in `packages/ui-kit`) ឬពីផ្នែករងនៃសមាសភាគ (`@omniroute/ui-kit/table`, `…/page-header`) និងរូបតំណាងតាមរយៈ `<Icon>` (`ICON_MAP` → Lucide) ។ ស្បែក (`system` តាមលំនាំដើម light/dark) និងសញ្ញាសម្ងាត់មកពីឧបករណ៍តាមរយៈស្ពាននៅក្នុង `src/app/globals.css`។ ព័ត៌មានលម្អិត៖ `docs/architecture/DESIGN_SYSTEM.md`។
 
 ## បរិបទប្រព័ន្ធកម្រិតខ្ពស់
 
@@ -390,12 +384,12 @@ Cloud Agents គ្របដណ្តប់វេទិកាភ្នាក់�
 
 ### C. Guardrails
 
-ម៉ូឌុល guardrails គឺជាស្រទាប់ឧបករណ៍កណ្តាលដែលអាចផ្ទុកឡើងវិញបានយ៉ាងក្តៅគគុក ដែលត្រួតពិនិត្យសំណើ និងការឆ្លើយតបសម្រាប់ PII ការចាក់បញ្ចូលភ្លាមៗ និងខ្លឹមសារនៃចក្ខុវិស័យដែលមិនមានសុវត្ថិភាព។ ការរំលោភលើសៀគ្វីខ្លីនៃសំណើជាមួយ HTTP** ៥០៣** បូកនឹងកូដកំហុសដែលមានរចនាសម្ព័ន្ធ អនុញ្ញាតឱ្យអ្នកហៅទូរសព្ទខាងក្រោមព្យាយាមម្តងទៀត ឬសាខា។
+ម៉ូឌុល guardrails គឺជាស្រទាប់ឧបករណ៍កណ្តាលដែលអាចផ្ទុកឡើងវិញបានយ៉ាងក្តៅគគុក ដែលត្រួតពិនិត្យសំណើ និងការឆ្លើយតបសម្រាប់ PII ការចាក់បញ្ចូលភ្លាមៗ និងខ្លឹមសារនៃចក្ខុវិស័យដែលមិនមានសុវត្ថិភាព។ ការរំលោភបំពានសៀគ្វីខ្លីនៃសំណើជាមួយ HTTP** ៥០៣** បូកនឹងកូដកំហុសដែលមានរចនាសម្ព័ន្ធ អនុញ្ញាតឱ្យអ្នកហៅទូរសព្ទខាងក្រោមព្យាយាមម្តងទៀត ឬសាខា។
 
 - ឫសម៉ូឌុល៖ `src/lib/guardrails/` (`base.ts`, `registry.ts`, `piiMasker.ts`, `promptInjection.ts`, `visionBridge.ts`, `visionBridgeHelpers.ts`)
 - ផ្ទុកឡើងវិញយ៉ាងក្តៅគគុក៖ នាឡិកាចុះបញ្ជីសម្រាប់ការផ្លាស់ប្តូរការកំណត់ និងបង្កើតខ្សែសង្វាក់ឡើងវិញនៅនឹងកន្លែង
-- ចំណុចភ្ជាប់៖ ធាតុកម្មវិធីគ្រប់គ្រងការជជែក, កម្មវិធីដោះស្រាយការបង្កើតរូបភាព, ទឹកអនាម័យឆ្លើយតប
-- កិច្ចសន្យាHTTP ៖ បំពានលើផ្ទៃដូច `503` ជាមួយ `error.code = "GUARDRAIL_VIOLATION"`
+- ចំណុចភ្ជាប់៖ ធាតុកម្មវិធីគ្រប់គ្រងការជជែក អ្នកគ្រប់គ្រងបង្កើតរូបភាព ទឹកអនាម័យឆ្លើយតប
+- កិច្ចសន្យាHTTP ៖ រំលោភលើផ្ទៃដូច `503` ជាមួយ `error.code = "GUARDRAIL_VIOLATION"`
 
 សម្រាប់ការកំណត់ច្បាប់ និងការកំណត់កម្រិត សូមមើល [`docs/security/GUARDRAILS.md`](../security/GUARDRAILS.md) ។
 
@@ -405,7 +399,7 @@ Cloud Agents គ្របដណ្តប់វេទិកាភ្នាក់�
 
 ផ្លូវជជែកផ្ទាល់ហៅ `enforceApiKeyPolicy()` ពី `src/shared/utils/apiKeyPolicy.ts`; ការអនុញ្ញាតនៃម៉ូដែលដែលបានដោះស្រាយ និងសមាជិកបន្សំត្រូវបានអនុវត្តនៅក្នុង `src/sse/handlers/chat/resolvedModelPolicy.ts`។ ធាតុដែលបង្ហោះដោយខ្លួនឯងនៅក្នុង `src/app/api/v1/chat/completions/route.ts` ក៏អនុវត្តគោលការណ៍ API-key មុនពេលបញ្ជូន។ ដំណោះស្រាយបន្សំដំណើរការតាមរយៈ `open-sse/services/combo.ts`។
 
-`src/domain/policyEngine.ts`, `src/domain/comboResolver.ts` និង `src/lib/container.ts` នៅតែជាកិច្ចសន្យាសាកល្បង មិនមែនជាខ្សែនៃផ្លូវស្នើសុំនោះទេ។ កុងតឺន័រចុះឈ្មោះម៉ាស៊ីនគោលការណ៍ ប៉ុន្តែផ្លូវស្នើសុំផលិតកម្មដែលបានត្រួតពិនិត្យមិនដោះស្រាយវាទេ។ ការផ្លាស់ប្តូរកិច្ចសន្យាទាំងនោះតែម្នាក់ឯងមិនផ្លាស់ប្តូរគោលការណ៍ជជែកផ្ទាល់ ឬការកំណត់ផ្លូវបន្សំទេ។ ការភ្ជាប់ ឬដកពួកវាចេញ ទាមទារការសម្រេចចិត្តរចនាដាច់ដោយឡែក។
+`src/domain/policyEngine.ts`, `src/domain/comboResolver.ts` និង `src/lib/container.ts` នៅតែជាកិច្ចសន្យាសាកល្បង មិនមែនជាខ្សែនៃផ្លូវសំណើនោះទេ។ កុងតឺន័រចុះឈ្មោះម៉ាស៊ីនគោលការណ៍ ប៉ុន្តែផ្លូវស្នើសុំផលិតកម្មដែលបានត្រួតពិនិត្យមិនដោះស្រាយវាទេ។ ការផ្លាស់ប្តូរកិច្ចសន្យាទាំងនោះតែម្នាក់ឯងមិនផ្លាស់ប្តូរគោលការណ៍ជជែកផ្ទាល់ ឬការកំណត់ផ្លូវបន្សំទេ។ ការភ្ជាប់ ឬដកពួកវាចេញ ទាមទារការសម្រេចចិត្តរចនាដាច់ដោយឡែក។
 
 - ម៉ាស៊ីនគោលការណ៍ដែលបានបម្រុងទុក៖ `src/domain/policyEngine.ts` — lockout → budget → ការវាយតម្លៃធ្លាក់ចុះ
 - ច្បាប់ចំណាយ៖ `src/domain/costRules.ts`
@@ -441,6 +435,8 @@ Cloud Agents គ្របដណ្តប់វេទិកាភ្នាក់�
 ### F. Workflow FSM និង Task-Aware Router
 
 រ៉ោតទ័រដែលដឹកនាំដោយម៉ាស៊ីនដែលមានកម្រិតកំណត់ដែលដាក់នៅខាងលើការជ្រើសរើសបន្សំដើម្បីចរាចរដោយផ្ទាល់ដោយផ្អែកលើដំណាក់កាលនៃដំណើរការការងារដែលបានរកឃើញ (ការធ្វើផែនការ ការប្រតិបត្តិ ការពិនិត្យឡើងវិញ) និងភាពពាក់ព័ន្ធនៃកិច្ចការផ្ទៃខាងក្រោយ។
+
+នៅពេលដែលរ៉ោតទ័រដឹងអំពីកិច្ចការជ្រើសរើសផ្លូវ `auto` ដែលនឹងត្រូវបាន [បដិសេធ](../routing/AUTO-COMBO.md#when-an-auto-route-is-refused-http-503) សំណើនឹងរក្សាគំរូដែលវាស្នើសុំ (`src/sse/handlers/chat/taskAwareRoute.ts`) ។
 
 - លំហូរការងារ FSM: `open-sse/services/workflowFSM.ts`
 - រ៉ោតទ័រដែលដឹងអំពីកិច្ចការ៖ `open-sse/services/taskAwareRouter.ts`
@@ -865,35 +861,35 @@ flowchart LR
 
 អ្នកផ្តល់សេវានីមួយៗមានប្រតិបត្តិករឯកទេសដែលពង្រីក `BaseExecutor` (ក្នុង `open-sse/executors/base.ts`) ដែលផ្តល់ការកសាង URL ការសាងសង់បឋមកថា ព្យាយាមម្តងទៀតជាមួយនឹងការបិទឡើងវិញអិចស្ប៉ូណង់ស្យែល ទំពក់ផ្ទុកព័ត៌មានសម្ងាត់ និងវិធីសាស្ត្រតម្រៀប `execute()` ។
 
-| ប្រតិបត្តិករ              | អ្នកផ្គត់ផ្គង់                                                                                                                                              | ការគ្រប់គ្រងពិសេស                                                                |
-| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `DefaultExecutor`         | OpenAI, Claude, Gemini, Qwen, OpenRouter, GLM, Kimi, MiniMax, DeepSeek, Groq, xAI, Mistral, ងឿងឆ្ងល់ , Together, Fireworks, Cerebras, Cohere, NVIDIA ជាដើម។ | ការកំណត់រចនាសម្ព័ន្ធ URL/header ថាមវន្តសម្រាប់អ្នកផ្តល់សេវា                      |
-| `AntigravityExecutor`     | Google Antigravity                                                                                                                                          | project/session IDs ផ្ទាល់ខ្លួន, ព្យាយាមម្តងទៀត-បន្ទាប់ពីការញែក, 429 obfuscation |
-| `AzureOpenAIExecutor`     | Azure OpenAI                                                                                                                                                | ការកំណត់ផ្លូវដោយផ្អែកលើការដាក់ឱ្យប្រើប្រាស់ ការអនុវត្តសំណួរកំណែ api              |
-| `BlackboxWebExecutor`     | ប្រអប់ខ្មៅ AI (របៀបគេហទំព័រ)                                                                                                                                | វេនវេនលើបណ្តាញជាមួយនឹងការត្រាប់តាម TLS ស្នាមម្រាមដៃ                              |
-| `ClaudeIdentityExecutor`  | Claude.ai (ផ្លូវ CCH )                                                                                                                                      | ការដាក់កំហិត + tool-remap pipelines រាងស្នាមម្រាមដៃ                              |
-| `CliProxyApiExecutor`     | អ្នកផ្តល់សេវាដែលត្រូវគ្នា CLIProxyAPI                                                                                                                       | ការផ្ទៀងផ្ទាត់ផ្ទាល់ខ្លួន និងការគ្រប់គ្រងពិធីការ                                 |
-| `CloudflareAiExecutor`    | Cloudflare កម្មករ AI                                                                                                                                        | ការចាក់បញ្ចូលគណនី ID, ការតាមដានការប្រើប្រាស់ផ្អែកលើណឺរ៉ូន                        |
-| `CodexExecutor`           | OpenAI Codex                                                                                                                                                | ចាក់បញ្ចូលសេចក្តីណែនាំអំពីប្រព័ន្ធ បង្ខំឱ្យមានការប្រឹងប្រែងវែកញែក                |
-| `ChatGptWebCodexExecutor` | ChatGPT គេហទំព័រ (Codex)                                                                                                                                    | Browser-session ឆ្លើយតបស្ពាន API ជាមួយនឹងការខ្ទាស់ thread/turn                   |
-| `CommandCodeExecutor`     | កូដបញ្ជា                                                                                                                                                    | OAuth + ការបង្វិលបឋមកថាក្នុងមួយវគ្គ                                              |
-| `CursorExecutor`          | Cursor IDE                                                                                                                                                  | ពិធីការ ConnectRPC, ការអ៊ិនកូដ Protobuf, ស្នើសុំចុះហត្ថលេខាតាមរយៈ checksum       |
-| `DevinCliExecutor`        | Devin CLI                                                                                                                                                   | ការភ្ជាប់វដ្តជីវិតការងារ Devin តាមរយៈម៉ូឌុលភ្នាក់ងារពពក                          |
-| `GithubExecutor`          | GitHub Copilot                                                                                                                                              | Copilot token refresh, បឋមកថា VSCode-ត្រាប់តាម                                   |
-| `GitlabExecutor`          | GitLab Duo                                                                                                                                                  | GitLab OAuth + project-scoped routing                                            |
-| `GlmExecutor`             | Z.AI GLM (រួមបញ្ចូលការកំណត់ជាមុន `glmt` )                                                                                                                   | ការគិត-ថវិកាដឹង, GLMT កំណត់ជាមុនថេរ                                              |
-| `GrokWebExecutor`         | គេហទំព័រ xAI Grok                                                                                                                                           | វេនវេនបណ្តាញ ការជ្រើសរើសរបៀប (think/standard)                                    |
-| `KieExecutor`             | KIE                                                                                                                                                         | ការចេញសញ្ញាសម្ងាត់ផ្ទាល់ខ្លួនជាមួយនឹងយុថ្កាសម័យបង្វិល                            |
-| `KiroExecutor`            | AWS CodeWhisperer/Kiro                                                                                                                                      | AWS EventStream ការបម្លែងទ្រង់ទ្រាយគោលពីរ → SSE                                  |
+| ប្រតិបត្តិករ                  | អ្នកផ្គត់ផ្គង់                                                                                                                                                 | ការគ្រប់គ្រងពិសេស                                                           |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `DefaultExecutor`         | OpenAI, Claude, Gemini, Qwen, OpenRouter, GLM, Kimi, MiniMax, DeepSeek, Groq, xAI, Mistral, ងឿងឆ្ងល់ , Together, Fireworks, Cerebras, Cohere, NVIDIA ជាដើម។ | ការកំណត់រចនាសម្ព័ន្ធ URL/header ថាមវន្តសម្រាប់អ្នកផ្តល់សេវា                        |
+| `AntigravityExecutor`     | Google Antigravity                                                                                                                                        | project/session IDs ផ្ទាល់ខ្លួន, ព្យាយាមម្តងទៀត-បន្ទាប់ពីការញែក, 429 obfuscation |
+| `AzureOpenAIExecutor`     | Azure OpenAI                                                                                                                                              | ការកំណត់ផ្លូវដោយផ្អែកលើការដាក់ឱ្យប្រើប្រាស់ ការអនុវត្តសំណួរកំណែ api                    |
+| `BlackboxWebExecutor`     | ប្រអប់ខ្មៅ AI (របៀបគេហទំព័រ)                                                                                                                                   | វេនវេនលើបណ្តាញជាមួយនឹងការត្រាប់តាម TLS ស្នាមម្រាមដៃ                            |
+| `ClaudeIdentityExecutor`  | Claude.ai (ផ្លូវ CCH )                                                                                                                                      | ការដាក់កំហិត + tool-remap pipelines រាងស្នាមម្រាមដៃ                          |
+| `CliProxyApiExecutor`     | អ្នកផ្តល់សេវាដែលត្រូវគ្នា CLIProxyAPI                                                                                                                           | ការផ្ទៀងផ្ទាត់ផ្ទាល់ខ្លួន និងការគ្រប់គ្រងពិធីការ                                     |
+| `CloudflareAiExecutor`    | Cloudflare កម្មករ AI                                                                                                                                       | ការចាក់បញ្ចូលគណនី ID, ការតាមដានការប្រើប្រាស់ផ្អែកលើណឺរ៉ូន                          |
+| `CodexExecutor`           | OpenAI Codex                                                                                                                                              | ចាក់បញ្ចូលសេចក្តីណែនាំអំពីប្រព័ន្ធ បង្ខំឱ្យមានការប្រឹងប្រែងវែកញែក                        |
+| `ChatGptWebCodexExecutor` | ChatGPT គេហទំព័រ (Codex)                                                                                                                                    | Browser-session ឆ្លើយតបស្ពាន API ជាមួយនឹងការខ្ទាស់ thread/turn                |
+| `CommandCodeExecutor`     | កូដបញ្ជា                                                                                                                                                    | OAuth + ការបង្វិលបឋមកថាក្នុងមួយវគ្គ                                           |
+| `CursorExecutor`          | Cursor IDE                                                                                                                                                | ពិធីការ ConnectRPC, ការអ៊ិនកូដ Protobuf, ស្នើសុំចុះហត្ថលេខាតាមរយៈ checksum        |
+| `DevinCliExecutor`        | Devin CLI                                                                                                                                                 | ការភ្ជាប់វដ្តជីវិតការងារ Devin តាមរយៈម៉ូឌុលភ្នាក់ងារពពក                           |
+| `GithubExecutor`          | GitHub Copilot                                                                                                                                            | Copilot token refresh, បឋមកថា VSCode-ត្រាប់តាម                            |
+| `GitlabExecutor`          | GitLab Duo                                                                                                                                                | GitLab OAuth + project-scoped routing                                   |
+| `GlmExecutor`             | Z.AI GLM (រួមបញ្ចូលការកំណត់ជាមុន `glmt` )                                                                                                                       | ការគិត-ថវិកាដឹង, GLMT កំណត់ជាមុនថេរ                                           |
+| `GrokWebExecutor`         | គេហទំព័រ xAI Grok                                                                                                                                           | វេនវេនបណ្តាញ ការជ្រើសរើសរបៀប (think/standard)                             |
+| `KieExecutor`             | KIE                                                                                                                                                       | ការចេញសញ្ញាសម្ងាត់ផ្ទាល់ខ្លួនជាមួយនឹងយុថ្កាសម័យបង្វិល                                 |
+| `KiroExecutor`            | AWS CodeWhisperer/Kiro                                                                                                                                    | AWS EventStream ការបម្លែងទ្រង់ទ្រាយគោលពីរ → SSE                              |
 | `MuseSparkWebExecutor`    | Muse Spark (គេហទំព័រ)                                                                                                                                       | វេនវេនតាមអ៊ីនធឺណិតជាមួយនឹងការភ្ជាប់រូបភាព-សារ                                    |
-| `NlpCloudExecutor`        | NLP ពពក                                                                                                                                                     | ទម្រង់រាងកាយសំណើជាក់លាក់របស់អ្នកផ្តល់សេវា                                        |
-| `OpenCodeExecutor`        | OpenCode                                                                                                                                                    | ការដំឡើងអ្នកផ្តល់សេវាដែលត្រូវគ្នាAI SDK                                          |
-| `PerplexityWebExecutor`   | បណ្តាញភាពច្របូកច្របល់                                                                                                                                       | វេនវេនបណ្តាញសម្រាប់ការបន្តការជជែក                                                |
-| `PetalsExecutor`          | Petals ចែកចាយសេចក្តីសន្និដ្ឋាន                                                                                                                              | ផ្លូវនៃហ្វូងវិមជ្ឈការ                                                            |
-| `PollinationsExecutor`    | លំអង AI                                                                                                                                                     | មិនទាមទារសោ API សំណើមានកំណត់អត្រា                                                |
-| `QoderExecutor`           | Qoder AI                                                                                                                                                    | ការគាំទ្រ PAT និង OAuth ថ្នាក់ឥតគិតថ្លៃពហុគំរូ                                   |
-| `VertexExecutor`          | Google Vertex AI                                                                                                                                            | ការផ្ទៀងផ្ទាត់គណនីសេវាកម្ម ចំណុចបញ្ចប់ផ្អែកលើតំបន់                               |
-| `DevinDesktopExecutor`    | Devin ផ្ទៃតុ                                                                                                                                                | បាននាំចូល API key + Connect-protobuf chat streaming                              |
+| `NlpCloudExecutor`        | NLP ពពក                                                                                                                                                   | ទម្រង់រាងកាយសំណើជាក់លាក់របស់អ្នកផ្តល់សេវា                                        |
+| `OpenCodeExecutor`        | OpenCode                                                                                                                                                  | ការដំឡើងអ្នកផ្តល់សេវាដែលត្រូវគ្នាAI SDK                                        |
+| `PerplexityWebExecutor`   | បណ្តាញភាពច្របូកច្របល់                                                                                                                                          | វេនវេនបណ្តាញសម្រាប់ការបន្តការជជែក                                           |
+| `PetalsExecutor`          | Petals ចែកចាយសេចក្តីសន្និដ្ឋាន                                                                                                                                 | ផ្លូវនៃហ្វូងវិមជ្ឈការ                                                         |
+| `PollinationsExecutor`    | លំអង AI                                                                                                                                                    | មិនទាមទារសោ API សំណើមានកំណត់អត្រា                                            |
+| `QoderExecutor`           | Qoder AI                                                                                                                                                  | ការគាំទ្រ PAT និង OAuth ថ្នាក់ឥតគិតថ្លៃពហុគំរូ                                    |
+| `VertexExecutor`          | Google Vertex AI                                                                                                                                          | ការផ្ទៀងផ្ទាត់គណនីសេវាកម្ម ចំណុចបញ្ចប់ផ្អែកលើតំបន់                                  |
+| `DevinDesktopExecutor`    | Devin ផ្ទៃតុ                                                                                                                                                | បាននាំចូល API key + Connect-protobuf chat streaming                       |
 
 អ្នកផ្តល់សេវាផ្សេងទៀតទាំងអស់ (រួមទាំងថ្នាំងដែលឆបគ្នាផ្ទាល់ខ្លួន) ប្រើ `DefaultExecutor`។
 
@@ -910,64 +906,64 @@ flowchart LR
 > [`docs/reference/PROVIDER_REFERENCE.md`](../reference/PROVIDER_REFERENCE.md) (បានបង្កើតដោយស្វ័យប្រវត្តិ) ឬប្រភព
 > ផ្លូវការនៅ `src/shared/constants/providers.ts` (បានផ្ទៀងផ្ទាត់ដោយ Zod នៅពេលផ្ទុក)។
 
-| អ្នកផ្តល់សេវា       | ទម្រង់           | ការផ្ទៀងផ្ទាត់អត្តសញ្ញាណ   | ស្ទ្រីម          | មិនស្ទ្រីម | ការធ្វើឱ្យថូខឹនថ្មីឡើងវិញ | API ការប្រើប្រាស់         |
-| ------------------- | ---------------- | -------------------------- | ---------------- | ---------- | ------------------------- | ------------------------- |
-| Claude              | claude           | កូនសោ API / OAuth          | ✅               | ✅         | ✅                        | ⚠️ សម្រាប់តែអ្នកគ្រប់គ្រង |
-| Gemini              | gemini           | កូនសោ API / OAuth          | ✅               | ✅         | ✅                        | ⚠️ Cloud Console          |
-| Antigravity         | antigravity      | OAuth                      | ✅               | ✅         | ✅                        | ✅ API កូតាពេញលេញ         |
-| OpenAI              | openai           | កូនសោ API                  | ✅               | ✅         | ❌                        | ❌                        |
-| Codex               | openai-responses | OAuth                      | ✅ បង្ខំ         | ❌         | ✅                        | ✅ ដែនកំណត់អត្រា          |
-| ChatGPT Web (Codex) | openai-responses | សម័យកម្មកម្មវិធីរុករក      | ✅ បង្ខំ         | ❌         | ❌                        | ❌                        |
-| GitHub Copilot      | openai           | OAuth + ថូខឹន Copilot      | ✅               | ✅         | ✅                        | ✅ ទិដ្ឋភាពកូតាតាមពេលវេលា |
-| Cursor              | cursor           | Checksum ផ្ទាល់ខ្លួន       | ✅               | ✅         | ❌                        | ❌                        |
-| Kiro                | kiro             | AWS SSO OIDC               | ✅ (EventStream) | ❌         | ✅                        | ✅ ដែនកំណត់ការប្រើប្រាស់  |
-| Qoder               | openai           | OAuth / PAT                | ✅               | ✅         | ✅                        | ⚠️ ក្នុងមួយសំណើ           |
-| Kilo Code           | openai           | OAuth                      | ✅               | ✅         | ✅                        | ❌                        |
-| Cline               | openai           | OAuth                      | ✅               | ✅         | ✅                        | ❌                        |
-| Kimi Coding         | openai           | OAuth                      | ✅               | ✅         | ✅                        | ❌                        |
-| OpenRouter          | openai           | កូនសោ API                  | ✅               | ✅         | ❌                        | ❌                        |
-| GLM/Kimi/MiniMax    | claude           | កូនសោ API                  | ✅               | ✅         | ❌                        | ❌                        |
-| DeepSeek            | openai           | កូនសោ API                  | ✅               | ✅         | ❌                        | ❌                        |
-| Groq                | openai           | កូនសោ API                  | ✅               | ✅         | ❌                        | ❌                        |
-| xAI (Grok)          | openai           | កូនសោ API                  | ✅               | ✅         | ❌                        | ❌                        |
-| Mistral             | openai           | កូនសោ API                  | ✅               | ✅         | ❌                        | ❌                        |
-| Perplexity          | openai           | កូនសោ API                  | ✅               | ✅         | ❌                        | ❌                        |
-| Together AI         | openai           | កូនសោ API                  | ✅               | ✅         | ❌                        | ❌                        |
-| Fireworks AI        | openai           | កូនសោ API                  | ✅               | ✅         | ❌                        | ❌                        |
-| Cerebras            | openai           | កូនសោ API                  | ✅               | ✅         | ❌                        | ❌                        |
-| Cohere              | openai           | កូនសោ API                  | ✅               | ✅         | ❌                        | ❌                        |
-| NVIDIA NIM          | openai           | កូនសោ API                  | ✅               | ✅         | ❌                        | ❌                        |
-| Cloudflare AI       | openai           | ថូខឹន API + លេខសម្គាល់គណនី | ✅               | ✅         | ❌                        | ❌                        |
-| Pollinations        | openai           | គ្មាន (មិនត្រូវការកូនសោ)   | ✅               | ✅         | ❌                        | ❌                        |
-| Scaleway AI         | openai           | កូនសោ API                  | ✅               | ✅         | ❌                        | ❌                        |
-| LongCat             | openai           | កូនសោ API                  | ✅               | ✅         | ❌                        | ❌                        |
-| Ollama Cloud        | openai           | កូនសោ API (ស្រេចចិត្ត)     | ✅               | ✅         | ❌                        | ❌                        |
-| HuggingFace         | openai           | កូនសោ API                  | ✅               | ✅         | ❌                        | ❌                        |
-| Nebius              | openai           | កូនសោ API                  | ✅               | ✅         | ❌                        | ❌                        |
-| SiliconFlow         | openai           | កូនសោ API                  | ✅               | ✅         | ❌                        | ❌                        |
-| Hyperbolic          | openai           | កូនសោ API                  | ✅               | ✅         | ❌                        | ❌                        |
-| Vertex AI           | gemini           | គណនីសេវាកម្ម               | ✅               | ✅         | ✅                        | ⚠️ Cloud Console          |
-| Command Code        | openai           | OAuth                      | ✅               | ✅         | ✅                        | ⚠️ ក្នុងមួយសំណើ           |
-| Z.AI / GLM          | openai           | កូនសោ API / OAuth          | ✅               | ✅         | ❌                        | ❌                        |
-| GLMT (កំណត់ជាមុន)   | claude           | កូនសោ API                  | ✅               | ✅         | ❌                        | ⚠️ ក្នុងមួយសំណើ           |
-| Kimi Coding         | openai           | OAuth / កូនសោ API          | ✅               | ✅         | ✅                        | ❌                        |
-| KIE                 | openai           | កូនសោ API                  | ✅               | ✅         | ❌                        | ❌                        |
-| Devin Desktop       | openai           | កូនសោ API ដែលបាននាំចូល     | ✅ (Connect→SSE) | ✅         | ❌                        | ⚠️ ក្នុងមួយសំណើ           |
-| GitLab Duo          | openai           | OAuth (GitLab)             | ✅               | ✅         | ✅                        | ❌                        |
-| Devin CLI           | openai           | ការចូល CLI មូលដ្ឋាន        | ✅               | ✅         | ❌                        | ✅ API កិច្ចការ           |
-| Codex Cloud         | openai-responses | OAuth                      | ✅               | ❌         | ✅                        | ✅ ដែនកំណត់អត្រា          |
-| Jules               | openai           | OAuth                      | ✅               | ✅         | ✅                        | ✅ API កិច្ចការ           |
-| AgentRouter         | openai           | កូនសោ API                  | ✅               | ✅         | ❌                        | ❌                        |
-| Grok-Web            | openai           | Cookie សម័យកម្ម            | ✅               | ✅         | ❌                        | ❌                        |
-| Perplexity-Web      | openai           | Cookie សម័យកម្ម            | ✅               | ✅         | ❌                        | ❌                        |
-| BlackBox-Web        | openai           | Cookie សម័យកម្ម + TLS      | ✅               | ✅         | ❌                        | ❌                        |
-| Muse-Spark-Web      | openai           | Cookie សម័យកម្ម            | ✅               | ✅         | ❌                        | ❌                        |
-| ModelScope          | openai           | កូនសោ API                  | ✅               | ✅         | ❌                        | ⚠️ គោលការណ៍កូតា           |
-| BazaarLink          | openai           | កូនសោ API                  | ✅               | ✅         | ❌                        | ❌                        |
-| Petals              | openai           | គ្មាន                      | ✅               | ✅         | ❌                        | ❌                        |
-| Qoder               | openai           | OAuth / PAT                | ✅               | ✅         | ✅                        | ⚠️ ក្នុងមួយសំណើ           |
-| OpenCode (Go/Zen)   | openai           | OAuth                      | ✅               | ✅         | ✅                        | ❌                        |
-| CLIProxyAPI         | openai           | ផ្ទាល់ខ្លួន                | ✅               | ✅         | ❌                        | ❌                        |
+| អ្នកផ្តល់សេវា          | ទម្រង់             | ការផ្ទៀងផ្ទាត់អត្តសញ្ញាណ   | ស្ទ្រីម             | មិនស្ទ្រីម | ការធ្វើឱ្យថូខឹនថ្មីឡើងវិញ | API ការប្រើប្រាស់         |
+| ------------------- | ---------------- | --------------------- | ---------------- | ------ | ------------------ | ---------------------- |
+| Claude              | claude           | កូនសោ API / OAuth      | ✅               | ✅     | ✅                 | ⚠️ សម្រាប់តែអ្នកគ្រប់គ្រង    |
+| Gemini              | gemini           | កូនសោ API / OAuth      | ✅               | ✅     | ✅                 | ⚠️ Cloud Console       |
+| Antigravity         | antigravity      | OAuth                 | ✅               | ✅     | ✅                 | ✅ API កូតាពេញលេញ       |
+| OpenAI              | openai           | កូនសោ API              | ✅               | ✅     | ❌                 | ❌                     |
+| Codex               | openai-responses | OAuth                 | ✅ បង្ខំ           | ❌     | ✅                 | ✅ ដែនកំណត់អត្រា          |
+| ChatGPT Web (Codex) | openai-responses | សម័យកម្មកម្មវិធីរុករក       | ✅ បង្ខំ           | ❌     | ❌                 | ❌                     |
+| GitHub Copilot      | openai           | OAuth + ថូខឹន Copilot   | ✅               | ✅     | ✅                 | ✅ ទិដ្ឋភាពកូតាតាមពេលវេលា |
+| Cursor              | cursor           | Checksum ផ្ទាល់ខ្លួន      | ✅               | ✅     | ❌                 | ❌                     |
+| Kiro                | kiro             | AWS SSO OIDC          | ✅ (EventStream) | ❌     | ✅                 | ✅ ដែនកំណត់ការប្រើប្រាស់    |
+| Qoder               | openai           | OAuth / PAT           | ✅               | ✅     | ✅                 | ⚠️ ក្នុងមួយសំណើ            |
+| Kilo Code           | openai           | OAuth                 | ✅               | ✅     | ✅                 | ❌                     |
+| Cline               | openai           | OAuth                 | ✅               | ✅     | ✅                 | ❌                     |
+| Kimi Coding         | openai           | OAuth                 | ✅               | ✅     | ✅                 | ❌                     |
+| OpenRouter          | openai           | កូនសោ API              | ✅               | ✅     | ❌                 | ❌                     |
+| GLM/Kimi/MiniMax    | claude           | កូនសោ API              | ✅               | ✅     | ❌                 | ❌                     |
+| DeepSeek            | openai           | កូនសោ API              | ✅               | ✅     | ❌                 | ❌                     |
+| Groq                | openai           | កូនសោ API              | ✅               | ✅     | ❌                 | ❌                     |
+| xAI (Grok)          | openai           | កូនសោ API              | ✅               | ✅     | ❌                 | ❌                     |
+| Mistral             | openai           | កូនសោ API              | ✅               | ✅     | ❌                 | ❌                     |
+| Perplexity          | openai           | កូនសោ API              | ✅               | ✅     | ❌                 | ❌                     |
+| Together AI         | openai           | កូនសោ API              | ✅               | ✅     | ❌                 | ❌                     |
+| Fireworks AI        | openai           | កូនសោ API              | ✅               | ✅     | ❌                 | ❌                     |
+| Cerebras            | openai           | កូនសោ API              | ✅               | ✅     | ❌                 | ❌                     |
+| Cohere              | openai           | កូនសោ API              | ✅               | ✅     | ❌                 | ❌                     |
+| NVIDIA NIM          | openai           | កូនសោ API              | ✅               | ✅     | ❌                 | ❌                     |
+| Cloudflare AI       | openai           | ថូខឹន API + លេខសម្គាល់គណនី | ✅               | ✅     | ❌                 | ❌                     |
+| Pollinations        | openai           | គ្មាន (មិនត្រូវការកូនសោ)   | ✅               | ✅     | ❌                 | ❌                     |
+| Scaleway AI         | openai           | កូនសោ API              | ✅               | ✅     | ❌                 | ❌                     |
+| LongCat             | openai           | កូនសោ API              | ✅               | ✅     | ❌                 | ❌                     |
+| Ollama Cloud        | openai           | កូនសោ API (ស្រេចចិត្ត)    | ✅               | ✅     | ❌                 | ❌                     |
+| HuggingFace         | openai           | កូនសោ API              | ✅               | ✅     | ❌                 | ❌                     |
+| Nebius              | openai           | កូនសោ API              | ✅               | ✅     | ❌                 | ❌                     |
+| SiliconFlow         | openai           | កូនសោ API              | ✅               | ✅     | ❌                 | ❌                     |
+| Hyperbolic          | openai           | កូនសោ API              | ✅               | ✅     | ❌                 | ❌                     |
+| Vertex AI           | gemini           | គណនីសេវាកម្ម            | ✅               | ✅     | ✅                 | ⚠️ Cloud Console       |
+| Command Code        | openai           | OAuth                 | ✅               | ✅     | ✅                 | ⚠️ ក្នុងមួយសំណើ            |
+| Z.AI / GLM          | openai           | កូនសោ API / OAuth      | ✅               | ✅     | ❌                 | ❌                     |
+| GLMT (កំណត់ជាមុន)      | claude           | កូនសោ API              | ✅               | ✅     | ❌                 | ⚠️ ក្នុងមួយសំណើ            |
+| Kimi Coding         | openai           | OAuth / កូនសោ API      | ✅               | ✅     | ✅                 | ❌                     |
+| KIE                 | openai           | កូនសោ API              | ✅               | ✅     | ❌                 | ❌                     |
+| Devin Desktop       | openai           | កូនសោ API ដែលបាននាំចូល   | ✅ (Connect→SSE) | ✅     | ❌                 | ⚠️ ក្នុងមួយសំណើ            |
+| GitLab Duo          | openai           | OAuth (GitLab)        | ✅               | ✅     | ✅                 | ❌                     |
+| Devin CLI           | openai           | ការចូល CLI មូលដ្ឋាន      | ✅               | ✅     | ❌                 | ✅ API កិច្ចការ          |
+| Codex Cloud         | openai-responses | OAuth                 | ✅               | ❌     | ✅                 | ✅ ដែនកំណត់អត្រា          |
+| Jules               | openai           | OAuth                 | ✅               | ✅     | ✅                 | ✅ API កិច្ចការ          |
+| AgentRouter         | openai           | កូនសោ API              | ✅               | ✅     | ❌                 | ❌                     |
+| Grok-Web            | openai           | Cookie សម័យកម្ម         | ✅               | ✅     | ❌                 | ❌                     |
+| Perplexity-Web      | openai           | Cookie សម័យកម្ម         | ✅               | ✅     | ❌                 | ❌                     |
+| BlackBox-Web        | openai           | Cookie សម័យកម្ម + TLS   | ✅               | ✅     | ❌                 | ❌                     |
+| Muse-Spark-Web      | openai           | Cookie សម័យកម្ម         | ✅               | ✅     | ❌                 | ❌                     |
+| ModelScope          | openai           | កូនសោ API              | ✅               | ✅     | ❌                 | ⚠️ គោលការណ៍កូតា          |
+| BazaarLink          | openai           | កូនសោ API              | ✅               | ✅     | ❌                 | ❌                     |
+| Petals              | openai           | គ្មាន                  | ✅               | ✅     | ❌                 | ❌                     |
+| Qoder               | openai           | OAuth / PAT           | ✅               | ✅     | ✅                 | ⚠️ ក្នុងមួយសំណើ            |
+| OpenCode (Go/Zen)   | openai           | OAuth                 | ✅               | ✅     | ✅                 | ❌                     |
+| CLIProxyAPI         | openai           | ផ្ទាល់ខ្លួន               | ✅               | ✅     | ❌                 | ❌                     |
 
 ## វិសាលភាពនៃការបម្លែងទ្រង់ទ្រាយ
 
@@ -1003,25 +999,25 @@ flowchart LR
 
 ## Endpoint API ដែលគាំទ្រ
 
-| Endpoint                                           | ទ្រង់ទ្រាយ                 | Handler                                                                                              |
-| -------------------------------------------------- | -------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `POST /v1/chat/completions`                        | ការជជែក OpenAI             | `src/sse/handlers/chat.ts`                                                                           |
-| `POST /v1/messages`                                | សារ Claude                 | Handler ដូចគ្នា (រកឃើញដោយស្វ័យប្រវត្តិ)                                                              |
-| `POST /v1/responses`                               | Responses របស់ OpenAI      | `open-sse/handlers/responsesHandler.ts`                                                              |
-| `POST /v1/embeddings`                              | Embeddings របស់ OpenAI     | `open-sse/handlers/embeddings.ts`                                                                    |
-| `GET /v1/embeddings`                               | បញ្ជីម៉ូដែល                | ផ្លូវ API                                                                                            |
-| `POST /v1/images/generations`                      | រូបភាព OpenAI              | `open-sse/handlers/imageGeneration.ts`                                                               |
-| `GET /v1/images/generations`                       | បញ្ជីម៉ូដែល                | ផ្លូវ API                                                                                            |
-| `POST /v1/providers/{provider}/chat/completions`   | ការជជែក OpenAI             | ផ្លូវដាច់ដោយឡែកសម្រាប់អ្នកផ្ដល់សេវានីមួយៗ ជាមួយការផ្ទៀងផ្ទាត់ម៉ូដែល                                  |
-| `POST /v1/providers/{provider}/embeddings`         | Embeddings របស់ OpenAI     | ផ្លូវដាច់ដោយឡែកសម្រាប់អ្នកផ្ដល់សេវានីមួយៗ ជាមួយការផ្ទៀងផ្ទាត់ម៉ូដែល                                  |
-| `POST /v1/providers/{provider}/images/generations` | រូបភាព OpenAI              | ផ្លូវដាច់ដោយឡែកសម្រាប់អ្នកផ្ដល់សេវានីមួយៗ ជាមួយការផ្ទៀងផ្ទាត់ម៉ូដែល                                  |
-| `POST /v1/messages/count_tokens`                   | ការរាប់ Token របស់ Claude  | ផ្លូវ API                                                                                            |
-| `GET /v1/models`                                   | បញ្ជីម៉ូដែល OpenAI         | ផ្លូវ API (ម៉ូដែលជជែក + embedding + រូបភាព + ផ្ទាល់ខ្លួន)                                            |
-| `GET /api/models/catalog`                          | កាតាឡុក                    | ម៉ូដែលទាំងអស់ដែលបានដាក់ជាក្រុមតាមអ្នកផ្ដល់សេវា + ប្រភេទ                                              |
-| `POST /v1beta/models/*:streamGenerateContent`      | Gemini ដើម                 | ផ្លូវ API                                                                                            |
-| `GET/PUT/DELETE /api/settings/proxy`               | ការកំណត់រចនាសម្ព័ន្ធ Proxy | ការកំណត់រចនាសម្ព័ន្ធ proxy បណ្ដាញ                                                                    |
-| `POST /api/settings/proxy/test`                    | ការតភ្ជាប់ Proxy           | Endpoint សម្រាប់សាកល្បងស្ថានភាព/ការតភ្ជាប់របស់ proxy                                                 |
-| `GET/POST/DELETE /api/provider-models`             | ម៉ូដែលរបស់អ្នកផ្ដល់សេវា    | ទិន្នន័យមេតារបស់ម៉ូដែលអ្នកផ្ដល់សេវា ដែលគាំទ្រម៉ូដែលផ្ទាល់ខ្លួន និងម៉ូដែលដែលបានគ្រប់គ្រងដែលអាចប្រើបាន |
+| Endpoint                                           | ទ្រង់ទ្រាយ                 | Handler                                                                      |
+| -------------------------------------------------- | ----------------------- | ---------------------------------------------------------------------------- |
+| `POST /v1/chat/completions`                        | ការជជែក OpenAI          | `src/sse/handlers/chat.ts`                                                   |
+| `POST /v1/messages`                                | សារ Claude              | Handler ដូចគ្នា (រកឃើញដោយស្វ័យប្រវត្តិ)                                             |
+| `POST /v1/responses`                               | Responses របស់ OpenAI    | `open-sse/handlers/responsesHandler.ts`                                      |
+| `POST /v1/embeddings`                              | Embeddings របស់ OpenAI   | `open-sse/handlers/embeddings.ts`                                            |
+| `GET /v1/embeddings`                               | បញ្ជីម៉ូដែល                 | ផ្លូវ API                                                                      |
+| `POST /v1/images/generations`                      | រូបភាព OpenAI            | `open-sse/handlers/imageGeneration.ts`                                       |
+| `GET /v1/images/generations`                       | បញ្ជីម៉ូដែល                 | ផ្លូវ API                                                                      |
+| `POST /v1/providers/{provider}/chat/completions`   | ការជជែក OpenAI          | ផ្លូវដាច់ដោយឡែកសម្រាប់អ្នកផ្ដល់សេវានីមួយៗ ជាមួយការផ្ទៀងផ្ទាត់ម៉ូដែល                          |
+| `POST /v1/providers/{provider}/embeddings`         | Embeddings របស់ OpenAI   | ផ្លូវដាច់ដោយឡែកសម្រាប់អ្នកផ្ដល់សេវានីមួយៗ ជាមួយការផ្ទៀងផ្ទាត់ម៉ូដែល                          |
+| `POST /v1/providers/{provider}/images/generations` | រូបភាព OpenAI            | ផ្លូវដាច់ដោយឡែកសម្រាប់អ្នកផ្ដល់សេវានីមួយៗ ជាមួយការផ្ទៀងផ្ទាត់ម៉ូដែល                          |
+| `POST /v1/messages/count_tokens`                   | ការរាប់ Token របស់ Claude | ផ្លូវ API                                                                      |
+| `GET /v1/models`                                   | បញ្ជីម៉ូដែល OpenAI          | ផ្លូវ API (ម៉ូដែលជជែក + embedding + រូបភាព + ផ្ទាល់ខ្លួន)                             |
+| `GET /api/models/catalog`                          | កាតាឡុក                  | ម៉ូដែលទាំងអស់ដែលបានដាក់ជាក្រុមតាមអ្នកផ្ដល់សេវា + ប្រភេទ                                 |
+| `POST /v1beta/models/*:streamGenerateContent`      | Gemini ដើម              | ផ្លូវ API                                                                      |
+| `GET/PUT/DELETE /api/settings/proxy`               | ការកំណត់រចនាសម្ព័ន្ធ Proxy   | ការកំណត់រចនាសម្ព័ន្ធ proxy បណ្ដាញ                                                  |
+| `POST /api/settings/proxy/test`                    | ការតភ្ជាប់ Proxy          | Endpoint សម្រាប់សាកល្បងស្ថានភាព/ការតភ្ជាប់របស់ proxy                                |
+| `GET/POST/DELETE /api/provider-models`             | ម៉ូដែលរបស់អ្នកផ្ដល់សេវា       | ទិន្នន័យមេតារបស់ម៉ូដែលអ្នកផ្ដល់សេវា ដែលគាំទ្រម៉ូដែលផ្ទាល់ខ្លួន និងម៉ូដែលដែលបានគ្រប់គ្រងដែលអាចប្រើបាន |
 
 ## កម្មវិធីដោះស្រាយការរំលង
 

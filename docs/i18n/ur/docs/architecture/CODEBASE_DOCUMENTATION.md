@@ -18,12 +18,12 @@
 | ------------ | ------------------------------------------------------------------------------------------------------------------------ |
 | ویب فریم ورک | **Next.js 16** (App Router، standalone output، کوئی global middleware نہیں)                                              |
 | زبان         | **TypeScript 6.0+** — ہدف `ES2022`، `module: esnext`، `moduleResolution: bundler`، `strict: false`                       |
-| رَن ٹائم     | **Node.js** `>=22.22.2 <23` یا `>=24.0.0 <27` (`engines` + `SUPPORTED_NODE_RANGE` کے ذریعے نافذ کردہ)                    |
+| رَن ٹائم      | **Node.js** `>=22.22.2 <23` یا `>=24.0.0 <27` (`engines` + `SUPPORTED_NODE_RANGE` کے ذریعے نافذ کردہ)                    |
 | ڈیٹابیس      | **SQLite** بذریعہ `better-sqlite3` (singleton، WAL journaling)                                                           |
 | ڈیسک ٹاپ     | **Electron 41** + `electron-builder` 26.10 (`electron/` میں علیحدہ workspace)                                            |
 | ٹیسٹس        | **Node native test runner** (unit/integration)، **Vitest** (MCP، autoCombo، cache)، **Playwright** (e2e + protocols-e2e) |
 | بلڈ          | Next.js standalone بذریعہ `scripts/build/build-next-isolated.mjs`                                                        |
-| لِنٹ/فارمیٹ  | ESLint flat config + Prettier (Husky pre-commit کے ذریعے `lint-staged`)                                                  |
+| لِنٹ/فارمیٹ   | ESLint flat config + Prettier (Husky pre-commit کے ذریعے `lint-staged`)                                                  |
 | ماڈیول سسٹم  | ہر جگہ ESM (`"type": "module"`)                                                                                          |
 | ڈیش بورڈ UI  | **Tailwind CSS 4** + وینڈر کردہ **Keak CI UI Kit** (`packages/ui-kit`)، Lucide icons — `DESIGN_SYSTEM.md` دیکھیں         |
 | ورک اسپیسز   | npm workspaces — `open-sse`، `packages/browser-pool`، `packages/ui-kit`                                                  |
@@ -280,7 +280,7 @@ Route → CORS preflight → Zod body validation → optional auth
 | `resilience/`     | سرکٹ بریکر، کولڈاؤن، لاک آؤٹ کے لیے `settings.ts` — ترتیبات                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `runtime/`        | رن ٹائم فیچر کا پتہ لگانا                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `search/`         | `executeWebSearch.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| `services/`       | ایمبیڈڈ سروسز کا فریم ورک: `ServiceSupervisor.ts` (آپریشن لاک کے ساتھ عمومی چائلڈ پروسیس سپروائزر، رِنگ بفر، ہیلتھ چیکر)، `bootstrap.ts` (پراسیس لیول رجسٹریشن اور آٹو اسٹارٹ)، `registry.ts` (ٹول → سپروائزر میپ)، `apiKey.ts` (AES-256-GCM کلیدی اسٹور) `ringBuffer.ts` `modelSync.ts` MB سرکلر سنک 5)، `healthCheck.ts` (HTTP ہیلتھ پروب) , `types.ts`, `embedWsProxy.ts` (WebSocket proxy ) , `installers/{ninerouter,cliproxy}.ts` `docs/frameworks/EMBEDDED-SERVICES.md` دیکھیں                                                                                                                                                                                                              |
+| `services/`       | ایمبیڈڈ سروسز کا فریم ورک: `ServiceSupervisor.ts` (آپریشن لاک کے ساتھ عمومی چائلڈ پروسیس سپروائزر، رِنگ بفر، ہیلتھ چیکر)، `bootstrap.ts` (پراسیس لیول رجسٹریشن اور آٹو اسٹارٹ)، `registry.ts` (ٹول → سپروائزر میپ)، `apiKey.ts` (AES-256-GCM کلیدی اسٹور) `ringBuffer.ts` `modelSync.ts` MB سرکلر سنک 5)، `healthCheck.ts` (HTTP ہیلتھ پروب) , `types.ts`, `embedWsProxy.ts` (WebSocket proxy ) , `installers/{ninerouter,cliproxy}.ts` `docs/frameworks/EMBEDDED-SERVICES.md` دیکھیں                                                                                                                                                                                                               |
 | `agentSkills/`    | ایجنٹ اسکلز کیٹلاگ + جنریٹر: `catalog.ts` (getCatalog/getSkillById/filterCatalog/computeCoverage) , `generator.ts` (generateAgentSkills → `skills/{id}/SKILL.md` لکھتا ہے ) , `openapiParser.ts` ( OpenAPI spec سے REST اختتامی نکات نکالتا ہے ) , `cliRegistryParser.ts` ( bin/cli-registry سے CLI ذیلی کمان نکالتا ہے , `schemas.ts` : ,Zod) AgentSkillSchema, SkillCoverageSchema, ListQuerySchema, `types.ts` (AgentSkill, SkillCoverage, SkillMarkdown, GeneratorReport) GenerateBodySchemaREST روٹس (`/api/agent-skills/*`) , MCP ٹولز (`omniroute_agent_skills_*`) اور A2A مہارت `list-capabilities` کے ذریعے استعمال کیا جاتا ہے۔ [AGENT-SKILLS.md](../frameworks/AGENT-SKILLS.md) دیکھیں۔ |
 | `skills/`         | ہنر کا فریم ورک: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `builtins.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `spend/`          | `batchWriter.ts` (لکھنے کے پیچھے بفر)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
@@ -532,28 +532,28 @@ bin/
 
 ## 7. `tests/`
 
-| ڈائریکٹری                                            | قسم                                                                                                     |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `tests/unit/`                                        | Node کے مقامی ٹیسٹ رنر کے ذریعے یونٹ ٹیسٹس (1821 فائلیں، نیز `api/`، `auth/`، `authz/` ذیلی ڈائریکٹریز) |
-| `tests/integration/`                                 | متعدد ماڈیولز + DB-اسٹیٹ ٹیسٹس                                                                          |
-| `tests/e2e/`                                         | Playwright UI ٹیسٹس                                                                                     |
-| `tests/e2e/protocol-clients.test.ts`                 | MCP/A2A پروٹوکول e2e                                                                                    |
-| `tests/translator/`                                  | مترجم سے مخصوص ٹیسٹس                                                                                    |
-| `tests/security/`                                    | سیکیورٹی ریگریشنز                                                                                       |
-| `tests/load/`                                        | لوڈ / اسٹریس ٹیسٹس                                                                                      |
-| `tests/golden-set/`                                  | مترجم کی ریگریشنز کے لیے حوالہ جاتی آؤٹ پٹس                                                             |
-| `tests/helpers/`، `tests/fixtures/`، `tests/manual/` | معاون مواد                                                                                              |
+| ڈائرکٹری                                             | قسم                                                                                          |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `tests/unit/`                                        | نوڈ مقامی ٹیسٹ رنر کے ذریعے یونٹ ٹیسٹ (1821 فائلیں، علاوہ `api/`، `auth/`، `authz/` سب ڈائر) |
+| `tests/integration/`                                 | کراس ماڈیول + DB اسٹیٹ ٹیسٹ                                                                  |
+| `tests/e2e/`                                         | Playwright UI ٹیسٹ                                                                           |
+| `tests/e2e/protocol-clients.test.ts`                 | MCP/A2A پروٹوکول e2e                                                                         |
+| `tests/translator/`                                  | مترجم کے لیے مخصوص ٹیسٹ                                                                      |
+| `tests/security/`                                    | سیکیورٹی ریگریشنز                                                                            |
+| `tests/load/`                                        | بوجھ / تناؤ کے ٹیسٹ                                                                          |
+| `tests/golden-set/`                                  | مترجم کے رجعت کے لیے حوالہ جات                                                               |
+| `tests/helpers/`, `tests/fixtures/`, `tests/manual/` | حمایت                                                                                        |
 
-عام کمانڈز:
+عام احکامات:
 
-| کمانڈ                                                    | یہ کیا چلاتی ہے                                                 |
-| -------------------------------------------------------- | --------------------------------------------------------------- |
-| `npm run test:unit`                                      | Node ٹیسٹ رنر کے ذریعے تمام `tests/unit/*.test.ts` (کنکرنسی 10) |
-| `npm run test:vitest`                                    | Vitest سوٹ (MCP، autoCombo، cache)                              |
-| `npm run test:e2e`                                       | Playwright UI سوٹ                                               |
-| `npm run test:protocols:e2e`                             | MCP + A2A پروٹوکول e2e                                          |
-| `npm run test:coverage`                                  | کوریج گیٹ (≥60% لائنیں/اسٹیٹمنٹس/فنکشنز/برانچز)                 |
-| `node --import tsx/esm --test tests/unit/<file>.test.ts` | ایک فائل کا رن                                                  |
+| حکم                                                                                                                                           | یہ کیا چلتا ہے                                               |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| `npm run test:unit`                                                                                                                           | تمام `tests/unit/*.test.ts` بذریعہ نوڈ ٹیسٹ رنر (کنکرنسی 10) |
+| `npm run test:vitest`                                                                                                                         | Vitest سویٹ (MCP, autoCombo, cache )                         |
+| `npm run test:e2e`                                                                                                                            | Playwright UI سویٹ                                           |
+| `npm run test:protocols:e2e`                                                                                                                  | MCP + A2A پروٹوکول e2e                                       |
+| `npm run test:coverage`                                                                                                                       | کوریج گیٹ (≥ 60% lines/statements/functions/branches)        |
+| `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts` | سنگل فائل چلائیں۔                                            |
 
 ---
 

@@ -75,7 +75,7 @@ _*/                      # private local-only folders (anchored /_* ignore); nev
 | 文件        | 目的                                           |
 | ----------- | ---------------------------------------------- |
 | `AGENTS.md` | 每个AI助理的单一事实来源：惯例、质量门、硬规则 |
-| `CLAUDE.md` | 克劳德代码 - 特定的增量；进口`AGENTS.md`       |
+| `CLAUDE.md` | Claude代码特定增量；进口`AGENTS.md`            |
 | `GEMINI.md` | 双子座特有的三角洲；指向`AGENTS.md`            |
 
 嵌套指南也存在于它们描述的代码旁边： `open-sse/services/AGENTS.md`和`src/lib/db/AGENTS.md`。
@@ -109,21 +109,21 @@ _*/                      # private local-only folders (anchored /_* ignore); nev
 
 ### Lint 和格式化
 
-| 文件                                      | 目的                                                                              |
-| ----------------------------------------- | --------------------------------------------------------------------------------- |
-| `eslint.config.mjs`                       | 主要ESLint平面配置（`npm run lint`，与`config/quality/eslint-suppressions.json`） |
-| `eslint.complexity-ratchets.config.mjs`   | 一次ESLint传递中的复杂性和认知复杂性棘轮使用的独立配置                            |
-| `eslint.complexity.config.mjs`            | 仅具有核心`complexity` + `max-lines-per-function`独立配置（由测试使用）           |
-| `prettier.config.mjs` / `.prettierignore` | Prettier规则和排除                                                                |
-| `.editorconfig`                           | 编辑器默认值（2 个空格缩进）                                                      |
-| `.markdownlint.json`                      | 咨询 Markdown lint (`npm run lint:md`)                                            |
-| `.vale.ini`                               | 咨询性散文 lint (`npm run lint:prose`)， `.vale/`中的词汇                         |
+| 文件                                      | 目的                                                                               |
+| ----------------------------------------- | ---------------------------------------------------------------------------------- |
+| `eslint.config.mjs`                       | 主要ESLint平面配置（`npm run lint`，与`config/quality/eslint-suppressions.json`）  |
+| `eslint.complexity-ratchets.config.mjs`   | 一次ESLint传递中的复杂性和认知复杂性棘轮使用的独立配置                             |
+| `eslint.complexity.config.mjs`            | 仅具有核心`complexity` + `max-lines-per-function`独立配置（由测试使用）            |
+| `prettier.config.mjs` / `.prettierignore` | Prettier规则和排除                                                                 |
+| `.editorconfig`                           | 编辑器默认值（2 个空格缩进）                                                       |
+| `.markdownlint.json`                      | 建议 markdown lint (`npm run lint:md`)，它在`.markdownlint-cli2.jsonc`中跳过的文件 |
+| `.vale.ini`                               | 咨询性散文 lint (`npm run lint:prose`)， `.vale/`中的词汇                          |
 
 ### 测试、评估和覆盖范围
 
 | 文件                          | 目的                                                                                         |
 | ----------------------------- | -------------------------------------------------------------------------------------------- |
-| `vitest.config.ts`            | jsdom Vitest套件： `npm run test:vitest:ui` （仪表板`.tsx`、hooks、 memory/skills测试）      |
+| `vitest.config.ts`            | jsdom Vitest套件： `npm run test:vitest:ui` （仪表板`.tsx`、挂钩、 memory/skills测试）       |
 | `vitest.mcp.config.ts`        | 节点Vitest套件： `npm run test:vitest` （MCP服务器， autoCombo，组合， API `.spec.ts`）      |
 | `vitest.quarantine.config.ts` | 运行`config/quality/vitest-exclusions.json`中列出的隔离文件                                  |
 | `vitest.e2e-live.config.ts`   | 实时服务器Vitest套件（`tests/e2e/ecosystem.test.ts`、 `tests/e2e/protocol-clients.test.ts`） |
@@ -269,7 +269,7 @@ API路线遵循`Route → CORS → Zod validation → optional auth → policy �
 | `db/migrationRunner/` | 迁移运行者                                                                                |
 | `db/adapters/`        | SQLite驱动适配器（better-sqlite3、node:sqlite、bun:sqlite、 sql.js）                      |
 | `db/repositories/`    | SQLite存储库实现（组合、游乐场预设、路由配置）                                            |
-| `db/<domain>.ts`      | 大约 213 个域模块（提供程序、组合、 apiKeys、设置、用法等） —始终直接导入这些模块         |
+| `db/<domain>.ts`      | 大约 213 个域模块（providers、combos、 apiKeys、settings、usage，...） —总是直接导入这些  |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 

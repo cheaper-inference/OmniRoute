@@ -4,16 +4,15 @@
 
 ---
 
-OmniRoute ကို အခြားတစ်နေရာတွင် (VPS၊ အိမ်သုံးဆာဗာ သို့မဟုတ် သင့် Tailnet ပေါ်ရှိ အခြားစက်တစ်လုံးတွင်) အသုံးပြုနေစဉ် သင့်လက်ပ်တော့ပေါ်၌ `omniroute` CLI ကို အသုံးပြုနိုင်သည်။
-`omniroute connect` ဖြင့် တစ်ကြိမ် အကောင့်ဝင်ပြီးနောက် **CLI command အားလုံး** သည် ထိုအဝေးထိန်းဆာဗာကို ဦးတည်မည်ဖြစ်သည် — command များနှင့် output များသည် အတူတူပင်ဖြစ်ပြီး အဝေးထိန်းဆာဗာပေါ်တွင်သာ လုပ်ဆောင်ပါသည်။
+OmniRoute ကိုယ်တိုင်က အခြားတစ်နေရာရာမှာ အလုပ်လုပ်နေချိန်မှာ `omniroute` CLI သင့်လက်ပ်တော့မှာ ဖွင့်ပါ ( VPS၊ အိမ်သုံးဆာဗာတစ်ခု၊ သင့် Tailnet ရှိ အခြားစက်)။ သင်သည် `omniroute connect` ဖြင့် တစ်ကြိမ် လော့ဂ်အင်ဝင်ပြီး ထိုအချိန်မှစ၍ CLI ညွှန်ကြားချက်များသည် အဝေးထိန်းဆာဗာ — တူညီသော အမိန့်ပေးချက်များ၊ တူညီသော အထွက်နှုန်းကို အဝေးထိန်းစနစ်နှင့် ဆန့်ကျင်သည့် ပစ်မှတ်ဖြစ်သည်။ အချို့သောသူတို့သည် ၎င်းတို့လည်ပတ်နေသောစက်ပေါ်တွင်သာ လုပ်ဆောင်နိုင်သည်- [သင့်စက်ပေါ်တွင်ရှိနေသော Commands များကို](#commands-that-stay-on-your-machine) ကြည့်ပါ။
 
-ဒုတိယ tool တစ်ခု ထပ်မံထည့်သွင်းရန် မလိုပါ။ remote mode သည် ပုံမှန် `omniroute` CLI နှင့် scope သတ်မှတ်ထားသော **access token များ** ကို အသုံးပြုပါသည်။
+ထည့်သွင်းရန် ဒုတိယကိရိယာ မရှိတော့ပါ- အဝေးထိန်းမုဒ်သည် ပုံမှန် `omniroute` CLI အပေါင်း အတိုင်းအတာဖြစ်သည်။** ဝင်ရောက်ခွင့် တိုကင်များ** .
 
 ```bash
-npm install -g omniroute                 # ပုံမှန် CLI
-omniroute connect 192.168.0.15           # အကောင့်ဝင်ခြင်း (စကားဝှက် → scope သတ်မှတ်ထားသော token)
-omniroute models list                    # ← ယခု အဝေးထိန်းဆာဗာ၏ model များကို စာရင်းပြမည်
-omniroute configure codex                # ← အဝေးထိန်း catalog မှ local Codex profile တစ်ခုကို ရေးမည်
+npm install -g omniroute                 # the normal CLI
+omniroute connect 192.168.0.15           # log in (password → scoped token)
+omniroute models list                    # ← now lists the REMOTE server's models
+omniroute configure codex                # ← writes a local Codex profile from the remote catalog
 ```
 
 ---
@@ -73,23 +72,45 @@ CLI ၎င်းကို `GET /api/cli/whoami` မှတစ်ဆင့် အ�
 
 ---
 
-## Scope များ
+## နယ်ပယ်များ
 
-အဆင့်သုံးဆင့်ရှိပြီး အထက်အောက်ဆင့်ဆင့် အကျုံးဝင်သည် (`admin ⊃ write ⊃ read`)။
+အဆင့်သုံးဆင့်၊ အထက်အောက် (`admin ⊃ write ⊃ read`):
 
-| Scope   | လုပ်ဆောင်နိုင်သည့်အရာများ                                                                |
-| ------- | ---------------------------------------------------------------------------------------- |
-| `read`  | စာရင်းပြ/စစ်ဆေး — `models list`, `providers status`, `logs`, `usage`, `cost`             |
-| `write` | read **+** ပြင်ဆင်သတ်မှတ်/အသုံးချ — `setup-codex`, `keys add`, `config set`, combo များ  |
-| `admin` | write **+** စီမံခန့်ခွဲ — `tokens` CRUD၊ provider ထည့်ခြင်း၊ service များ၊ policy၊ oauth |
+| အတိုင်းအတာ | လုပ်နိုင်တယ်။                                                                          |
+| ------- | -------------------------------------------------------------------------------- |
+| `read`  | list/inspect — `models list`, `providers status`, `logs`, `usage`, `cost`        |
+| `write` | ဖတ်ပါ။**+** configure/apply — `setup-codex`, `config set`, combos                 |
+| `admin` | ရေးပါ။**+** — `tokens` CRUD စီမံပါ၊ ဝန်ဆောင်မှုပေးသူများ ထည့်ပါ၊ ဝန်ဆောင်မှုများ၊ မူဝါဒ၊ oauth |
 
-ဆာဗာသည် route တစ်ခုစီအတွက် လိုအပ်သော scope ကို HTTP method မှ ခန့်မှန်းသတ်မှတ်သည်
-(`GET`→read၊ mutation များ→write)။ ထို့အပြင် အရေးကြီးသော surface များအတွက် admin allowlist ကိုလည်း အသုံးပြုသည်
-(`/api/cli/tokens`, `/api/providers` mutation များ၊ `/api/oauth`, `/api/services`, …)။
-လုံလောက်သော scope မရှိသည့် token သည် ရှင်းလင်းသော message တစ်ခုနှင့်အတူ `403` ကို ရရှိမည်ဖြစ်သည်။
+ဆာဗာသည် HTTP နည်းလမ်း (`GET` → ဖတ်ရှုခြင်း၊ ပြောင်းလဲမှု→ ရေးခြင်း) နှင့် ထိခိုက်လွယ်သော မျက်နှာပြင်များအတွက် စီမံခန့်ခွဲသူစာရင်း (`/api/cli/tokens`၊ `/api/providers` ပြောင်းလဲမှုများ၊ `/api/oauth`၊ `/api/services`, …) တို့မှ လိုအပ်သော လမ်းကြောင်းတစ်ခုစီ၏ နယ်ပယ်ကို ကောက်ချက်ချသည်။ နယ်ပယ်မလုံလောက်သော တိုကင်တစ်ခုသည် ရှင်းရှင်းလင်းလင်း မက်ဆေ့ချ်ဖြင့် `403` ရရှိသည်။
 
-> Process များကို စတင်ပေးသည့် route များ (`/api/services/*`, `/api/mcp/*`, …) သည်
-> **loopback-only** အဖြစ်သာ ဆက်ရှိနေမည် — scope မည်သို့ပင်ဖြစ်စေ remote token ဖြင့် ၎င်းတို့ကို မည်သည့်အခါမျှ ဝင်ရောက်အသုံးပြု၍ မရပါ။
+> လမ်းကြောင်းများ (`/api/services/*`, `/api/mcp/*`, … ) တည်ရှိနေပါသည်။** loopback သီးသန့်** — နယ်ပယ်မခွဲခြားဘဲ အဝေးထိန်းတိုကင်တစ်ခု ၎င်းတို့ထံ မည်သည့်အခါမျှ မရောက်နိုင်ပါ။
+
+---
+
+## သင့်စက်တွင်ရှိနေသော အမိန့်များ
+
+ဤအမိန့်များသည် ဒေတာဘေ့စ်၊ ဖိုင်များ သို့မဟုတ် ၎င်းတို့လုပ်ဆောင်နေသည့် စက်၏ လုပ်ငန်းစဉ်များတွင် အလုပ်လုပ်သည်-
+
+| အမိန့်ပေးသည်။                                                                                                                                                | အဝေးထိန်းဆာဗာအတွက် အသုံးပြုပါ။                                                  |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `keys add`, `setup`                                                                                                                                      | `providers add <provider>` (`keys add` လိုက်ဖက်ညီသော node တစ်ခုအတွက် ၎င်းကိုရောက်ရှိသည်) |
+| `keys list`, `providers list`                                                                                                                            | `providers status`                                                       |
+| `keys remove`                                                                                                                                            | `providers remove <connection>`                                          |
+| `providers rotate`                                                                                                                                       | `providers edit <connection> --credential-stdin`                         |
+| `providers test`, `providers test-all`                                                                                                                   | `test <connection>`, `test --all-providers`                              |
+| `serve`, `stop`, `restart`, `update`, `uninstall`, `backup`, `restore`, `providers validate`, `auth export`, `reset-password`, `reset-encrypted-columns` | ထိုစက်တွင် တူညီသော command ၊                                                    |
+
+သင်သည် အဝေးထိန်းဆာဗာကို `--context` သို့မဟုတ် `--base-url` ဖြင့် အမည်ပေးသောအခါ ၎င်းတို့သည် ရပ်တန့်ကာ ဘာမှမပြောင်းလဲဘဲ ၎င်းအစား အသုံးပြုရန် အမိန့်ကို ပရင့်ထုတ်ပါ။ ၎င်းသည် တက်ကြွသောအကြောင်းအရာမှ သို့မဟုတ် ပတ်ဝန်းကျင်မှသာ လာသောအခါ၊ `keys add`၊ `keys list`၊ `keys remove` နှင့် `providers rotate` ရပ်သွားသည် ။ တခြားသူတွေက မင်းရဲ့စက်ကို ကြည့်ပြီး ပြောကြတယ်။
+
+`keys add`, `keys list`, `keys remove`, `providers rotate` နှင့် `combo` command များသည် ပစ်မှတ်သည် သင့်စက်၏ကိုယ်ပိုင်ဆာဗာဖြစ်ပြီး ထိုဆာဗာကို ပိတ်ထားမှသာ သင့်စက်၏ဒေတာဘေ့စ်သို့ ပြောင်းလဲသွားမည်ဖြစ်သည်။ ထိုဆာဗာတွင် ၎င်းတို့လိုအပ်သည့် လမ်းကြောင်းမရှိသည့်အခါ `keys` အမိန့်သုံးခုကိုလည်း လုပ်ဆောင်သည်။ သင့်စက်၏ကိုယ်ပိုင်ဆာဗာသည် `PORT` (မူလ `20128`) ၊ `DASHBOARD_PORT` သို့မဟုတ် `API_PORT` တွင် loopback လိပ်စာကို ဆိုလိုသည်။ အခြား loopback port သည် အဝေးထိန်းဆာဗာအတွက် ဥမင်လိုဏ်ခေါင်းတစ်ခု ဖြစ်နိုင်သောကြောင့် ၎င်းကို တစ်ခုအဖြစ် မှတ်ယူသည်။ သင့်စက်၏ကိုယ်ပိုင်ဆိပ်ကမ်းများထဲမှ လှိုင်ခေါင်းတစ်ခုအား ခွဲခြား၍မရပါ။ ဤအမိန့်များကို သင်မလုပ်ဆောင်မီ ၎င်းကိုပိတ်ပါ။
+
+အကြောင်းအရာတစ်ခုကို သိမ်းဆည်းပြီးနောက် `PORT` ပြောင်းလဲပါက၊ `default` ဆက်စပ်အကြောင်းအရာသည် ဆိပ်ကမ်းဟောင်းကို ထိန်းသိမ်းထားပြီး အဝေးထိန်းဆာဗာအဖြစ်လည်း ရေတွက်ပါသည်။ ဆိပ်ကမ်းအသစ်ဖြင့် အကြောင်းအရာတစ်ခုကို သိမ်းဆည်းပြီး ၎င်းသို့ပြောင်းပါ-
+
+```bash
+omniroute contexts add local --url http://localhost:3000
+omniroute contexts use local
+```
 
 ---
 
@@ -197,11 +218,11 @@ tunnel လုပ်ရန် ဒုတိယ provider-specific port မလို
 
 Codex, xAI (`xai-oauth`) နှင့် Grok CLI (`grok-cli`) a register** ပုံသေ** ၎င်းတို့၏ upstream OAuth အက်ပ်ဖြင့် loopback `redirect_uri` ။ OmniRoute ၎င်းကို မပြောင်းလဲနိုင်ပါ — ဝန်ဆောင်မှုပေးသူက ဘရောက်ဆာကို တူညီသော hardcoded လိပ်စာသို့ အမြဲပြန်ပို့ပေးသည်-
 
-| ပံ့ပိုးပေးသူ | ဝန်ဆောင်မှုပေးသူက ပြန်ညွှန်းရန် ပြင်ဆင်ထားသည်။ |
-| ------------ | ---------------------------------------------- |
-| `codex`      | `http://localhost:1455/auth/callback`          |
-| `xai-oauth`  | `http://127.0.0.1:56121/callback`              |
-| `grok-cli`   | `http://127.0.0.1:56122/callback`              |
+| ပံ့ပိုးပေးသူ     | ဝန်ဆောင်မှုပေးသူက ပြန်ညွှန်းရန် ပြင်ဆင်ထားသည်။     |
+| ----------- | ------------------------------------- |
+| `codex`     | `http://localhost:1455/auth/callback` |
+| `xai-oauth` | `http://127.0.0.1:56121/callback`     |
+| `grok-cli`  | `http://127.0.0.1:56122/callback`     |
 
 `localhost` အဲဒီမှာ ဆိုလိုတာပါ။** စက်သည် browser ကိုအသုံးပြုသည်။** OmniRoute၏ PKCE callback server သည် အဆိုပါပေါ်တွင် နားထောင်နေချိန်တွင်၊** ဆာဗာများ** loopback။ `http://192.168.0.15:20128` လိပ်စာကဲ့သို့ LAN လိပ်စာဖြင့် ဒိုင်ခွက်ကိုဖွင့်ပြီး နှစ်ခုသည် ဘယ်တော့မှမဆုံနိုင်တော့ပါ- ခွင့်ပြုချက်ကုဒ်ကို သင့်ကိုယ်ပိုင်လက်ပ်တော့၏ `localhost:1455` သို့ ပေးပို့ထားပြီး၊ ဝန်ဆောင်မှုပေးသူသည် အမှားအယွင်းမရှိဘဲ အကောင့်ဝင်ခြင်းကို ပျက်ကွက်စေသည်။
 
@@ -285,21 +306,21 @@ Target များ: `claude`၊ `codex`၊ `aider`၊ `goose`၊ `opencode`၊ 
 
 ထောက်ပံ့သော CLI တစ်ခုစီတွင် remote-aware setup command ရှိသည် (အားလုံးက active context ကို လေးစားသည်၊ သို့မဟုတ် `--remote <url> --api-key <key>`):
 
-| CLI         | Command                    | ရေးသားသည့်အရာ                                                                                                                                                                                     |
-| ----------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Codex       | `omniroute setup-codex`    | `~/.codex/<name>.config.toml` profile များ (model တစ်ခုစီအလိုက်)                                                                                                                                  |
-| Claude Code | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (model တစ်ခုစီအလိုက်)                                                                                                                                   |
-| OpenCode    | `omniroute setup-opencode` | `~/.config/opencode/opencode.json` — catalog model အားလုံးပါသော `omniroute` openai-compatible provider (`opencode -m omniroute/<model>` ဖြင့် run ပါ)                                             |
-| Cline       | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (CLI mode) + ကူးထည့်ရန် VS Code extension settings ကို ပြသသည် (OpenAI-compatible၊ Base URL **`/v1` မပါဘဲ**)                                            |
-| Kilo Code   | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + VS Code `kilocode.*` settings — OpenAI-compatible၊ Base URL **`/v1` ပါဝင်ခြင်းဖြင့်**                                                                     |
-| Continue    | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + `cn` CLI) — `provider: openai`၊ `apiBase` **`/v1` ပါဝင်ခြင်းဖြင့်**၊ key ကို `${{ secrets.OMNIROUTE_API_KEY }}` ဖြင့်                              |
-| Cursor      | `omniroute setup-cursor`   | in-app အဆင့်များကို ပြသသည် (Settings → Models → Override OpenAI Base URL **`/v1` ပါဝင်ခြင်းဖြင့်** + key + model)။ Cursor config သည် opaque SQLite ဖြစ်သည် — chat panel သာ                        |
+| CLI         | Command                    | ရေးသားသည့်အရာ                                                                                                                                                                     |
+| ----------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Codex       | `omniroute setup-codex`    | `~/.codex/<name>.config.toml` profile များ (model တစ်ခုစီအလိုက်)                                                                                                                      |
+| Claude Code | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (model တစ်ခုစီအလိုက်)                                                                                                                       |
+| OpenCode    | `omniroute setup-opencode` | `~/.config/opencode/opencode.json` — catalog model အားလုံးပါသော `omniroute` openai-compatible provider (`opencode -m omniroute/<model>` ဖြင့် run ပါ)                               |
+| Cline       | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (CLI mode) + ကူးထည့်ရန် VS Code extension settings ကို ပြသသည် (OpenAI-compatible၊ Base URL **`/v1` မပါဘဲ**)                                  |
+| Kilo Code   | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + VS Code `kilocode.*` settings — OpenAI-compatible၊ Base URL **`/v1` ပါဝင်ခြင်းဖြင့်**                                                       |
+| Continue    | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + `cn` CLI) — `provider: openai`၊ `apiBase` **`/v1` ပါဝင်ခြင်းဖြင့်**၊ key ကို `${{ secrets.OMNIROUTE_API_KEY }}` ဖြင့်                    |
+| Cursor      | `omniroute setup-cursor`   | in-app အဆင့်များကို ပြသသည် (Settings → Models → Override OpenAI Base URL **`/v1` ပါဝင်ခြင်းဖြင့်** + key + model)။ Cursor config သည် opaque SQLite ဖြစ်သည် — chat panel သာ                  |
 | Roo Code    | `omniroute setup-roo`      | Roo import JSON ကို ရေးသည် (`~/.omniroute/roo-settings.json`) + `roo-cline.autoImportSettingsPath` ကို သတ်မှတ်ပြီး UI အဆင့်များကို ပြသသည် (OpenAI-compatible၊ Base URL **`/v1` ပါဝင်ခြင်းဖြင့်**) |
-| Crush       | `omniroute setup-crush`    | `~/.config/crush/crush.json` — `openai-compat` provider၊ `base_url` **`/v1` ပါဝင်ခြင်းဖြင့်**၊ key ကို `$OMNIROUTE_API_KEY` ဖြင့်                                                                 |
-| Zed         | `omniroute setup-zed`      | `~/.config/zed/settings.json` — `language_models.openai_compatible.omniroute`၊ `api_url` **`/v1` ပါဝင်ခြင်းဖြင့်**၊ key ကို Zed က `$OMNIROUTE_API_KEY` မှ ဖတ်သည် (ဘယ်တော့မှ မရေးပါ)               |
-| Goose       | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `OPENAI_HOST` **`/v1` မပါဘဲ** + `GOOSE_MODEL`) + env recipe                                                                              |
-| Aider       | `omniroute setup-aider`    | `~/.aider.conf.yml` (`openai-api-base` **`/v1` မပါဘဲ** + `model: openai/<id>`) + env recipe (`aider --message --yes`)                                                                             |
-| Qwen Code   | `omniroute setup-qwen`     | `~/.qwen/settings.json` V4 `modelProviders.openai` entry + `~/.qwen/.env` ထဲတွင် `OMNIROUTE_API_KEY`                                                                                              |
+| Crush       | `omniroute setup-crush`    | `~/.config/crush/crush.json` — `openai-compat` provider၊ `base_url` **`/v1` ပါဝင်ခြင်းဖြင့်**၊ key ကို `$OMNIROUTE_API_KEY` ဖြင့်                                                       |
+| Zed         | `omniroute setup-zed`      | `~/.config/zed/settings.json` — `language_models.openai_compatible.omniroute`၊ `api_url` **`/v1` ပါဝင်ခြင်းဖြင့်**၊ key ကို Zed က `$OMNIROUTE_API_KEY` မှ ဖတ်သည် (ဘယ်တော့မှ မရေးပါ)         |
+| Goose       | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `OPENAI_HOST` **`/v1` မပါဘဲ** + `GOOSE_MODEL`) + env recipe                                                             |
+| Aider       | `omniroute setup-aider`    | `~/.aider.conf.yml` (`openai-api-base` **`/v1` မပါဘဲ** + `model: openai/<id>`) + env recipe (`aider --message --yes`)                                                            |
+| Qwen Code   | `omniroute setup-qwen`     | `~/.qwen/settings.json` V4 `modelProviders.openai` entry + `~/.qwen/.env` ထဲတွင် `OMNIROUTE_API_KEY`                                                                               |
 
 ```bash
 # OpenCode (openai-compatible provider၊ catalog model အားလုံး၊ remote VPS)
@@ -317,13 +338,13 @@ opencode -m omniroute/glm/glm-5.2 "..."          # ဦးစွာ OMNIROUTE_API
 
 ---
 
-## Context များ စီမံခန့်ခွဲခြင်း (ဆာဗာများအကြား ပြောင်းလဲခြင်း)
+## အကြောင်းအရာများကို စီမံခန့်ခွဲခြင်း (ဆာဗာများအကြား ပြောင်းခြင်း)
 
-**Context** ဆိုသည်မှာ သိမ်းဆည်းထားသော ဆာဗာ (baseUrl + credential + scope) တစ်ခုဖြစ်သည်။ `omniroute connect` သည် context တစ်ခုကို ဖန်တီးပြီး ၎င်းကို active ဖြစ်စေသည်။ ထိုအချိန်မှစ၍ command တိုင်းသည် ၎င်းကို ပစ်မှတ်ထားသည်။ ၎င်းတို့ကို `omniroute contexts` ဖြင့် စီမံခန့်ခွဲပြီး ပြောင်းလဲနိုင်သည်-
+တစ်** စကားစပ်** သိမ်းဆည်းထားသော ဆာဗာတစ်ခု (baseUrl + အထောက်အထား + နယ်ပယ်)။ `omniroute connect` တစ်ခုဖန်တီးပြီး ၎င်းကို တက်ကြွစေသည်။ ထိုအချိန်မှစ၍ အမိန့်ပေးချက်များသည် ၎င်းကို ပစ်မှတ်ထားလေသည်။ `omniroute contexts` ဖြင့် စီမံခန့်ခွဲပြီး ၎င်းတို့ကြားတွင် ပြောင်းပါ။
 
 ```bash
-omniroute contexts list            # context အားလုံး; active ဖြစ်နေသော context ကို ● ဖြင့် မှတ်သားထားသည်
-omniroute contexts current         # active ဖြစ်နေသော ဆာဗာ၊ authentication အခြေအနေ၊ scope
+omniroute contexts list            # all contexts; the active one is marked ●
+omniroute contexts current         # the active server, auth status, scope
 ```
 
 ```text
@@ -332,43 +353,43 @@ omniroute contexts current         # active ဖြစ်နေသော ဆာ�
   | default | http://localhost:20128    | ✗     |       |
 ```
 
-**ဆာဗာများ ပြောင်းလဲခြင်း** — နောက်ဆက်တွဲ command တိုင်းသည် active context ကို လိုက်နာသည်-
+**ဆာဗာများကိုပြောင်းပါ။** — command များသည် [သင့်စက်ပေါ်တွင်ရှိနေသော အရာများ](#commands-that-stay-on-your-machine) မှလွဲ၍ တက်ကြွသောအကြောင်းအရာကို လိုက်နာသည်-
 
 ```bash
-omniroute contexts use vps         # → command အားလုံးသည် ယခုအခါ remote VPS ကို ရောက်ရှိသွားသည်
-omniroute tokens list              #   (VPS တွင် လုပ်ဆောင်သည်)
+omniroute contexts use vps         # → commands now go to the remote VPS
+omniroute tokens list              #   (runs against the VPS)
 
-omniroute contexts use default     # → localhost သို့ ပြန်သွားသည်
-omniroute tokens list              #   (local server တွင် လုပ်ဆောင်သည်)
+omniroute contexts use default     # → back to localhost
+omniroute tokens list              #   (runs against the local server)
 ```
 
-**Context တစ်ခုကို ကိုယ်တိုင် ထည့်သွင်းခြင်း** (`connect` အစား)၊ စစ်ဆေးခြင်း သို့မဟုတ် အမည်ပြောင်းလဲခြင်း-
+**အကြောင်းအရာတစ်ခုကို ကိုယ်တိုင်ထည့်ပါ။** ( `connect` အစား ) စစ်ဆေးပါ၊ သို့မဟုတ် အမည်ပြောင်းပါ-
 
 ```bash
 omniroute contexts add staging --url https://staging.example.com:20128 \
   --access-token oma_live_xxxx --scope write --description "staging box"
-omniroute contexts show staging    # context တစ်ခုအတွက် အသေးစိတ်အချက်အလက်များ
+omniroute contexts show staging    # full details for one context
 omniroute contexts rename staging stg
 ```
 
-**Context တစ်ခုကို ဖယ်ရှားခြင်း** — အတည်ပြုရန် တောင်းဆိုသည်။ ၎င်းကို ကျော်ရန် `--yes` ကို ထည့်သွင်းပါ (script များ / non-interactive shell များအတွက် လိုအပ်သည်၊ ၎င်းတို့သည် အခြားနည်းဖြင့် လုံခြုံစွာ ငြင်းပယ်သည်)-
+**အကြောင်းအရာတစ်ခုကို ဖယ်ရှားပါ။** — အတည်ပြုချက်အတွက် အချက်ပြသည်; ၎င်းကို ကျော်ရန် `--yes` ကျော်ဖြတ်ပါ ( scripts / non-interactive shells များအတွက် လိုအပ်သည်
 
 ```bash
 omniroute contexts remove stg --yes
 ```
 
-> `default` (localhost) ကို ဖယ်ရှား၍မရပါ။ active context ကို ဖယ်ရှားခြင်းသည် `default` သို့ ပြန်လည်ရောက်ရှိစေသည်။ အကြံပြုချက်- context တစ်ခုကို ဖယ်ရှားခြင်းသည် **local** တွင် သိမ်းဆည်းထားသော credential ကိုသာ ဖယ်ရှားခြင်းဖြစ်သည်။ ဝင်ရောက်ခွင့်ကို အမှန်တကယ် ပိတ်ရန် ဆာဗာပေါ်ရှိ token ကို `omniroute tokens revoke <id>` ဖြင့် ရုပ်သိမ်းပါ။
+> `default` (localhost) ကို ဖယ်ရှား၍မရပါ။ အသုံးပြုနေသော အကြောင်းအရာကို ဖယ်ရှားခြင်းသည် `default` သို့ ပြန်ရောက်သွားသည်။ အကြံပြုချက်- အကြောင်းအရာတစ်ခုကို ဖယ်ရှားခြင်းက ၎င်းကို ဖယ်ရှားလိုက်ရုံသာဖြစ်သည်။** ပြည်တွင်း** သိမ်းဆည်းထားသော အထောက်အထား — အမှန်တကယ်ဝင်ရောက်ခွင့်ကို သတ်ပစ်ရန် `omniroute tokens revoke <id>` ဖြင့် ဆာဗာရှိ တိုကင်ကို ရုပ်သိမ်းလိုက်သည်။
 
-**Context များ Export / Import လုပ်ခြင်း** (ဥပမာ- စက်များအကြား ရွှေ့ပြောင်းရန်)။ Export များသည် မူရင်းအတိုင်း credential များကို ချန်လှပ်ထားသည်၊ ၎င်းတွင် file fallback ဖြင့် သိမ်းဆည်းထားသော credential များလည်း ပါဝင်သည်။ သယ်ဆောင်ရလွယ်ကူသော credential ပါဝင်သည့် backup လိုအပ်သည့်အခါ `--include-secrets` ကို ရှင်းရှင်းလင်းလင်း အသုံးပြုပါ-
+**တင်ပို့/တင်သွင်းခြင်း။** အကြောင်းအရာများ (ဥပမာ ၎င်းတို့ကို စက်များအကြား ရွှေ့ရန်)။ ထုတ်ယူမှုများသည် ဖိုင်ပြန်လည်သိမ်းဆည်းထားသည့် အထောက်အထားများအပါအဝင် အထောက်အထားများကို မူရင်းအတိုင်း ချန်လှပ်ထားသည်။ သယ်ဆောင်ရလွယ်ကူသော အထောက်အထားဆိုင်ရာ အရန်ကူးယူမှု လိုအပ်သည့်အခါ `--include-secrets` ပြတ်သားစွာ အသုံးပြုပါ-
 
 ```bash
-omniroute contexts export --out contexts.json     # ဖျက်ထားသည်; မူရင်း ဦးတည်ရာ- stdout
+omniroute contexts export --out contexts.json     # redacted; default destination: stdout
 omniroute contexts export --include-secrets --out private-contexts.json
-omniroute contexts import contexts.json            # ထပ်ရေးသည်; ရှိပြီးသားများကို ထိန်းသိမ်းရန် --merge
-omniroute contexts migrate --yes                  # အဟောင်း plaintext token များကို keychain သို့ ရွှေ့ပြောင်းသည်
+omniroute contexts import contexts.json            # overwrite; --merge to keep existing
+omniroute contexts migrate --yes                  # move legacy plaintext tokens to keychain
 ```
 
-`--include-secrets` သည် export မလုပ်မီ keychain reference များကို ဖြေရှင်းပြီး ကိုးကားထားသော credential တစ်ခုခုကို ဖတ်၍မရပါက ပျက်ကွက်သည်။ `--no-secrets` သည် အမြဲတမ်း ဦးစားပေးသည်။ Export file များကို mode `0600` ဖြင့် atomically ရေးသားသည်။ ရှင်းလင်းသော secret ပါဝင်သည့် export ကို လျှို့ဝှက်ပစ္စည်းအဖြစ် သတ်မှတ်ပါ။ အသုံးပြုနိုင်သော OS keychain မရှိသော headless system များတွင် CLI သည် mode `0600` ဖြင့် `config.json` သို့ ပြန်လည်ရောက်ရှိပြီး တစ်ကြိမ်သာ သတိပေးချက်ကို ပုံနှိပ်သည်။ ဤ mode တွင် default export သည် ဖျက်ထားဆဲဖြစ်သည်။
+`--include-secrets` သော့ချိတ်အကိုးအကားများကို မတင်ပို့မီ ဖြေရှင်းပေးပြီး ကိုးကားထားသောအထောက်အထားများကို မဖတ်နိုင်ပါက မအောင်မြင်ပါ။ `--no-secrets` အမြဲဦးစားပေးပါသည်။ တင်ပို့သည့်ဖိုင်များကို မုဒ် `0600` ဖြင့် အက်တမ်ဖြင့် ရေးသားထားသည်။ တိကျပြတ်သားသော လျှို့ဝှက်ပို့ကုန်ကို လျှို့ဝှက်ပစ္စည်းအဖြစ် သဘောထားပါ။ အသုံးပြုနိုင်သော OS သော့ချိတ်မပါဘဲ ဦးခေါင်းမပါသောစနစ်များတွင် CLI `config.json` ကိုမုဒ် `0600` ဖြင့် ပြန်လည်ရောက်ရှိပြီး တစ်ကြိမ်သတိပေးချက်ထုတ်သည်။ မူရင်းတင်ပို့မှုအား ဤမုဒ်တွင် ပြန်လည်ပြင်ဆင်ထားသည်။
 
 ---
 
@@ -422,12 +443,12 @@ omniroute contexts remove 192-168-0-15 --yes   # local context ကို ဖျ�
 
 ## API အဆုံးမှတ်များ (ကိုးကားရန်)
 
-| Method | Route                 | Auth                      | Scope                                            |
-| ------ | --------------------- | ------------------------- | ------------------------------------------------ |
+| Method | Route                 | Auth                 | Scope                                |
+| ------ | --------------------- | -------------------- | ------------------------------------ |
 | POST   | `/api/cli/connect`    | စကားဝှက်၊ ဖွင့်ထားပါက 2FA | — (အများပြည်သူသုံး၊ စကားဝှက်ဖြင့် ကန့်သတ်ထားသည်) |
-| GET    | `/api/cli/whoami`     | ဝင်ရောက်ခွင့် တိုကင်      | ဖတ်ရန်                                           |
-| GET    | `/api/cli/tokens`     | ဝင်ရောက်ခွင့် တိုကင်      | စီမံခန့်ခွဲသူ                                    |
-| POST   | `/api/cli/tokens`     | ဝင်ရောက်ခွင့် တိုကင်      | စီမံခန့်ခွဲသူ                                    |
-| DELETE | `/api/cli/tokens/:id` | ဝင်ရောက်ခွင့် တိုကင်      | စီမံခန့်ခွဲသူ                                    |
+| GET    | `/api/cli/whoami`     | ဝင်ရောက်ခွင့် တိုကင်         | ဖတ်ရန်                                 |
+| GET    | `/api/cli/tokens`     | ဝင်ရောက်ခွင့် တိုကင်         | စီမံခန့်ခွဲသူ                               |
+| POST   | `/api/cli/tokens`     | ဝင်ရောက်ခွင့် တိုကင်         | စီမံခန့်ခွဲသူ                               |
+| DELETE | `/api/cli/tokens/:id` | ဝင်ရောက်ခွင့် တိုကင်         | စီမံခန့်ခွဲသူ                               |
 
 အပြည့်အစုံသော schema များအတွက် [openapi.yaml](../openapi.yaml) ကို ကြည့်ပါ။

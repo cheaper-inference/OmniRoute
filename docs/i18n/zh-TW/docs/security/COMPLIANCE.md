@@ -10,71 +10,59 @@ OmniRoute記錄管理操作、驗證事件、提供者憑證生命週期變更�
 
 實作位於`src/lib/compliance/index.ts` （T-43 — “合規控制”）和`src/lib/compliance/providerAudit.ts`中。審計寫入永遠不會拋出異常：任何失敗都會默默地吞掉呼叫，因此審計日誌記錄不會中斷主請求流。
 
-## 記錄的內容
+## 記錄什麼
 
-### 管理稽核事件（`audit_log`）
+### 行政審計事件（`audit_log`）
 
-每次呼叫 `logAuditEvent({ action, actor, target, details, ... })` 都會產生
-一列。Action 字串遵循 `domain.verb`（或 `domain.verb.outcome`）
-模式。已在程式碼樹中確認的 action 類型包括：
+每次呼叫`logAuditEvent({ action, actor, target, details, ... })`都會產生一行。操作字串遵循`domain.verb` （或`domain.verb.outcome`）模式。已確認的樹內操作類型包括：
 
-| Action                               | 來源                                     |
-| ------------------------------------ | ---------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
-| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
+| 行動                                 | 來源                                                                |
+| ------------------------------------ | ------------------------------------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`                                   |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`                                  |
+| `auth.oidc.session_ended`            | `src/lib/auth/oidcSessionRevalidation.ts`, `src/lib/db/settings.ts` |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`                                    |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`                                    |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`                                  |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`                             |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`                                       |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts`                            |
 
-每筆記錄都會擷取 `action`、`actor`（預設為 `"system"`）、`target`、
-`details`/`metadata`（JSON）、`ip_address`、`resource_type`、`status`、
-`request_id` 和 `timestamp`。敏感金鑰（`apiKey`、`accessToken`、
-`refreshToken`、`password`、任何符合 `*token`/`*secret`/`*apikey` 的項目等）
-都會在寫入資料列前遞迴重新整理為 `"[redacted]"`。
+每個條目捕獲`action`、 `actor` （預設為`"system"`）、 `target`、 `details`/`metadata` (JSON)、 `ip_address`、 `resource_type`、 `status`、 `request_id`和`timestamp`。敏感鍵（`apiKey`、 `accessToken`、 `refreshToken`、 `password`、任何匹配`*token`/`*secret`/`*apikey`等）在寫入行之前都會遞歸地編輯為`"[redacted]"` 。
 
-`api_key.auth.touch` 資料列會記錄成功的 API 金鑰中繼資料和探索性讀取
-（GET/HEAD），這些請求不會進入請求記錄：包括使用哪個金鑰、時間，以及
-正規化後的路徑；記錄會合併，且上限為 1,000 列。具有 `noLog` 的金鑰和環境
-金鑰會略過。只有在 `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` 功能旗標開啟時，
-才會加入呼叫端的 IP 位址和 user-agent（預設為關閉）。
+`api_key.auth.touch`行記錄成功的 API 金鑰元資料和發現讀取 (GET/HEAD)，這些讀取永遠不會到達請求日誌：哪個金鑰、何時以及規範化路徑，合併並上限為 1,000 行。帶有`noLog`金鑰和環境金鑰將被跳過。只有當`API_KEY_AUDIT_CLIENT_DETAILS_ENABLED`功能標誌開啟（預設關閉）時，才會新增呼叫者的IP位址和使用者代理程式。
 
-### MCP 工具呼叫（`mcp_tool_audit`）
+### MCP工具呼叫 (`mcp_tool_audit`)
 
-每次 MCP 工具呼叫都會透過
-`open-sse/mcp-server/audit.ts` 寫入一列。結構描述（來自
-`src/lib/db/migrations/002_mcp_a2a_tables.sql`）：
+每個MCP工具呼叫都會透過`open-sse/mcp-server/audit.ts`寫入一行。架構（來自`src/lib/db/migrations/002_mcp_a2a_tables.sql`）：
 
-| 欄位             | 備註                                |
-| ---------------- | ----------------------------------- |
-| `id`             | 自動遞增                            |
-| `tool_name`      | MCP 工具識別碼                      |
-| `input_hash`     | 輸入內容的 sha256（不儲存承載內容） |
-| `output_summary` | 簡短、截斷後的摘要                  |
-| `duration_ms`    | 實際經過時間                        |
-| `api_key_id`     | 呼叫端（可為 null）                 |
-| `success`        | `1` / `0`                           |
-| `error_code`     | 失敗時的終端錯誤碼                  |
-| `created_at`     | ISO 時間戳                          |
+| 柱子             | 筆記                            |
+| ---------------- | ------------------------------- |
+| `id`             | 自動增量                        |
+| `tool_name`      | MCP工具標識符                   |
+| `input_hash`     | 輸入的 sha256（未儲存有效負載） |
+| `output_summary` | 簡短的、被截斷的摘要            |
+| `duration_ms`    | 牆上時間                        |
+| `api_key_id`     | 呼叫者（可為空）                |
+| `success`        | `1` / `0`                       |
+| `error_code`     | 失敗時的終端錯誤代碼            |
+| `created_at`     | ISO時間戳                       |
 
-### 請求／使用量記錄
+### 請求/使用日誌
 
-這些是作業遙測資料（並非嚴格意義上的管理稽核），但共用相同的
-保留管線：
+這些是操作遙測（嚴格來說不是管理審核），但共享相同的保留管道：
 
-- `usage_history` — 每個請求的使用量彙總
-- `call_logs` — 每個請求的完整記錄（受資料列上限限制，請參閱下方）
-- `proxy_logs` — Proxy 流量記錄（受資料列上限限制）
-- `request_detail_logs` — 舊版詳細請求記錄（若存在仍會進行清理）
+- `usage_history` —每個請求使用情況總計
+- `call_logs` —每個請求的完整日誌（受 row-cap 限制，見下文）
+- `proxy_logs` —代理流量日誌（受 row-cap 限制）
+- `request_detail_logs` —遺留詳細要求日誌（如果存在，仍會被刪除）
 
 ## 儲存結構
 

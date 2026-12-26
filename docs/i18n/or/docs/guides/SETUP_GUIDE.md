@@ -140,47 +140,48 @@ omniroute providers validate
 
 ---
 
-## CLI ଟୁଲ୍ ବିନ୍ୟାସ
+## CLI ଉପକରଣ ବିନ୍ୟାସ
 
-### 1) ପ୍ରଦାନକାରୀମାନଙ୍କୁ ସଂଯୋଗ କରନ୍ତୁ ଏବଂ API କୀ ସୃଷ୍ଟି କରନ୍ତୁ
+### 1) ପ୍ରଦାନକାରୀଙ୍କୁ ସଂଯୋଗ କରନ୍ତୁ ଏବଂ API କି ସୃଷ୍ଟି କରନ୍ତୁ।
 
-1. Dashboard → `Providers` ଖୋଲନ୍ତୁ ଏବଂ ଅତି କମରେ ଗୋଟିଏ ପ୍ରଦାନକାରୀକୁ ସଂଯୋଗ କରନ୍ତୁ (OAuth କିମ୍ବା API କୀ)।
-2. Dashboard → `Endpoints` ଖୋଲନ୍ତୁ ଏବଂ ଗୋଟିଏ API କୀ ସୃଷ୍ଟି କରନ୍ତୁ।
-3. (ଇଚ୍ଛାଧୀନ) Dashboard → `Combos` ଖୋଲନ୍ତୁ ଏବଂ ଆପଣଙ୍କର ଫଲ୍ବ୍ୟାକ୍ ଶୃଙ୍ଖଳ ସେଟ୍ କରନ୍ତୁ।
+1. ଡ୍ୟାସବୋର୍ଡ → `Providers` ଖୋଲନ୍ତୁ ଏବଂ ଅତିକମରେ ଗୋଟିଏ ପ୍ରଦାନକାରୀ (OAuth କିମ୍ବା API କି) କୁ ସଂଯୋଗ କରନ୍ତୁ।
+2. ଡ୍ୟାସବୋର୍ଡ → `Endpoints` ଖୋଲ ଏବଂ ଏକ API କି ସୃଷ୍ଟି କର।
+3. (ବ al କଳ୍ପିକ) ଡ୍ୟାସବୋର୍ଡ → `Combos` ଖୋଲନ୍ତୁ ଏବଂ ଆପଣଙ୍କର ଫଲବ୍ୟାକ୍ ଚେନ୍ ସେଟ୍ କରନ୍ତୁ।
 
-### 2) ଆପଣଙ୍କ କୋଡିଂ ଟୁଲ୍କୁ ନିର୍ଦ୍ଦେଶ କରନ୍ତୁ
-
-```txt
-ମୂଳ URL: http://localhost:20128/v1
-API କୀ:  [Endpoint ପୃଷ୍ଠାରୁ କପି କରନ୍ତୁ]
-ମଡେଲ୍:    if/qwen3.8-max-preview (କିମ୍ବା ଯେକୌଣସି provider/model ପ୍ରିଫିକ୍ସ)
-```
-
-ଯଦି ଆପଣଙ୍କ ଏଡିଟର୍ `Authorization: Bearer ...` ପଠାଇପାରେ ନାହିଁ, ତେବେ ଏହା ପରିବର୍ତ୍ତେ ଟୋକେନ୍ଯୁକ୍ତ ସୁସଙ୍ଗତତା ଆଧାର ବ୍ୟବହାର କରନ୍ତୁ:
+### 2) ତୁମର କୋଡିଂ ଟୁଲ୍ କୁ ସୂଚିତ କର।
 
 ```txt
-ମୂଳ URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/
-ମଡେଲ୍ଗୁଡ଼ିକର URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/models
-ଚାଟ୍ URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
-Ollama ଟ୍ୟାଗ୍ଗୁଡ଼ିକର URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
+Base URL: http://localhost:20128/v1
+API Key:  [copy from Endpoint page]
+Model:    if/qwen3.8-max-preview (or any provider/model prefix)
 ```
 
-Claude Code, Codex CLI, Cursor, Cline, OpenClaw, OpenCode ଏବଂ OpenAI-ସୁସଙ୍ଗତ SDKଗୁଡ଼ିକ ସହିତ କାମ କରେ।
+ଯଦି ଆପଣଙ୍କର ସମ୍ପାଦକ `Authorization: Bearer ...` ପଠାଇ ପାରିବେ ନାହିଁ, ତେବେ ଟୋକେନାଇଜଡ୍ ସୁସଙ୍ଗତତା ଆଧାର ବ୍ୟବହାର କରନ୍ତୁ:
 
-#### `setup-*` ସହିତ ସ୍ୱୟଂଚାଳିତ ବିନ୍ୟାସ
+```txt
+Base URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/
+Models URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/models
+Chat URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
+Ollama Tags URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
+```
 
-ମୂଳ URL ଏବଂ କୀକୁ ହାତରେ ପେଷ୍ଟ କରିବା ପରିବର୍ତ୍ତେ, ଲାଇଭ୍ ମଡେଲ୍ କ୍ୟାଟାଲଗ୍ରୁ ପ୍ରତ୍ୟେକ ଟୁଲ୍ର
-ନିଜସ୍ୱ ବିନ୍ୟାସ OmniRouteକୁ ଲେଖିବାକୁ ଦିଅନ୍ତୁ। ପ୍ରତ୍ୟେକ ଟୁଲ୍ ପାଇଁ ଗୋଟିଏ କମାଣ୍ଡ:
+ଅନୁରୋଧ ଲଗ୍ ଏବଂ ବ୍ୟବହାର ଇତିହାସ ଏହି ପଥଗୁଡ଼ିକୁ `[redacted]` ସହିତ ଚାବି ସ୍ଥାନରେ ସଂରକ୍ଷଣ କରେ। OmniRoute ସାମ୍ନାରେ ଏକ ଓଲଟା ପ୍ରକ୍ସି କିମ୍ବା ଏକ ଆକ୍ସେସ୍ ଲଗ୍ ସମ୍ପୂର୍ଣ୍ଣ URL ଦେଖେ, ତେଣୁ ଯେତେବେଳେ ବି ସମ୍ପାଦକ ଏହାକୁ ପଠାଇ ପାରିବେ `Authorization` ହେଡର୍ ପସନ୍ଦ କରନ୍ତୁ।
+
+Claude କୋଡ୍, Codex CLI, Cursor, Cline, OpenClaw, OpenCode, ଏବଂ OpenAI- ସୁସଙ୍ଗତ SDKs ସହିତ କାର୍ଯ୍ୟ କରେ।
+
+#### `setup-*` ସହିତ ଅଟୋ-ବିନ୍ୟାସ କରନ୍ତୁ।
+
+ଆଧାର URL ଏବଂ ଚାବିକୁ ହାତରେ ଲେପନ କରିବା ପରିବର୍ତ୍ତେ, OmniRoute ଲାଇଭ୍ ମଡେଲ୍ କାଟାଲଗ୍ ରୁ ପ୍ରତ୍ୟେକ ଉପକରଣର ନିଜସ୍ୱ ବିନ୍ୟାସ ଲେଖିବାକୁ ଦିଅନ୍ତୁ। ସାଧନ ପ୍ରତି ଗୋଟିଏ ନିର୍ଦ୍ଦେଶ:
 
 ```bash
-omniroute setup-codex        # ~/.codex/<name>.config.toml ପ୍ରୋଫାଇଲ୍ଗୁଡ଼ିକ
+omniroute setup-codex        # ~/.codex/<name>.config.toml profiles
 omniroute setup-claude       # ~/.claude/profiles/<name>/settings.json
-omniroute setup-opencode     # ~/.config/opencode/opencode.json (OpenAI-ସୁସଙ୍ଗତ)
-omniroute setup-cline        # Cline CLI + VS Code ଏକ୍ସଟେନ୍ସନ୍ ସେଟିଂସ୍
+omniroute setup-opencode     # ~/.config/opencode/opencode.json (openai-compatible)
+omniroute setup-cline        # Cline CLI + VS Code extension settings
 omniroute setup-kilo         # Kilo Code
 omniroute setup-continue     # ~/.continue/config.yaml (Continue / cn)
-omniroute setup-cursor       # Cursorର ଆପ୍-ମଧ୍ୟସ୍ଥ ପଦକ୍ଷେପଗୁଡ଼ିକ ପ୍ରିଣ୍ଟ କରେ
-omniroute setup-roo          # Roo Code ଇମ୍ପୋର୍ଟ + autoImport ପଏଣ୍ଟର୍
+omniroute setup-cursor       # prints Cursor's in-app steps
+omniroute setup-roo          # Roo Code import + autoImport pointer
 omniroute setup-crush        # ~/.config/crush/crush.json
 omniroute setup-zed          # ~/.config/zed/settings.json (openai_compatible)
 omniroute setup-goose        # ~/.config/goose/config.yaml
@@ -188,16 +189,11 @@ omniroute setup-aider        # ~/.aider.conf.yml
 omniroute setup-qwen         # ~/.qwen/settings.json + ~/.qwen/.env
 ```
 
-ଏକ ସ୍ଥାନୀୟ ଟୁଲ୍କୁ ଏକ **ରିମୋଟ୍** OmniRoute ସହିତ ବିନ୍ୟାସ କରିବା ପାଇଁ ପ୍ରତ୍ୟେକ କମାଣ୍ଡ `--remote <url> --api-key <key>` ଏବଂ ପୂର୍ବାବଲୋକନ ପାଇଁ `--dry-run` ଗ୍ରହଣ କରେ। ସଠିକ୍
-env ଇଞ୍ଜେକ୍ଟ କରି ଏବଂ କୌଣସି ବିନ୍ୟାସ ନ ଲେଖି ଏକ CLI ଆରମ୍ଭ କରିବା ପାଇଁ, ସାଧାରଣ ଲଞ୍ଚର୍
-`omniroute run <target>` (claude, codex, aider, goose, opencode, qwen, gemini) ବ୍ୟବହାର କରନ୍ତୁ;
-ପୁରୁଣା ପ୍ରତି-ଟୁଲ୍ ଲଞ୍ଚର୍ଗୁଡ଼ିକ `omniroute launch` (Claude Code) ଏବଂ
-`omniroute launch-codex` (Codex) ଏବେ ମଧ୍ୟ ଉପଲବ୍ଧ ଅଛି।
+A ବିରୁଦ୍ଧରେ ଏକ ସ୍ଥାନୀୟ ଉପକରଣ ବିନ୍ୟାସ କରିବାକୁ ପ୍ରତ୍ୟେକ `--remote <url> --api-key <key>` ଗ୍ରହଣ କରନ୍ତି।** ସୁଦୂର** OmniRoute, ପୂର୍ବାବଲୋକନ ପାଇଁ `--dry-run`। ସଠିକ୍ env ଇଞ୍ଜେକ୍ସନ୍ ସହିତ ଏକ CLI ଲଞ୍ଚ କରିବାକୁ ଏବଂ ଆଦ written କ config ଣସି ବିନ୍ୟାସ ଲେଖା ନାହିଁ, ଜେନେରିକ୍ ଲଞ୍ଚର୍ `omniroute run <target>` (କ୍ଲାଉଡ୍, କୋଡେକ୍ସ, ସାହାଯ୍ୟକାରୀ, ଗୋସ୍, ଓପନ୍ କୋଡ୍, କ୍ୱେନ, ମିଥୁନ) ବ୍ୟବହାର କରନ୍ତୁ। ଟୁଲ୍ ଟୁଲ୍ ଲଞ୍ଚର୍ `omniroute launch` (Claude କୋଡ୍) ଏବଂ `omniroute launch-codex` (Codex) ଉପଲବ୍ଧ ଅଛି।
 
-ସମ୍ପୂର୍ଣ୍ଣ ସାରଣୀ ପାଇଁ (ପ୍ରତ୍ୟେକ କମାଣ୍ଡ କ’ଣ ଲେଖେ, ପ୍ରତ୍ୟେକ ଫ୍ଲାଗ୍, ସ୍ଥାନୀୟ ବନାମ ରିମୋଟ୍, ମୂଳ-URL
-`/v1` ପ୍ରଥାଗୁଡ଼ିକ), **[CLI ଇଣ୍ଟିଗ୍ରେସନ୍ଗୁଡ଼ିକ](./CLI-INTEGRATIONS.md)** ଦେଖନ୍ତୁ।
+ପୂର୍ଣ୍ଣ ସାରଣୀ ପାଇଁ (ପ୍ରତ୍ୟେକ ନିର୍ଦ୍ଦେଶ ଯାହା ଲେଖେ, ପ୍ରତ୍ୟେକ ପତାକା, ସ୍ଥାନୀୟ ବନାମ ସୁଦୂର, ଆଧାର- URL `/v1` ସମ୍ମିଳନୀ), ଦେଖନ୍ତୁ।** [CLI ଏକୀକରଣ](./CLI-INTEGRATIONS.md)** ।
 
-ପ୍ରତ୍ୟେକ ଟୁଲ୍ ପାଇଁ ବିସ୍ତୃତ ବିନ୍ୟାସ (Claude Code, Codex CLI, Cursor, Cline, OpenClaw, Kilo Code, Copilot ଏବଂ ଅନ୍ୟାନ୍ୟ) ପାଇଁ, ଉତ୍ସର୍ଗୀକୃତ **[CLI ଟୁଲ୍ଗୁଡ଼ିକର ଗାଇଡ୍](../reference/CLI-TOOLS.md)** ଦେଖନ୍ତୁ।
+ପ୍ରତି ଟୁଲ୍ ବିନ୍ୟାସ ପାଇଁ ବିସ୍ତୃତ ବିବରଣୀ ପାଇଁ (Claude କୋଡ୍, Codex CLI, Cursor, Cline, OpenClaw, କିଲୋ କୋଡ୍, Copilot, ଏବଂ ଅଧିକ), ଉତ୍ସର୍ଗୀକୃତ ଦେଖନ୍ତୁ।** [CLI ଉପକରଣ ଗାଇଡ୍।](../reference/CLI-TOOLS.md)** ।
 
 ---
 

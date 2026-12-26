@@ -233,7 +233,7 @@ Diẹ ninu IDEs — pataki**Antigravity IDE** , ati awọn ohun elo Electron / V
    ```
 2. **Lọlẹ IDE lati ikarahun yẹn.** Bibẹrẹ lati aami tabili tabili / Dock / Akojọ aṣayan ṣe** kii ṣe** jogun ikarahun okeere, ati `~/.config/environment.d/*.conf` kan nikan lẹhin kan alabapade ayaworan wiwọle. Paarẹ ni kikun IDE akọkọ titii singleton — Electron tumọ si ifilọlẹ keji kan kan dojukọ ilana ti o wa tẹlẹ ati pe agbegbe tuntun ko bikita.
 
-Igbesẹ OS-igbekele + NSS ti o wa loke jẹ dandan (akopọ nẹtiwọọki Chromium ti a lo nipasẹ diẹ ninu awọn ṣiṣan auth ka ile itaja NSS olumulo-kọọkan, ati pe o ni awọn pinni aimi tirẹ fun `*.googleapis.com` pe CA ti o gbẹkẹle agbegbe bori). `NODE_EXTRA_CA_CERTS` bo ọna `fetch` Node lori oke rẹ.
+Igbesẹ OS-igbekele + NSS ti o wa loke jẹ dandan (akopọ nẹtiwọọki Chromium ti a lo nipasẹ diẹ ninu awọn ṣiṣan auth ka itaja NSS olumulo-kọọkan, ati pe o ni awọn pinni aimi tirẹ fun `*.googleapis.com` pe CA ti o gbẹkẹle agbegbe bori). `NODE_EXTRA_CA_CERTS` bo ọna `fetch` Node lori oke rẹ.
 
 ### 3.3 DNS afisona
 
@@ -289,7 +289,7 @@ Kọọkan kaadi oluranlowo tun ni o ni awọn oniwe-ara** Mu pada aiyipada** B�
 
 **Àsíá ìpínlẹ̀ òrukan:** nigbati oju-iwe ba ṣawari ipo ti o fi silẹ nipasẹ jamba (DNS spoof / CA / aṣoju eto), kaadi naa fihan asia amber — _"Ipilẹ eto eto iṣaaju ti o wa lẹhin (DNS spoof, CA, or proxy system). Ṣiṣe Tunṣe lati sọ di mimọ. "_ — ati ifojusi awọn** Tunṣe** bọtini. `Repair` jẹ afọwọṣe ohun elo-Layer ti asia ProxyBridge's `--cleanup` (o ṣe aṣoju si `repairMitm()` ni `src/mitm/manager.ts`).
 
-> MITM root CA ti wa ni fifi sori ẹrọ kọja stop/start lati yago fun awọn itọsi sudo leralera (iwa kanna bii mitmproxy/Charles), nitorinaa yiyọ kuro jẹ kedere** Yọ CA** igbese kuku ju nkan ti o ṣẹlẹ laifọwọyi ni idaduro.
+> MITM root CA ti wa ni fifi sori ẹrọ kọja stop/start lati yago fun awọn itọsi sudo leralera (iwa kanna bi mitmproxy/Charles), nitorina yiyọ kuro jẹ kedere** Yọ CA** igbese kuku ju nkan ti o ṣẹlẹ laifọwọyi ni idaduro.
 
 ### 3.7 Portable konfigi import/export
 
@@ -299,7 +299,7 @@ Ijajajaja naa pẹlu awọn ege mẹta deede (awọn aiyipada ti a ṣe sinu j�
 
 | Aaye             | Orisun                                                       | Awọn akọsilẹ                                                                   |
 | ---------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------ |
-| `bypassPatterns` | awọn ilana itọsi olumulo (`agent_bridge_bypass`)             | Awọn ilana bank/gov/okta aiyipada ko yọkuro                                    |
+| `bypassPatterns` | awọn ilana itọsi olumulo (`agent_bridge_bypass`)             | awọn ilana bank/gov/okta aiyipada ko kuro                                      |
 | `customHosts`    | Awọn agbalejo aṣa Oluyewo ijabọ (`inspector_custom_hosts`)   | kọọkan: `{ host, kind: "llm"\|"app"\|"custom", label? }`                       |
 | `agentMappings`  | awọn aworan atọka awoṣe aṣoju-ọkan (`agent_bridge_mappings`) | `{ [agentId]: [{ source, target }] }` fun gbogbo oluranlowo ti o ni awọn maapu |
 
@@ -313,13 +313,13 @@ Ijajajaja naa pẹlu awọn ege mẹta deede (awọn aiyipada ti a ṣe sinu j�
 }
 ```
 
-**Iwa agbewọle** (`POST /api/tools/agent-bridge/config`): awọn ilana fori ati awọn aworan atọka fun aṣoju** ropo osunwon** ; aṣa ogun ti wa ni afikun** arapotently** (`INSERT OR IGNORE`). Idahun naa ṣe ijabọ melo ninu ọkọọkan ti a lo:
+**Iwa agbewọle** (`POST /api/tools/agent-bridge/config`): awọn ilana fori ati awọn aworan atọka fun aṣoju** ropo osunwon** ; aṣa ogun ti wa ni afikun** arapotently** (`INSERT OR IGNORE`). Faili ti o ya aworan awoṣe kanna diẹ sii ju ẹẹkan lọ fun aṣoju kan ni a kọ pẹlu `400`, ko si si ohun ti o tọju. Idahun naa ṣe ijabọ melo ninu ọkọọkan ti a lo:
 
 ```jsonc
 { "ok": true, "bypassPatterns": 1, "customHosts": 1, "agents": 1 }
 ```
 
-Kini**NOT** ninu atunto: ipo ṣiṣiṣẹ olupin, awọn ọna ijẹrisi, ipinlẹ-aṣoju fun ipo DNS, ọna CA oke, ati awọn eto TPROXY awọn yẹn jẹ ipo —, kii ṣe awọn ayanfẹ host/runtime.
+Kini**NOT** ninu atunto: ipo ṣiṣiṣẹ olupin, awọn ọna ijẹrisi, ipinlẹ-aṣoju fun DNS ipo, ọna CA oke, ati awọn eto TPROXY awọn yẹn jẹ host/runtime — kii ṣe awọn ayanfẹ gbigbe.
 
 ---
 
@@ -472,42 +472,42 @@ Ti AgentBridge ba ṣe idilọwọ ṣugbọn gbogbo awọn ibeere kuna:
 
 ---
 
-## §7 Ìtọ́kasí API
+## §7 API itọkasi
 
-Gbogbo àwọn ipa-ọ̀nà jẹ́ `LOCAL_ONLY` (fún loopback nìkan, a sì ń fipá mú un ṣiṣẹ́ ṣáájú ìfàṣẹsí) àti `SPAWN_CAPABLE`. Wo `src/server/authz/routeGuard.ts`.
+Gbogbo awọn ipa ọna jẹ `LOCAL_ONLY` (loopback-nikan, ti fi agbara mu ṣaaju auth) ati `SPAWN_CAPABLE`. Wo `src/server/authz/routeGuard.ts`.
 
-Ipá-ọ̀nà ìpìlẹ̀: `/api/tools/agent-bridge/`
+Ona ipilẹ: `/api/tools/agent-bridge/`
 
-| Ọ̀nà                 | Ipá-ọ̀nà                                        | Àpèjúwe                                                                                                          |
-| ------------------- | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| GET                 | `/api/tools/agent-bridge/state`                | Ipò àgbáyé olupin + ìṣàwárí/ipò fún aṣojú kọ̀ọ̀kan                                                                 |
-| GET                 | `/api/tools/agent-bridge/agents`               | Ṣàfihàn àwọn aṣojú tí a forúkọsílẹ̀ (id, orúkọ, àwọn olùgbàlejò, yíyẹ, ipò)                                       |
-| GET                 | `/api/tools/agent-bridge/agents/{id}`          | Ipò aṣojú kan (àtúnṣe ibi-àfojúsùn + ìṣàwárí + ipò tí a tọ́jú)                                                    |
-| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | Ṣàfikún `setup_completed` fún aṣojú                                                                              |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | Ṣiṣe ìwádìí ìṣàwárí fún aṣojú (`installed`, `version?`, `path?`)                                                 |
-| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | Mú DNS ṣiṣẹ́/dá a dúró fún aṣojú (`{enabled: boolean}`)                                                           |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Àwọn ìbáṣepọ̀ àwòṣe fún aṣojú                                                                                     |
-| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Rọ́pò àwọn ìbáṣepọ̀ àwòṣe                                                                                          |
-| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | Dá àìpépadà padà: yọ ìfarawe DNS aṣojú yìí, pa àwọn ìbáṣepọ̀ rẹ̀ rẹ́, kí o sì tún ipò rẹ̀ tò (wo §3.6)               |
-| POST                | `/api/tools/agent-bridge/server`               | Bẹ̀rẹ̀/dá dúró/tún olupin bẹ̀rẹ̀ (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)             |
-| GET                 | `/api/tools/agent-bridge/cert`                 | Ipò ìjẹ́rìí (`exists`, `trusted`, `path`)                                                                         |
-| POST                | `/api/tools/agent-bridge/cert`                 | Fọkàn tán (fi sílẹ̀) root CA MITM                                                                                 |
-| DELETE              | `/api/tools/agent-bridge/cert`                 | Yọ ìfọkàntán (yọ kúrò) fún root CA MITM — ó jẹ́ idempotent (wo §3.6)                                              |
-| POST                | `/api/tools/agent-bridge/cert/regenerate`      | Tún ìjẹ́rìí tí ń ṣiṣẹ́ ṣe láìyí àwòṣe ìjẹ́rìí padà (legacy leaf, tàbí yíyí root-CA padà — wo §3.1)                  |
-| GET                 | `/api/tools/agent-bridge/cert/download`        | Ṣàn ìjẹ́rìí PEM tí ń ṣiṣẹ́ fún gbígbàsílẹ̀ (`ca.crt` lábẹ́ àwòṣe root-CA, `server.crt` lórí ìfisílẹ̀ legacy-leaf)     |
-| GET                 | `/api/tools/agent-bridge/bypass`               | Ṣàfihàn àwọn àpẹẹrẹ ìkọjá (`default` + `user`)                                                                   |
-| POST                | `/api/tools/agent-bridge/bypass`               | Rọ́pò gbogbo àwọn àpẹẹrẹ ìkọjá tí olumulo ṣàlàyé                                                                  |
-| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | Yọ àpẹẹrẹ ìkọjá kan ṣoṣo tí olumulo ṣàlàyé                                                                       |
-| GET                 | `/api/tools/agent-bridge/diagnose`             | Ìdánwò-ara-ẹni fún pipeline ìgbàwòrán (wo §3.6)                                                                  |
-| POST                | `/api/tools/agent-bridge/repair`               | Fagilé ipò ètò MITM aláìní olùtọ́jú (wo §3.6)                                                                     |
-| GET                 | `/api/tools/agent-bridge/config`               | Kó config JSON alágbèéká jáde (wo §3.7)                                                                          |
-| POST                | `/api/tools/agent-bridge/config`               | Gbé config JSON alágbèéká wọlé (wo §3.7)                                                                         |
-| GET                 | `/api/tools/agent-bridge/upstream-ca`          | Gba ipa-ọ̀nà CA upstream tí a ti ṣètò                                                                             |
-| POST                | `/api/tools/agent-bridge/upstream-ca`          | Ṣàyẹ̀wò + tọ́jú ipa-ọ̀nà CA upstream                                                                                |
-| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | Ṣàyẹ̀wò nìkan (dry-run) ipa-ọ̀nà CA upstream — kì í tọ́jú rẹ̀                                                        |
-| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | Ipo ìgbàwòrán ìtúkọ̀-sí-hàn TPROXY — wo `docs/security/MITM-TPROXY-DECRYPT.md` (git; a kò ṣàkójọ rẹ̀ sínú `/docs`) |
+| Ọna                 | Ona                                            | Apejuwe                                                                                                               |
+| ------------------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| GET                 | `/api/tools/agent-bridge/state`                | Olupin agbaye + fun-aṣoju detection/status                                                                            |
+| GET                 | `/api/tools/agent-bridge/agents`               | Ṣe atokọ awọn aṣoju ti o forukọ silẹ (id, orukọ, awọn agbalejo, ṣiṣeeṣe, ipinlẹ)                                      |
+| GET                 | `/api/tools/agent-bridge/agents/{id}`          | Ipo aṣoju kan (iṣawari ibi-afẹde + iwari ipo ipo ipamọ + )                                                            |
+| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | Ṣe imudojuiwọn `setup_completed` fun aṣoju                                                                            |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | Ṣiṣe iwadii wiwa fun aṣoju (`installed`, `version?`, `path?`)                                                         |
+| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | Enable/disable DNS fun aṣoju (`{enabled: boolean}`)                                                                   |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Awọn maapu awoṣe fun aṣoju                                                                                            |
+| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Rọpo awọn maapu awoṣe                                                                                                 |
+| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | Mu pada aiyipada: un-spoof DNS oluranlowo yii, ko awọn aworan maapu rẹ kuro, tun ipo rẹ ṣe (wo §3.6)                  |
+| POST                | `/api/tools/agent-bridge/server`               | Start/stop/restart (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)                            |
+| GET                 | `/api/tools/agent-bridge/cert`                 | Ipo ijẹrisi (`exists`, `trusted`, `path`)                                                                             |
+| POST                | `/api/tools/agent-bridge/cert`                 | Gbẹkẹle (fi sori ẹrọ) root MITM CA                                                                                    |
+| DELETE              | `/api/tools/agent-bridge/cert`                 | Aigbẹkẹle (yọ kuro) gbongbo MITM CA — idempotent (wo §3.6)                                                            |
+| POST                | `/api/tools/agent-bridge/cert/regenerate`      | Ṣe atunto ijẹrisi ti nṣiṣe lọwọ laisi iyipada awoṣe ijẹrisi (ewe ogún, tabi root-CA yiyi — wo §3.1)                   |
+| GET                 | `/api/tools/agent-bridge/cert/download`        | Ṣe ṣiṣan iwe-ẹri PEM ti nṣiṣe lọwọ fun igbasilẹ (`ca.crt` labẹ awoṣe root-CA, `server.crt` lori fifi sori ewe-ogun)   |
+| GET                 | `/api/tools/agent-bridge/bypass`               | Akojọ awọn awoṣe fori (`default` + `user`)                                                                            |
+| PUT / POST          | `/api/tools/agent-bridge/bypass`               | Rọpo olumulo-telẹ awọn ilana fori osunwon; olupin naa ka wọn nigbati o bẹrẹ                                           |
+| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | Yọọ apẹrẹ fori asọye olumulo kan kuro                                                                                 |
+| GET                 | `/api/tools/agent-bridge/diagnose`             | Idanwo ara ẹni-pipeline (wo §3.6)                                                                                     |
+| POST                | `/api/tools/agent-bridge/repair`               | Yipada ipo eto MITM alainibaba (wo §3.6)                                                                              |
+| GET                 | `/api/tools/agent-bridge/config`               | Gbejade atunto JSON to ṣee gbe (wo §3.7)                                                                              |
+| POST                | `/api/tools/agent-bridge/config`               | Ṣe akowọle JSON atunto gbe wọle (wo §3.7)                                                                             |
+| GET                 | `/api/tools/agent-bridge/upstream-ca`          | Ṣe atunto ọna CA oke                                                                                                  |
+| POST                | `/api/tools/agent-bridge/upstream-ca`          | Sooto + tẹpẹlẹ mọ ọna CA oke                                                                                          |
+| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | Ifọwọsi-nikan (iṣiṣẹ-gbigbẹ) — CA ti oke kan ko duro                                                                  |
+| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | TPROXY transparent-decrypt mode imudani — wo `docs/security/MITM-TPROXY-DECRYPT.md` (git; ko ṣe akojọpọ sinu `/docs`) |
 
-Àwọn schema OpenAPI kíkún: `docs/openapi.yaml` → àmì `AgentBridge`.
+Awọn eto OpenAPI ni kikun: `docs/openapi.yaml` → tag `AgentBridge`.
 
 ---
 

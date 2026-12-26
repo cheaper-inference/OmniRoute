@@ -1773,7 +1773,7 @@ Tá cur síos ar mhúnla na gcainéal (`latest` = v3 go dtí an GA 4.0, `next` =
 
 ---
 
-## Tras-scríobh Fuaime
+## Trascríobh Fuaime
 
 ```bash
 POST /v1/audio/transcriptions
@@ -1781,29 +1781,13 @@ Authorization: Bearer your-api-key
 Content-Type: multipart/form-data
 ```
 
-Tras-scríobh comhaid fuaime ag úsáid aon soláthraí STT cumraithe. Roghnaíonn an chéad mhír
-den chosán an soláthraí dúchais (`openai/…`, `deepgram/…`). Úsáideann geataí a
-athonnmhairíonn samhail ó dhíoltóir eile aitheantas cáilithe
-(`openrouter/deepgram/nova-3`).
+Trascríobh comhaid fuaime le haon soláthraí STT cumraithe. Roghnaíonn an chéad mhír chosáin an soláthraí dúchais (`openai/…`, `deepgram/…`). Úsáideann geataí a ath-onnmhairítear samhail díoltóra eile aitheantas cáilithe (`openrouter/deepgram/nova-3`).
 
-Roghnaigh **Codex Transcribe (OAuth)** sa chluaisín **Urlabhra go Téacs**, nó seol
-`model=cx/transcribe` (oibríonn `codex/transcribe` freisin). Athúsáideann OmniRoute
-nasc OAuth Codex atá ann cheana agus seolann sé an taifeadadh chuig críochphointe
-inmheánach tras-scríofa ChatGPT.
+Roghnaigh**Codex (OAuth)** sna** Óráid go Téacs** tab, nó seol `model=cx/transcribe` ( oibríonn `codex/transcribe` freisin). Déanann OmniRoute nasc Codex OAuth atá ann cheana a athúsáid agus seolann sé an taifeadadh chuig críochphointe trascríobh inmheánach ChatGPT.
 
-> **Críochphointe neamhoifigiúil.** Ní API OpenAI doiciméadaithe é seo. Seoltar an fhuaim chuig
-> OpenAI faoi chuntas OAuth Codex (tríd an seachfhreastalaí cumraithe don nasc), agus
-> is féidir leis an gcríochphointe athrú nó stopadh ag obair gan fógra. Is rogha é a
-> chaithfear a chumasú de réir na samhla amháin:
-> `cx/transcribe` ní roghnaítear go huathoibríoch riamh é. Ná húsáid é ach le haghaidh
-> fuaime a bhfuil údarú agat í a sheoladh chuig OpenAI.
+> **Críochphointe neamhoifigiúil.** Ní OpenAI API doiciméadaithe é seo . Seoltar an fhuaim chuig OpenAI faoin gcuntas Codex OAuth (trí sheachfhreastalaí cumraithe an cheangail), agus is féidir leis an gcríochphointe athrú nó stop a chur ag obair gan fógra. Is rogha an diúltaithe de réir samhla amháin é: ní roghnaítear go huathoibríoch `cx/transcribe` riamh. Bain úsáid as é ach amháin le haghaidh fuaime a bhfuil tú údaraithe a sheoladh chuig OpenAI.
 
-Glacann an tsamhail seo le `file` ilpháirteach suas le 25 MiB agus 120 soicind. Is é
-`json` an `response_format` roghnach (réamhshocrú, le réimse `text`) nó `text`.
-Ní thacaítear le teanga, le leideanna, le stampaí ama ná le formáidí fotheideal.
-Tiontaíonn FFmpeg an fhuaim go háitiúil ina WAV PCM16 monai 16 kHz. Caithfidh FFmpeg
-a bheith ar `PATH`: ní chuimsíonn íomhá réamhshocraithe Docker é, mar sin tóg leis
-`--build-arg OMNIROUTE_INSTALL_FFMPEG=1`. Gan FFmpeg, teipeann ar an iarratas le 503.
+Glacann an tsamhail seo `file` multipart suas le 25 MiB agus 120 soicind. Is é an `response_format` roghnach `json` (réamhshocraithe, le réimse `text` ) nó `text`. Ní thacaítear le teanga, leideanna, stampaí ama ná formáidí fotheideal. Tiontaíonn FFmpeg an fhuaim go háitiúil go mona 16 kHz PCM16 WAV. Caithfidh FFmpeg a bheith ar `PATH`: ní chuimsíonn an íomhá Docker réamhshocraithe é, mar sin tóg le `--build-arg OMNIROUTE_INSTALL_FFMPEG=1`. Gan FFmpeg theipeann ar an iarratas le 503.
 
 **Iarratas:**
 
@@ -1811,7 +1795,7 @@ a bheith ar `PATH`: ní chuimsíonn íomhá réamhshocraithe Docker é, mar sin 
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@recording.mp3" \
-  -F "model=openai/whisper-1"
+  -F "model=openai/gpt-transcribe"
 ```
 
 **Freagra:**
@@ -1819,28 +1803,17 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 ```json
 {
   "text": "Hello, this is the transcribed audio content.",
-  "task": "transcribe",
-  "language": "en",
-  "duration": 12.5
+  "languages": [{ "code": "en" }]
 }
 ```
 
-**Samplaí d’aitheantais samhlacha:** `openai/whisper-1` (éilíonn eochair OpenAI),
-`openrouter/deepgram/nova-3` (éilíonn eochair OpenRouter),
-`deepgram/nova-3` (éilíonn eochair dhúchasach Deepgram). Ní úsáideann iarratas
-lom ar `deepgram/nova-3` OpenRouter.
+**Aitheantas samhail samplach:** `openai/gpt-transcribe`, `deepgram/nova-3`, `openrouter/deepgram/nova-3`. Roghnaíonn an réimír an soláthraí. Nuair nach bhfuil eochair ag an soláthraí sin, téann an t-iarratas chuig an gcéad soláthraí nasctha a liostaíonn an tsamhail chéanna agus nach gcuireann d'eochair API bac ar, mar sin téann `deepgram/nova-3` trí OpenRouter mura bhfuil ach eochair ag OpenRouter. Fanann an fhuaim do sholáthraí saincheaptha leis an soláthraí sin.
 
 **Formáidí tacaithe:** `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`.
 
-**Gemini Live (`gemini/gemini-3.5-transcribe-live`):** tras-scríobh i mód comhaid thar
-WebSocket Gemini Live (éilíonn eochair API Gemini). Tiontaítear an uaslódáil go PCM
-monai 16 kHz le `ffmpeg` (caithfidh sé a bheith ar `PATH`, mura bhfuil an comhad ina
-WAV PCM monai 16 kHz cheana féin), sruthaítear chuig an seisiún é agus seoltar an téacs
-críochnaithe ar ais mar `{ "text": "..." }`. Cuirtear na réimsí foirme roghnacha
-`language` agus `prompt` ar aghaidh. Teorainneacha: freagraíonn uaslódálacha os cionn
-25 MiB nó fuaim dhíchódaithe níos faide ná 10 nóiméad le `413`; maraítear tiontú a
-ritheann níos faide ná 60 s agus freagraíonn sé le `504`. Seoltar an eochair API sa
-cheanntásc `x-goog-api-key` amháin, agus ní sheoltar riamh í in URL an WebSocket.
+**OpenAI (`openai/gpt-transcribe`, `openai/whisper-1`):** úsáid an fhormáid `json` le `gpt-transcribe`. Glacann sé réimsí foirm `languages[]` agus `keywords[]` arís agus arís eile; cuirtear `language` amháin ar aghaidh mar `languages[]`. Le haghaidh stampaí ama, `verbose_json`, `srt` nó `vtt`, úsáid `whisper-1`, a stopann OpenAI síos ar 2027-02-26 mar aon le `/v1/audio/translations`.
+
+**Gemini Beo (`gemini/gemini-3.5-transcribe-live`):** trascríobh modh comhaid thar an Gemini Live WebSocket (tá eochair Gemini API ag teastáil). Tiontaítear an t-uaslódáil go 16 kHz mona PCM le `ffmpeg` (ní mór é a bheith ar `PATH`, ach amháin má tá an comhad ina 16 kHz mono PCM WAV), sruthaithe chuig an seisiún agus cuirtear an téacs críochnaithe ar ais mar `{ "text": "..." }`. Cuirtear réimsí roghnacha foirm `language` agus `prompt` ar aghaidh. Teorainneacha: uaslódála os cionn 25 MiB nó fuaime díchódaithe níos faide ná 10 nóiméad freagair `413`; maraítear tiontú a ritheann níos faide ná 60 s agus freagraíonn sé `504`. Seoltar an eochair API sa cheanntásc `x-goog-api-key` amháin, ní sa WebSocket URL.
 
 ---
 

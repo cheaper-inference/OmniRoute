@@ -6,79 +6,78 @@
 
 🌐 **Լեզուներ՝** 🇺🇸 [Անգլերեն](./ARCHITECTURE.md) | 🇪🇹 [Ամհարերեն](../i18n/am/docs/architecture/ARCHITECTURE.md) | 🇸🇦 [Արաբերեն](../i18n/ar/docs/architecture/ARCHITECTURE.md) | 🇦🇿 [Ադրբեջաներեն](../i18n/az/docs/architecture/ARCHITECTURE.md) | 🇧🇬 [Բուլղարերեն](../i18n/bg/docs/architecture/ARCHITECTURE.md) | 🇧🇩 [Բենգալերեն](../i18n/bn/docs/architecture/ARCHITECTURE.md) | 🇧🇦 [Բոսնիերեն](../i18n/bs/docs/architecture/ARCHITECTURE.md) | 🇨🇿 [Չեխերեն](../i18n/cs/docs/architecture/ARCHITECTURE.md) | 🇩🇰 [Դանիերեն](../i18n/da/docs/architecture/ARCHITECTURE.md) | 🇩🇪 [Գերմաներեն](../i18n/de/docs/architecture/ARCHITECTURE.md) | 🇬🇷 [Հունարեն](../i18n/el/docs/architecture/ARCHITECTURE.md) | 🇪🇸 [Իսպաներեն](../i18n/es/docs/architecture/ARCHITECTURE.md) | 🇪🇪 [Էստոներեն](../i18n/et/docs/architecture/ARCHITECTURE.md) | 🇮🇷 [Պարսկերեն](../i18n/fa/docs/architecture/ARCHITECTURE.md) | 🇫🇮 [Ֆիններեն](../i18n/fi/docs/architecture/ARCHITECTURE.md) | 🇫🇷 [Ֆրանսերեն](../i18n/fr/docs/architecture/ARCHITECTURE.md) | 🇮🇪 [Իռլանդերեն](../i18n/ga/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Գուջարաթերեն](../i18n/gu/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Հաուսա](../i18n/ha/docs/architecture/ARCHITECTURE.md) | 🇮🇱 [Եբրայերեն](../i18n/he/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Հինդի](../i18n/hi/docs/architecture/ARCHITECTURE.md) | 🇭🇷 [Խորվաթերեն](../i18n/hr/docs/architecture/ARCHITECTURE.md) | 🇭🇺 [Հունգարերեն](../i18n/hu/docs/architecture/ARCHITECTURE.md) | 🇦🇲 [Հայերեն](../i18n/hy/docs/architecture/ARCHITECTURE.md) | 🇮🇩 [Ինդոնեզերեն](../i18n/id/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Իգբո](../i18n/ig/docs/architecture/ARCHITECTURE.md) | 🇮🇹 [Իտալերեն](../i18n/it/docs/architecture/ARCHITECTURE.md) | 🇯🇵 [Ճապոներեն](../i18n/ja/docs/architecture/ARCHITECTURE.md) | 🇬🇪 [Վրացերեն](../i18n/ka/docs/architecture/ARCHITECTURE.md) | 🇰🇭 [Քմերերեն](../i18n/km/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Կաննադա](../i18n/kn/docs/architecture/ARCHITECTURE.md) | 🇰🇷 [Կորեերեն](../i18n/ko/docs/architecture/ARCHITECTURE.md) | 🇱🇹 [Լիտվերեն](../i18n/lt/docs/architecture/ARCHITECTURE.md) | 🇱🇻 [Լատվիերեն](../i18n/lv/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Մալայալամ](../i18n/ml/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Մարաթի](../i18n/mr/docs/architecture/ARCHITECTURE.md) | 🇲🇾 [Մալայերեն](../i18n/ms/docs/architecture/ARCHITECTURE.md) | 🇲🇹 [Մալթերեն](../i18n/mt/docs/architecture/ARCHITECTURE.md) | 🇲🇲 [Բիրմայերեն](../i18n/my/docs/architecture/ARCHITECTURE.md) | 🇳🇵 [Նեպալերեն](../i18n/ne/docs/architecture/ARCHITECTURE.md) | 🇳🇱 [Հոլանդերեն](../i18n/nl/docs/architecture/ARCHITECTURE.md) | 🇳🇴 [Նորվեգերեն](../i18n/no/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Օդիա](../i18n/or/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Փենջաբերեն](../i18n/pa/docs/architecture/ARCHITECTURE.md) | 🇵🇭 [Ֆիլիպիներեն](../i18n/phi/docs/architecture/ARCHITECTURE.md) | 🇵🇱 [Լեհերեն](../i18n/pl/docs/architecture/ARCHITECTURE.md) | 🇵🇹 [Պորտուգալերեն (Պորտուգալիա)](../i18n/pt/docs/architecture/ARCHITECTURE.md) | 🇧🇷 [Պորտուգալերեն (Բրազիլիա)](../i18n/pt-BR/docs/architecture/ARCHITECTURE.md) | 🇷🇴 [Ռումիներեն](../i18n/ro/docs/architecture/ARCHITECTURE.md) | 🇷🇺 [Ռուսերեն](../i18n/ru/docs/architecture/ARCHITECTURE.md) | 🇱🇰 [Սինհալերեն](../i18n/si/docs/architecture/ARCHITECTURE.md) | 🇸🇰 [Սլովակերեն](../i18n/sk/docs/architecture/ARCHITECTURE.md) | 🇸🇮 [Սլովեներեն](../i18n/sl/docs/architecture/ARCHITECTURE.md) | 🇷🇸 [Սերբերեն](../i18n/sr/docs/architecture/ARCHITECTURE.md) | 🇸🇪 [Շվեդերեն](../i18n/sv/docs/architecture/ARCHITECTURE.md) | 🇰🇪 [Սուահիլի](../i18n/sw/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Թամիլերեն](../i18n/ta/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Թելուգու](../i18n/te/docs/architecture/ARCHITECTURE.md) | 🇹🇭 [Թայերեն](../i18n/th/docs/architecture/ARCHITECTURE.md) | 🇹🇷 [Թուրքերեն](../i18n/tr/docs/architecture/ARCHITECTURE.md) | 🇺🇦 [Ուկրաիներեն](../i18n/uk-UA/docs/architecture/ARCHITECTURE.md) | 🇵🇰 [Ուրդու](../i18n/ur/docs/architecture/ARCHITECTURE.md) | 🇺🇿 [Ուզբեկերեն](../i18n/uz/docs/architecture/ARCHITECTURE.md) | 🇻🇳 [Վիետնամերեն](../i18n/vi/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Յորուբա](../i18n/yo/docs/architecture/ARCHITECTURE.md) | 🇨🇳 [Չինարեն (պարզեցված)](../i18n/zh-CN/docs/architecture/ARCHITECTURE.md) | 🇹🇼 [Չինարեն (ավանդական)](../i18n/zh-TW/docs/architecture/ARCHITECTURE.md)。
 
-## Գործադիր ամփոփում
+## Գործադիր ամփոփագիր
 
-OmniRoute-ը Next.js-ի վրա կառուցված տեղական AI երթուղավորման gateway և վահանակ է։
-Այն տրամադրում է OpenAI-ի հետ համատեղելի մեկ endpoint (`/v1/*`) և երթուղավորում է տրաֆիկը բազմաթիվ upstream մատակարարների միջև՝ թարգմանությամբ, պահուստային տարբերակով, token-ների թարմացմամբ և օգտագործման հաշվառմամբ։
+OmniRoute տեղական AI երթուղային դարպաս է և վահանակ, որը կառուցված է Next.js վրա: Այն ապահովում է OpenAI-ի հետ համատեղելի մեկ վերջնական կետ (`/v1/*`) և ուղղորդում է երթևեկությունը մի քանի վերին հոսքի մատակարարների միջոցով՝ թարգմանության, հետադարձ կապի, նշանների թարմացման և օգտագործման հետագծման միջոցով:
 
-Հիմնական հնարավորությունները՝
+Հիմնական հնարավորություններ.
 
-- OpenAI-ի հետ համատեղելի API մակերես CLI-ի/գործիքների համար (541 մատակարար, 159 executor մոդուլ)
-- Հարցումների/պատասխանների թարգմանություն մատակարարների ձևաչափերի միջև
-- Մոդելների combo fallback (բազմամոդելային հաջորդականություն)
-- Կառուցվածքային combo քայլեր (`provider + model + connection`)՝ կատարման ժամանակ դասավորությամբ ըստ `compositeTiers`
-- Հաշվի մակարդակի fallback (յուրաքանչյուր մատակարարի համար բազմաթիվ հաշիվներ)
-- Quota-ի նախնական ստուգում և quota-ին համապատասխան P2C հաշվի ընտրություն հիմնական chat հոսքում
-- OAuth + API բանալիով մատակարարի կապերի կառավարում (27 OAuth մատակարարի մոդուլ)
-- Embedding-ների ստեղծում `/v1/embeddings`-ի միջոցով (18 մատակարար)
-- Պատկերների ստեղծում `/v1/images/generations`-ի միջոցով (10+ մատակարար, 20+ մոդել)
-- Աուդիոյի տրանսկրիպցիա `/v1/audio/transcriptions`-ի միջոցով (18 մատակարար)
-- Տեքստի վերածում խոսքի `/v1/audio/speech`-ի միջոցով (24 ներկառուցված մատակարար)
-- Տեսանյութերի ստեղծում `/v1/videos/generations`-ի միջոցով (ComfyUI + SD WebUI)
-- Երաժշտության ստեղծում `/v1/music/generations`-ի միջոցով (ComfyUI)
-- Վեբ որոնում `/v1/search`-ի միջոցով (20 մատակարար)
-- Մոդերացիաներ `/v1/moderations`-ի միջոցով
-- Վերադասավորում `/v1/rerank`-ի միջոցով
-- Think թեգերի վերլուծություն (`<think>...</think>`) reasoning մոդելների համար
-- Պատասխանների մաքրում՝ OpenAI SDK-ի խիստ համատեղելիության համար
-- Դերերի նորմալացում (developer→system, system→user)՝ մատակարարների միջև համատեղելիության համար
-- Կառուցվածքային ելքի փոխակերպում (json_schema → Gemini responseSchema)
-- Մատակարարների, բանալիների, alias-ների, combo-ների, կարգավորումների և գնագոյացման տեղական պահպանում (122 DB մոդուլ)
-- Օգտագործման/արժեքի հաշվառում և հարցումների գրանցում
-- Ընտրովի ամպային համաժամացում՝ բազմասարք/վիճակի համաժամացման համար
-- IP-ների allowlist/blocklist՝ API մուտքի վերահսկման համար
-- Thinking բյուջեի կառավարում (passthrough/auto/custom/adaptive)
-- Գլոբալ system prompt-ի ներարկում
-- Սեսիաների հետևում և fingerprinting
-- Յուրաքանչյուր հաշվի համար ընդլայնված rate limiting՝ մատակարարին հատուկ պրոֆիլներով
-- Circuit breaker օրինաչափություն՝ մատակարարների կայունության համար
-- Anti-thundering herd պաշտպանություն՝ mutex կողպմամբ
-- Ստորագրության վրա հիմնված հարցումների deduplication cache
-- Դոմենային շերտ՝ արժեքի կանոններ, fallback-ի քաղաքականություն, կողպման քաղաքականություն
-- Context Relay՝ հաշիվների ռոտացիայի շարունակականության համար սեսիայի փոխանցման ամփոփումներ
-- Դոմենային վիճակի պահպանում (SQLite write-through cache՝ fallback-ների, բյուջեների, lockout-ների և circuit breaker-ների համար)
-- Քաղաքականությունների շարժիչ՝ հարցումների կենտրոնացված գնահատման համար (lockout → budget → fallback)
-- Հարցումների telemetry՝ p50/p95/p99 ուշացման ագրեգացմամբ
-- Combo թիրախների telemetry և combo թիրախների պատմական առողջական վիճակ՝ `combo_execution_key` / `combo_step_id`-ի միջոցով
-- Correlation ID (X-Request-Id)՝ վերջից վերջ tracing-ի համար
-- Համապատասխանության audit logging՝ յուրաքանչյուր API բանալիի համար opt-out հնարավորությամբ
-- Eval framework՝ LLM-ի որակի ապահովման համար
-- Առողջության վահանակ՝ մատակարարների circuit breaker-ների իրական ժամանակի կարգավիճակով
-- MCP սերվեր (110 գործիք)՝ 3 տրանսպորտով (stdio/SSE/Streamable HTTP)
-- A2A սերվեր (JSON-RPC 2.0 + SSE)՝ skills-ով և առաջադրանքների կյանքի ցիկլով
-- Հիշողության համակարգ (արտածում, ներարկում, որոնում, ամփոփում)
-- Skills համակարգ (registry, executor, sandbox, ներկառուցված skills)
-- MITM proxy՝ վկայագրերի կառավարմամբ և DNS-ի մշակմամբ
-- Prompt injection guard middleware
-- Prompt compression pipeline՝ Caveman-ով, RTK-ով, stacked pipeline-ներով, compression combo-ներով, լեզվային փաթեթներով և analytics-ով
-- ACP (Agent Communication Protocol) registry
-- Մոդուլային OAuth մատակարարներ (22 առանձին մոդուլ `src/lib/oauth/providers/`-ի ներքո)
-- Uninstall/full-uninstall սկրիպտեր
-- OAuth միջավայրի վերականգնման գործողություն
-- WebSocket bridge OpenAI-ի հետ համատեղելի WS հաճախորդների համար (`/v1/ws`)
-- Sync token-ների կառավարում (թողարկում/չեղարկում, ETag-տարբերակավորված config bundle-ի ներբեռնում)
-- GLM Thinking (`glmt`) առաջին կարգի մատակարարի preset
-- Token-ների հիբրիդային հաշվարկ (մատակարարի կողմից `/messages/count_tokens`՝ գնահատման fallback-ով)
-- Մոդելների alias-ների ավտոմատ սկզբնական լրացում (գործարկման պահին 30+ cross-proxy dialect նորմալացում)
-- Անվտանգ outbound fetch՝ SSRF guard-ով, մասնավոր URL-ների արգելափակմամբ և կարգավորվող retry-ով
-- Cooldown-ին համապատասխան chat retry-ներ՝ կարգավորվող `requestRetry` և `maxRetryIntervalSec`-ով
-- Կատարման ժամանակ միջավայրի վավերացում Zod-ով՝ գործարկման պահին
-- Համապատասխանության audit v2՝ pagination-ով, մատակարարների CRUD իրադարձություններով և SSRF-ով արգելափակված վավերացման գրանցմամբ
+- OpenAI-ի հետ համատեղելի API մակերես CLI/tools համար (541 մատակարար, 159 կատարող մոդուլ)
+- Request/response թարգմանություն մատակարարների ձևաչափերով
+- Մոդելի համակցված վերադարձ (բազմ մոդելային հաջորդականություն)
+- Կառուցվածքային համակցված քայլեր (`provider + model + connection`)՝ գործարկման ժամանակի դասակարգմամբ `compositeTiers` ով
+- Հաշվի մակարդակի հետադարձ կապ (մի քանի հաշիվ յուրաքանչյուր մատակարարի համար)
+- Քվոտաների նախնական թռիչքը և քվոտաներին ծանոթ P2C հաշվի ընտրությունը հիմնական զրույցի ուղու վրա
+- OAuth + API-բանալին մատակարարի կապի կառավարում (27 OAuth մատակարարի մոդուլ)
+- Ներկառուցում `/v1/embeddings` միջոցով (18 մատակարար)
+- Պատկերի ստեղծում `/v1/images/generations` միջոցով (10 + մատակարար, 20 + մոդել)
+- Աուդիո տառադարձում `/v1/audio/transcriptions` միջոցով (18 մատակարար)
+- Տեքստից խոսք `/v1/audio/speech` միջոցով (24 ներկառուցված մատակարար)
+- Տեսանյութերի ստեղծում `/v1/videos/generations` միջոցով (ComfyUI + SD WebUI)
+- Երաժշտության սերունդ `/v1/music/generations` միջոցով (ComfyUI)
+- Վեբ որոնում `/v1/search` միջոցով (20 մատակարար)
+- Մոդերացիա `/v1/moderations` միջոցով
+- Վերադասակարգում `/v1/rerank` միջոցով
+- Մտածեք թեգերի վերլուծությունը (`<think>...</think>`) հիմնավորման մոդելների համար
+- Արձագանքման ախտահանում խիստ OpenAI SDK համատեղելիության համար
+- Դերերի նորմալացում (մշակողի → համակարգ, համակարգի → օգտվող) խաչաձեւ մատակարարների համատեղելիության համար
+- Կառուցվածքային ելքային փոխակերպում (json_schema → Gemini responseSchema)
+- Տեղական կայունություն պրովայդերների, բանալիների, կեղծանունների, կոմբինացիաների, պարամետրերի, գնագոյացման համար (122 DB մոդուլ)
+- Usage/cost ի հետևում և հարցումների գրանցում
+- Կամընտիր ամպային համաժամացում multi-device/state համաժամացման համար
+- IP allowlist/blocklist API մուտքի վերահսկման համար
+- Մտածողության բյուջեի կառավարում (passthrough/auto/custom/adaptive)
+- Համաշխարհային համակարգի արագ ներարկում
+- Նիստի հետևում և մատնահետքեր
+- Մեկ հաշվի ընդլայնված տոկոսադրույքի սահմանափակում՝ հատուկ մատակարարի պրոֆիլներով
+- Անջատիչի օրինակը մատակարարի ճկունության համար
+- Հոտի ամպրոպի դեմ պաշտպանություն մութեքս կողպման միջոցով
+- Ստորագրության վրա հիմնված հարցումների կրկնօրինակման քեշ
+- Դոմենի շերտ. ծախսերի կանոններ, հետադարձ քաղաքականություն, արգելափակման քաղաքականություն
+- Համատեքստային ռելե. նստաշրջանի փոխանցման ամփոփագրեր՝ հաշվի ռոտացիայի շարունակականության համար
+- Դոմենի վիճակի հաստատակամություն (SQLite քեշի մուտքագրում հետադարձ կապի, բյուջեների, կողպեքների, անջատիչների համար)
+- Կենտրոնացված հարցումների գնահատման քաղաքականության շարժիչ (lockout → budget → backback)
+- Հայցեք հեռաչափություն p50/p95/p99 latency ագրեգացմամբ
+- Համակցված թիրախային հեռաչափություն և պատմական համակցված թիրախային առողջություն `combo_execution_key` / `combo_step_id` ի միջոցով
+- Հարաբերակցություն ID (X-Request-Id) ծայրից ծայր հետագծման համար
+- Համապատասխանության աուդիտի գրանցում՝ հրաժարվելով մեկ API բանալիով
+- Eval շրջանակ LLM որակի ապահովման համար
+- Առողջապահական վահանակ իրական ժամանակում մատակարարի անջատիչի կարգավիճակով
+- MCP սերվեր (110 գործիքներ) 3 փոխադրումներով (stdio/SSE/Streamable HTTP)
+- A2A սերվեր (JSON-RPC 2.0 + SSE) հմտություններով և առաջադրանքի կյանքի ցիկլով
+- Հիշողության համակարգ (հանում, ներարկում, որոնում, ամփոփում)
+- Հմտությունների համակարգ (ռեգիստր, կատարող, ավազատուփ, ներկառուցված հմտություններ)
+- MITM վստահված անձ վկայագրի կառավարմամբ և DNS կառավարմամբ
+- Օպերատիվ ներարկման պաշտպանիչ միջնակարգ սարք
+- Արագ սեղմման խողովակաշար Caveman-ի, RTK, կուտակված խողովակաշարերի, սեղմման կոմպոզիցիաների, լեզվական փաթեթների և վերլուծականի միջոցով
+- ACP (Գործակալի հաղորդակցման արձանագրություն) գրանցամատյան
+- Մոդուլային OAuth մատակարարներ (22 անհատական մոդուլներ `src/lib/oauth/providers/` ի տակ)
+- Uninstall/full-uninstall սցենարներ
+- OAuth միջավայրի վերանորոգման գործողություն
+- WebSocket կամուրջ OpenAI-ի հետ համատեղելի WS հաճախորդների համար (`/v1/ws`)
+- Համաժամեցրեք նշանների կառավարումը (issue/revoke, ETag տարբերակով կազմաձևման փաթեթի ներբեռնում)
+- GLM Thinking (`glmt`) առաջին կարգի մատակարարի նախադրված
+- Հիբրիդային նշանների հաշվարկ (մատակարարի կողմի `/messages/count_tokens` հետադարձ գնահատմամբ)
+- Model alias auto-seeding (30 + cross-proxy բարբառի նորմալացում գործարկման ժամանակ)
+- Անվտանգ ելքային բեռնում SSRF պահակով, մասնավոր URL արգելափակմամբ և կարգավորելի կրկնակի փորձով
+- Cooldown-ի տեղեկացված զրույցը կրկնում է կարգավորելի `requestRetry` և `maxRetryIntervalSec` միջոցով
+- Գործարկման միջավայրի վավերացում Zod հետ գործարկման ժամանակ
+- Համապատասխանության աուդիտ v2 էջադրման, մատակարարի CRUD իրադարձությունների և SSRF-ով արգելափակված վավերացման գրանցման հետ
 
-Գործարկման հիմնական մոդելը՝
+Գործարկման ժամանակի առաջնային մոդել.
 
-- Next.js հավելվածի երթուղիները `src/app/api/*`-ի ներքո իրականացնում են ինչպես վահանակի API-ները, այնպես էլ համատեղելիության API-ները
-- Համօգտագործվող SSE/երթուղավորման միջուկը `src/sse/*` + `open-sse/*`-ում մշակում է մատակարարների կատարումը, թարգմանությունը, streaming-ը, fallback-ը և օգտագործումը
+- Next.js հավելվածի երթուղիները `src/app/api/*` ներքո իրականացնում են ինչպես APIs վահանակի, այնպես էլ APIs համատեղելիությունը
+- `src/sse/*` + `open-sse/*` ում ընդհանուր SSE/routing միջուկը կարգավորում է մատակարարի կատարումը, թարգմանությունը, հոսքը, հետադարձ կապը և օգտագործումը
 
 ## Տեղեկատու դիագրամներ
 
@@ -112,51 +111,46 @@ v3.8.0 հարթակի կանոնական, տարբերակների վերահս�
 - Տեղային գործընթացից դուրս գտնվող մատակարարի SLA/կառավարման հարթությունը
 - Արտաքին CLI երկուական ֆայլերը (Claude CLI, Codex CLI և այլն)
 
-## Վահանակի միջերեսը (ընթացիկ)
+## Վահանակի մակերեսը (ընթացիկ)
 
-`src/app/(dashboard)/dashboard/`-ի հիմնական էջերը՝
+Հիմնական էջեր `src/app/(dashboard)/dashboard/` ի ներքո.
 
-- `/dashboard` — արագ մեկնարկ + մատակարարների ակնարկ
-- `/dashboard/endpoint` — վերջնակետի պրոքսի + MCP + A2A + API վերջնակետերի ներդիրներ
-- `/dashboard/providers` — մատակարարների կապեր և նույնականացման տվյալներ
-- `/dashboard/combos` — համակցման ռազմավարություններ, ձևանմուշներ, քայլերի վրա հիմնված կառուցիչ, մոդելների երթուղավորման կանոններ, ձեռքով պահպանվող դասավորություն
-- `/dashboard/auto-combo` — Auto Combo Engine՝ գնահատման կշիռներ, ռեժիմների փաթեթներ, վիրտուալ գործարանի նախակարգավորումներ, հեռաչափություն
+- `/dashboard` — արագ մեկնարկ + մատակարարի ակնարկ
+- `/dashboard/endpoint` — վերջնակետի վստահված անձ + MCP + A2A + API վերջնակետի ներդիրներ
+- `/dashboard/providers` — մատակարարի կապեր և հավատարմագրեր
+- `/dashboard/combos` — համակցված ռազմավարություններ, ձևանմուշներ, քայլերի վրա հիմնված շինարար, մոդելային երթուղային կանոններ, ձեռքով շարունակական պատվիրում
+- `/dashboard/auto-combo` — Auto Combo Engine. գնահատման կշիռներ, ռեժիմի փաթեթներ, վիրտուալ գործարանային նախադրյալներ, հեռաչափություն
 - `/dashboard/costs` — ծախսերի համախմբում և գնագոյացման տեսանելիություն
-- `/dashboard/analytics` — օգտագործման վերլուծություն, գնահատումներ, համակցման թիրախների վիճակ
-- `/dashboard/limits` — քվոտաների/հաճախականության կառավարում
-- `/dashboard/cli-tools` — CLI-ի սկզբնական կարգավորում, կատարման միջավայրի հայտնաբերում, կազմաձևի ստեղծում
-- `/dashboard/agents` — հայտնաբերված ACP գործակալներ + հատուկ գործակալների գրանցում
-- `/dashboard/cloud-agents` — ամպում հոսթավորված գործակալների առաջադրանքներ (Codex Cloud, Devin, Jules) և առաջադրանքների կենսացիկլ
-- `/dashboard/skills` — A2A հմտությունների ռեեստր, մեկուսացված միջավայրում կատարում, ներկառուցված հմտությունների կատալոգ
-- `/dashboard/memory` — պահպանվող խոսակցական հիշողության զննում և առբերում
-- `/dashboard/webhooks` — ելքային webhook բաժանորդագրություններ, գաղտնիքների ռոտացիա, կրկնափորձերի վիճակագրություն
-- `/dashboard/batch` — փաթեթային առաջադրանքների ուղարկում և ընթացք
-- `/dashboard/cache` — միջանցիկ ընթերցման և տրամաբանական հիմնավորման քեշի վիճակագրություն, հեռացման կառավարում
-- `/dashboard/playground` — ինտերակտիվ զրույցի փորձադաշտ՝ կազմաձևված ցանկացած համակցությամբ/մոդելով
-- `/dashboard/changelog` — հավելվածի ներսում փոփոխությունների մատյանի դիտիչ (արտապատկերում է `CHANGELOG.md`-ը)
-- `/dashboard/system` — կատարման միջավայրի ախտորոշում, տարբերակի տեղեկություններ, միջավայրի վավերացման միջերես
-- `/dashboard/onboarding` — առաջին գործարկման կարգավորման օգնական՝ նոր տեղադրումների համար
-- `/dashboard/media` — պատկերների/տեսանյութերի/երաժշտության փորձադաշտ
-- `/dashboard/search-tools` — որոնման մատակարարների փորձարկում և պատմություն
-- `/dashboard/health` — անխափան աշխատանքի տևողություն, շղթայի անջատիչներ, հաճախականության սահմանաչափեր, քվոտայով վերահսկվող աշխատաշրջաններ
-- `/dashboard/logs` — հարցումների/պրոքսիի/աուդիտի/վահանակի մատյաններ
-- `/dashboard/settings` — համակարգի կարգավորումների ներդիրներ (ընդհանուր, երթուղավորում, համակցությունների լռելյայն արժեքներ և այլն)
-- `/dashboard/context/caveman` — Caveman-ի սեղմման կանոններ, լեզվային փաթեթներ, նախադիտում և ելքային ռեժիմ
-- `/dashboard/context/rtk` — RTK հրամանների ելքի զտիչներ, նախադիտում և կատարման միջավայրի անվտանգության կարգավորումներ
-- `/dashboard/context/combos` — անվանակոչված սեղմման հոսքագծեր՝ նշանակված երթուղավորման համակցություններին
-- `/dashboard/translator` — թարգմանչի զննում և հարցման ձևաչափի փոխակերպման նախադիտում
-- `/dashboard/audit` — համապատասխանության աուդիտի մատյանների դիտարկիչ՝ էջավորման և կառուցվածքային մետատվյալների աջակցությամբ
-- `/dashboard/usage` — յուրաքանչյուր հարցման օգտագործման դիտարկիչ՝ կապված `usage_history`-ի հետ
-- `/dashboard/compression` — սեղմման վերլուծություն, վիճակագրություն և հոսքագծերի նշանակում
-- `/dashboard/api-manager` — API բանալիների կենսացիկլ և մոդելների թույլտվություններ
+- `/dashboard/analytics` — օգտագործման վերլուծություն, գնահատումներ, համակցված թիրախային առողջություն
+- `/dashboard/limits` — quota/rate վերահսկում
+- `/dashboard/cli-tools` — CLI միացում, գործարկման ժամանակի հայտնաբերում, կազմաձևման ստեղծում
+- `/dashboard/agents` — հայտնաբերել է ACP գործակալներին + մաքսային գործակալի գրանցում
+- `/dashboard/cloud-agents` — ամպի վրա տեղակայված գործակալի առաջադրանքները (Codex Cloud, Devin, Jules) և առաջադրանքի կյանքի ցիկլը
+- `/dashboard/skills` — A2A հմտությունների գրանցամատյան, ավազատուփի կատարում, ներկառուցված հմտությունների կատալոգ
+- `/dashboard/memory` — խոսակցական հիշողության համառ ստուգում և որոնում
+- `/dashboard/webhooks` — ելքային վեբհուկի բաժանորդագրություններ, գաղտնի ռոտացիա, կրկին փորձելու վիճակագրություն
+- `/dashboard/batch` — խմբաքանակի աշխատանքի ներկայացում և առաջընթաց
+- `/dashboard/cache` — կարդալու և պատճառաբանելու քեշի վիճակագրություն, վտարման վերահսկում
+- `/dashboard/playground` — ինտերակտիվ զրույցի խաղահրապարակ ցանկացած կազմաձևված combo/model դեմ
+- `/dashboard/changelog` — ի ներծրագրային փոփոխության մատյան դիտող (արտադրում է `CHANGELOG.md`)
+- `/dashboard/runtime` — ուղիղ անջատիչներ, սառեցումներ, մոդելների արգելափակումներ, նիստեր և քվոտայի ազդանշաններ
+- `/dashboard/system/proxy` — հոսանքին հակառակ պրոքսի կարգավորումներ ելքային մատակարարի միացումների համար
+- `/dashboard/onboarding` — առաջին տեղադրման մոգը նոր տեղադրումների համար
+- `/dashboard/media-providers` — մատակարարները խմբավորված են ըստ լրատվամիջոցների տեսակի, ինչպիսիք են պատկերը, տեսանյութը, երաժշտությունը և խոսքը
+- `/dashboard/search-tools` — որոնման մատակարարի փորձարկում և պատմություն
+- `/dashboard/health` — գործառնական ժամանակ, անջատիչներ, տոկոսադրույքների սահմանաչափեր, քվոտային վերահսկվող նիստեր
+- `/dashboard/logs` — request/proxy/audit/console տեղեկամատյաններ
+- `/dashboard/settings` — համակարգի կարգավորումների ներդիրներ (ընդհանուր, երթուղի, համակցված լռելյայն և այլն)
+- `/dashboard/context/caveman` — Caveman սեղմման կանոններ, լեզվական փաթեթներ, նախադիտում և ելքային ռեժիմ
+- `/dashboard/context/rtk` — RTK հրամանի ելքային զտիչներ, նախադիտում և գործարկման ժամանակի անվտանգության կարգավորումներ
+- `/dashboard/context/combos` — անվանել է սեղմման խողովակաշարեր, որոնք նշանակված են երթուղային կոմբինատներին
+- `/dashboard/translator` — թարգմանչի ստուգում և ձևաչափի փոխակերպման հարցման նախադիտում
+- `/dashboard/audit` — համապատասխանության աուդիտի գրանցամատյանների զննարկիչ՝ էջագրմամբ և կառուցվածքային մետատվյալներով
+- `/dashboard/usage` — յուրաքանչյուր հարցման օգտագործման դիտարկիչը կապված է `usage_history`
+- `/dashboard/compression` — սեղմման վերլուծություն, վիճակագրություն և խողովակաշարի նշանակում
+- `/dashboard/api-manager` — API բանալի կյանքի ցիկլը և մոդելի թույլտվությունները
 
-UI շերտ. յուրաքանչյուր էջ արտապատկերվում է մեկ ընդհանուր թաղանթի ներսում՝ `src/app/(dashboard)/layout.tsx` →
-`src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` (հավաքածուի
-`SidebarProvider`/`SidebarInset`, OmniRoute-ի `Sidebar.tsx` և `Header.tsx`): Էջերն իրենց
-կառուցողական տարրերը ներմուծում են `@/shared/components`-ից (նախագծում ներառված Keak CI UI Kit-ի
-`packages/ui-kit` ադապտերներ) կամ հավաքածուի բաղադրիչների ենթուղիներից (`@omniroute/ui-kit/table`, `…/page-header`), իսկ
-պատկերակները՝ `<Icon>`-ի միջոցով (`ICON_MAP` → Lucide): Թեման (`system`՝ լռելյայն, բաց/մուգ) և նշանները տրամադրվում են
-հավաքածուից՝ `src/app/globals.css`-ի կամրջի միջոցով: Մանրամասները՝ `docs/architecture/DESIGN_SYSTEM.md`:
+UI շերտ. յուրաքանչյուր էջ արտացոլվում է մեկ կեղևի ներսում — `src/app/(dashboard)/layout.tsx` → `src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` (կոմպլեկտի `SidebarProvider`/`SidebarInset`, OmniRoute ի `Sidebar.tsx` և `Header.tsx`): Էջերը ներմուծում են իրենց շինարարական բլոկները `@/shared/components` ից (ադապտերներ վաճառվող Keak CI UI Kit-ում `packages/ui-kit` ում) կամ փաթեթի բաղադրիչ ենթաուղիներից (`@omniroute/ui-kit/table`, `…/page-header`), իսկ պատկերակները `<Icon>` միջոցով (`ICON_MAP` → Lucide): Թեման (`system` լռելյայն, light/dark) և նշանները գալիս են kit-ից `src/app/globals.css` ի կամրջի միջոցով: Մանրամասները՝ `docs/architecture/DESIGN_SYSTEM.md`.
 
 ## Համակարգի բարձր մակարդակի համատեքստ
 
@@ -360,7 +354,7 @@ OmniRoute-ը կարող է տեղադրել, վերահսկել և հարցու�
 Auto Combo-ն դինամիկ գնահատում և ընտրում է երթուղային թիրախները ըստ պահանջի ժամանակի, այլ ոչ թե հենվելու ստատիկ համակցված սահմանման վրա: Այն ապահովում է `auto/*` մոդելի նախածանցային ընտանիքը:
 
 - Շարժիչի մուտքը՝ `open-sse/services/autoCombo/` (`autoComboEngine.ts`, `scoringEngine.ts`, `virtualFactory.ts`, `modePacks.ts`)
-- Կենդանի համակցված մուտք՝ `open-sse/services/combo.ts` (`handleComboChat`, `resolveComboTargets`), որը կոչվում է `src/sse/handlers/chat.ts` կողմից
+- Կենդանի կոմբինացիա՝ `open-sse/services/combo.ts` (`handleComboChat`, `resolveComboTargets`), որը կոչվում է `src/sse/handlers/chat.ts` կողմից
 - Վահանակ՝ `/dashboard/auto-combo`
 - Հեռաչափություն՝ `auto_combo_decisions` SQLite աղյուսակ
 
@@ -370,7 +364,7 @@ Auto Combo-ն դինամիկ գնահատում և ընտրում է երթու�
 - **16 գործոնային միավոր** քվոտա, առողջություն, հակադարձ ծախս, հակադարձ ուշացում, առաջադրանքների համապատասխանություն և տասը ևս: Գործոնների կանոնական աղյուսակը և դրանց լռելյայն կշիռները ապրում են [`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md) — ում, վերահաստատելով այն այստեղ, այն երկրորդ տեղը կտար հնանալու համար:
 - **Վիրտուալ գործարան** նյութականացնում է ժամանակավոր կոմբինացիաներ, երբ համապատասխան անվանումով կոմբինացիաներ չկան՝ թեկնածուներ ստանալով առողջ ակտիվ պրովայդերների կապերից:
 - **Ավտոմատ նախածանցներ** `auto/coding`, `auto/cheap`, `auto/fast`, `auto/offline`, `auto/smart`, `auto/lkgp` — յուրաքանչյուրն ապահովված է կարգավորված քաշային պրոֆիլով:
-- **6 ռեժիմի փաթեթներ** `ship-fast`, `cost-saver`, `quality-first`, `offline-friendly`, `reliability-first` և `chaos-mode` — նախադրված քաշի կոնֆիգուրացիաներ, որոնք կարող են կանչվել վահանակից: (Չպետք է շփոթել վերը նշված `auto/*` նախածանցների հետ, որոնք հարցում ժամանակի տարբերակներ են):
+- **6 ռեժիմի փաթեթներ** `ship-fast`, `cost-saver`, `quality-first`, `offline-friendly`, `reliability-first` և `chaos-mode` — նախադրված քաշի կոնֆիգուրացիաներ, որոնք կարող են կանչվել վահանակից: (Չպետք է շփոթել վերը նշված `auto/*` նախածանցների հետ, որոնք պահանջի ժամանակի տարբերակներ են):
 
 Ամբողջական ալգորիթմական մանրամասների համար (գործոնների բանաձևեր, քաշի կարգավորում) տե՛ս [`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md) :
 
@@ -396,7 +390,7 @@ Cloud Agents-ը փաթաթում է երրորդ կողմի հյուրընկալ
 - Լարերի միացման կետեր. զրույցի կարգավորիչի մուտք, պատկերների ստեղծման կարգավորիչ, արձագանքման ախտահանիչ
 - HTTP պայմանագիր. խախտումների մակերեսը որպես `503` `error.code = "GUARDRAIL_VIOLATION"` ով
 
-Կանոնների հավաքածուի հեղինակման և շեմերի կարգավորումների համար տե՛ս [`docs/security/GUARDRAILS.md`](../security/GUARDRAILS.md) :
+Կանոնների հավաքածուի հեղինակման և շեմերի թյունինգի համար տե՛ս [`docs/security/GUARDRAILS.md`](../security/GUARDRAILS.md) :
 
 ### Դ. Դոմենի շերտ
 
@@ -433,7 +427,7 @@ Cloud Agents-ը փաթաթում է երրորդ կողմի հյուրընկալ
 - Պնդման օգնական՝ `src/server/authz/assertAuth.ts`
 - Հարցման համատեքստ՝ `src/server/authz/context.ts`
 
-Հանրային ընդդեմ կառավարման երթուղիները դժվար սահման են. agent/cooldown APIs և մատակարարի մուտացիաները պահանջում են կառավարման վավերացում (HTTP 401, եթե բացակայում է):
+Հանրային ընդդեմ կառավարման երթուղիները դժվար սահման են. agent/cooldown APIs և մատակարարի մուտացիաները պահանջում են կառավարման հաստատում (HTTP 401, եթե բացակայում է):
 
 Երթուղիների դասակարգման ամբողջական կանոնների համար տե՛ս [`docs/architecture/AUTHZ_GUIDE.md`](./AUTHZ_GUIDE.md) :
 
@@ -441,10 +435,12 @@ Cloud Agents-ը փաթաթում է երրորդ կողմի հյուրընկալ
 
 Վերջավոր վիճակով մեքենայով կառավարվող երթուղիչ, որը շերտավորված է համակցված ընտրության վերևում՝ ուղղորդելու երթևեկությունը՝ հիմնված հայտնաբերված աշխատանքային հոսքի փուլի (պլանավորում, կատարում, վերանայում) և ֆոնային առաջադրանքների հարաբերակցության վրա:
 
+Երբ առաջադրանքների մասին տեղյակ երթուղիչը ընտրում է `auto` երթուղի, որը [մերժվելու](../routing/AUTO-COMBO.md#when-an-auto-route-is-refused-http-503) է, հարցումը պահպանում է իր խնդրած մոդելը (`src/sse/handlers/chat/taskAwareRoute.ts`):
+
 - Աշխատանքային հոսք FSM: `open-sse/services/workflowFSM.ts`
 - Առաջադրանքների մասին տեղյակ երթուղիչ՝ `open-sse/services/taskAwareRouter.ts`
 - Ֆոնային առաջադրանքի դետեկտոր՝ `open-sse/services/backgroundTaskDetector.ts`
-- Մտադրությունների դասակարգիչ՝ `open-sse/services/intentClassifier.ts`
+- Մտադրության դասակարգիչ՝ `open-sse/services/intentClassifier.ts`
 
 FSM անցումները սնվում են Auto Combo-ի միավորների մեջ՝ կողմնակալություն դեպի background/automation առաջադրանքների համար ավելի էժան մոդելներ և ինտերակտիվ planning/review պտույտների համար ավելի ուժեղ մոդելներ:
 

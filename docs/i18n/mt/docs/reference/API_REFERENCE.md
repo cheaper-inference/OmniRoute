@@ -1553,7 +1553,7 @@ Il-mudell tal-kanal (`latest` = v3 sal-4.0 GA, `next` = rc, `nightly` = `develop
 
 ---
 
-## Traskrizzjoni tal-Awdjo
+## Traskrizzjoni Awdjo
 
 ```bash
 POST /v1/audio/transcriptions
@@ -1561,20 +1561,13 @@ Authorization: Bearer your-api-key
 Content-Type: multipart/form-data
 ```
 
-Ittraskrivi fajls tal-awdjo billi tuża kwalunkwe fornitur STT ikkonfigurat. L-ewwel segment tal-mogħdija jagħżel il-fornitur nattiv (`openai/…`, `deepgram/…`). Gateways li jerġgħu jesponu l-mudell ta’ bejjiegħ ieħor jużaw identifikatur kwalifikat
-(`openrouter/deepgram/nova-3`).
+Traskrivi fajls awdjo billi tuża kwalunkwe fornitur STT konfigurat. L-ewwel segment tal-passaġġ jagħżel il-fornitur nattiv (`openai/…`, `deepgram/…`). Gateways li jesportaw mill-ġdid mudell ta' bejjiegħ ieħor jużaw id kwalifikat (`openrouter/deepgram/nova-3`).
 
-Agħżel **Codex Transcribe (OAuth)** fit-tab **Speech to Text**, jew ibgħat
-`model=cx/transcribe` (`codex/transcribe` jaħdem ukoll). OmniRoute juża mill-ġdid konnessjoni OAuth eżistenti ta’ Codex u jibgħat ir-reġistrazzjoni lill-endpoint intern tat-traskrizzjoni ta’ ChatGPT.
+Agħżel**Codex Transcribe (OAuth)** fil-** Diskors għat-Test** tab, jew ibgħat `model=cx/transcribe` (`codex/transcribe` jaħdem ukoll). OmniRoute jerġa' juża konnessjoni Codex OAuth eżistenti u jibgħat ir-reġistrazzjoni lill-endpoint intern tat-traskrizzjoni ta' ChatGPT.
 
-> **Endpoint mhux uffiċjali.** Dan mhuwiex API dokumentat ta’ OpenAI. L-awdjo jintbagħat lil
-> OpenAI taħt il-kont Codex OAuth (permezz tal-proxy kkonfigurat tal-konnessjoni), u
-> l-endpoint jista’ jinbidel jew jieqaf jaħdem mingħajr avviż. Dan huwa opt-in skont il-mudell biss:
-> `cx/transcribe` qatt ma jintgħażel awtomatikament. Użah biss għal awdjo li għandek l-awtorizzazzjoni
-> li tibgħat lil OpenAI.
+> **Endpoint mhux uffiċjali.** Din mhix OpenAI API dokumentata . L-awdjo jintbagħat lil OpenAI taħt il-kont Codex OAuth (permezz tal-prokura konfigurata tal-konnessjoni), u l-endpoint jista' jinbidel jew jieqaf jaħdem mingħajr avviż. Huwa opt-in skont il-mudell biss: `cx/transcribe` qatt ma jintgħażel awtomatikament. Użaha biss għall-awdjo li int awtorizzat li tibgħat lil OpenAI.
 
-Dan il-mudell jaċċetta `file` multipart sa 25 MiB u 120 sekonda. L-`response_format` fakultattiv huwa `json` (default, b’qasam `text`) jew `text`. Il-lingwa, il-prompts, it-timestamps u l-formati tas-sottotitli mhumiex appoġġjati. FFmpeg jikkonverti l-awdjo lokalment għal fajl WAV mono PCM16 ta’ 16 kHz. FFmpeg għandu jkun fuq `PATH`: l-immaġni Docker default ma tinkludihx, għalhekk ibni b’`--build-arg OMNIROUTE_INSTALL_FFMPEG=1`.
-Mingħajr FFmpeg, it-talba tfalli b’503.
+Dan il-mudell jaċċetta `file` multipart sa 25 MiB u 120 sekonda. L- `response_format` fakultattiv huwa `json` (default, b'qasam `text` ) jew `text`. Lingwa, prompts, timestamps, u formati tas-sottotitli mhumiex appoġġjati. FFmpeg jikkonverti l-awdjo lokalment għal mono 16 kHz PCM16 WAV. FFmpeg għandu jkun fuq `PATH`: l-immaġni default Docker ma tinkludihiex, għalhekk ibni `--build-arg OMNIROUTE_INSTALL_FFMPEG=1`. Minghajr FFmpeg it-talba tonqos b'503.
 
 **Talba:**
 
@@ -1582,34 +1575,25 @@ Mingħajr FFmpeg, it-talba tfalli b’503.
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@recording.mp3" \
-  -F "model=openai/whisper-1"
+  -F "model=openai/gpt-transcribe"
 ```
 
-**Tweġiba:**
+**Risposta:**
 
 ```json
 {
   "text": "Hello, this is the transcribed audio content.",
-  "task": "transcribe",
-  "language": "en",
-  "duration": 12.5
+  "languages": [{ "code": "en" }]
 }
 ```
 
-**Eżempji ta’ IDs tal-mudelli:** `openai/whisper-1` (jeħtieġ ċavetta OpenAI),
-`openrouter/deepgram/nova-3` (jeħtieġ ċavetta OpenRouter),
-`deepgram/nova-3` (jeħtieġ ċavetta nattiva ta’ Deepgram). Talba sempliċi għal
-`deepgram/nova-3` ma tużax OpenRouter.
+**Eżempju tal-mudell ids:** `openai/gpt-transcribe`, `deepgram/nova-3`, `openrouter/deepgram/nova-3`. Il-prefiss jagħżel il-fornitur. Meta dak il-fornitur ma jkollux ċavetta, it-talba tmur għand l-ewwel fornitur konness li jelenka l-istess mudell u li ċ-ċavetta API tiegħek ma timblokkax, għalhekk `deepgram/nova-3` jgħaddi minn OpenRouter jekk OpenRouter biss ikollu ċavetta. L-awdjo għal fornitur tad-dwana jibqa' ma' dak il-fornitur.
 
 **Formati appoġġjati:** `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`.
 
-**Gemini Live (`gemini/gemini-3.5-transcribe-live`):** traskrizzjoni fil-modalità tal-fajl permezz tal-WebSocket Gemini Live
-(jeħtieġ ċavetta API ta’ Gemini). It-tlugħ jiġi kkonvertit għal PCM mono ta’ 16 kHz b’`ffmpeg`
-(għandu jkun fuq `PATH`, sakemm il-fajl ma jkunx diġà WAV PCM mono ta’ 16 kHz), jiġi streamed lejn is-sessjoni u
-it-test finalizzat jintbagħat lura bħala `{ "text": "..." }`. Il-kampijiet tal-formola fakultattivi `language` u `prompt`
-jintbagħtu ’l quddiem. Limiti: uploads ta’ aktar minn 25 MiB jew awdjo dekodifikat itwal minn 10 minuti jwieġbu
-b’`413`; konverżjoni li ddum aktar minn 60 sekonda tinqatel u twieġeb `504`. Iċ-ċavetta API tintbagħat
-fil-header `x-goog-api-key` biss, qatt fil-URL tal-WebSocket.
+**OpenAI (`openai/gpt-transcribe`, `openai/whisper-1`):** uża l-format `json` ma `gpt-transcribe`. Huwa jieħu oqsma tal-forma `languages[]` u `keywords[]` ripetuti; `language` wieħed jintbagħat bħala `languages[]`. Għal timestamps, `verbose_json`, `srt` jew `vtt`, uża `whisper-1`, li OpenAI jagħlaq fi 2027-02-26 flimkien ma' `/v1/audio/translations`.
+
+**Gemini Live (`gemini/gemini-3.5-transcribe-live`):** traskrizzjoni fil-modalità tal-fajl fuq iż- Gemini Live WebSocket (teħtieġ ċavetta Gemini API ). It-upload jiġi kkonvertit għal 16 kHz mono PCM bi `ffmpeg` (għandu jkun fuq `PATH`, sakemm il-fajl ma jkunx diġà 16 kHz mono PCM WAV), mibgħut fis-sessjoni u t-test finalizzat jintbagħat bħala `{ "text": "..." }`. L-oqsma tal-formola `language` u `prompt` fakultattivi jintbagħtu. Limiti: uploads 'il fuq minn 25 MiB jew awdjo dekodifikat itwal minn 10 minuti risposta `413`; konverżjoni li ddum aktar minn 60 s tinqatel u twieġeb `504`. Iċ-ċavetta API tintbagħat fl-header `x-goog-api-key` biss, qatt fl- WebSocket URL.
 
 ---
 

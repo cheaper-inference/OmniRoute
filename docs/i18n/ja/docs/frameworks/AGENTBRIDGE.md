@@ -315,13 +315,13 @@ AgentBridgeシリアル化できます**オペレータによる調整が可能*
 }
 ```
 
-**インポート動作**(`POST /api/tools/agent-bridge/config`): バイパス パターンとエージェントごとのマッピング**卸売りを交換する**;カスタムホストが追加されました**べき等に**(`INSERT OR IGNORE`)。応答では、それぞれが適用された数が報告されます。
+**インポート動作**(`POST /api/tools/agent-bridge/config`): バイパス パターンとエージェントごとのマッピング**卸売りを交換する**;カスタムホストが追加されました**べき等に**(`INSERT OR IGNORE`)。 1 つのエージェントに対して同じモデルを複数回マップするファイルは`400`で拒否され、何も保存されません。応答では、それぞれの適用数が報告されます。
 
 ```jsonc
 { "ok": true, "bypassPatterns": 1, "customHosts": 1, "agents": 1 }
 ```
 
-とは何ですか**NOT**設定では、サーバーの実行状態、証明書パス、エージェントごとのDNS状態、アップストリームCAパス、およびTPROXY設定—はhost/runtime状態であり、移植性の設定ではありません。
+とは何ですか**NOT**構成内: サーバーの実行状態、証明書パス、エージェントごとのDNS状態、アップストリームCAパス、およびTPROXY設定—これらはhost/runtime状態であり、移植可能な設定ではありません。
 
 ---
 
@@ -474,42 +474,42 @@ AgentBridgeインターセプトしてもすべてのリクエストが失敗し
 
 ---
 
-## §7 API リファレンス
+## §7 APIリファレンス
 
-すべてのルートは `LOCAL_ONLY`（ループバック限定。認証前に適用）かつ `SPAWN_CAPABLE` です。`src/server/authz/routeGuard.ts` を参照してください。
+すべてのルートは`LOCAL_ONLY` (ループバックのみ、認証前に強制される) および`SPAWN_CAPABLE`です。 `src/server/authz/routeGuard.ts`を参照してください。
 
 ベースパス: `/api/tools/agent-bridge/`
 
-| メソッド            | パス                                           | 説明                                                                                                                            |
-| ------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| GET                 | `/api/tools/agent-bridge/state`                | サーバー全体の状態 + エージェントごとの検出結果/ステータス                                                                      |
-| GET                 | `/api/tools/agent-bridge/agents`               | 登録済みエージェント（id、名前、ホスト、利用可否、状態）の一覧                                                                  |
-| GET                 | `/api/tools/agent-bridge/agents/{id}`          | 1つのエージェントの状態（ターゲット設定 + 検出結果 + 保存済み状態）                                                             |
-| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | エージェントの `setup_completed` を更新                                                                                         |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | エージェントの検出プローブを実行（`installed`、`version?`、`path?`）                                                            |
-| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | エージェントの DNS を有効化/無効化（`{enabled: boolean}`）                                                                      |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | エージェントのモデルマッピング                                                                                                  |
-| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | モデルマッピングを置換                                                                                                          |
-| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | デフォルトに復元: このエージェントの DNS スプーフィングを解除し、マッピングを消去して状態をリセット（§3.6 を参照）              |
-| POST                | `/api/tools/agent-bridge/server`               | サーバーを起動/停止/再起動（`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`）                             |
-| GET                 | `/api/tools/agent-bridge/cert`                 | 証明書の状態（`exists`、`trusted`、`path`）                                                                                     |
-| POST                | `/api/tools/agent-bridge/cert`                 | MITM ルート CA を信頼（インストール）                                                                                           |
-| DELETE              | `/api/tools/agent-bridge/cert`                 | MITM ルート CA の信頼を解除（削除）— 冪等（§3.6 を参照）                                                                        |
-| POST                | `/api/tools/agent-bridge/cert/regenerate`      | 証明書モデルを変更せずにアクティブな証明書を再生成（レガシーリーフ、またはルート CA のローテーション — §3.1 を参照）            |
-| GET                 | `/api/tools/agent-bridge/cert/download`        | アクティブな PEM 証明書をダウンロード用にストリーミング（ルート CA モデルでは `ca.crt`、レガシーリーフ環境では `server.crt`）   |
-| GET                 | `/api/tools/agent-bridge/bypass`               | バイパスパターン（`default` + `user`）の一覧                                                                                    |
-| POST                | `/api/tools/agent-bridge/bypass`               | ユーザー定義のバイパスパターンを一括置換                                                                                        |
-| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | ユーザー定義のバイパスパターンを1件削除                                                                                         |
-| GET                 | `/api/tools/agent-bridge/diagnose`             | キャプチャパイプラインのセルフテスト（§3.6 を参照）                                                                             |
-| POST                | `/api/tools/agent-bridge/repair`               | 孤立した MITM システム状態を元に戻す（§3.6 を参照）                                                                             |
-| GET                 | `/api/tools/agent-bridge/config`               | ポータブル設定 JSON をエクスポート（§3.7 を参照）                                                                               |
-| POST                | `/api/tools/agent-bridge/config`               | ポータブル設定 JSON をインポート（§3.7 を参照）                                                                                 |
-| GET                 | `/api/tools/agent-bridge/upstream-ca`          | 設定済みのアップストリーム CA パスを取得                                                                                        |
-| POST                | `/api/tools/agent-bridge/upstream-ca`          | アップストリーム CA パスを検証して永続化                                                                                        |
-| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | アップストリーム CA パスを検証のみ（ドライラン）— 永続化しない                                                                  |
-| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | TPROXY 透過的復号キャプチャモード — `docs/security/MITM-TPROXY-DECRYPT.md` を参照（git 上にあり、`/docs` には組み込まれません） |
+| 方法                | パス                                           | 説明                                                                                                                                       |
+| ------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| GET                 | `/api/tools/agent-bridge/state`                | グローバルサーバー状態+エージェントごとdetection/status                                                                                    |
+| GET                 | `/api/tools/agent-bridge/agents`               | 登録されているエージェントのリスト (ID、名前、ホスト、実行可能性、状態)                                                                    |
+| GET                 | `/api/tools/agent-bridge/agents/{id}`          | 1 つのエージェントの状態 (ターゲット設定+検出+保存状態)                                                                                    |
+| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | エージェントの`setup_completed`を更新する                                                                                                  |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | エージェント (`installed`、 `version?`、 `path?`) の検出プローブを実行します。                                                             |
+| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | エージェントの場合はEnable/disable DNS (`{enabled: boolean}`)                                                                              |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | エージェントのモデルマッピング                                                                                                             |
+| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | モデルマッピングを置き換える                                                                                                               |
+| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | デフォルトに戻す: このエージェントのDNSのスプーフィングを解除し、そのマッピングをクリアし、その状態をリセットします (§3.6 を参照)          |
+| POST                | `/api/tools/agent-bridge/server`               | Start/stop/restartサーバー (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)                                         |
+| GET                 | `/api/tools/agent-bridge/cert`                 | 証明書ステータス (`exists`、 `trusted`、 `path`)                                                                                           |
+| POST                | `/api/tools/agent-bridge/cert`                 | MITM root CA信頼 (インストール)                                                                                                            |
+| DELETE              | `/api/tools/agent-bridge/cert`                 | MITM root CA —冪等を信頼しない (削除) (§3.6 を参照)                                                                                        |
+| POST                | `/api/tools/agent-bridge/cert/regenerate`      | 証明書モデルを変更せずにアクティブな証明書を再生成します (レガシー リーフ、またはルート CA ローテーション— §3.1 を参照)                    |
+| GET                 | `/api/tools/agent-bridge/cert/download`        | アクティブなPEM証明書をストリーミングしてダウンロードします (ルート CA モデルでは`ca.crt` 、レガシー リーフ インストールでは`server.crt` ) |
+| GET                 | `/api/tools/agent-bridge/bypass`               | バイパス パターンのリスト (`default` + `user`)                                                                                             |
+| PUT / POST          | `/api/tools/agent-bridge/bypass`               | ユーザー定義のバイパス パターンを完全に置き換えます。サーバーは起動時にそれらを読み取ります                                                |
+| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | 単一のユーザー定義のバイパス パターンを削除する                                                                                            |
+| GET                 | `/api/tools/agent-bridge/diagnose`             | キャプチャ パイプラインのセルフテスト (§3.6 を参照)                                                                                        |
+| POST                | `/api/tools/agent-bridge/repair`               | 孤立したMITMシステム状態を元に戻す (§3.6 を参照)                                                                                           |
+| GET                 | `/api/tools/agent-bridge/config`               | ポータブル構成JSONをエクスポートします (§3.7 を参照)                                                                                       |
+| POST                | `/api/tools/agent-bridge/config`               | ポータブル構成JSONをインポートします (§3.7 を参照)                                                                                         |
+| GET                 | `/api/tools/agent-bridge/upstream-ca`          | 上流のCAパスを構成する                                                                                                                     |
+| POST                | `/api/tools/agent-bridge/upstream-ca`          | +が永続的なアップストリームCAパスを検証する                                                                                                |
+| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | 上流のCAパス—が持続しない検証専用 (ドライラン)                                                                                             |
+| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | TPROXY透過復号化キャプチャ モード— `docs/security/MITM-TPROXY-DECRYPT.md`を参照 (git; `/docs`にコンパイルされていない)                     |
 
-完全な OpenAPI スキーマ: `docs/openapi.yaml` → タグ `AgentBridge`。
+完全なOpenAPIスキーマ: `docs/openapi.yaml` →タグ`AgentBridge`。
 
 ---
 

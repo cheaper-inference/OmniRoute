@@ -429,17 +429,16 @@ La penalità viene applicata dopo tutti gli altri fattori di punteggio. Riduce l
 
 Componenti (tutti in `src/app/(dashboard)/dashboard/costs/quota-share/`):
 
-| Componente             | Scopo                                                                                   |
-| ---------------------- | --------------------------------------------------------------------------------------- |
-| `QuotaConceptCard`     | Scheda introduttiva che spiega la condivisione delle quote ai nuovi utenti              |
-| `CreatePoolModal`      | Crea un nuovo pool di quote (connessione + nome + allocazioni iniziali)                 |
-| `PoolCard`             | Riepilogo per pool: nome, connessione, conteggio allocazioni                            |
-| `DimensionBar`         | Barra in pila per dimensione: la condivisione di ciascuna chiave + all'utilizzo globale |
-| `AllocationTable`      | Tavolo con consumo, quota equa, deficit/surplus, bandiera di prestito                   |
-| `BurnRateChart`        | Grafico a linee della velocità di combustione EMA (lazy Recharts tramite `dynamic()`)   |
-| `EditAllocationsModal` | Modifica i pesi, i limiti e le politiche di allocazione per un pool                     |
-| `BorrowModeField`      | Selettore della modalità di prestito (`saturation` o `consent`) nella procedura guidata |
-| `LendingBadge`         | Badge di sola lettura su chiave che presta, solo nei pool `consent`                     |
+| Componente         | Scopo                                                                                   |
+| ------------------ | --------------------------------------------------------------------------------------- |
+| `QuotaConceptCard` | Scheda introduttiva che spiega la condivisione delle quote ai nuovi utenti              |
+| `PoolWizard`       | Crea o modifica un pool: account, limiti del piano, chiavi e allocazioni                |
+| `PoolCard`         | Riepilogo per pool: nome, connessione, conteggio allocazioni                            |
+| `DimensionBar`     | Barra in pila per dimensione: la condivisione di ciascuna chiave + all'utilizzo globale |
+| `AllocationTable`  | Tavolo con consumo, quota equa, deficit/surplus, bandiera di prestito                   |
+| `BurnRateChart`    | Grafico a linee della velocità di combustione EMA (lazy Recharts tramite `dynamic()`)   |
+| `BorrowModeField`  | Selettore della modalità di prestito (`saturation` o `consent`) nella procedura guidata |
+| `LendingBadge`     | Badge di sola lettura su chiave che presta, solo nei pool `consent`                     |
 
 Il badge prestito riporta la percentuale e, se impostata, la scadenza in UTC con la zona denominata. Giudica la scadenza al momento dell'istantanea dell'utilizzo. Una scadenza scaduta o illeggibile viene visualizzata come `lending expired`.
 
@@ -451,11 +450,11 @@ La pagina si aggancia:
 
 Il passaggio delle chiavi della procedura guidata del pool ha una casella `Show usage by member to key holders`. Imposta l'opzione `memberBreakdown` del pool (vedi [Utilizzo dei membri](#member-usage) ). Sotto di esso, la procedura guidata avverte che qualcuno che sa quale chiave è stata utilizzata può abbinare una barra a quella chiave. Con la casella selezionata, lo dice quando il passaggio elenca meno di tre o più di 20 tasti, poiché le barre rimangono nascoste. Conta le chiavi nel passaggio e non riesce a capire quale di esse può effettuare richieste.
 
-### `/dashboard/costs/quota-share/plans` — Configurazione del piano del provider
+### Configurazione del piano del fornitore
 
-- `ProviderPlanConfigClient.tsx`: menu a discesa per selezionare un fornitore, visualizzare il piano risolto (auto dal catalogo o sostituzione manuale) e modificare le dimensioni.
+- Il secondo passaggio della procedura guidata del pool modifica le dimensioni del piano della prima connessione del pool.
 - Le modifiche scrivono su `PUT /api/quota/plans/[connectionId]`.
-- La cancellazione ripristina il catalogo o la pianta vuota.
+- `DELETE` sullo stesso percorso ritorna al catalogo o ad un piano vuoto.
 
 ---
 

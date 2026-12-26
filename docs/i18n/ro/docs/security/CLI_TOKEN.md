@@ -33,13 +33,13 @@ o parolă la fiecare invocare.
 
 ## Proprietăți de securitate
 
-| Proprietate                           | Detaliu                                                                                                                                                                                                                                                                         |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Numai loopback**                    | Este acceptat numai când marcajul de localitate al peerului, stabilit de server ca fiind de încredere (derivat din adresa reală a peerului TCP), indică loopback. Antetul `Host`, controlat de client, nu este niciodată considerat de încredere pentru stabilirea localității. |
-| **Comparare în timp constant**        | `crypto.timingSafeEqual` previne atacurile de temporizare.                                                                                                                                                                                                                      |
-| **Ireversibil**                       | Din rezultatul HMAC nu poate fi recuperat ID-ul mașinii.                                                                                                                                                                                                                        |
-| **Fără eludarea protecției `always`** | `isAlwaysProtectedPath()` este evaluat înaintea verificării tokenului CLI. `/api/shutdown` și `/api/settings/database` necesită întotdeauna JWT.                                                                                                                                |
-| **Neexportabil**                      | Tokenul nu este niciodată scris pe disc sau înregistrat în jurnale.                                                                                                                                                                                                             |
+| Proprietate                         | Detaliu                                                                                                                                                                                                                |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Numai loopback**                  | Acceptat numai atunci când ștampila de încredere peer-locality a serverului (derivată din adresa reală peer TCP ) spune loopback. Antetul `Host` controlat de client nu este niciodată de încredere pentru localitate. |
+| **Comparație în timp constant**     | `crypto.timingSafeEqual` previne atacurile de sincronizare.                                                                                                                                                            |
+| **Nereversibil**                    | Ieșirea HMAC nu poate recupera ID-ul mașinii.                                                                                                                                                                          |
+| **Pe traseele `always` -protected** | Acceptat, ca și pe celelalte rute de management: token-ul este verificat înainte de `isAlwaysProtectedPath()`, care păstrează aceste rute blocate doar atunci când autentificarea este dezactivată.                    |
+| **Neexportabil**                    | Tokenul nu este niciodată scris pe disc sau înregistrat.                                                                                                                                                               |
 
 ## Salt implicit (aleatoriu pentru fiecare instalare)
 

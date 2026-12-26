@@ -91,7 +91,7 @@ na 17). Kuzifikia kupitia handaki la umma husababisha `403` kwa mujibu wa usanif
 
 ## mazingira ya nyuma ya upitishaji wa njia ya mhimili B — (upande wa utumaji)
 
-Njia ya wakala wa relay pekee `/api/v1/relay/chat/completions` huchagua hali ya nyuma ya utumaji; sehemu kuu ya `/api/v1/chat/completions` haishauriwi kamwe `routingBackend.ts`.
+Njia ya proksi ya relay `/api/v1/relay/chat/completions` huchagua mazingira ya nyuma ya utumaji. `/v1/chat/completions` na `/v1/messages` walisoma mpangilio sawa kupitia `src/shared/services/bifrost/bifrostRouting.ts` na uhifadhi maombi kadhaa kwenye bomba asilia: tazama [Bifrost endpoints](../frameworks/EMBEDDED-SERVICES.md#44-bifrost-endpoints-8-routes).
 
 - **Uteuzi** (`resolveRelayRoutingBackend`): env moja ya kimataifa ya kugeuza — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. Ikiwa haijawekwa, `auto` wakati Bifrost imesanidiwa + imewezeshwa, vinginevyo `ts`.
 - **Tabia:**

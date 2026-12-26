@@ -502,16 +502,16 @@ Jika penyedia berulang kali memasuki status OPEN:
 
 ## Masalah Transkripsi Audio
 
-### Kesalahan "Model tidak didukung"
+### Kesalahan "Model tidak didukung".
 
-- Gunakan ID model yang segmen pertamanya merupakan penyedia yang kredensialnya Anda miliki (`openai/whisper-1`, `openrouter/deepgram/nova-3`). `deepgram/nova-3` saja memerlukan kunci native Deepgram.
-- Pastikan penyedia telah terhubung di **Dasbor → Penyedia**
+- Gunakan id model yang segmen pertamanya adalah penyedia yang kredensialnya Anda miliki (`openai/gpt-transcribe`, `openrouter/deepgram/nova-3`), atau penyedia lain yang terhubung juga mencantumkannya.
+- Pastikan penyedia terhubung** Penyedia → Dasbor**
 
-### Transkripsi kosong atau gagal
+### Transkripsi kembali kosong atau gagal
 
 - Periksa format audio yang didukung: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
-- Pastikan ukuran file masih dalam batas penyedia (biasanya < 25MB)
-- Periksa validitas kunci API penyedia pada kartu penyedia
+- Pastikan ukuran file berada dalam batas penyedia (biasanya < 25MB)
+- Periksa validitas kunci API penyedia di kartu penyedia
 
 ---
 

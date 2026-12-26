@@ -33,13 +33,13 @@ pozivu navodi JWT ili lozinku.
 
 ## Sigurnosna svojstva
 
-| Svojstvo                               | Detalj                                                                                                                                                                                                                                                   |
-| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Samo loopback**                      | Prihvata se samo kada serverova pouzdana oznaka lokalnosti ravnopravnog čvora (izvedena iz stvarne TCP adrese ravnopravnog čvora) ukazuje na loopback. Klijentski kontrolirano zaglavlje `Host` nikada se ne smatra pouzdanim za određivanje lokalnosti. |
-| **Poređenje u konstantnom vremenu**    | `crypto.timingSafeEqual` sprječava napade zasnovane na vremenu izvršavanja.                                                                                                                                                                              |
-| **Nepovratno**                         | Izlaz HMAC-a ne omogućava vraćanje machine-id-a.                                                                                                                                                                                                         |
-| **Nema zaobilaženja zaštite `always`** | `isAlwaysProtectedPath()` se izvršava prije provjere CLI tokena. `/api/shutdown` i `/api/settings/database` uvijek zahtijevaju JWT.                                                                                                                      |
-| **Nije moguće izvesti**                | Token se nikada ne zapisuje na disk niti evidentira u zapisnicima.                                                                                                                                                                                       |
+| Nekretnina                        | Detalj                                                                                                                                                                                        |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Samo povratna petlja**          | Prihvaća se samo kada serverov pouzdani peer-locality pečat (izveden iz stvarne TCP adrese peer-a) kaže loopback. `Host` zaglavlje koje kontrolira klijent nikada nije pouzdano za lokalitet. |
+| **Poređenje konstantnog vremena** | `crypto.timingSafeEqual` sprječava napade na vrijeme.                                                                                                                                         |
+| **Nereverzibilno**                | HMAC izlaz ne može oporaviti strojni ID.                                                                                                                                                      |
+| **Na `always` -protected rutama** | Prihvaćeno, kao i na drugim rutama upravljanja: token se provjerava prije `isAlwaysProtectedPath()`, koji drži ove rute zaključane samo kada je prijava onemogućena.                          |
+| **Neizvozno**                     | Token se nikada ne upisuje na disk niti se evidentira.                                                                                                                                        |
 
 ## Zadana salt vrijednost (nasumična po instalaciji)
 

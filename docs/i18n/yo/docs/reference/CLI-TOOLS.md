@@ -687,7 +687,7 @@ Awọn oniyipada ayika ti a mọ fun iṣeto ti kii ṣe ibaraenisepo:
 | Var                 | Idi                                                                 |
 | ------------------- | ------------------------------------------------------------------- |
 | `OMNIROUTE_API_KEY` | Bọtini API olupese (ti a dè si `--api-key` nipasẹ Alakoso `.env()`) |
-| `DATA_DIR`          | Yipada si ilana data OmniRoute                                      |
+| `DATA_DIR`          | Yipada si iwe ilana data OmniRoute                                  |
 
 Gbogbo awọn igbewọle miiran ti kii ṣe ibaraenisepo ni a kọja bi awọn asia, kii ṣe awọn oniyipada ayika: `--password`, `--provider`, `--provider-name`, `--provider-base-url`, `--default-model` (wo awọn aṣayan `omniroute setup` loke).
 
@@ -724,7 +724,7 @@ omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` jẹ API-akọkọ ati nitorinaa ṣiṣẹ lodi si agbegbe ti nṣiṣe lọwọ tabi ipo isakoṣo latọna jijin. Iṣagbewọle iwe-ẹri yẹ ki o lo `--credential-stdin` tabi `--credential-env`; awọn ijabọ `--dry-run --json` nikan tun ṣe atunṣe presence/shape. `providers available` ka iwe-akọọlẹ OmniRoute ; `providers list/test/test-all/validate` ṣe idaduro ihuwasi SQLite agbegbe wọn ati pe ko nilo ki olupin naa nṣiṣẹ.
+`providers add/import/auth/edit/remove` jẹ API-akọkọ ati nitorinaa ṣiṣẹ lodi si agbegbe ti nṣiṣe lọwọ tabi ipo isakoṣo latọna jijin. Iṣagbewọle iwe-ẹri yẹ ki o lo `--credential-stdin` tabi `--credential-env`; awọn ijabọ `--dry-run --json` nikan tun ṣe atunṣe presence/shape. `providers available` ka iwe-akọọlẹ OmniRoute ; `providers list/test/test-all/validate` ka aaye data ti ẹrọ yii ko si nilo ki olupin naa nṣiṣẹ. Fun olupin latọna jijin, wo [Awọn aṣẹ ti o duro lori ẹrọ rẹ](../guides/REMOTE-MODE.md#commands-that-stay-on-your-machine).
 
 Fun aṣa OpenAI-ibaramu tabi ipade ibaramu Anthropic, so awọn iwe-ẹri si node ID ti o pada nipasẹ `omniroute nodes add`, ni lilo `omniroute keys add "$NODE_ID" --stdin`. Eyi nilo olupin ti nṣiṣẹ ati ijẹrisi iṣakoso fun ipo ti nṣiṣe lọwọ. CLI naa nlo `POST /api/providers`, eyiti o ṣe ifọwọsi ipade ati daakọ awọn eto ipari rẹ sinu asopọ. Ipade ti o padanu, ikuna aṣẹ, tabi olupin ti ko si da asise kan pada laisi ṣiṣẹda ijẹrisi isubu agbegbe kan.
 

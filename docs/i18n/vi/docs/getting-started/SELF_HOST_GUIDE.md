@@ -4,13 +4,13 @@
 
 ---
 
-> **TL;DR** — ba lệnh, một điểm cuối cục bộ, không tính phí hàng tháng. Không có thanh toán SaaS, không có sự cô lập nhiều người thuê, không có bước nhảy xử lý nhanh chóng được lưu trữ. Lời nhắc của bạn sẽ được chuyển thẳng tới nhà cung cấp mà bạn chọn.
+> **TL;DR** — ba lệnh, một điểm cuối cục bộ, không tính phí hàng tháng. Không có thanh toán SaaS, không có sự cô lập nhiều người thuê, không có bước nhảy xử lý nhanh chóng được lưu trữ trên máy chủ. Lời nhắc của bạn sẽ được chuyển thẳng tới nhà cung cấp mà bạn chọn.
 
 > **Ghi chú phiên bản:** luồng này áp dụng từ** v3.8.51** TRÊN. Hai tệp mà nó sử dụng (`docker-compose.selfhost.yml` và `.env.selfhost.example`) không có trong v3.8.50 hoặc bất kỳ thẻ nào trước đó. Trên v3.8.50, thay vào đó hãy sử dụng [luồng `docker run` vùng chứa đơn trong Hướng dẫn Docker](../guides/DOCKER_GUIDE.md#quick-run).
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env      # then edit the 2 lines marked "EDIT ME"
@@ -47,11 +47,11 @@ Không cần chuỗi công cụ xây dựng, không cần Nút, không cần b�
 
 ## Bước 1 Cấu hình — (1 phút)
 
-Tải hai tệp tự lưu trữ xuống một thư mục trống, được ghim vào thẻ phát hành và tạo `.env` của bạn từ mẫu:
+Tải hai tệp tự lưu trữ xuống một thư mục trống và tạo `.env` của bạn từ mẫu. Nhánh `main` giữ bản phát hành mới nhất:
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env
@@ -68,7 +68,7 @@ REQUIRE_API_KEY=true          # was false — lock the endpoint down
 APP_BIND_HOST=127.0.0.1       # keep loopback; see "Exposing" only if needed
 ```
 
-`REQUIRE_API_KEY=true` làm cho các yêu cầu `/v1` yêu cầu khóa API (phiên bảng thông tin đăng nhập cũng hoạt động) và bảng thông tin yêu cầu đăng nhập khi có mật khẩu. Trong lần truy cập đầu tiên, bạn tạo mật khẩu đăng nhập trong trình hướng dẫn cài đặt của bảng thông tin; bỏ qua bước đó sẽ tắt đăng nhập trang tổng quan, ngay cả với `REQUIRE_API_KEY=true`. Chuyển tiếp cổng Docker làm cho trình duyệt của bạn trông không cục bộ đối với vùng chứa, vì vậy sau khi bạn gửi mật khẩu, trình hướng dẫn sẽ yêu cầu mã thông báo khởi động một lần mà vùng chứa sẽ in vào nhật ký của nó tại thời điểm đó:
+`REQUIRE_API_KEY=true` làm cho các yêu cầu `/v1` yêu cầu khóa API (phiên bảng thông tin đăng nhập cũng hoạt động) và bảng thông tin yêu cầu đăng nhập khi có mật khẩu. Trong lần truy cập đầu tiên, bạn tạo mật khẩu đăng nhập trong trình hướng dẫn cài đặt sẵn của bảng điều khiển; bỏ qua bước đó sẽ tắt đăng nhập trang tổng quan, ngay cả với `REQUIRE_API_KEY=true`. Chuyển tiếp cổng Docker làm cho trình duyệt của bạn trông không cục bộ đối với vùng chứa, vì vậy sau khi bạn gửi mật khẩu, trình hướng dẫn sẽ yêu cầu mã thông báo khởi động một lần mà vùng chứa sẽ in vào nhật ký của nó tại thời điểm đó:
 
 ```bash
 docker logs omniroute | grep BOOTSTRAP
@@ -84,7 +84,7 @@ Các biến khác (`DASHBOARD_PORT`, `API_PORT`, `LIVE_WS_PORT`, `OMNIROUTE_MEMO
 docker compose -f docker-compose.selfhost.yml up -d
 ```
 
-Kéo `cheaperinference/omniroute:latest` (đa vòm AMD64 + ARM64, ~ 530 MB được nén) và `redis:8.8.5-alpine`, khởi động cả hai và đợi Redis hoạt động bình thường trước khi ứng dụng khởi động.
+Kéo `cheaperinference/omniroute:latest` (đa vòm AMD64 + ARM64, ~ 530 MB được nén) và `redis:8.8.6-alpine`, khởi động cả hai và đợi Redis hoạt động bình thường trước khi ứng dụng khởi động.
 
 ### Bước 3 — Xác minh (30 giây)
 
@@ -204,7 +204,7 @@ For TLS / a domain, run Caddy or Traefik in front and leave `APP_BIND_HOST` at `
 <details>
 <summary><code>cp: cannot stat '.env.selfhost.example': No such file or directory</code></summary>
 
-Các tập tin tự lưu trữ không có trong thư mục hiện tại của bạn. Tải chúng xuống trước (xem [Bước 1](#step-1--configure-1-min) ); họ giao hàng từ v3.8.51 trở đi, vì vậy URLs được gắn thẻ không tồn tại cho v3.8.50 trở về trước. Trên v3.8.50, hãy sử dụng [luồng `docker run`](../guides/DOCKER_GUIDE.md#quick-run).
+Các tập tin tự lưu trữ không có trong thư mục hiện tại của bạn. Tải chúng xuống trước (xem [Bước 1](#step-1--configure-1-min) ). Chúng dành cho v3.8.51 trở lên. Trên v3.8.50, hãy sử dụng [luồng `docker run`](../guides/DOCKER_GUIDE.md#quick-run).
 </details>
 
 <details>

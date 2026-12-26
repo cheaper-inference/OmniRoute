@@ -144,43 +144,44 @@ omniroute providers validate
 
 ### 1) Savienojiet pakalpojumu sniedzējus un izveidojiet API atslēgu
 
-1. Atveriet informācijas paneli → `Providers` un pievienojiet vismaz vienu pakalpojumu sniedzēju (OAuth vai API atslēgu).
+1. Atveriet informācijas paneli → `Providers` un pievienojiet vismaz vienu pakalpojumu sniedzēju (taustiņu OAuth vai API ).
 2. Atveriet informācijas paneli → `Endpoints` un izveidojiet API atslēgu.
-3. (Neobligāti) Atveriet informācijas paneli → `Combos` un iestatiet savu rezerves secību.
+3. (Neobligāti) Atveriet informācijas paneli → `Combos` un iestatiet rezerves ķēdi.
 
-### 2) Konfigurējiet savu programmēšanas rīku
-
-```txt
-Bāzes URL: http://localhost:20128/v1
-API atslēga:  [kopējiet no galapunkta lapas]
-Modelis:    if/qwen3.8-max-preview (vai jebkurš pakalpojuma sniedzēja/modeļa prefikss)
-```
-
-Ja jūsu redaktors nevar nosūtīt `Authorization: Bearer ...`, tā vietā izmantojiet tokenizēto saderības bāzes adresi:
+### 2) Norādiet savu kodēšanas rīku
 
 ```txt
-Bāzes URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/
-Modeļu URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/models
-Tērzēšanas URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
-Ollama tagu URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
+Base URL: http://localhost:20128/v1
+API Key:  [copy from Endpoint page]
+Model:    if/qwen3.8-max-preview (or any provider/model prefix)
 ```
 
-Darbojas ar Claude Code, Codex CLI, Cursor, Cline, OpenClaw, OpenCode un ar OpenAI saderīgiem SDK.
+Ja jūsu redaktors nevar nosūtīt `Authorization: Bearer ...`, izmantojiet tokenizēto saderības bāzi:
+
+```txt
+Base URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/
+Models URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/models
+Chat URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
+Ollama Tags URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
+```
+
+Pieprasījumu žurnālā un lietošanas vēsturē šie ceļi tiek glabāti ar `[redacted]` atslēgas vietā. Reversais starpniekserveris vai piekļuves žurnāls OmniRoute priekšā joprojām redz pilnu URL, tāpēc dodiet priekšroku `Authorization` galvenei ikreiz, kad redaktors var to nosūtīt.
+
+Darbojas ar Claude Code, Codex CLI, Cursor, Cline, OpenClaw, OpenCode un ar OpenAI saderīgu SDKs.
 
 #### Automātiska konfigurēšana ar `setup-*`
 
-Tā vietā, lai manuāli ievadītu bāzes URL un atslēgu, ļaujiet OmniRoute izveidot katra rīka
-konfigurāciju no aktuālā modeļu kataloga. Katram rīkam viena komanda:
+Tā vietā, lai ar roku ielīmētu pamata URL un atslēgu, ļaujiet OmniRoute ierakstīt katra rīka konfigurāciju no tiešsaistes modeļu kataloga. Viena komanda katram rīkam:
 
 ```bash
-omniroute setup-codex        # ~/.codex/<name>.config.toml profili
+omniroute setup-codex        # ~/.codex/<name>.config.toml profiles
 omniroute setup-claude       # ~/.claude/profiles/<name>/settings.json
-omniroute setup-opencode     # ~/.config/opencode/opencode.json (saderīgs ar OpenAI)
-omniroute setup-cline        # Cline CLI + VS Code paplašinājuma iestatījumi
+omniroute setup-opencode     # ~/.config/opencode/opencode.json (openai-compatible)
+omniroute setup-cline        # Cline CLI + VS Code extension settings
 omniroute setup-kilo         # Kilo Code
 omniroute setup-continue     # ~/.continue/config.yaml (Continue / cn)
-omniroute setup-cursor       # izvada Cursor lietotnē veicamās darbības
-omniroute setup-roo          # Roo Code imports + autoImport rādītājs
+omniroute setup-cursor       # prints Cursor's in-app steps
+omniroute setup-roo          # Roo Code import + autoImport pointer
 omniroute setup-crush        # ~/.config/crush/crush.json
 omniroute setup-zed          # ~/.config/zed/settings.json (openai_compatible)
 omniroute setup-goose        # ~/.config/goose/config.yaml
@@ -188,17 +189,11 @@ omniroute setup-aider        # ~/.aider.conf.yml
 omniroute setup-qwen         # ~/.qwen/settings.json + ~/.qwen/.env
 ```
 
-Katra komanda pieņem `--remote <url> --api-key <key>`, lai konfigurētu lokālu rīku darbam ar
-**attālu** OmniRoute, kā arī `--dry-run` priekšskatīšanai. Lai palaistu CLI ar ievadītu pareizo
-vidi, vispār neizveidojot konfigurāciju, izmantojiet vispārīgo palaidēju
-`omniroute run <target>` (claude, codex, aider, goose, opencode, qwen, gemini);
-joprojām ir pieejami mantotie katram rīkam paredzētie palaidēji `omniroute launch` (Claude Code) un
-`omniroute launch-codex` (Codex).
+Katrs pieņem `--remote <url> --api-key <key>`, lai konfigurētu vietējo rīku pret a** tālvadības pults** OmniRoute un `--dry-run`, lai priekšskatītu. Lai palaistu CLI ar ievadītu pareizo env un vispār bez konfigurācijas, izmantojiet vispārīgo palaišanas programmu `omniroute run <target>` (claude, codex, aider, goose, opencode, qwen, gemini); mantotās katra rīka palaišanas ierīces `omniroute launch` (Claude Code) un `omniroute launch-codex` (Codex) joprojām ir pieejamas.
 
-Pilnu tabulu (ko katra komanda ieraksta, visus karogus, lokālo un attālo režīmu, bāzes URL
-`/v1` konvencijas) skatiet sadaļā **[CLI integrācijas](./CLI-INTEGRATIONS.md)**.
+Pilnu tabulu (ko raksta katra komanda, katru karogu, vietējo un attālo, bāzes URL `/v1` konvencijas) skatiet** [CLI integrācijas](./CLI-INTEGRATIONS.md)** .
 
-Detalizētu katra rīka konfigurāciju (Claude Code, Codex CLI, Cursor, Cline, OpenClaw, Kilo Code, Copilot un citiem) skatiet īpašajā **[CLI rīku ceļvedī](../reference/CLI-TOOLS.md)**.
+Detalizētu katra rīka konfigurāciju (Claude Code, Codex CLI, Cursor, Cline, OpenClaw, Kilo Code, Copilot un citus), skatiet speciālo** [CLI rīku rokasgrāmata](../reference/CLI-TOOLS.md)** .
 
 ---
 

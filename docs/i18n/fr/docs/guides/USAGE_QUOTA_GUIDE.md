@@ -376,13 +376,13 @@ Exemple d'appel d'agent :
 
 Les données d'utilisation augmentent ~ à 10 Ko par requête. À grande échelle, cela peut être important.
 
-### Paramètres de rétention
+### Paramètres de conservation
 
 La conservation de l'historique d'utilisation est configurée via les paramètres de base de données dans UI ou via `/api/settings/database`.
 
 Par défaut, l'historique d'utilisation est conservé pour** 90 jours** .
 
-Les instantanés du quota du fournisseur sont balayés séparément, avec un délai intégré de 90 jours. Une valeur enregistrée le remplace :** Instantanés de quota (jours)** dans les paramètres de la base de données accepte 1 à 365, et `retention.quotaSnapshots` dans API accepte 1 à 3650. Toute sauvegarde sur cette page du tableau de bord stocke également la valeur affichée dans le champ.
+Les instantanés du quota du fournisseur sont balayés séparément, avec un délai intégré de 90 jours. Une valeur enregistrée le remplace :** Instantanés de quota (jours)** dans les paramètres de la base de données accepte 1 à 365, et `retention.quotaSnapshots` dans le API accepte 1 à 3650. L'enregistrement des paramètres de la base de données dans le tableau de bord stocke également la valeur affichée dans ce champ.
 
 ### Nettoyage
 
@@ -476,12 +476,12 @@ GET /api/usage/analytics?groupBy=apiKey
 
 - Vérifiez les paramètres de rétention DB sous Tableau de bord → Base de données → Nettoyage — les anciens enregistrements sont supprimés par la tâche de nettoyage périodique (`src/lib/db/cleanup.ts`)
 - Rechercher les erreurs dans `src/lib/db/usage*.ts` — DB les échecs d'écriture sont enregistrés mais ne sont pas apparus
-- Vérifier que la demande a effectivement atteint `chatCore` — check combo router
+- Vérifiez que la demande a effectivement atteint `chatCore` — check combo router
 
 ### "Quota non respecté"
 
 - Vérifiez le paramètre `quotaLimit` de la clé
-- Vérifiez `quotaWindow` est correctement défini
+- Vérifiez que `quotaWindow` est correctement défini
 - Recherchez les enregistrements `quotaSnapshots` — ils doivent être créés à chaque demande
 
 ---

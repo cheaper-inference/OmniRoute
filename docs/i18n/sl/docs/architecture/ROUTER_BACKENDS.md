@@ -69,9 +69,9 @@ Vsa telesa napak so oblikovana z `createErrorResponse()` → `{ error: { message
 
 ## Zaledje za usmerjanje releja osi B — (odpremna stran)
 
-Samo posredniška pot `/api/v1/relay/chat/completions` izbere odpremno zaledje; glavna površina `/api/v1/chat/completions` se nikoli ne posvetuje `routingBackend.ts`.
+Relejna posredniška pot `/api/v1/relay/chat/completions` izbere zaledje pošiljanja. `/v1/chat/completions` in `/v1/messages` prebereta isto nastavitev prek `src/shared/services/bifrost/bifrostRouting.ts` in obdržita nekatere zahteve v izvornem cevovodu: glejte [končne točke Bifrost](../frameworks/EMBEDDED-SERVICES.md#44-bifrost-endpoints-8-routes).
 
-- **Izbira** (`resolveRelayRoutingBackend`): en sam globalni preklop env — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. Če ni nastavljeno, `auto` ko je Bifrost konfiguriran + omogočen, sicer `ts`.
+- **Izbira** (`resolveRelayRoutingBackend`): en sam globalni env preklop — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. Če ni nastavljeno, `auto` ko je Bifrost konfiguriran + omogočen, sicer `ts`.
 - **Vedenje:**
   - `bifrost` (prisilno): Bifrost napaka → težko `502`, brez rezerve.
   - `auto`: poskusi Bifrost, na failure/cooldown tiho pade skozi native.

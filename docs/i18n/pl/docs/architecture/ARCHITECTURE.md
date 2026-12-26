@@ -111,51 +111,46 @@ pozostałe są linkowane z przewodników domenowych.
 - SLA/control plane dostawcy poza lokalnym procesem
 - Same zewnętrzne binaria CLI (Claude CLI, Codex CLI itd.)
 
-## Powierzchnia panelu (obecnie)
+## Powierzchnia deski rozdzielczej (bieżąca)
 
-Główne strony w katalogu `src/app/(dashboard)/dashboard/`:
+Główne strony pod `src/app/(dashboard)/dashboard/`:
 
-- `/dashboard` — szybki start + przegląd dostawców
-- `/dashboard/endpoint` — proxy endpointów + karty endpointów MCP + A2A + API
-- `/dashboard/providers` — połączenia z dostawcami i dane uwierzytelniające
-- `/dashboard/combos` — strategie combo, szablony, kreator krokowy, reguły routingu modeli, ręcznie utrwalana kolejność
-- `/dashboard/auto-combo` — Auto Combo Engine: wagi punktacji, pakiety trybów, presety wirtualnej fabryki, telemetria
+- `/dashboard` — szybki start przegląd dostawców +
+- `/dashboard/endpoint` — punkt końcowy proxy + MCP + A2A + API karty punktu końcowego
+- `/dashboard/providers` połączenia dostawcy — i dane uwierzytelniające
+- `/dashboard/combos` — strategie combo, szablony, kreator krokowy, reguły routingu modelu, ręczne utrwalone porządkowanie
+- `/dashboard/auto-combo` — Auto Combo Engine: wagi punktacji, pakiety trybów, wirtualne ustawienia fabryczne, telemetria
 - `/dashboard/costs` — agregacja kosztów i widoczność cen
-- `/dashboard/analytics` — analityka użycia, ewaluacje, stan celów combo
-- `/dashboard/limits` — kontrola limitów i częstotliwości żądań
-- `/dashboard/cli-tools` — wdrażanie CLI, wykrywanie środowiska uruchomieniowego, generowanie konfiguracji
-- `/dashboard/agents` — wykryci agenci ACP + rejestrowanie niestandardowych agentów
-- `/dashboard/cloud-agents` — zadania agentów hostowanych w chmurze (Codex Cloud, Devin, Jules) oraz cykl życia zadań
-- `/dashboard/skills` — rejestr umiejętności A2A, wykonywanie w środowisku izolowanym, katalog wbudowanych umiejętności
-- `/dashboard/memory` — inspekcja i pobieranie trwałej pamięci konwersacyjnej
-- `/dashboard/webhooks` — subskrypcje wychodzących webhooków, rotacja sekretów, statystyki ponownych prób
-- `/dashboard/batch` — przesyłanie zadań wsadowych i ich postęp
-- `/dashboard/cache` — statystyki pamięci podręcznej z odczytem przy dostępie i pamięci podręcznej rozumowania, mechanizmy kontroli usuwania wpisów
-- `/dashboard/playground` — interaktywny plac zabaw czatu działający z dowolnym skonfigurowanym combo lub modelem
-- `/dashboard/changelog` — wbudowana przeglądarka dziennika zmian (renderuje `CHANGELOG.md`)
-- `/dashboard/system` — diagnostyka środowiska uruchomieniowego, informacje o wersji, interfejs weryfikacji środowiska
-- `/dashboard/onboarding` — kreator pierwszej konfiguracji dla nowych instalacji
-- `/dashboard/media` — plac zabaw dla obrazów, wideo i muzyki
-- `/dashboard/search-tools` — testowanie dostawców wyszukiwania i historia
-- `/dashboard/health` — czas dostępności, wyłączniki obwodów, limity częstotliwości żądań, sesje monitorowane pod kątem limitów
-- `/dashboard/logs` — dzienniki żądań, proxy, audytu i konsoli
-- `/dashboard/settings` — karty ustawień systemowych (ogólne, routing, domyślne ustawienia combo itd.)
-- `/dashboard/context/caveman` — reguły kompresji Caveman, pakiety językowe, podgląd i tryb wyjściowy
-- `/dashboard/context/rtk` — filtry wyjścia poleceń RTK, podgląd i ustawienia bezpieczeństwa środowiska uruchomieniowego
-- `/dashboard/context/combos` — nazwane potoki kompresji przypisane do combo routingu
-- `/dashboard/translator` — inspekcja translatora i podgląd konwersji formatu żądań
-- `/dashboard/audit` — przeglądarka dziennika audytu zgodności ze stronicowaniem i ustrukturyzowanymi metadanymi
-- `/dashboard/usage` — przeglądarka użycia dla poszczególnych żądań powiązana z `usage_history`
-- `/dashboard/compression` — analityka kompresji, statystyki i przypisywanie potoków
-- `/dashboard/api-manager` — cykl życia kluczy API i uprawnienia modeli
+- `/dashboard/analytics` — analiza użytkowania, oceny, stan docelowy kombinacji
+- `/dashboard/limits` — quota/rate elementy sterujące
+- `/dashboard/cli-tools` — CLI onboarding, wykrywanie środowiska wykonawczego, generowanie konfiguracji
+- `/dashboard/agents` — wykrył agentów ACP + rejestracja agenta niestandardowego
+- `/dashboard/cloud-agents` — zadania agenta hostowanego w chmurze (Codex Cloud, Devin, Jules) i cykl życia zadań
+- `/dashboard/skills` — A2A rejestr umiejętności, wykonanie sandbox, wbudowany katalog umiejętności
+- `/dashboard/memory` — trwała inspekcja i odzyskiwanie pamięci konwersacyjnej
+- `/dashboard/webhooks` — wychodzące subskrypcje webhooka, rotacja tajnych danych, statystyki ponownych prób
+- `/dashboard/batch` — przesyłanie i postęp zadania wsadowego
+- `/dashboard/cache` — statystyki pamięci podręcznej odczytu i wnioskowania, kontrola eksmisji
+- `/dashboard/playground` — interaktywny czat z dowolnym skonfigurowanym combo/model
+- `/dashboard/changelog` — przeglądarka dziennika zmian w aplikacji (renderuje `CHANGELOG.md`)
+- `/dashboard/runtime` — wyłączniki pod napięciem, czasy odnowienia, blokady modeli, sesje i alerty dotyczące limitów
+- `/dashboard/system/proxy` — ustawienia proxy nadrzędnego dla wychodzących połączeń dostawców
+- `/dashboard/onboarding` — kreator pierwszego uruchomienia dla nowych instalacji
+- `/dashboard/media-providers` — dostawcy pogrupowani według rodzaju mediów, takich jak obraz, wideo, muzyka i mowa
+- `/dashboard/search-tools` — testowanie i historia dostawcy wyszukiwania
+- `/dashboard/health` — czas pracy, wyłączniki automatyczne, limity szybkości, sesje monitorowane przydziałem
+- `/dashboard/logs` — request/proxy/audit/console logi
+- `/dashboard/settings` — zakładki ustawień systemowych (ogólne, routing, domyślne ustawienia kombinacji itp.)
+- `/dashboard/context/caveman` — Reguły kompresji Cavemana, pakiety językowe, podgląd i tryb wyjściowy
+- `/dashboard/context/rtk` — RTK filtry wyjściowe poleceń, podgląd i ustawienia bezpieczeństwa środowiska wykonawczego
+- `/dashboard/context/combos` — nazwane potoki kompresji przypisane do kombinacji routingu
+- `/dashboard/translator` — kontrola tłumacza i podgląd konwersji formatu żądania
+- `/dashboard/audit` — przeglądarka dzienników audytu zgodności z podziałem na strony i uporządkowanymi metadanymi
+- `/dashboard/usage` — przeglądarka użycia na żądanie powiązana z `usage_history`
+- `/dashboard/compression` — analiza kompresji, statystyki i przypisywanie potoków
+- `/dashboard/api-manager` — API cykl życia klucza i uprawnienia modelu
 
-Warstwa interfejsu użytkownika: każda strona jest renderowana w ramach jednej powłoki — `src/app/(dashboard)/layout.tsx` →
-`src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` (`SidebarProvider`/`SidebarInset`
-z zestawu oraz `Sidebar.tsx` i `Header.tsx` z OmniRoute). Strony importują swoje bloki konstrukcyjne
-z `@/shared/components` (adaptery dla dołączonego zestawu Keak CI UI Kit w
-`packages/ui-kit`) lub ze ścieżek podrzędnych komponentów zestawu (`@omniroute/ui-kit/table`, `…/page-header`), a
-ikony za pośrednictwem `<Icon>` (`ICON_MAP` → Lucide). Motyw (domyślnie `system`, jasny/ciemny) oraz tokeny pochodzą
-z zestawu za pośrednictwem warstwy pośredniej w `src/app/globals.css`. Szczegóły: `docs/architecture/DESIGN_SYSTEM.md`.
+warstwa UI : każda strona renderuje się w jednej powłoce — `src/app/(dashboard)/layout.tsx` → `src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` (zestaw `SidebarProvider`/`SidebarInset`, OmniRoute `Sidebar.tsx` i `Header.tsx`). Strony importują swoje elementy składowe z `@/shared/components` (adaptery za pośrednictwem sprzedawanego zestawu Keak CI UI w `packages/ui-kit`) lub z podścieżek komponentów zestawu (`@omniroute/ui-kit/table`, `…/page-header`) i ikon poprzez `<Icon>` (`ICON_MAP` → Lucide). Motyw (domyślnie `system`, light/dark) i tokeny pochodzą z zestawu za pośrednictwem mostu w `src/app/globals.css`. Szczegóły: `docs/architecture/DESIGN_SYSTEM.md`.
 
 ## Ogólny kontekst systemu
 
@@ -406,7 +401,7 @@ Przestrzeń nazw `src/domain/` zawiera usługi domenowe i zastrzeżone umowy ewa
 
 `src/domain/policyEngine.ts`, `src/domain/comboResolver.ts` i `src/lib/container.ts` pozostają przetestowanymi kontraktami, a nie okablowaniem tej ścieżki żądania. Kontener rejestruje aparat zasad, ale sprawdzona ścieżka żądania produkcyjnego nie rozwiązuje problemu. Sama zmiana tych umów nie zmienia zasad czatu na żywo ani routingu kombinacji; ich podłączenie lub usunięcie wymaga odrębnej decyzji projektowej.
 
-- Zarezerwowany silnik polityki: `src/domain/policyEngine.ts` — blokada → budżet → ocena rezerwy
+- Zarezerwowany silnik polityki: `src/domain/policyEngine.ts` — blokada → budżet → ocena rezerwy awaryjnej
 - Zasady kosztów: `src/domain/costRules.ts`
 - Polityka awaryjna: `src/domain/fallbackPolicy.ts`
 - Polityka dotycząca blokad: `src/domain/lockoutPolicy.ts`
@@ -415,7 +410,7 @@ Przestrzeń nazw `src/domain/` zawiera usługi domenowe i zastrzeżone umowy ewa
 - łącznik reguł Connection/model : `src/domain/connectionModelRules.ts`
 - Migawki dostępności modelu: `src/domain/modelAvailability.ts`
 - Śledzenie wygaśnięcia dostawcy: `src/domain/providerExpiration.ts`
-- Pamięć podręczna kwot: `src/domain/quotaCache.ts`. Dostawcy dodają i usuwają okna przydziałów (OpenAI porzucił 5-godzinne okno Codex w przypadku niektórych planów), więc odczyt użycia adaptera dostawcy potwierdza, że został ukończony (`quotasComplete`, zobacz `src/lib/usage/usageReading.ts`) jest ustawionym pełnym oknem konta: znane wcześniej, ale nieobecne w nim okno jest wycofywane, w pamięci podręcznej, w `quota_snapshots` ponowne nawodnienie (dołączony rekord wycofania), w utrwalonym stanie przydziału Codex i w nasyceniu Claude wiadra. Częściowe dowody (nagłówki odpowiedzi, nieaktualne kopie) aktualizują jedynie okna, które zawierają.
+- Quota cache: `src/domain/quotaCache.ts`. Providers add and remove quota windows (OpenAI dropped the 5-hour Codex window for some plans), so a usage reading the provider's adapter attests as complete (`quotasComplete`, see `src/lib/usage/usageReading.ts`) is the account's full window set: a window known earlier but absent from it is retired, in the cache, in the `quota_snapshots` a restart rehydrates (an appended retirement record), in the persisted Codex quota state and in Claude's saturation buckets. Partial evidence (response headers, stale copies) only updates the windows it carries.
 - Stan degradacji: `src/domain/degradation.ts`
 - Audyt konfiguracji: `src/domain/configAudit.ts`
 - Kreator metadanych odpowiedzi OmniRoute : `src/domain/omnirouteResponseMeta.ts`
@@ -440,6 +435,8 @@ Aby zapoznać się z pełnymi zasadami klasyfikacji tras, zobacz [`docs/architec
 ### F. FSM przepływu pracy i router obsługujący zadania
 
 Router sterowany maszyną o skończonych stanach, warstwowy powyżej wyboru combo, aby kierować ruchem w oparciu o wykryty etap przepływu pracy (planowanie, wykonanie, przegląd) i powinowactwo zadań w tle.
+
+Kiedy router świadomy zadań wybierze trasę `auto`, która zostałaby [odrzucona](../routing/AUTO-COMBO.md#when-an-auto-route-is-refused-http-503), żądanie zachowuje model, o który prosił (`src/sse/handlers/chat/taskAwareRoute.ts`).
 
 - Przepływ pracy FSM: `open-sse/services/workflowFSM.ts`
 - Router świadomy zadań: `open-sse/services/taskAwareRouter.ts`

@@ -10,74 +10,59 @@ OmniRoute انتظامی کارروائیوں، تصدیقی واقعات، فر
 
 نفاذ `src/lib/compliance/index.ts` (T-43 — "تعمیل کنٹرولز") اور `src/lib/compliance/providerAudit.ts` میں رہتا ہے۔ آڈٹ لکھتا ہے کبھی نہ پھینکو: کسی بھی ناکامی پر کال خاموشی سے نگل جاتی ہے لہذا آڈٹ لاگنگ بنیادی درخواست کے بہاؤ کو نہیں توڑ سکتی۔
 
-## کیا لاگ کیا جاتا ہے
+## کیا لاگ ہو جاتا ہے
 
-### انتظامی آڈٹ ایونٹس (`audit_log`)
+### انتظامی آڈٹ کے واقعات (`audit_log`)
 
-`logAuditEvent({ action, actor, target, details, ... })` کو ہر بار کال کرنے پر
-ایک قطار تیار ہوتی ہے۔ ایکشن اسٹرنگز `domain.verb` (یا `domain.verb.outcome`)
-پیٹرن کی پیروی کرتی ہیں۔ درخت میں تصدیق شدہ ایکشن کی اقسام میں شامل ہیں:
+`logAuditEvent({ action, actor, target, details, ... })` کی ہر کال ایک قطار پیدا کرتی ہے۔ ایکشن سٹرنگز `domain.verb` (یا `domain.verb.outcome`) پیٹرن کی پیروی کرتے ہیں۔ درخت کے اندر کارروائی کی تصدیق شدہ اقسام میں شامل ہیں:
 
-| ایکشن                                | ماخذ                                     |
-| ------------------------------------ | ---------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
-| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
+| ایکشن                                | ماخذ                                                                |
+| ------------------------------------ | ------------------------------------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`                                   |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`                                  |
+| `auth.oidc.session_ended`            | `src/lib/auth/oidcSessionRevalidation.ts`, `src/lib/db/settings.ts` |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`                                    |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`                                    |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`                                  |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`                             |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`                                       |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts`                            |
 
-ہر اندراج میں `action`، `actor` (پہلے سے طے شدہ قدر `"system"`)، `target`،
-`details`/`metadata` (JSON)، `ip_address`، `resource_type`، `status`،
-`request_id`، اور `timestamp` شامل ہوتے ہیں۔ حساس کیز (`apiKey`، `accessToken`،
-`refreshToken`، `password`، `*token`/`*secret`/`*apikey` سے مطابقت رکھنے والی
-کوئی بھی چیز وغیرہ) قطار لکھے جانے سے پہلے بازگشتی طور پر `"[redacted]"` سے
-چھپا دی جاتی ہیں۔
+ہر اندراج `action`, `actor` ( `"system"` سے پہلے سے طے شدہ) , `target`, `details`/`metadata` (JSON) , `ip_address`, `resource_type`, `status`, `request_id`, اور `timestamp` کو حاصل کرتا ہے۔ حساس کلیدیں (`apiKey`, `accessToken`, `refreshToken`, `password`, `*token`/`*secret`/`*apikey` وغیرہ سے مماثل کوئی بھی چیز) قطار لکھے جانے سے پہلے بار بار `"[redacted]"` میں ترمیم کی جاتی ہے۔
 
-`api_key.auth.touch` قطاریں کامیاب API-key میٹا ڈیٹا اور دریافت سے متعلق
-ریڈز (GET/HEAD) ریکارڈ کرتی ہیں جو کبھی ریکوئسٹ لاگ تک نہیں پہنچتیں: کون سی
-کی استعمال ہوئی، کب، اور معمول کے مطابق بنایا گیا پاتھ؛ ان اندراجات کو یکجا
-کیا جاتا ہے اور زیادہ سے زیادہ 1,000 قطاروں تک محدود رکھا جاتا ہے۔ `noLog` والی
-کیز اور ماحول کی کی کو نظرانداز کیا جاتا ہے۔ کال کرنے والے کا IP ایڈریس اور
-user-agent صرف اسی وقت شامل کیے جاتے ہیں جب
-`API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` فیچر فلیگ فعال ہو (پہلے سے غیر فعال)۔
+`api_key.auth.touch` قطاریں کامیاب API-key میٹا ڈیٹا اور دریافت ریڈز (GET/HEAD) کو ریکارڈ کرتی ہیں جو کبھی بھی درخواست کے لاگ تک نہیں پہنچتی ہیں: کون سی کلید، کب، اور معمول کے راستے کو یکجا کیا گیا اور 1,000 قطاروں پر کیپ کیا گیا۔ `noLog` اور ماحول کی کلید والی کلیدوں کو چھوڑ دیا گیا ہے۔ کال کرنے والے کا IP پتہ اور صارف ایجنٹ صرف اس وقت شامل کیا جاتا ہے جب `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` فیچر فلیگ آن ہوتا ہے (بطور ڈیفالٹ آف)۔
 
 ### MCP ٹول کالز (`mcp_tool_audit`)
 
-ہر MCP ٹول انوکیشن `open-sse/mcp-server/audit.ts` کے ذریعے ایک قطار لکھتی ہے۔
-اسکیما (از
-`src/lib/db/migrations/002_mcp_a2a_tables.sql`):
+ہر MCP ٹول کی درخواست `open-sse/mcp-server/audit.ts` کے ذریعے ایک قطار لکھتی ہے۔ سکیما ( `src/lib/db/migrations/002_mcp_a2a_tables.sql` سے):
 
-| کالم             | نوٹس                                         |
-| ---------------- | -------------------------------------------- |
-| `id`             | خودکار اضافہ                                 |
-| `tool_name`      | MCP ٹول شناخت کنندہ                          |
-| `input_hash`     | ان پٹ کا sha256 (پے لوڈ محفوظ نہیں کیا جاتا) |
-| `output_summary` | مختصر، مختصر کیا گیا خلاصہ                   |
-| `duration_ms`    | دیواری وقت                                   |
-| `api_key_id`     | کال کرنے والا (nullable)                     |
-| `success`        | `1` / `0`                                    |
-| `error_code`     | ناکامی کی صورت میں حتمی خرابی کا کوڈ         |
-| `created_at`     | ISO ٹائم اسٹیمپ                              |
+| کالم             | نوٹس                                     |
+| ---------------- | ---------------------------------------- |
+| `id`             | خود بخود اضافہ                           |
+| `tool_name`      | MCP ٹول شناخت کنندہ                      |
+| `input_hash`     | ان پٹ کا sha256 (کوئی پے لوڈ ذخیرہ نہیں) |
+| `output_summary` | مختصر، کٹا ہوا خلاصہ                     |
+| `duration_ms`    | دیوار کا وقت                             |
+| `api_key_id`     | کالر (نقصان)                             |
+| `success`        | `1` / `0`                                |
+| `error_code`     | ناکامی پر ٹرمینل ایرر کوڈ                |
+| `created_at`     | ISO ٹائم اسٹیمپ                          |
 
-### ریکوئسٹ / استعمال کے لاگز
+### درخواست / استعمال کے نوشتہ جات
 
-یہ آپریشنل ٹیلی میٹری ہیں (سخت معنوں میں انتظامی آڈٹ نہیں)، لیکن یہی
-برقراری پائپ لائن استعمال کرتے ہیں:
+یہ آپریشنل ٹیلی میٹری ہیں (سختی سے ایڈمن آڈٹ نہیں) لیکن ایک ہی برقرار رکھنے والی پائپ لائن کا اشتراک کرتے ہیں:
 
-- `usage_history` — فی ریکوئسٹ استعمال کا مجموعی ریکارڈ
-- `call_logs` — فی ریکوئسٹ مکمل لاگ (قطاروں کی حد کے تابع، نیچے دیکھیں)
-- `proxy_logs` — پراکسی ٹریفک لاگ (قطاروں کی حد کے تابع)
-- `request_detail_logs` — پرانا تفصیلی ریکوئسٹ لاگ (اگر موجود ہو تو اب بھی صاف کیا جاتا ہے)
+- `usage_history` — فی درخواست استعمال رول اپ
+- `call_logs` — مکمل فی درخواست لاگ (رو ٹوپی کے تابع، نیچے دیکھیں)
+- `proxy_logs` — پراکسی ٹریفک لاگ (رو ٹوپی کے تابع)
+- `request_detail_logs` — میراثی تفصیلی درخواست لاگ (اگر موجود ہو تو پھر بھی کاٹ دی گئی)
 
 ## اسٹوریج اسکیما
 

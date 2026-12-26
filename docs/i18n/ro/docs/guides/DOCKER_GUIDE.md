@@ -15,6 +15,7 @@
 - [Întărirea recipientului](#container-hardening)
 - [Configurarea instrumentelor gazdă CLI când OmniRoute rulează în Docker](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
 - [Redis Sidecar](#redis-sidecar)
+- [Qdrant Sidecar](#qdrant-sidecar)
 - [Producție Compoziție](#production-compose)
 - [Etapele Dockerfile](#dockerfile-stages)
 - [Variabile critice de mediu](#critical-environment-variables)
@@ -229,9 +230,52 @@ Variabile de mediu asociate:
 docker compose up -d --scale redis=0
 ```
 
-## Producția Compoziție
+## Qdrant Sidecar
 
-Pentru un instantaneu de producție izolat care rulează împreună cu dev, utilizați `docker-compose.prod.yml`.
+Profilul `memory` rulează Qdrant ca magazin de vectori opțional. Consultați [Sistemul de memorie](../frameworks/MEMORY.md) pentru a afla când să îl utilizați.
+
+O nouă instalare nu necesită pas suplimentar: `docker compose --profile memory up -d` creează un volum gol.
+
+### Actualizarea unui volum Qdrant existent
+
+Qdrant nu acceptă sărirea versiunilor minore pe un singur nod: fiecare pornire migrează stocarea de la minorul anterior. Pornirea imaginii curente pe un volum mai vechi se poate opri la pornirea cu `Failed to read segment state`. Treceți volumul `omniroute-qdrant-data` prin cel mai recent patch al fiecărui minor înainte de a începe noul fișier de compunere.
+
+1. Opriți sidecar-ul și salvați o copie a volumului în directorul curent:
+
+   ```bash
+   docker compose --profile memory rm --stop --force qdrant
+   docker run --rm --entrypoint tar \
+     -v omniroute-qdrant-data:/qdrant/storage:ro -v "$PWD:/backup" \
+     docker.io/qdrant/qdrant:v1.17.1 czf /backup/qdrant-storage.tgz -C /qdrant/storage .
+   ```
+
+2. Începeți fiecare versiune o dată, în ordine. Bucla se oprește la prima versiune care nu pornește sau nu devine gata:
+
+   ```bash
+   for version in v1.17.1 v1.18.3 v1.19.2 v1.20.4; do
+     if ! docker run -d --name qdrant-upgrade -p 127.0.0.1:6333:6333 \
+       -v omniroute-qdrant-data:/qdrant/storage "docker.io/qdrant/qdrant:$version"; then
+       echo "Qdrant $version did not start. Free port 6333 and remove any leftover qdrant-upgrade container."
+       break
+     fi
+     if ! timeout 300 bash -c 'until curl -fs -o /dev/null http://127.0.0.1:6333/readyz; do sleep 2; done'; then
+       docker logs --tail 50 qdrant-upgrade
+       echo "Qdrant $version did not become ready"
+       break
+     fi
+     docker stop qdrant-upgrade && docker rm qdrant-upgrade
+   done
+   ```
+
+3. Porniți din nou sidecar: `docker compose --profile memory up -d`.
+
+Omite versiunile pe care volumul tău a rulat deja. OmniRoute v3.8.55 și anterioare livrate Qdrant v1.12.4 și v3.8.56 livrate v1.17.1; bucla începe la v1.17.1 deoarece deschide spațiul de stocare scris de v1.12.4.
+
+Dacă un pas nu reușește, scoateți containerul `qdrant-upgrade` și restaurați `qdrant-storage.tgz` în volum înainte de a încerca din nou. OmniRoute continuă să funcționeze între timp: recuperarea revine la magazinul local când Qdrant nu este accesibil.
+
+## Producție Compoziție
+
+Pentru un instantaneu de producție izolat care rulează alături de dev, utilizați `docker-compose.prod.yml`.
 
 | Detaliu                              | Valoare                                                                          |
 | ------------------------------------ | -------------------------------------------------------------------------------- |
@@ -239,7 +283,7 @@ Pentru un instantaneu de producție izolat care rulează împreună cu dev, util
 | Port implicit pentru tabloul de bord | `PROD_DASHBOARD_PORT=20130` (mapată la `${DASHBOARD_PORT:-20128}` intern)        |
 | Port API implicit                    | `PROD_API_PORT=20131`                                                            |
 | Imagine                              | `omniroute:prod` (construit din ținta `runner-cli` )                             |
-| container Redis                      | `omniroute-redis-prod` (`redis:8.8.5`, volum dedicat `redis-prod-data` )         |
+| container Redis                      | `omniroute-redis-prod` (`redis:8.8.6`, volum dedicat `redis-prod-data` )         |
 | Volumul datelor                      | `omniroute-prod-data` (numit, a persistat pe parcursul reconstruirilor)          |
 | Controale de sănătate                | `node healthcheck.mjs` + `redis-cli ping`, cu `depends_on` gated on Redis health |
 
@@ -442,7 +486,7 @@ volumes:
   omniroute-data:
 ```
 
-Caddy setează anteturile de expediere standard pentru containerul din amonte. OmniRoute folosește `NEXT_PUBLIC_BASE_URL` ca origine publică canonică pentru apelurile inverse OAuth și legăturile publice generate; scrierile din tabloul de bord autentificat folosesc cereri de aceeași origine plus protecție CSRF legată de sesiune. Activați `OMNIROUTE_TRUST_PROXY` numai pentru implementări avansate în care doriți în mod intenționat ca OmniRoute să obțină originea publică din antetele redirecționate de încredere în loc de configurația explicită.
+Caddy stabilește anteturile de expediere standard pentru containerul din amonte. OmniRoute folosește `NEXT_PUBLIC_BASE_URL` ca origine publică canonică pentru apelurile inverse OAuth și legăturile publice generate; scrierile din tabloul de bord autentificat folosesc cereri de aceeași origine plus protecție CSRF legată de sesiune. Activați `OMNIROUTE_TRUST_PROXY` numai pentru implementări avansate în care doriți în mod intenționat ca OmniRoute să obțină originea publică din anteturile redirecționate de încredere în loc de configurația explicită.
 
 ## Tunel rapid Cloudflare
 

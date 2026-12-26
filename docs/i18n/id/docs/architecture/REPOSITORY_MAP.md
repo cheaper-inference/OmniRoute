@@ -75,7 +75,7 @@ Semua file yang dilacak di root repositori (`git ls-files | grep -v /`), dikelom
 | Mengajukan  | Tujuan                                                                                           |
 | ----------- | ------------------------------------------------------------------------------------------------ |
 | `AGENTS.md` | Satu-satunya sumber kebenaran untuk setiap asisten AI : konvensi, gerbang kualitas, Aturan Keras |
-| `CLAUDE.md` | Delta khusus Claude Code; mengimpor `AGENTS.md`                                                  |
+| `CLAUDE.md` | Claude Kode – delta khusus; mengimpor `AGENTS.md`                                                |
 | `GEMINI.md` | Delta khusus Gemini; menunjuk kembali ke `AGENTS.md`                                             |
 
 Panduan bersarang juga ada di samping kode yang dijelaskannya: `open-sse/services/AGENTS.md` dan `src/lib/db/AGENTS.md`.
@@ -116,7 +116,7 @@ Panduan bersarang juga ada di samping kode yang dijelaskannya: `open-sse/service
 | `eslint.complexity.config.mjs`            | Konfigurasi mandiri hanya dengan inti `complexity` + `max-lines-per-function` (digunakan oleh pengujian)      |
 | `prettier.config.mjs` / `.prettierignore` | aturan dan pengecualian Prettier                                                                              |
 | `.editorconfig`                           | Default editor (lekukan 2 spasi)                                                                              |
-| `.markdownlint.json`                      | Lint penurunan harga saran (`npm run lint:md`)                                                                |
+| `.markdownlint.json`                      | Lint penurunan harga penasihat (`npm run lint:md`), file yang dilewatinya di `.markdownlint-cli2.jsonc`       |
 | `.vale.ini`                               | Serat prosa penasehat (`npm run lint:prose`), kosakata dalam `.vale/`                                         |
 
 ### Tes, evaluasi dan liputan
@@ -159,7 +159,7 @@ Panduan bersarang juga ada di samping kode yang dijelaskannya: `open-sse/service
 | `.size-limit.json`                           | Anggaran sebesar paket                                                                     |
 | `.mergify.yml`                               | Gabungkan konfigurasi antrian gabungan                                                     |
 | `.coderabbit.yaml`                           | konfigurasi ulasan CodeRabbit                                                              |
-| `.cbmignore`                                 | Abaikan daftar untuk indeks kode basis kode-memori-mcp                                     |
+| `.cbmignore`                                 | Abaikan daftar untuk indeks kode codebase-memory-mcp                                       |
 | `.gitignore` / `.gitattributes` / `.mailmap` | Abaikan aturan, akhiran baris LF untuk skrip, identitas penulis kanonik                    |
 
 ### Templat lingkungan, status, dan umpan
@@ -241,7 +241,7 @@ Sekitar 90 subfolder ditambah sekitar 90 modul tingkat atas. Kelompok utama:
 | Fitur agen                          | `a2a/`, `acp/`, `cloudAgent/`, `memory/`, `skills/`, `agentSkills/`                                                 | [AGENT_PROTOCOLS_GUIDE.md](../frameworks/AGENT_PROTOCOLS_GUIDE.md), [MEMORY.md](../frameworks/MEMORY.md), [SKILLS.md](../frameworks/SKILLS.md) |
 | Plugin dan layanan                  | `plugins/`, `services/` (pemasang dan penyelia layanan tertanam)                                                    | [PLUGINS.md](../frameworks/PLUGINS.md), [EMBEDDED-SERVICES.md](../frameworks/EMBEDDED-SERVICES.md)                                             |
 | Perutean dan ketahanan              | `combos/`, `routing/`, `resilience/`, `reasoningRouting/`, `promptCache/`                                           | [RESILIENCE_GUIDE.md](RESILIENCE_GUIDE.md)                                                                                                     |
-| Proksi dan jaringan                 | `proxyHealth/`, `proxySubscription/`, `proxyRelay/`, `proxyEvents/`, modul terowongan                               | [PROXY_GUIDE.md](../ops/PROXY_GUIDE.md), [TUNNELS_GUIDE.md](../ops/TUNNELS_GUIDE.md)                                                           |
+| Proxy dan jaringan                  | `proxyHealth/`, `proxySubscription/`, `proxyRelay/`, `proxyEvents/`, modul terowongan                               | [PROXY_GUIDE.md](../ops/PROXY_GUIDE.md), [TUNNELS_GUIDE.md](../ops/TUNNELS_GUIDE.md)                                                           |
 | Pekerjaan dan penjadwalan           | `jobs/`, `jobRegistry/`, `warmupScheduler/`                                                                         |                                                                                                                                                |
 | Observabilitas dan ekspor           | `monitoring/`, `logExport/`, `webhooks/`, `audit/`, `events/`                                                       | [LOG-EXPORT.md](../frameworks/LOG-EXPORT.md), [WEBHOOKS.md](../frameworks/WEBHOOKS.md)                                                         |
 | integrasi CLI dan IDE               | `cliTools/`, `cli-helper/`, `vscode/`, `inspector/`, `versionManager/`                                              | [CLI-TOOLS.md](../reference/CLI-TOOLS.md), [VSCODE-COPILOT.md](../guides/VSCODE-COPILOT.md)                                                    |

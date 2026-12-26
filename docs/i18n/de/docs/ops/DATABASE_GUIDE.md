@@ -578,16 +578,16 @@ Wenn etwas anderes als `ok` zurückgegeben wird, **beenden Sie die Verwendung de
 
 ## Notfallwiederherstellung
 
-### Szenario 1: WAL-Datei verloren
+### Szenario 1: WAL Datei verloren
 
-Die `-wal`-Datei fehlt, aber `-shm` und die Hauptdatenbank sind intakt:
+Die `-wal` Datei fehlt, aber `-shm` und Haupt DB sind intakt:
 
 ```bash
-# Wird beim nächsten Öffnen automatisch wiederhergestellt
+# Recovers automatically on next open
 omniroute
 ```
 
-Falls SQLite keine automatische Wiederherstellung durchführen kann:
+Wenn SQLite keine automatische Wiederherstellung durchführen kann:
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite ".recover" > recovered.sql
@@ -595,29 +595,28 @@ sqlite3 recovered.db < recovered.sql
 mv recovered.db ~/.omniroute/storage.sqlite
 ```
 
-### Szenario 2: Hauptdatenbankdatei beschädigt
+### Szenario 2: Haupt DB -Datei beschädigt
 
-Aus einer Sicherung wiederherstellen:
+Aus Backup wiederherstellen:
 
 ```bash
-omniroute backup restore <backup-id>
+omniroute restore <backup-id>
 ```
 
-`omniroute sync pull [outPath]` lädt lediglich ein vollständiges `.tar.gz`-Archiv von einem laufenden Server herunter
-(`GET /api/db-backups/exportAll`, Anmeldedaten eines Operators erforderlich); es stellt nichts wieder her.
+`omniroute sync pull [outPath]` lädt nur ein vollständiges `.tar.gz` Archiv von einem laufenden Server herunter (`GET /api/db-backups/exportAll`, Operator-Anmeldeinformationen erforderlich); es stellt nichts wieder her.
 
 ### Szenario 3: Verschlüsselungsschlüssel verloren
 
-Ohne den Schlüssel ist **keine Wiederherstellung möglich**. Die verschlüsselten Felder sind nicht lesbar. Fügen Sie alle Anbieter manuell mit neuen Anmeldedaten erneut hinzu.
+**Keine Wiederherstellung möglich** ohne Schlüssel. Die verschlüsselten Felder sind nicht lesbar. Fügen Sie alle Anbieter manuell mit neuen Anmeldeinformationen erneut hinzu.
 
-> **Vorbeugung**: Sichern Sie den Verschlüsselungsschlüssel immer separat, idealerweise in einem Passwortmanager oder KMS.
+> **Schadensbegrenzung** : Sichern Sie den Verschlüsselungsschlüssel immer separat, idealerweise in einem Passwort-Manager oder KMS.
 
-### Szenario 4: Datenträger voll
+### Szenario 4: Festplatte voll
 
-SQLite gibt `SQLITE_FULL`-Fehler zurück. Geben Sie Speicherplatz frei und führen Sie anschließend Folgendes aus:
+SQLite gibt `SQLITE_FULL` Fehler zurück. Freier Speicherplatz, dann:
 
 ```bash
-# WAL-Prüfpunkt erstellen, um Speicherplatz freizugeben
+# Checkpoint WAL to free up space
 sqlite3 ~/.omniroute/storage.sqlite "PRAGMA wal_checkpoint(TRUNCATE);"
 ```
 

@@ -4,67 +4,44 @@
 
 ---
 
-> **Àkíyèsí ààlà:** `socket.yml` ń ṣètò àyẹ̀wò Socket.dev lẹ́yìn ìtẹ̀jáde ní ẹ̀gbẹ́ registry lórí artifact npm (àwọn ipa-ọ̀nà tí a máa foju kọ fún àkóónú tí a kò fi ránṣẹ́, bíi `tests/`, `docs/`, àti àwọn ìròyìn build). Kì í ṣe ohun tó ń so ẹnu-ọ̀nà ìdapọ̀ CI/PR pọ̀ — kò sí workflow kankan nínú `.github/workflows`, kò sí script `package.json` kankan, bẹ́ẹ̀ ni kò sí target `Makefile` kankan tó ń pe Socket.dev.
+> **Akọsilẹ ipari:** `socket.yml` tunto Socket.dev's registry-side post-state scan of the npm artifact (foju awọn ipa-ọna fun akoonu ti ko firanṣẹ gẹgẹbi `tests/`, `docs/`, ati kọ awọn ijabọ). Ko ṣe waya kan CI/PR merge gate — ko si ṣiṣan iṣẹ ni `.github/workflows`, ko si iwe afọwọkọ `package.json`, ko si si ibi-afẹde `Makefile` ti o pe Socket.dev.
 
-Ìwé yìí ni ìjẹ́rìísí tí olùtọ́jú kọ fún àwọn àbájáde mẹ́fà
-`malware tó ṣeé ṣe tí AI ṣàwárí` tí a gbé dìde sí `omniroute@3.8.5`, àti
-àwọn ìgbésẹ̀ ìdínkù-ewu tí a lò nínú `omniroute@3.8.6`. Ó wà kí:
+Iwe yii jẹ ijẹrisi ti a fun ni aṣẹ olutọju fun awọn awari `AI-detected potential malware` mẹfa ti o dide lodi si `omniroute@3.8.5` ati awọn iyokuro ti a lo ni `omniroute@3.8.6`. O wa bẹ:
 
-1. Àwọn olùṣiṣẹ́ pipeline ààbò lè ní ìtọ́kasí kan ṣoṣo láti tọ́ka sí nígbà tí wọ́n bá nílò
-   láti ṣe àyẹ̀wò àwọn àbájáde náà pẹ̀lú source gangan.
-2. Àwọn scanner AI ọjọ́ iwájú lè rí ìkéde tí olùtọ́jú fọwọ́ sí pé ọ̀kọ̀ọ̀kan
-   ipa-ọ̀nà tí a sàmì sí jẹ́ èyí tí a mọ̀ọ́mọ̀ ṣe, tí olùlò gbọ́dọ̀ yàn láti lo, tí a sì ṣàkọsílẹ̀ rẹ̀.
-3. Kí a ní àkọsílẹ̀ ní kíkọ nípa _ìdí_ tí a fi ṣe ọ̀kọ̀ọ̀kan call site ní ọ̀nà tó rí —
-   kí refactor ọjọ́ iwájú má bàa tún fingerprint kan padà láìmọ̀ọ́mọ̀,
-   èyí tí a ti mọ̀ọ́mọ̀ yọ kúrò.
+1. Awọn oniṣẹ aabo-pipeline ni itọkasi ẹyọkan lati tọka nigbati wọn nilo lati ṣe iṣiro awọn awari lodi si orisun gangan.
+2. Awọn aṣayẹwo AI ti ọjọ iwaju le gba ẹtọ ti o fowo si olutọju naa pe ọna ti a fi ami si kọọkan jẹ aniyan, ijade wọle, ati akọsilẹ.
+3. A ni igbasilẹ kikọ ti _why_ aaye ipe kọọkan jẹ apẹrẹ ni ọna ti o jẹ — nitoribẹẹ oluṣatunṣe ọjọ iwaju ko ni airotẹlẹ tun fi ika ọwọ kan ti a yọkuro kuro lairotẹlẹ.
 
-Tí ẹ bá ń ṣiṣẹ́ scanner kan tó tún sàmì sí èyíkéyìí nínú àwọn call site tó wà nísàlẹ̀ lẹ́yìn tí
-àwọn ìgbésẹ̀ ìdínkù-ewu v3.8.6 bá ti jáde, ẹ jọ̀wọ́ ṣí issue kan pẹ̀lú trace àyẹ̀wò náà,
-àwa yóò sì fa ìjẹ́rìísí tó wà níbí gùn sí i.
+Ti o ba ṣiṣẹ ọlọjẹ kan ti o tun awọn asia eyikeyi ninu awọn aaye ipe ni isalẹ lẹhin ti awọn idinku v3.8.6 ti firanṣẹ, jọwọ ṣii ọrọ kan pẹlu itọpa ọlọjẹ ati pe a yoo fa ijẹrisi naa sii nibi.
 
 ---
 
-## §1 — Fífi root-CA MITM sílẹ̀ (`77484.js`)
+## §1 — MITM root-CA fi sori ẹrọ (`77484.js`)
 
-**Àwọn fáìlì orísun**:
+**Awọn faili orisun** :
 
-- `src/mitm/cert/install.ts` — `installCert()` / `uninstallCert()` gbogbogbò,
-  àti `installCertWindows/Mac/Linux` fún platform kọ̀ọ̀kan.
-- `src/mitm/systemCommands.ts` — àwọn olùrànlọ́wọ́ `execFile` / `spawn` / PowerShell
-  tí gbogbo àwọn ipa-ọ̀nà ìfísílẹ̀ ń lò.
+- `src/mitm/cert/install.ts` — gbangba `installCert()` / `uninstallCert()`, fun-Syeed `installCertWindows/Mac/Linux`.
+- `src/mitm/systemCommands.ts` — pín `execFile` / `spawn` / PowerShell awọn oluranlọwọ ti a lo nipasẹ awọn ọna fifi sori ẹrọ.
 
-**Ohun tó ń mú un ṣiṣẹ́**: aṣàmúlò tẹ "Mú proxy MITM ṣiṣẹ́" nínú dashboard agbègbè ní
-`/dashboard/cli-tools/mitm`. Route náà jẹ́ ti loopback nìkan — wo òfin líle #17 nínú
-`CLAUDE.md` àti `src/server/authz/routeGuard.ts::isLocalOnlyPath()`. JWT kan tí ó tú jáde
-nípasẹ̀ tunnel **kò lè** mú ipa-ọ̀nà kóòdù yìí ṣiṣẹ́.
+**Nfa** : olumulo bẹrẹ olupin MITM ni dasibodu agbegbe, ni `/dashboard/tools/agent-bridge` tabi lori kaadi Antigravity ti `/dashboard/cli-code/antigravity`, tabi tẹ** Iwe-ẹri igbẹkẹle** loju iwe akọkọ. Awọn ipa-ọna jẹ agbegbe-nikan — wo ofin lile #17 ni `CLAUDE.md` ati `src/server/authz/routeGuard.ts::isLocalOnlyPath()`. JWT ti o jo fara han nipasẹ oju eefin kan** ko le** okunfa yi koodu ona.
 
-**Àwọn iṣẹ́ tó nílò àṣẹ gíga tí a ṣe (fún platform kọ̀ọ̀kan)**:
+**Awọn iṣẹ ti o ni anfani ti a ṣe (fun pẹpẹ kan)** :
 
-| OS                     | Àṣẹ/Àwọn àṣẹ                                                                                                      |
+| OS                     | Awọn aṣẹ                                                                                                          |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Windows                | `certutil -addstore Root <cert>` nípasẹ̀ UAC                                                                       |
+| Windows                | `certutil -addstore Root <cert>` nipasẹ UAC                                                                       |
 | macOS                  | `sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain <cert>`                     |
 | Linux                  | `sudo cp <cert> <distro-trust-dir>` + `sudo update-ca-certificates` (Debian) / `sudo update-ca-trust` (RHEL/SUSE) |
-| Linux+Firefox/Chromium | ìmúdójúìwọ̀n NSS DB fún profile kọ̀ọ̀kan nípasẹ̀ `certutil -d sql:<profile>`                                          |
+| Linux+Firefox/Chromium | fun profaili NSS DB imudojuiwọn nipasẹ `certutil -d sql:<profile>`                                                |
 
-Àwọn wọ̀nyí jẹ́ àwọn àṣẹ kan náà tí `mitmproxy`, Charles Proxy, Fiddler, àti
-Caddy ń lò. Òtítọ́ pé wọ́n wà nínú OmniRoute ni a ṣe àkọsílẹ̀ rẹ̀ ní
-`docs/security/STEALTH_GUIDE.md`.
+Iwọnyi jẹ awọn aṣẹ kanna ti `mitmproxy`, Charles Proxy, Fiddler, ati Caddy lo. Otitọ pe wọn wa ni OmniRoute jẹ akọsilẹ ni `docs/security/STEALTH_GUIDE.md`.
 
-**Ìgbésẹ̀ ìdènà v3.8.6**:
+**v3.8.6 idinku** :
 
-- `runElevatedPowerShell()` kò tún lo `-EncodedCommand <base64utf16le>` mọ́.
-  A kọ payload tó ní àṣẹ gíga sí fáìlì `.ps1` temp kan fún ìpè kọ̀ọ̀kan (mode 0o600,
-  nínú directory `mkdtempSync` aládàáni) a sì tọ́ka sí i nípasẹ̀ `-File`. A yọ
-  fáìlì náà kúrò nínú `finally`. Èyí yọ àpẹẹrẹ ìdánimọ̀
-  ìgbéga-àṣẹ-nípasẹ̀-PowerShell-pẹ̀lú-base64 tí a sábà máa ń rí, èyí tí olùṣètòsọ̀rí AI
-  Socket.dev sàmì sí.
-- `installCertWindows` ní block `SECURITY-AUDITOR-NOTE:` inú ìlà
-  tó ń tọ́ka sí ibí.
+- `runElevatedPowerShell()` ko lo `-EncodedCommand <base64utf16le>`. Ẹru isanwo ti o ga ni a kọ si fáìlì `.ps1` -ipe-kọọkan (ipo 0o600, inu itọsọna `mkdtempSync` ikọkọ) ati tọka nipasẹ `-File`. Faili naa ko ni asopọ ni `finally`. Eyi yọkuro iwe ikawe base64-elevation-via-PowerShell ti a ṣe afihan nipasẹ sọfitiwia AI Socket.dev.
+- `installCertWindows` gbe opopo `SECURITY-AUDITOR-NOTE:` Àkọsílẹ tokasi nibi.
 
-**Ìdí tí a fi pa á mọ́**: proxy MITM jẹ́ ẹ̀ya kan tí a ti ṣe àkọsílẹ̀ rẹ̀, tí
-`docs/security/STEALTH_GUIDE.md` àti `docs/frameworks/MITM-PROXY.md` ń lò. Yíyọ
-ọ́ kúrò yóò ba àkójọpọ̀ àwọn ẹ̀ya agent-bridge jẹ́.
+**Kini idi ti a fi tọju rẹ** : aṣoju MITM jẹ ẹya ti a ṣe akọsilẹ ti `docs/security/STEALTH_GUIDE.md` ati `docs/frameworks/AGENTBRIDGE.md` lo. Yiyọ kuro yoo fọ ẹya-ara aṣoju-afara.
 
 ---
 

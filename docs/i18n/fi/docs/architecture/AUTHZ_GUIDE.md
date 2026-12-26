@@ -14,156 +14,87 @@ OmniRoute on reittitietoinen valtuutusputki, joka portit jokaisen API pyynnön. 
 
 ## Kaksi todennustilaa
 
-### 1. API-avain (Bearer)
+### 1. API avain (kantolaite)
 
-Käytetään OpenAI-/Anthropic-/Gemini-yhteensopivissa asiakas-API-liittymissä sekä joissakin hallintareiteissä, kun avaimella on `manage`-käyttöoikeus.
+Käytetään OpenAI/Anthropic/Gemini-compatible -asiakasohjelmalle APIs ja muutamille hallintareiteille, kun avaimella on `manage` -alue.
 
 ```
 Authorization: Bearer <api-key>
 ```
 
-`src/sse/services/auth.ts`-tiedoston `isValidApiKey()` / `extractApiKey()` validoi avaimen, ja ne viedään uudelleen käyttöön `src/shared/utils/apiAuth.ts`-tiedoston kautta. Validoija hyväksyy myös `OMNIROUTE_API_KEY` / `ROUTER_API_KEY`-ympäristömuuttujat pysyvinä välitykseen käytettävinä avaimina (ongelma #1350).
+Vahvistanut `isValidApiKey()` / `extractApiKey()` `src/sse/services/auth.ts` :ssä ja viety uudelleen `src/shared/utils/apiAuth.ts` kautta. Validaattori hyväksyy myös `OMNIROUTE_API_KEY` / `ROUTER_API_KEY` env vars pysyvinä läpivientiavaimina (ongelma #1350).
 
-### 2. Hallintapaneelin istunto (`auth_token`-eväste)
+### 2. Hallintapaneelin istunto (auth_token-eväste)
 
-Hallintapaneelin sivuille ja järjestelmänvalvojan toimintoihin.
+Kojelautasivuille ja järjestelmänvalvojan toiminnoille.
 
 ```
 Cookie: auth_token=<JWT signed with JWT_SECRET>
 ```
 
-Eväste on istunto vain, kun JWT:n allekirjoitus varmistuu **ja** se sisältää `authenticated: true` -arvon
-(`src/shared/utils/dashboardSessionToken.ts` → `verifyDashboardSessionToken`). Jokainen
-evästettä käyttävä komponentti (hallintapaneelin reittivartija (`isDashboardSessionAuthenticated()`), valtuutusputken päivitys, WebSocket-kättely, live
-server, `/api/settings/require-login`, `/api/auth/status`) käyttää tätä apufunktiota.
-Muita `JWT_SECRET`-avaimella allekirjoitettuja JWT-tunnisteita on olemassa — Cursor CLI -välityspalvelin luo
-avainten haltijoille `iss "omniroute" / aud "cursor-cli"` -tunnisteita — eivätkä ne ole koskaan istuntoja
-(#13298).
+Eväste on istunto vain, kun JWT vahvistaa** ja** kantaa `authenticated: true` (`src/shared/utils/dashboardSessionToken.ts` → `verifyDashboardSessionToken`). Jokainen evästeen kuluttaja (kojelaudan reitin vartija (`isDashboardSessionAuthenticated()`), authz-putkilinjan päivitys, WebSocket kättely, live-palvelin, `/api/settings/require-login`, `/api/auth/status`) käy tämän apuohjelman läpi. Muita `JWT_SECRET` llä allekirjoitettuja JWTs itä on olemassa — Cursor CLI -läpivienti tekee `iss "omniroute" / aud "cursor-cli"` tokeneita avaimenhaltijoille —, eivätkä ne ole koskaan istuntoja (#13298).
 
-Varmistetaan `src/shared/utils/apiAuth.ts`-tiedoston `isDashboardSessionAuthenticated()`-funktiolla. Putki päivittää JWT:n automaattisesti, kun sen 30 päivän voimassaoloajasta on jäljellä alle 7 päivää.
+Tarkistanut `isDashboardSessionAuthenticated()` in `src/shared/utils/apiAuth.ts`. Liukulinja päivittää JWT automaattisesti, kun sen 30 päivän käyttöikää on jäljellä alle 7 päivää.
 
-Istunto voi päättyä myös ennen 30 päivän täyttymistä, koska jokainen luoja käyttää `mintDashboardSessionToken`-funktiota (luontiaika `iat` ja tunniste `jti`) ja varmistaja tarkistaa kaksi asetusta: `sessionsValidAfter`, joka asetetaan salasanan vaihdon yhteydessä, jolloin kaikki sitä ennen luodut istunnot lakkaavat läpäisemästä varmennusta (salasanan vaihtanut selain saa uuden evästeen), sekä `revokedDashboardSessions`, johon `POST /api/auth/logout` lisää uloskirjautuneen istunnon `jti`-tunnisteen. Vanhemman julkaisun luomat istunnot eivät sisällä kumpaakaan väitettä, ja ne pysyvät voimassa ensimmäiseen salasanan vaihtoon asti. Jos asetuksia ei voida lukea, istuntoon ei luoteta.
+Istunto voi myös päättyä ennen kuin sen 30 päivää on kulunut, koska jokainen mintaaja käy läpi `mintDashboardSessionToken` (julkaisuaika `iat` ja id `jti`) ja todentaja tarkistaa kaksi asetusta: `sessionsValidAfter`, joka on asetettu salasanan vaihdolla, joten jokainen istunto ennen kuin se lopettaa vahvistamisen (salasanan vaihtanut selain saa uuden evästeen) ja `revokedDashboardSessions` istunto, johon kirjautuneena `POST /api/auth/logout` - `jti` lisää. Vanhemmalla julkaisulla lyödyt istunnot eivät aiheuta vaatimuksia ja ovat voimassa ensimmäiseen salasanan vaihtoon asti. Jos asetuksia ei voida lukea, istuntoon ei luoteta.
 
-Jotkin hallintareitit hyväksyvät **kumman tahansa** tilan: evästeen TAI `Bearer <key>` -avaimen, kun API-avaimella on `manage`- (tai `admin`-) käyttöoikeus. Tämä mahdollistaa v3.8:ssa lisätyn ”konfiguroitavissa API-kutsujen kautta” -työnkulun.
+Jotkut hallintareitit hyväksyvät** joko** tila: eväste OR `Bearer <key>` kun API -näppäimellä on `manage` (tai `admin`) -alue. Tämä mahdollistaa v3.8:ssa lisätyn "konfiguroitavan API -kutsujen kautta" -työnkulun.
 
-#### Valinnainen OIDC-kirjautumisrajoitus (#6973)
+#### Valinnainen OIDC -kirjautumisportti (#6973)
 
-Hallintapaneelin järjestelmänvalvojan kirjautuminen tukee oletusarvoisen salasanakirjautumisen rinnalla myös
-**valinnaisesti käyttöön otettavaa** OIDC- (OpenID Connect) -kulkua —
-salasanakirjautumista ei koskaan poisteta, vaan sitä ainoastaan
-täydennetään:
+Kojelaudan järjestelmänvalvojan kirjautuminen tukee myös** opt-in** OIDC (OpenID Connect) -virtaus oletussalasanakirjautumisen rinnalla — -salasanakirjautumista ei koskaan poisteta, vain täydennetään:
 
-- Poistettu käytöstä, ellei `settings.oidcEnabled === true` **ja** kaikkia asetuksia
-  `oidcIssuer` / `oidcClientId` / `oidcClientSecret` ole määritetty (Asetukset → Todennus).
-  `GET /api/auth/oidc/login` palauttaa muutoin vastauksen `400`.
-- `GET /api/auth/oidc/login` selvittää `authorization_endpoint`-päätepisteen
-  myöntäjän `/.well-known/openid-configuration`-määrityksestä (käyttää
-  varmistuksena osoitetta `<issuer>/authorize`), muodostaa uudelleenohjaus-URI:n
-  saapuvasta pyynnöstä (`x-forwarded-proto` huomioiden) ja uudelleenohjaa
-  identiteetintarjoajalle satunnaisen `state`-arvon kanssa. Arvo tallennetaan
-  `httpOnly`-asetuksella määritettyyn `oidc_state`-evästeeseen.
-- `GET /api/auth/oidc/callback` vahvistaa `state`-arvon, vaihtaa
-  valtuutuskoodin ja tarkistaa ID-tunnisteen allekirjoituksen myöntäjän JWKS:n
-  avulla (`jose`-kirjaston `createRemoteJWKSet`, välimuisti JWKS-URI:a kohden)
-  sekä `issuer`- ja `audience`-tarkistuksilla. Hallintapaneeliin pääsy edellyttää
-  ei-tyhjää `oidcAllowedSubjects`-luetteloa, `oidcAdmissionClaim`-käytäntöä tai
-  molempia. Aiheiden luettelo täsmää `sub`- tai `email`-arvoon vain, kun
-  `email_verified === true`. Valinnainen claim-käytäntö vastaanottaa
-  pisteillä erotellun ID-tunnisteen claim-polun (esimerkiksi
-  `realm_access.roles`) ja hyväksyttyjen arvojen taulukon; ratkaistun claimin
-  on oltava merkkijonoja sisältävä taulukko, jossa on vähintään yksi hyväksytty
-  arvo. Jos molemmat käytännöt on määritetty, molempien on täytyttävä.
-  Puuttuvat tai virheelliset claimit hylätään oletusarvoisesti, ja ilman
-  kumpaakaan käytäntöä takaisinsoitto estää kirjautumisen (`not_configured`).
-  Nykyiset vain aiheeseen perustuvat määritykset jatkavat toimintaansa
-  muuttumattomina.
-- Keycloak yhdistää realm-roolit yleensä access-tunnisteisiin, ei välttämättä
-  ID-tunnisteisiin. Jos haluat edellyttää realm-roolia `admin`, määritä tälle
-  asiakkaalle protokollamuunnin, joka sisällyttää `realm_access.roles`-arvon
-  **ID-tunnisteeseen**, ja aseta `oidcAdmissionClaim`-arvoksi
-  `{ "path": "realm_access.roles", "values": ["admin"] }`.
-  Tarkista tämän asiakkaan todellinen ID-tunnisteen claim ennen
-  roolipohjaisen pääsyn käyttöönottoa; sovellus ei lue access-tunnisteiden
-  rooleja. Identiteetintarjoajan puolella tehtävä tunnisteen estäminen voi
-  täydentää tätä, mutta ei korvaa sovelluksen puolella tehtävää tarkistusta.
-- Onnistuneen kirjautumisen jälkeen sovellus luo **täsmälleen saman** 30 päivän
-  `auth_token`-JWT:n, jonka salasanakirjautuminen luo
-  (`src/app/api/auth/login/route.ts`). Näin muu hallintapaneelin
-  istuntoputki (automaattinen päivitys, evästeiden liput) pysyy muuttumattomana —
-  OIDC korvaa vain evästeen luontitavan, ei sitä, mitä eväste myöntää.
-  Identiteetintarjoajan rooleihin tai ryhmiin tehdyt muutokset eivät mitätöi
-  olemassa olevia OmniRoute-istuntoja; niiden voimassaoloa määrittävät edelleen
-  uloskirjautuminen, salasanan vaihtaminen tai istunnon vanheneminen.
-- Jokainen `oidc*`-asetus (`oidcEnabled`, `oidcDisablePasswordLogin`,
-  `oidcIssuer`, `oidcClientId`, `oidcClientSecret`, `oidcAllowedSubjects`,
-  `oidcAdmissionClaim`, `oidcRedirectPath`, `oidcScopes`) kuuluu
-  `SECURITY_IMPACTING_SETTINGS_KEYS`-joukkoon
-  (`src/shared/constants/securityImpactingSettings.ts`):
-  `PATCH /api/settings` vastaa `400 PASSWORD_REQUIRED`, ellei pyynnön runko
-  sisällä hallintasalasanaa arvona `currentPassword` (`401 PASSWORD_MISMATCH`,
-  jos salasana on väärä). `oidcDisablePasswordLogin` estää salasanalla
-  kirjautumisen (`POST /api/auth/login`), mutta säilyttää tallennetun
-  salasanatiivisteen, ja uudelleentunnistautuminen tarkistaa edelleen
-  `currentPassword`-arvon sitä vasten.
-- Myös `corsOrigins` ja `bruteForceProtection` kuuluvat
-  `SECURITY_IMPACTING_SETTINGS_KEYS`-joukkoon: kumman tahansa lieventäminen
-  heikentää kirjautumisen suojauksia, joten ne edellyttävät samaa
-  `currentPassword`-uudelleentunnistautumista (Suojaus-välilehti pyytää sitä),
-  ja JSON-tuonti poistaa ne.
-- Jokainen suojauskäytännön avain — `SECURITY_IMPACTING_SETTINGS_KEYS`-merkinnät,
-  kaikki `oidc*`-avaimet ja hallintapaneelin istunnon tila — on
-  `PATCH /api/settings`-pyynnöissä **vain operaattorin käytettävissä**:
-  manage-laajuinen API-avain tai `oma_`-käyttöoikeustunniste hylätään
-  vastauksella `403`, vaikka sen mukana lähetettäisiin oikea
-  `currentPassword`-arvo, ja hylkäys kirjataan tapahtumana
-  `settings.update_failed` syyllä `reason: OPERATOR_REQUIRED`
-  (`requireOperatorCredential()` tiedostossa
-  `src/lib/api/operatorCredential.ts`). Tavallisia asetuksia (teema,
-  näyttöasetukset) voi edelleen muuttaa `manage`-avaimella tai
-  `admin`-käyttöoikeustunnisteella. Jokainen `/api/settings`-osoitteen
-  (sekä `/api/settings/require-login`-osoitteen) muutos edellyttää lisäksi
-  `admin`-käyttöoikeustunnisteen laajuutta
-  (`ADMIN_MUTATION_EXACT_PATHS` tiedostossa
-  `src/server/authz/accessScopes.ts`, täsmällinen polkuosuma);
-  `GET` säilyy `read`-laajuutena, ja muut `/api/settings/*`-alireitit
-  (välityspalvelimet, yhdistelmäoletukset, mallialiakset, pakkaus,
-  tyhjennykset…) säilyttävät metodin perusteella päätellyn `write`-laajuuden.
-- `POST /api/settings/import-json` ohittaa tämän uudelleentunnistautumisen,
-  joten se poistaa kaikki avaimet `IMPORT_STRIPPED_SETTINGS_KEYS`-joukosta
-  (sama tiedosto) ennen kirjoittamista: salasanan ja `currentPassword`-arvon,
-  kaikki `SECURITY_IMPACTING_SETTINGS_KEYS`-merkinnät sekä hallintapaneelin
-  istunnon tilan (`sessionsValidAfter`, `revokedDashboardSessions`).
-  Vanhemman varmuuskopion tuominen ei näin ollen voi palauttaa istuntoa,
-  jonka salasanan vaihtaminen tai uloskirjautuminen on jo päättänyt.
+- Pois käytöstä, ellei `settings.oidcEnabled === true`** ja** `oidcIssuer` / `oidcClientId` / `oidcClientSecret` on kaikki määritetty (Asetukset → Auth). `GET /api/auth/oidc/login` palauttaa `400` muuten.
+- `GET /api/auth/oidc/login` löytää `authorization_endpoint` :n myöntäjän `/.well-known/openid-configuration` stä (putoaa takaisin arvoon `<issuer>/authorize`), muodostaa uudelleenohjauksen URI saapuvasta pyynnöstä (`x-forwarded-proto` -aware) ja uudelleenohjaa IdP hen `httpOnly` `oidc_state` -evästeeseen tallennetun satunnaisen `state` :n avulla.
+- `GET /api/auth/oidc/callback` vahvistaa `state`, vaihtaa valtuutuskoodin ja varmistaa ID -tunnuksen allekirjoituksen myöntäjän JWKS kautta (`jose`'s `createRemoteJWKSet`, välimuistissa per JWKS URI) `issuer`/`audience` -tarkistuksilla. Hallintapaneeliin pääsy vaatii tyhjän `oidcAllowedSubjects` luettelon, `oidcAdmissionClaim` -käytännön tai molemmat. Aiheluettelo vastaa `sub` tai `email` vain, kun `email_verified === true`. Valinnainen vaatimuskäytäntö ottaa pisteillä erotetun ID-tunnuksen vaatimuspolun (esimerkiksi `realm_access.roles`) ja joukon hyväksyttyjä arvoja; ratkaistun vaatimuksen on oltava merkkijonojoukko, joka sisältää vähintään yhden hyväksytyn arvon. Jos molemmat käytännöt on määritetty, molempien on läpäistävä. Missing/malformed -vaatimukset epäonnistuvat, ja ilman kumpaakaan käytäntöä takaisinsoitto kieltäytyy kirjautumisesta (`not_configured`). Olemassa olevat vain aiheen määritykset jatkuvat ennallaan.
+- Keycloak yleensä kartoittaa valtakunnan roolit käyttöoikeuksiksi, ei välttämättä ID -tokeneiksi. Jos haluat vaatia valtakunnan roolia `admin`, määritä tälle asiakkaalle protokollakartoitin, joka sisältää `realm_access.roles` n**ID -tunnus** ja aseta sitten `oidcAdmissionClaim` arvoon `{ "path": "realm_access.roles", "values": ["admin"] }`. Tarkista tämän asiakkaan todellinen ID-tunnus ennen kuin otat käyttöön vain roolin. sovellus ei lue käyttöoikeusrooleja. IdP-puolen tunnuksen hylkääminen voi täydentää, mutta ei korvaa tätä sovelluspuolen tarkistusta.
+- Onnistuessaan se kirjaa samat 30 päivän `auth_token` JWT salasanan kirjautumisongelmat (`src/app/api/auth/login/route.ts`) sekä `oidc: true` vaatimuksen, joka osoittaa, kuinka istunto avattiin. Loput kojelaudan istuntoputkesta (automaattinen päivitys, evästeiden liput) on ennallaan. — OIDC korvaa vain sen, miten eväste lyödään, ei sen, mitä se myöntää. Oletuksena IdP roles/groups n muutokset eivät mitätöi olemassa olevia OmniRoute istuntoja. uloskirjautuminen, salasanan kierto tai istunnon vanheneminen vaikuttavat edelleen niiden käyttöikään. Katso [OIDC istunnon uudelleenvalidointi](#oidc-session-revalidation) muuttaaksesi sitä.
+- Jokainen `oidc*` asetus (`oidcEnabled`, `oidcDisablePasswordLogin`, `oidcIssuer`, `oidcClientId`, `oidcClientSecret`, `oidcAllowedSubjects`, `oidcAdmissionClaim`, `oidcRedirectPath`, `oidcScopes`, `oidcSessionRevalidationMinutes`) on `SECURITY_IMPACTING_SETTINGS_KEYS` ssä (`src/shared/constants/securityImpactingSettings.ts`): `PATCH /api/settings` vastaa `400 PASSWORD_REQUIRED` (ellei hallinta ole väärässä, ellei runko ole `currentPassword` -`401 PASSWORD_MISMATCH` ). `oidcDisablePasswordLogin` hylkää salasanan _login_ (`POST /api/auth/login`), mutta säilyttää tallennetun salasanan hajautusarvon, ja uudelleenauth tarkistaa silti `currentPassword` sitä vastaan.
+- `corsOrigins` ja `bruteForceProtection` ovat myös `SECURITY_IMPACTING_SETTINGS_KEYS` ssä: jommankumman löystäminen heikentää sisäänkirjautumissuojauksia, joten ne ottavat saman `currentPassword` uudelleenauth-tunnistuksen (Suojaus-välilehti pyytää sitä) ja JSON -tuonti pudottaa ne.
+- Jokainen suojauskäytäntöavain — `SECURITY_IMPACTING_SETTINGS_KEYS` -merkinnät, jokainen `oidc*` avain ja kojelaudan istunnon tila — on** vain operaattorille** `PATCH /api/settings` ssä: hallintalaajuinen API avain tai `oma_` -käyttöoikeus evätään `403` lla, vaikka se lähettää oikean `currentPassword`, ja kieltäytyminen auditoidaan `settings.update_failed` :ksi `reason: OPERATOR_REQUIRED` (`requireOperatorCredential()` in `src/lib/api/operatorCredential.ts`). Tavalliset asetukset (teema, näyttöasetukset) pysyvät kirjoitettavina `manage` -näppäimelle tai `admin` -käyttötunnisteelle. Jokainen `/api/settings` n (ja `/api/settings/require-login`:n) mutaatio tarvitsee myös `admin` pääsytunnisteen laajuuden (`ADMIN_MUTATION_EXACT_PATHS` in `src/server/authz/accessScopes.ts`, tarkka polun haku); `GET` pysyy `read`:nä ja muut `/api/settings/*` -alireitit (välityspalvelimet, yhdistelmäoletukset, mallialiakset, pakkaus, tyhjennys…) säilyttävät menetelmästä päätellyn `write` alueen.
+- `POST /api/settings/import-json` ohittaa tämän uudelleentodennuksen, joten se pudottaa jokaisen `IMPORT_STRIPPED_SETTINGS_KEYS` (sama tiedosto) avaimen ennen kirjoittamista: salasanan ja `currentPassword`, jokaisen `SECURITY_IMPACTING_SETTINGS_KEYS` merkinnän ja kojelaudan istunnon tilan (`sessionsValidAfter`, `oidcSessionsValidAfter`, `revokedDashboardSessions`). Vanhemman varmuuskopion tuominen ei siis voi elvyttää istuntoa, jossa salasanan vaihto tai uloskirjautuminen on jo päättynyt.
 
-#### Valinnainen TOTP-kaksivaiheinen kirjautuminen (#16619)
+#### OIDC -istunnon vahvistus
 
-Kaksivaiheinen kirjautuminen otetaan käyttöön kohdassa Asetukset → Suojaus;
-se on poissa käytöstä, kunnes operaattori ottaa sen käyttöön
-(`src/server/auth/dashboardMfa.ts`).
+`oidcSessionRevalidationMinutes` (oletus `0` = pois, enintään `1440`) saa OmniRoute kysymään identiteetin tarjoajalta uudelleen, voiko OIDC -kojelautaistunto jatkua. `15` on järkevä alku. Aseta se `PATCH /api/settings`. Se tarvitsee `STORAGE_ENCRYPTION_KEY`; ilman yhtä pyyntö epäonnistuu `OIDC_REVALIDATION_ENCRYPTION_REQUIRED`. Tämä ei vaikuta `/v1/*` salasanan ja salasanan istuntoihin ja OIDC -tunnuksiin.
 
-- **Mitä se kattaa:** salasanakirjautumisen (`POST /api/auth/login`, joka tarvitsee sen
-  jälkeen `POST /api/auth/mfa/verify`) ja `omniroute connect` -komennon (`POST /api/cli/connect`,
-  joka kieltäytyy pelkän salasanan vaihdosta ja käyttää koodina arvoa `totp`).
-- **Mitä se ei kata:** OIDC- / SSO-kirjautuminen (`/api/auth/oidc/callback`) ei
-  pyydä OmniRoute TOTP:tä. Se käyttää identiteetintarjoajan omaa toista
-  vahvistustekijää, joten pakota MFA käyttöön IdP:ssä, jos OIDC on käytössä.
-- **Palautus** (laite on kadonnut, palautuskoodeja ei ole jäljellä tai tekijää ei
-  voi enää vahvistaa, esimerkiksi sen jälkeen, kun `STORAGE_ENCRYPTION_KEY` on
-  muuttunut):
+**Miten se toimii.** Sisäänkirjautumisen yhteydessä päivitystunnus tallennetaan palvelimelle salattuna kyseisen istunnon tietueeseen. Sitä ei koskaan lisätä evästeeseen, lokiin tai API vastaukseen. Kun aikaväli on kulunut, seuraava kojelautaa käyttävän henkilön pyyntö käynnistää tavallisen `grant_type=refresh_token` -kutsun (`src/lib/auth/oidcSessionRevalidation.ts`). Rinnakkaiset pyynnöt jakavat yhden puhelun, ja kierretty päivitystunnus tallennetaan ennen istunnon jatkamista.
+
+| Tarjoajan vastaus                                                                             | Tulos                                                                                                                                                                             |
+| --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Menestys ID tunnuksella samalle `iss` ja `sub`, joka läpäisee pääsysäännöt                    | Istunto jatkuu                                                                                                                                                                    |
+| Menestys ilman ID -merkkiä                                                                    | Istunto jatkuu, jos nykyinen sallittujen luettelo vastaa edelleen kirjautumisen yhteydessä tallennettua aihetta tai vahvistettua sähköpostia.** rooleja ei tarkisteta uudelleen** |
+| Virheellinen ID -tunnus, toinen käyttäjä tai käyttäjä, joka ei enää läpäise pääsyä            | Istunto päättyy                                                                                                                                                                   |
+| `invalid_grant`                                                                               | Istunto päättyy                                                                                                                                                                   |
+| Aikakatkaisu, verkkovirhe, 5xx tai muu virhe, kuten `invalid_client` (väärä asiakassalaisuus) | Yritettiin uudelleen joka minuutti; istunto päättyy vielä 10 minuutin kuluttua                                                                                                    |
+
+Päättynyt istunto hylätään kaikkialla, missä eväste hyväksytään, ja se auditoidaan `auth.oidc.session_ended` :na `reason` ja `sessionFingerprint` kanssa.
+
+**Peruuttamisen viive.** Palveluntarjoajalta poistettu käyttäjä voi jatkaa kojelaudan käyttöä seuraavaan tarkistukseen saakka, eli enintään tietyn ajanjakson ajan. Jos palveluntarjoajaa ei tavoiteta tai välilehti on vain kyselyssä, raja on väli plus 10 minuuttia. Normaali istunnon kesto on edelleen voimassa: tämä tila voi lopettaa istunnon vain aikaisemmin.
+
+**Rajoitukset ja sivuvaikutukset:**
+
+- **Päivitystunnus vaaditaan.** Jos palveluntarjoaja ei palauta mitään, sisäänkirjautuminen epäonnistuu `oidc_error=no_refresh_token` sen sijaan, että avattaisiin istunto, jota ei voida tarkistaa. Jotkut palveluntarjoajat tarvitsevat `offline_access` `oidcScopes` ssä. Tällainen tunnus voi kestää kauemmin kuin palveluntarjoajan oma SSO istunto, joten uloskirjautuminen sieltä ei välttämättä lopeta OmniRoute istuntoa. Aseta `oidcSessionRevalidationMinutes` lyhyemmäksi kuin palveluntarjoajan päivitystunnuksen käyttöikä; muuten jokainen tarkistus kohtaa vanhentuneen tunnuksen ja päättää istunnon.
+- **Roolit tarvitsevat päivitetyn ID tunnuksen.** OpenID Connect antaa palveluntarjoajan jättää sen pois. Tämän jälkeen luvan päättyminen tarkistetaan edelleen ja nykyistä subject/verified-email sallittujen luetteloa sovelletaan aiheeseen ja sisäänkirjautumisen yhteydessä tallennettuun vahvistettuun sähköpostiin, mutta poistettua roolia ei havaita. Päivitetty ID -tunnus, josta puuttuu pääsysääntösi lukema vaatimus tai vahvistettu sähköposti, ei läpäise sitä, ja istunto päättyy.
+- **Vapaat välilehdet.** Päivitys voidaan laskea palveluntarjoajan toiminnaksi. Vain sivun avaaminen tai pyyntö minuutin sisällä osoittimen tai näppäimistön syöttämisestä laukaisee sivun. Kojelauta lähettää signaalin lyhytikäisellä `omniroute_active` evästeellä, joka ei myönnä mitään. Avoimeksi jätetty välilehti jatkaa kyselyä, mutta hylätään 10 minuutin kuluttua. Kun henkilö palaa, tarkastus tehdään ja istunto jatkuu, jos se läpäisee. Epäonnistuneen tarkastuksen jälkeen määräaika on lopullinen.
+- **Tilan kytkeminen päälle** lopettaa olemassa olevat OIDC -istunnot, koska niillä ei ole tallennettua päivitystunnusta. Ilman tätä ominaisuutta sisältävän julkaisun avaamissa istunnoissa ei ole `oidc` merkkiä, eikä niitä voida erottaa salasanaistunnoista: ne kestävät uloskirjautumiseen, salasanan vaihtoon tai vanhenemiseen asti. Kun yksi on käytössä, liukuva istunnon uusiminen siirtää sen päättymistä eteenpäin, ellei `DASHBOARD_SESSION_MAX_AGE_HOURS` aseta lyhyempää absoluuttista rajaa. Vaihda hallintasalasana lopettaaksesi ne heti. Tilaa ei oteta käyttöön, kun salasanalla kirjautuminen on poistettu käytöstä, koska nykyiset OIDC -istunnot päättyvät ja seuraava sisäänkirjautuminen riippuu siitä, palauttaako palveluntarjoaja päivitystunnuksen.
+- **Tilan kytkeminen pois päältä** poistaa kaikki tallennetut päivitystunnukset. Uloskirjautuminen, salasanan vaihto ja istunnon päättyminen poistavat myös ne. Vanhentunut tietue poistetaan seuraavan istunnon kirjoittamisen tai ajoitetun siivouksen yhteydessä (6 tunnin välein), sen mukaan, kumpi tulee ensin.
+- **`oidcIssuer` tai `oidcClientId` vaihtaminen** lopettaa kyseiset istunnot seuraavassa tarkistuksessa. Tunnusta ei koskaan lähetetä uudelle palveluntarjoajalle.
+- **Hallintosalasanan vaihtaminen** OIDC -istunnosta kirjaa myös kyseisen selaimen ulos. Sen on kirjauduttava uudelleen sisään palveluntarjoajan kautta.
+- **Uloskirjautuminen on paikallinen.** Se poistaa tallennetun tunnuksen, mutta ei peruuta sitä palveluntarjoajalta.
+- **Varmuuskopiot.** Täysi tietokannan varmuuskopio sisältää salatut tunnukset, kuten muutkin tallennetut tunnistetiedot. Viennin JSON osa ei.
+
+#### Valinnainen TOTP -kaksivaiheinen kirjautuminen (#16619)
+
+Ilmoittautunut asetuksista → Security; pois päältä, kunnes käyttäjä kytkee sen päälle (`src/server/auth/dashboardMfa.ts`).
+
+- **Mitä se kattaa:** salasanan sisäänkirjautuminen (`POST /api/auth/login`, joka sitten tarvitsee `POST /api/auth/mfa/verify`) ja `omniroute connect` (`POST /api/cli/connect`, joka kieltäytyy vain salasanan vaihdosta ja ottaa koodin `totp`: ksi ).
+- **Mitä se ei kata:** OIDC / SSO kirjautuminen (`/api/auth/oidc/callback`) ei kysy OmniRoute TOTP. Se perustuu identiteetintarjoajan omaan toiseen tekijään, joten pakota MFA IdP ssä, jos OIDC on käytössä.
+- **Toipuminen** (kadonnut laite, palautuskoodeja ei ole jäljellä tai tekijä, jota ei voida enää varmistaa, esimerkiksi `STORAGE_ENCRYPTION_KEY` muuttamisen jälkeen):
   1. Käynnistä palvelin uudelleen komennolla `OMNIROUTE_DISABLE_MFA=true`.
-  2. Kirjaudu itse isännässä (silmukkaliitännän vertaisosapuoli ja silmukkaliitännän
-     `Host`, kuten `http://localhost:20128`) salasanalla. Toinen vahvistustekijä
-     ohitetaan vain kyseisen alkuperän osalta; kaikki muut alkuperät tarvitsevat
-     edelleen koodin.
-  3. Valitse Asetukset → Suojaus → Poista käytöstä, anna salasana ja jätä koodi
-     tyhjäksi. `POST /api/auth/mfa/disable` hyväksyy pyynnön ilman `code`-kenttää
-     vain, kun muuttuja on asetettu ja pyyntö tulee isännästä; se edellyttää
-     edelleen hallintapaneelin istuntoa ja nykyistä salasanaa, ja tapahtuma
-     kirjataan tunnisteella `auth.mfa.disabled` sekä arvolla
-     `secondFactor: "recovery_switch"`.
-  4. Poista `OMNIROUTE_DISABLE_MFA` käytöstä, käynnistä palvelin uudelleen ja
-     rekisteröi MFA uudelleen tarvittaessa.
+  2. Kirjaudu sisään salasanalla itse isännässä (peer ja loopback `Host`, kuten `http://localhost:20128`). Toinen tekijä ohitetaan vain tämän alkuperän osalta; joka toinen alkuperä tarvitsee edelleen koodin.
+  3. Syötä salasana kohdassa Asetukset → Security → Disable ja jätä koodi tyhjäksi. `POST /api/auth/mfa/disable` hyväksyy rungon ilman `code` vain, kun muuttuja on asetettu ja pyyntö tulee isännältä; se vaatii edelleen kojelautaistunnon ja nykyisen salasanan, ja se auditoidaan nimellä `auth.mfa.disabled` ja `secondFactor: "recovery_switch"`.
+  4. Poista `OMNIROUTE_DISABLE_MFA` asetus, käynnistä uudelleen ja rekisteröidy tarvittaessa uudelleen.
 
 ## Reittiluokat
 

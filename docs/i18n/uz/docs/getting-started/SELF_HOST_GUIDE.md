@@ -10,7 +10,7 @@
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env      # then edit the 2 lines marked "EDIT ME"
@@ -47,11 +47,11 @@ Qurilish asboblar zanjiri, tugun yo'q, git kloniga ehtiyoj yo'q: siz ikkita fayl
 
 ## 1-qadam — sozlash (1 daqiqa)
 
-Ikki o'z-o'zidan xost faylini bo'sh katalogga yuklab oling, nashr yorlig'iga mahkamlang va shablondan `.env` yarating:
+Ikkita o'z-o'ziga xos faylni bo'sh katalogga yuklab oling va shablondan `.env` yarating. `main` filiali so'nggi nashrga ega:
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env
@@ -68,23 +68,23 @@ REQUIRE_API_KEY=true          # was false — lock the endpoint down
 APP_BIND_HOST=127.0.0.1       # keep loopback; see "Exposing" only if needed
 ```
 
-`REQUIRE_API_KEY=true` `/v1` so‘rovlari uchun API tugmachasini talab qiladi (kirilgan boshqaruv paneli seansi ham ishlaydi) va parol mavjud bo‘lganda asboblar paneliga kirish talab qilinadi. Birinchi tashrifda siz asboblar panelining ishga tushirish ustasida login parolini yaratasiz; ushbu bosqichni o'tkazib yuborish, hatto `REQUIRE_API_KEY=true` bilan ham asboblar paneliga kirishni o'chirib qo'yadi. Docker portni yo'naltirish brauzeringizni konteyner uchun mahalliy bo'lmagan ko'rinishga olib keladi, shuning uchun parolni yuborganingizdan so'ng, sehrgar bir martalik yuklash tokenini so'raydi, bu vaqtda konteyner o'z jurnalida chop etadi:
+`REQUIRE_API_KEY=true` `/v1` so‘rovlari uchun API tugmachasini talab qiladi (kirilgan boshqaruv paneli seansi ham ishlaydi) va parol mavjud bo‘lganda asboblar paneliga kirish talab qilinadi. Birinchi tashrifda siz asboblar panelining ishga tushirish ustasida login parolini yaratasiz; ushbu bosqichni o'tkazib yuborish, hatto `REQUIRE_API_KEY=true` bilan ham asboblar paneliga kirishni o'chirib qo'yadi. Docker portni yo'naltirish brauzeringizni konteyner uchun mahalliy bo'lmagan ko'rinishga olib keladi, shuning uchun parolni yuborganingizdan so'ng, sehrgar bir martalik yuklash tokenini so'raydi, konteyner o'sha paytda o'z jurnalida chop etadi:
 
 ```bash
 docker logs omniroute | grep BOOTSTRAP
 ```
 
-Boshqa o'zgaruvchilar (`DASHBOARD_PORT`, `API_PORT`, `LIVE_WS_PORT`, `OMNIROUTE_MEMORY_MB`) allaqachon aql bovar qilmaydigan parametrlarga ega. Agar siz ularni o'zgartirishingiz kerakligini bilmasangiz, ularni qoldiring.
+Boshqa o'zgaruvchilar (`DASHBOARD_PORT`, `API_PORT`, `LIVE_WS_PORT`, `OMNIROUTE_MEMORY_MB`) allaqachon aqlli standartga ega. Agar ularni o'zgartirish kerakligini bilmasangiz, ularni qoldiring.
 
 ---
 
-## 2-qadam — Boshlash (1 daqiqa)
+## 2-bosqich — Boshlash (1 daqiqa)
 
 ```bash
 docker compose -f docker-compose.selfhost.yml up -d
 ```
 
-`cheaperinference/omniroute:latest` (ko‘p arch AMD64 + ARM64, ~ 530 MB siqilgan) va `redis:8.8.5-alpine` tortib, ikkalasini ham ishga tushiradi va ilova yuklanishidan oldin Redis sog‘lom bo‘lishini kutadi.
+`cheaperinference/omniroute:latest` (ko‘p arch AMD64 + ARM64, ~ 530 MB siqilgan) va `redis:8.8.6-alpine` tortib, ikkalasini ham ishga tushiradi va ilova yuklanishidan oldin Redis sog‘lom bo‘lishini kutadi.
 
 ### 3-bosqich — Tasdiqlash (30 s)
 
@@ -204,7 +204,7 @@ TLS / a domeni uchun Caddy yoki Traefik ni oldinga ishga tushiring va `APP_BIND_
 <details>
 <summary><code>cp: cannot stat '.env.selfhost.example': No such file or directory</code></summary>
 
-O'z-o'zidan xost fayllari joriy katalogingizda emas. Avval ularni yuklab oling ( [1-bosqichga](#step-1--configure-1-min) qarang); ular v3.8.51 dan boshlab jo'natiladi, shuning uchun teg bilan biriktirilgan URLs v3.8.50 yoki undan oldingi versiyalarda mavjud emas. v3.8.50 da [`docker run` oqimidan](../guides/DOCKER_GUIDE.md#quick-run) foydalaning.
+O'z-o'zidan xost fayllari joriy katalogingizda emas. Avval ularni yuklab oling ( [1-bosqichga](#step-1--configure-1-min) qarang). Ular v3.8.51 va undan keyingi versiyalar uchun. 3.8.50 da [`docker run` oqimidan](../guides/DOCKER_GUIDE.md#quick-run) foydalaning.
 </details>
 
 <details>
@@ -248,7 +248,7 @@ Yoki toʻliq kompozitsiya bilan profilni tanlang: `docker compose --profile base
 Hujjatli standartni o'zgartirmasdan, uni tuzatishning ikki yo'li:
 
 - **`chown` mezbon rejissyor** konteyner foydalanuvchisiga, shuning uchun ulash moslamasi yozilishi mumkin. Tasvir `node` foydalanuvchisi (UID/GID 1000) sifatida ishlaydi: `sudo chown -R 1000:1000 ./data`.
-- **Docker tomonidan boshqariladigan nomli jildga yoqing** bog'lash o'rniga: `docker-compose.selfhost.yml` da, `- ./data:/app/data` qatoriga izoh bering va uning ostidagi `- omniroute-data:/app/data` muqobilini, shuningdek, yuqori darajadagi `volumes:` ostidagi `omniroute-data:` yozuvini izohlang. Shuni esda tutingki, bu sizning maʼlumotlaringizning yashash joyini oʻzgartiradi:
+- **Docker tomonidan boshqariladigan nomli jildga yoqing** bogʻlovchi oʻrnatish oʻrniga: `docker-compose.selfhost.yml` da `- ./data:/app/data` qatoriga izoh bering va uning ostidagi `- omniroute-data:/app/data` muqobilini, shuningdek, yuqori darajadagi `volumes:` ostidagi `omniroute-data:` yozuvini izohlang. Shuni esda tutingki, bu sizning maʼlumotlaringizning yashash joyini oʻzgartiradi:
   - yangi nomli jild boshlanadi** bo'sh** mavjud o'rnatishda —, avval unga `./data` nusxa ko'chiring yoki OmniRoute yangi namuna sifatida yuklanadi;
   - `bin/snapshot-data.sh` va `bin/restore-data.sh` read/write `./data` to'g'ridan-to'g'ri xostda, shuning uchun ular alohida-alohida zaxiralanmaguningizcha nomlangan jildning mazmunini ko'rmaydi, masalan:
 

@@ -251,7 +251,7 @@ Se toman instantáneas** en cada solicitud** que usa costo > 0, y solía:
 
 ## Cuota del plan de tokens SenseNova
 
-El saldo del Plan Token SenseNova solo está expuesto por la consola SenseNova, que rechaza la clave de inferencia API. Para leerlo, OmniRoute necesita un token de actualización del inicio de sesión de la consola (`signin.sensecore.cn`) almacenado en la conexión. Sin uno, no se muestra ninguna cuota para la conexión.
+El saldo del Plan de tokens SenseNova solo lo expone la consola SenseNova, que rechaza la clave de inferencia API. Para leerlo, OmniRoute necesita un token de actualización del inicio de sesión de la consola (`signin.sensecore.cn`) almacenado en la conexión. Sin uno, no se muestra ninguna cuota para la conexión.
 
 **Qué conexiones:** el proveedor `sensenova` integrado y conexiones personalizadas compatibles con OpenAI o Anthropic cuyo host `providerSpecificData.baseUrl` es `token.sensenova.cn` (`open-sse/services/usage/sensenovaTokenPlan.ts`).
 
@@ -264,7 +264,7 @@ curl -X PUT http://localhost:20128/api/providers/<connection-id> \
   -d '{"providerSpecificData": {"sensenovaRefreshToken": "<console refresh token>"}}'
 ```
 
-`sensenovaRefreshToken` y `sensenovaAccessToken` se enumeran en `PROVIDER_SPECIFIC_SECRET_FIELDS` (`src/lib/db/providers/providerSpecificDataSecrets.ts`), por lo que se cifran en reposo y se eliminan de las respuestas del proveedor API.
+`sensenovaRefreshToken` y `sensenovaAccessToken` se enumeran en `PROVIDER_SPECIFIC_SECRET_FIELDS` (`src/lib/db/providers/providerSpecificDataSecrets.ts`), por lo que se cifran en reposo y se eliminan de las respuestas API del proveedor.
 
 **¿Qué pasa después?** (`open-sse/services/sensenovaQuotaFetcher.ts`):
 
@@ -382,7 +382,7 @@ La retención del historial de uso se configura a través de la Configuración d
 
 De forma predeterminada, el historial de uso se conserva durante** 90 dias** .
 
-Las instantáneas de las cuotas de los proveedores se barren por separado, con un límite incorporado de 90 días. Un valor guardado lo reemplaza:** Instantáneas de cuota (días)** en la Configuración de la base de datos acepta de 1 a 365, y `retention.quotaSnapshots` en API acepta de 1 a 3650. Cualquier guardado en esa página del panel también almacena el valor que se muestra en el campo.
+Las instantáneas de las cuotas de los proveedores se barren por separado, con un límite incorporado de 90 días. Un valor guardado lo reemplaza:** Instantáneas de cuota (días)** en la Configuración de la base de datos acepta de 1 a 365, y `retention.quotaSnapshots` en API acepta de 1 a 3650. Guardar la configuración de la base de datos en el panel también almacena el valor que se muestra en ese campo.
 
 ### Limpieza
 

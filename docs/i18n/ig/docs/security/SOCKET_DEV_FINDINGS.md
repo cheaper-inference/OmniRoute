@@ -24,47 +24,32 @@ anyị ga-agbatịkwa nkwenye a n'ebe a.
 
 ---
 
-## §1 — Ntinye root-CA maka MITM (`77484.js`)
+## §1 — MITM mgbọrọgwụ-CA tinye (`77484.js`)
 
-**Faịlụ koodu isi mmalite**:
+**Isi mmalite faịlụ** :
 
-- `src/mitm/cert/install.ts` — `installCert()` / `uninstallCert()` ọha,
-  na `installCertWindows/Mac/Linux` nke nyiwe ọ bụla.
-- `src/mitm/systemCommands.ts` — enyemaka `execFile` / `spawn` / PowerShell
-  ndị ụzọ ntinye ahụ na-ejikọta iji.
+- `src/mitm/cert/install.ts` — ọha `installCert()` / `uninstallCert()`, kwa-ikpo okwu `installCertWindows/Mac/Linux`.
+- `src/mitm/systemCommands.ts` — kekọrịtara `execFile` / `spawn` / PowerShell ndị enyemaka ejiri ụzọ nwụnye.
 
-**Ihe na-akpalite ya**: onye ọrụ pịa "Kwado MITM proxy" na dashboard mpaghara dị na
-`/dashboard/cli-tools/mitm`. Route ahụ bụ naanị maka loopback — lee iwu siri ike #17 na
-`CLAUDE.md` na `src/server/authz/routeGuard.ts::isLocalOnlyPath()`. JWT
-agbapụtara site na tunnel **enweghị ike** ịkpalite ụzọ koodu a.
+**Mkpali** : onye ọrụ na-amalite sava MITM na dashboard mpaghara, na `/dashboard/tools/agent-bridge` ma ọ bụ na kaadị Antigravity nke `/dashboard/cli-code/antigravity`, ma ọ bụ pịa** Asambodo ntụkwasị obi** na ibe mbụ. Ụzọ ndị ahụ bụ mpaghara-naanị — hụ iwu siri ike #17 na `CLAUDE.md` na `src/server/authz/routeGuard.ts::isLocalOnlyPath()`. JWT gbapụrụ agbapụ kpughere site na ọwara** enweghị ike** kpalite usoro koodu a.
 
-**Ọrụ chọrọ ikike dị elu a na-arụ (maka nyiwe ọ bụla)**:
+**A na-arụ ọrụ ndị nwere ohere (kwa ikpo okwu)** :
 
-| OS                     | Iwu                                                                                                               |
+| OS                     | Iwu(s)                                                                                                            |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | Windows                | `certutil -addstore Root <cert>` site na UAC                                                                      |
 | macOS                  | `sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain <cert>`                     |
 | Linux                  | `sudo cp <cert> <distro-trust-dir>` + `sudo update-ca-certificates` (Debian) / `sudo update-ca-trust` (RHEL/SUSE) |
-| Linux+Firefox/Chromium | mmelite NSS DB nke profaịlụ ọ bụla site na `certutil -d sql:<profile>`                                            |
+| Linux+Firefox/Chromium | nkwalite NSS DB kwa profaịlụ site na `certutil -d sql:<profile>`                                                  |
 
-Ndị a bụ otu iwu ndị `mitmproxy`, Charles Proxy, Fiddler, na
-Caddy na-eji. E dere eziokwu na ha dị na OmniRoute na
-`docs/security/STEALTH_GUIDE.md`.
+Ndị a bụ otu iwu ndị `mitmproxy`, Charles Proxy, Fiddler, na Caddy ji. A na-edepụta eziokwu ahụ na ha dị na OmniRoute na `docs/security/STEALTH_GUIDE.md`.
 
-**Usoro mbelata ihe ize ndụ nke v3.8.6**:
+**v3.8.6 mbelata** :
 
-- `runElevatedPowerShell()` anaghịzi eji `-EncodedCommand <base64utf16le>`.
-  A na-ede payload nwere ikike dị elu n'ime faịlụ `.ps1` nwa oge maka oku ọ bụla (mode 0o600,
-  n'ime ndekọ `mkdtempSync` nzuzo), ma jiri `-File` rụtụ aka na ya. A na-ewepụ
-  faịlụ ahụ na `finally`. Nke a na-ewepụ akara njirimara a ma ama nke
-  ibuli-ikike-site-na-PowerShell-site-na-base64 nke ngwa nhazi AI nke Socket.dev
-  kara akara.
-- `installCertWindows` nwere ngọngọ `SECURITY-AUDITOR-NOTE:` n'ime koodu
-  nke na-arụtụ aka ebe a.
+- `runElevatedPowerShell()` anaghịzi eji `-EncodedCommand <base64utf16le>`. Edere ibu ugwo dị elu na faịlụ temp `.ps1` nke oku ọ bụla (ụdị 0o600, n'ime akwụkwọ ndekọ aha `mkdtempSync` nkeonwe) wee tụọ ya site na `-File`. Ejikọghị faịlụ a na `finally`. Nke a na-ewepụ akara mkpisiaka base64-elevation-via-PowerShell akwụkwọ ọgụgụ nke Socket.dev's AI classifier gosipụtara.
+- `installCertWindows` na-ebu ngọngọ `SECURITY-AUDITOR-NOTE:` inline na-atụ aka ebe a.
 
-**Ihe mere anyị ji debe ya**: MITM proxy bụ atụmatụ e dere nkọwa ya nke
-`docs/security/STEALTH_GUIDE.md` na `docs/frameworks/MITM-PROXY.md` na-eji. Iwepụ
-ya ga-emebi atụmatụ agent-bridge.
+**Ihe mere anyị ji edebe ya** : proxy MITM bụ ihe edere ede nke `docs/security/STEALTH_GUIDE.md` na `docs/frameworks/AGENTBRIDGE.md`. Iwepu ya ga-agbaji ntọala njirimara-agent-bridge.
 
 ---
 

@@ -248,7 +248,7 @@ Exempel `/etc/hosts` -poster för GitHub Copilot:
 
 ### 3.4 Modellkartläggning
 
-Använd modellmappningstabellen i varje agentkort för att definiera käll → -målmappningar:
+Använd modellmappningstabellen i varje agentkort för att definiera källmappningar för → -mål:
 
 | Källmodell (native agent) | Målmodell (OmniRoute) |
 | ------------------------- | --------------------- |
@@ -313,7 +313,7 @@ Exporten innehåller exakt tre delar (inbyggda standardinställningar är avsikt
 }
 ```
 
-**Importbeteende** (`POST /api/tools/agent-bridge/config`): kringgå mönster och mappningar per agent** ersätta grossist** ; anpassade värdar läggs till** idempotent** (`INSERT OR IGNORE`). Svaret rapporterar hur många av varje som har använts:
+**Importbeteende** (`POST /api/tools/agent-bridge/config`): kringgå mönster och mappningar per agent** ersätta grossist** ; anpassade värdar läggs till** idempotent** (`INSERT OR IGNORE`). En fil som mappar samma modell mer än en gång för en agent nekas med `400`, och ingenting lagras. Svaret rapporterar hur många av varje som har använts:
 
 ```jsonc
 { "ok": true, "bypassPatterns": 1, "customHosts": 1, "agents": 1 }
@@ -472,42 +472,42 @@ Om AgentBridge fångar upp men alla förfrågningar misslyckas:
 
 ---
 
-## §7 API-referens
+## §7 API referens
 
-Alla rutter är `LOCAL_ONLY` (endast loopback, framtvingas före autentisering) och `SPAWN_CAPABLE`. Se `src/server/authz/routeGuard.ts`.
+Alla rutter är `LOCAL_ONLY` (enbart loopback, upprätthålls före auth) och `SPAWN_CAPABLE`. Se `src/server/authz/routeGuard.ts`.
 
-Bassökväg: `/api/tools/agent-bridge/`
+Basväg: `/api/tools/agent-bridge/`
 
-| Metod               | Sökväg                                         | Beskrivning                                                                                                                                          |
-| ------------------- | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET                 | `/api/tools/agent-bridge/state`                | Globalt servertillstånd + identifiering/status per agent                                                                                             |
-| GET                 | `/api/tools/agent-bridge/agents`               | Lista registrerade agenter (id, namn, värdar, användbarhet, tillstånd)                                                                               |
-| GET                 | `/api/tools/agent-bridge/agents/{id}`          | Tillstånd för en agent (målkonfiguration + identifiering + lagrat tillstånd)                                                                         |
-| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | Uppdatera `setup_completed` för agenten                                                                                                              |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | Kör identifieringskontroll för agenten (`installed`, `version?`, `path?`)                                                                            |
-| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | Aktivera/inaktivera DNS för agenten (`{enabled: boolean}`)                                                                                           |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Modellmappningar för agenten                                                                                                                         |
-| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Ersätt modellmappningar                                                                                                                              |
-| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | Återställ standardinställningarna: häv DNS-maskeringen för den här agenten, rensa dess mappningar och återställ dess tillstånd (se §3.6)             |
-| POST                | `/api/tools/agent-bridge/server`               | Starta/stoppa/starta om servern (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)                                              |
-| GET                 | `/api/tools/agent-bridge/cert`                 | Certifikatstatus (`exists`, `trusted`, `path`)                                                                                                       |
-| POST                | `/api/tools/agent-bridge/cert`                 | Betro (installera) MITM-rotcertifikatutfärdaren                                                                                                      |
-| DELETE              | `/api/tools/agent-bridge/cert`                 | Ta bort förtroendet för (avinstallera) MITM-rotcertifikatutfärdaren — idempotent (se §3.6)                                                           |
-| POST                | `/api/tools/agent-bridge/cert/regenerate`      | Generera om det aktiva certifikatet utan att ändra certifikatmodellen (äldre lövcertifikat eller rotation av rotcertifikatutfärdare — se §3.1)       |
-| GET                 | `/api/tools/agent-bridge/cert/download`        | Strömma det aktiva PEM-certifikatet för nedladdning (`ca.crt` med rotcertifikatutfärdarmodellen, `server.crt` i en äldre lövcertifikatsinstallation) |
-| GET                 | `/api/tools/agent-bridge/bypass`               | Lista undantagsmönster (`default` + `user`)                                                                                                          |
-| POST                | `/api/tools/agent-bridge/bypass`               | Ersätt samtliga användardefinierade undantagsmönster                                                                                                 |
-| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | Ta bort ett enskilt användardefinierat undantagsmönster                                                                                              |
-| GET                 | `/api/tools/agent-bridge/diagnose`             | Självtest av insamlingspipelinen (se §3.6)                                                                                                           |
-| POST                | `/api/tools/agent-bridge/repair`               | Återställ kvarlämnat MITM-systemtillstånd (se §3.6)                                                                                                  |
-| GET                 | `/api/tools/agent-bridge/config`               | Exportera portabel konfiguration som JSON (se §3.7)                                                                                                  |
-| POST                | `/api/tools/agent-bridge/config`               | Importera portabel konfiguration som JSON (se §3.7)                                                                                                  |
-| GET                 | `/api/tools/agent-bridge/upstream-ca`          | Hämta den konfigurerade sökvägen till uppströms certifikatutfärdare                                                                                  |
-| POST                | `/api/tools/agent-bridge/upstream-ca`          | Validera + spara sökvägen till uppströms certifikatutfärdare                                                                                         |
-| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | Endast validering (provkörning) av en sökväg till uppströms certifikatutfärdare — sparas inte                                                        |
-| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | TPROXY-insamlingsläge för transparent dekryptering — se `docs/security/MITM-TPROXY-DECRYPT.md` (git; kompileras inte till `/docs`)                   |
+| Metod               | Väg                                            | Beskrivning                                                                                                                         |
+| ------------------- | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| GET                 | `/api/tools/agent-bridge/state`                | Global serverstatus + per agent detection/status                                                                                    |
+| GET                 | `/api/tools/agent-bridge/agents`               | Lista registrerade agenter (id, namn, värdar, lönsamhet, stat)                                                                      |
+| GET                 | `/api/tools/agent-bridge/agents/{id}`          | Tillstånd för en agent (målkonfiguration + detektion + lagrat tillstånd)                                                            |
+| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | Uppdatera `setup_completed` för agent                                                                                               |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | Kör detektionssond för agent (`installed`, `version?`, `path?`)                                                                     |
+| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | Enable/disable DNS för agent (`{enabled: boolean}`)                                                                                 |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Modellmappningar för agent                                                                                                          |
+| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Byt ut modellmappningar                                                                                                             |
+| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | Återställ standard: ta bort den här agentens DNS, rensa dess mappningar, återställ dess tillstånd (se §3.6)                         |
+| POST                | `/api/tools/agent-bridge/server`               | Start/stop/restart server (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)                                   |
+| GET                 | `/api/tools/agent-bridge/cert`                 | Certifieringsstatus (`exists`, `trusted`, `path`)                                                                                   |
+| POST                | `/api/tools/agent-bridge/cert`                 | Lita på (installera) MITM -roten CA                                                                                                 |
+| DELETE              | `/api/tools/agent-bridge/cert`                 | Ta bort (ta bort) MITM -roten CA — idempotent (se §3.6)                                                                             |
+| POST                | `/api/tools/agent-bridge/cert/regenerate`      | Återskapa det aktiva certifikatet utan att ändra certifikatmodellen (legacy leaf, eller rot-CA rotation — se §3.1)                  |
+| GET                 | `/api/tools/agent-bridge/cert/download`        | Strömma det aktiva PEM -certifikatet för nedladdning (`ca.crt` under root-CA-modellen, `server.crt` på en legacy-leaf-installation) |
+| GET                 | `/api/tools/agent-bridge/bypass`               | Lista förbikopplingsmönster (`default` + `user`)                                                                                    |
+| PUT / POST          | `/api/tools/agent-bridge/bypass`               | Ersätt användardefinierade bypass-mönster i grossistledet; servern läser dem när den startar                                        |
+| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | Ta bort ett enda användardefinierat bypass-mönster                                                                                  |
+| GET                 | `/api/tools/agent-bridge/diagnose`             | Capture-pipeline självtest (se §3.6)                                                                                                |
+| POST                | `/api/tools/agent-bridge/repair`               | Ångra föräldralöst MITM -systemtillstånd (se §3.6)                                                                                  |
+| GET                 | `/api/tools/agent-bridge/config`               | Exportera bärbar konfiguration JSON (se §3.7)                                                                                       |
+| POST                | `/api/tools/agent-bridge/config`               | Importera bärbar konfiguration JSON (se §3.7)                                                                                       |
+| GET                 | `/api/tools/agent-bridge/upstream-ca`          | Få konfigurerad uppströms CA väg                                                                                                    |
+| POST                | `/api/tools/agent-bridge/upstream-ca`          | Validera + kvarstående uppströms CA sökväg                                                                                          |
+| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | Validera endast (torrkörning) en uppströms CA bana — kvarstår inte                                                                  |
+| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | TPROXY transparent-decrypt capture mode — se `docs/security/MITM-TPROXY-DECRYPT.md` (git; inte kompilerad till `/docs`)             |
 
-Fullständiga OpenAPI-scheman: `docs/openapi.yaml` → taggen `AgentBridge`.
+Fullständiga OpenAPI -scheman: `docs/openapi.yaml` → tagg `AgentBridge`.
 
 ---
 

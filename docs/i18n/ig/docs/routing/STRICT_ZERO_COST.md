@@ -93,72 +93,43 @@ katalọgụ, ọ ga-apụkwa n'otu ụzọ ahụ. Lee
 `tests/unit/autoCombo/strict-zero-cost-autodiscovery.test.ts` maka ihe akaebe ule nlọghachi (site na
 fixtures ndị a pụrụ ịtinye, ọ bụghị site n'ịgbanwe katalọgụ n'ezie).
 
-## Ịchekwa quota na cache (`open-sse/services/autoCombo/freeAccessQuota.ts`)
+## Nchekwa oke (`open-sse/services/autoCombo/freeAccessQuota.ts`)
 
-Ọ na-eji `getUsageForProvider()` ọzọ — enweghị usoro quota nke abụọ. Cache dị mkpirikpi, nke dị na ebe nchekwa,
-nke na-adịru ndụ usoro ahụ, nọ n'ihu ya (TTL hà nhata na
-`autoRefreshProviderQuotaInterval` ndabara) ka ọnụego arịrịọ ruru ogo Telegram ghara ịkpalite oku
-billing-API ozugbo maka onye ọ bụla a họpụtara na arịrịọ ọ bụla. Ọgụgụ na-eme ozugbo: mgbe ihe adịghị na cache, ọ na-eweghachi
-`undefined` (→ ewepụrụ, mechie mgbe ọdịda mere) ma malite mmelite n'azụ maka ọgụgụ _na-esote_ —
-ọ dịghị ihe dị n'ụzọ owuwu nchịkọta ndị a họpụtara na-echere oku netwọkụ mgbe ọ bụla.
+Na-ejigharị `getUsageForProvider()` — enweghị usoro oke nke abụọ. Ihe nchekwa dị mkpirikpi, na ebe nchekwa, usoro-ndụ nke cache na-anọdụ n'ihu ya (TTL hà nhata `autoRefreshProviderQuotaInterval` ndabara) ya mere ọnụego arịrịọ Telegram anaghị eme ka oku akwụ ụgwọ-API dị ndụ maka onye ọ bụla chọrọ. Ọgụgụ na-emekọrịta ihe: cache miss returns `undefined` (→ ewepu, ọdịda-emechi) wee malite ntughari ndabere maka _next_ gụọ — ọ nweghị ihe ọ bụla n'okporo ụzọ ebe a na-eme ntuli aka na-echere oku netwọkụ. Arịrịọ ahụ n'onwe ya na-echere otu ugboro: mgbe ọgụgụ na-efu efu bụ ihe niile na-ahapụ ụzọ mechiri emechi tọgbọrọ chakoo, `buildAutoRoute()` (`src/sse/handlers/autoRouting.ts`) gụrụ ya, ruo 2.5 sekọnd, wee wuo ọdọ mmiri ọzọ tupu [ajụ](./AUTO-COMBO.md#when-an-auto-route-is-refused-http-503) ụzọ ahụ. Nke ahụ na-agụ na-ebu ụzọ megharịa akara OAuth kubiela; ndị ndabere anaghị eme.
 
-A na-akpọ `invalidateFreeAccessState(provider, connectionId)` site na
-`src/sse/services/auth.ts::markAccountUnavailable()` ozugbo njikọ dara n'ihi
-ihe ọ bụla, ka owuwu nchịkọta na-esote ozugbo gụọ ọnọdụ dị ọcha nke ihe na-adịghị na cache kama ntinye `SAFE` ochie —
-enweghị ichere ka TTL gwụchaa mgbe nzaghachi 402/403/quota-exhausted gasịrị.
+A na-akpọ `invalidateFreeAccessState(provider, connectionId)` site na `src/sse/services/auth.ts::markAccountUnavailable()` mgbe njikọ ahụ daa n'ihi ihe ọ bụla, ya mere, ọdọ mmiri na-esote na-agụ oghere cache dị ọcha kama ị ga-abanye `SAFE` stale — ọ dịghị echere TTL mgbe nzaghachi 402/403/quota-exhausted gasịrị.
 
-## Nchedo ToS (nke na-adabereghị na nchekwa akụ na ụba)
+## ToS nche (na-adabere na nchekwa akụ na ụba)
 
-`excludeTosAvoid` (ndabara ya bụ `false`) na-ewepụ onye ndoro-ndoro ọ bụla nke mkpebi `tos` ahaziri nke ọma
-(`FreeModelBudget.tos`) bụ `"avoid"` — ọ na-ejigharị otu mpaghara ahụ akwụkwọ ndị metụtara `hidePaidModels`
-(`docs/reference/FREE_TIERS.md`) dejupụtarala. E kpachaara anya kewapụ ya na
-`freeAccessPolicy`: onye ndoro-ndoro nwere ike ịbụ `SAFE` n'akụkụ akụ na ụba ma a ka ga-ewepụ ya ebe a
-n'ihi nkwekọrịta, ma ọ bụ hapụ ya mgbe nchedo a gbanyụrụ ọbụna mgbe agbanyere `freeAccessPolicy: "strict"`.
+`excludeTosAvoid` (ndabere `true`) tụda onye ọ bụla ndoro-ndoro ochichi nke `tos` mkpebi ya (`FreeModelBudget.tos`) bụ `"avoid"` — na-ejigharị otu ubi `hidePaidModels` nwanne docs (`docs/reference/FREE_TIERS.md`) ugbua juputara. Kpachara anya kewapụ na `freeAccessPolicy`: onye na-achọ akwụkwọ nwere ike ịbụ `SAFE` akụ na ụba ma ka na-ewepụ ya ebe a maka nkwekọrịta nkwekọrịta, ma ọ bụ hapụ ya mgbe onye nche a kwụsịrị ọbụna na `freeAccessPolicy: "strict"`.
 
-## Ịhụ ihe nchedo ahụ na-ewepụ
+## Ịhụ ihe onye nche na-ewepụ
 
-`GET /v1/auto-combo/{channel}/candidates` na-edepụta onye ndoro-ndoro ọ bụla, gụnyere ndị nchedo a
-ga-egbochi ka e ziga ha, onye ọ bụla nwekwara `freeAccessExclusion` — `null` mgbe emezuru
-ihe nchedo ahụ chọrọ, ma ọ bụghị ya, ọ ga-abụ ihe kpatara ya. Ndepụta ahụ na-akọ naanị; ọ dịghị mgbe ọ na-amanye iwu ahụ. Ịgbanyụ amụma ahụ
-na-eme ka mpaghara ahụ bụrụ `null` ebe niile, ọ dịghịkwa ihe ọ na-efu.
+`GET /v1/auto-combo/{channel}/candidates` depụtara onye ọ bụla ndoro-ndoro ochichi, gụnyere ndị nche a ga-eme ka ọ ghara izipu ya, na onye ọ bụla na-ebu `freeAccessExclusion` — `null` mgbe onye nche nwere afọ ojuju, ma ọ bụghị ihe kpatara ya. Akụkọ ihe mere eme; ọ dịghị mgbe ọ na-amanye. Ịtụgharị amụma ahụ na-ahapụ ubi `null` ebe niile na-efu ihe ọ bụla.
 
-| `freeAccessExclusion`  | Ihe ọ pụtara                                                                                                        | Ihe a ga-eme banyere ya                                                                                                                    |
-| :--------------------- | :------------------------------------------------------------------------------------------------------------------ | :----------------------------------------------------------------------------------------------------------------------------------------- |
-| `not-in-catalog`       | Ngwakọta onye na-eweta/model adịghị na `FREE_MODEL_BUDGETS`.                                                        | Tinye ntinye ahaziri nke ọma, ma ọ bụ nabata na ngwakọta ọhụrụ na-amalite dịka ndị ewepụrụ — nke ahụ bụ nhazi e bu n'obi.                  |
-| `regime-not-free`      | Ọ dị na katalọgụ, mana `freeType` ya abụghị ụdị na-enye ohere n'efu (dịka ọmụmaatụ, ọkwa a kwụsịrị).                | Ọ dịghị ihe a ga-edozi. Model ahụ na-efu ego.                                                                                              |
-| `no-hard-stop`         | Usoro efu, mana `hardStopGuaranteed` abụghị `true`, ya mere ịgafe oke e nyere nwere ike ịmalite ịkwụ ụgwọ na nzuzo. | Nyochaa usoro onye na-eweta ma tọọ ọkọlọtọ ahụ, tinyere isi mmalite ya na nkọwa — emela nke a naanị iji gbasaa katalọgụ ahụ.               |
-| `contradictory-noauth` | Onye ndoro-ndoro no-auth nke ntinye katalọgụ ya abụghị `keyless`. Ọ na-emechi mgbe metadata na-emegiderịta onwe ya. | Dozie ntinye katalọgụ ahụ; eziokwu abụọ ahụ ekwekọghị.                                                                                     |
-| `exhausted`            | Ọgụgụ ọhụrụ na-egosi na e jirila oke e nyere mee ihe niile.                                                         | Chere ka ọ tọgharịa. Nke a na-edozi onwe ya.                                                                                               |
-| `state-unknown`        | Enweghị ọgụgụ quota, ma ọ bụ nke dị adị emela ochie nke ukwuu nke na a gaghị atụkwasị ya obi.                       | Gaa lelee: onye na-eweta nwere ike ọ nweghị usage adapter e debanyere aha, ma ọ bụ nnweta quota ahụ na-ada.                                |
-| `no-connection`        | Onye ndoro-ndoro ahụ enweghị akaụntụ ọ bụla a ga-enyocha ma ọlị.                                                    | Nke a abụghị nsogbu quota: e wuru onye ndoro-ndoro ahụ na-enweghị njikọ, ya mere ọ dịghị ihe a chọtụrụla. Lelee otú e si chịkọta pool ahụ. |
+| `freeAccessExclusion`  | Ihe ọ pụtara                                                                                                      | Ihe a ga-eme maka ya                                                                                                                       |
+| :--------------------- | :---------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------- |
+| `not-in-catalog`       | Ụzọ provider/model adịghị na `FREE_MODEL_BUDGETS`.                                                                | Tinye ntinye ahaziri, ma ọ bụ nabata na ụzọ abụọ ọhụrụ na-amalite ewepụrụ — bụ ihe a haziri.                                               |
+| `regime-not-free`      | Katalọgụ, mana `freeType` abụghị nke na-enye ohere n'efu (ọkwa kwụsịrị, dịka ọmụmaatụ).                           | Ọ nweghị ihe edozi. Ihe nlereanya ahụ na-efu ego.                                                                                          |
+| `no-hard-stop`         | Ọchịchị efu, mana `hardStopGuaranteed` abụghị `true`, ya mere ịfefe ego ahụ nwere ike ịmalite ịgba ụgwọ na nzuzo. | Nyochaa usoro ndị na-eweta ma tọọ ọkọlọtọ na isi iyi na nkwupụta — agaghị eto katalọgụ ahụ.                                                |
+| `contradictory-noauth` | Onye nyocha enweghị akwụkwọ ikike nke ntinye katalọgụ abụghị `keyless`. Mechie metadata na-ekwekọghị ekwekọ.      | Idozi ntinye katalọgụ; eziokwu abụọ ahụ ekwekọrịtaghị.                                                                                     |
+| `exhausted`            | Ọgụgụ ọhụrụ na-ekwu na a na-eji ohere ahụ eme ihe.                                                                | Chere maka nrụpụta. Nke a na-edozi onwe ya.                                                                                                |
+| `state-unknown`        | Enweghị ọgụgụ oke, ma ọ bụ nke toro oke ịtụkwasị obi.                                                             | Gaa lee: onye na-eweta ya nwere ike ọ nweghị ihe nkwụnye ihe eji edebanye aha, ma ọ bụ weta oke ahụ na-ada.                                |
+| `no-connection`        | Onye ndoro-ndoro ochichi enweghi akaụntụ iji lelee ma ọlị.                                                        | Ọ bụghị nsogbu oke: ewuru onye ndoro-ndoro ochichi na-enweghị njikọ, yabụ na ọ nweghị ihe elere anya. Lelee ka esi agbakọta ọdọ mmiri ahụ. |
 
-Abụọ ikpeazụ ahụ bụ ụzọ abụọ kwesịrị ikewapụ. Oke e jirila mee ihe niile na-atọgharị n'onwe ya; ọgụgụ
-nke na-adịghị abịa ma ọlị pụtara na nchọta ahụ n'onwe ya emebiela, ruo ugbu a ha abụọ na-adị otu
-site n'èzí — onye ndoro-ndoro ahụ na-apụ naanị.
+Abụọ ikpeazụ bụ ụzọ kwesịrị ekwesị ikewapụ. Nkwenye ike gwụrụ na-emegharị n'onwe ya; ọgụgụ na-adịghị abịarute pụtara nleba anya n'onwe ya agbajiwo, ma ruo ugbu a ha abụọ yiri ka ha si n'èzí — onye na-azọ ọkwa ahụ furu efu.
 
-**Otu oghere ka dị, e kpachaara anya hapụ ya.** `excludeTosAvoid` ka na-ewepụ ndị ndoro-ndoro tupu e
-wulite ndepụta ahụ, ya mere model ahaziri ka ọ bụrụ `tos: "avoid"` agaghị adị, enweghịkwa ihe kpatara ya e nyere — otu
-enweghị ọhụhụ ahụ ngalaba a ka mechiri maka nchedo efu-ọnụahịa. Imechi nke a kwa pụtara ikpebi ihe
-mwepụ ToS kwesịrị ịkọ, nke bụ ajụjụ dị iche na nchekwa akụ na ụba; ibe a na-akpọ
-oghere ahụ aha kama ime ka à ga-asị na ọ dịghị.
+**Otu oghere ka dị, ọ bụkwa ụma.** `excludeTosAvoid` ka na-ewepụ ndị na-eme ntuli aka tupu e wuo ndepụta ahụ, yabụ `tos: "avoid"` ihe atụ curated adịghị n'enweghị ihe kpatara ya nyere — otu invisibility ngalaba a ka emechiri maka nchekwa efu efu. Imechi ya pụtakwara ikpebi ihe mwepu ToS kwesịrị ịkọ, nke bụ ajụjụ dị iche na nchekwa akụ na ụba; ibe a na-akpọ oghere ahụ aha kama ime ka à ga-asị na ọ dịghị ebe ahụ.
 
-Maka nnwale offline tupu/mgbe e mesịrị, `npx tsx scripts/ad-hoc/dry-run-strict-zero-cost.ts` ka na-arụ ọrụ
-megide mmepụta candidates nke instance dị ndụ; ọ na-agụ `connectionId` nke onye ndoro-ndoro ọ bụla n'ezie, ya mere ọ
-na-anwalekwa ụzọ nchekwa njikọ ahụ. Ndị ndoro-ndoro keyless ga-eji `connectionId` no-auth nke e mepụtara
-bịa, ọ bụghị ezigbo njikọ. ọnụ ọgụgụ ndị ndoro-ndoro kpọmkwem
-ka na-adabere na nchọpụta model dị ndụ, e kwesịkwara ịtụ ya na deployment e lekwasịrị anya kama
-iṅomi ya site na nnwale ochie. Onye ndoro-ndoro `recurring-*` na-agafe naanị mgbe o nwere ma
-usage adapter e debanyere aha ma `hardStopGuaranteed: true`; metadata ezughị ezu ka na-eme ka usoro mechie.
+Maka before/after na-anọghị n'ịntanetị, `npx tsx scripts/ad-hoc/dry-run-strict-zero-cost.ts` ka na-arụ ọrụ megide mmepụta ihe ndoro-ndoro anya dị ndụ; ọ na-agụ ezigbo `connectionId` nke onye ọ bụla, ya mere ọ na-egosipụtakwa ụzọ njikọ-nchekwa. Ndị na-eme ntuli aka na-enweghị igodo ga-eji synthetic no-auth `connectionId` bịarute, ọ nweghị ezigbo njikọ. Ọnụ ọgụgụ ndị ndoro-ndoro anya ka na-adabere na nchọta ụdị ndụ dị ndụ, a ga-atụkwa ya na ebuka ebumnuche kama ka e depụtaghachi ya site na ọsọ nke ochie. Onye ndoro-ndoro `recurring-*` na-agafe naanị mgbe o nwere ma ihe nkwụnye ihe eji eme ihe na `hardStopGuaranteed: true`; metadata ezughi oke ka emechiri emechi.
 
-Mgbe `excludeTosAvoid: true`, a na-ewepụ onye ndoro-ndoro ọ bụla ahaziri ka `tos: "avoid"`. Nke a bụ mgbanwe a tụrụ anya ya mgbe a gbanyere nchedo ToS, ọ bụghị ntụpọ: nchedo ahụ bụ `false`
-na ndabara kpọmkwem n'ihi nke a (lee "Nchedo ToS" n'elu).
+Site na `excludeTosAvoid: true`, nke ndabara, onye ọ bụla ahọpụtara ka a na-ewepụ `tos: "avoid"`, nke nwere ike wepụ ọdọ mmiri na-enweghị igodo nke ntinye. Nke a bụ ahia a na-atụ anya ya nke onye nche ToS, ọ bụghị ahụhụ. Iji nabata ndị na-eweta ya n'ụzọ `auto`, gbanye "gụnye ndị na-eweta akara ToS: zere na akpaaka" na ibe Combos, ma ọ bụ chekwaa `excludeTosAvoid: false`.
 
-## Ịgbalite
+## Na-eme
 
 ```json
 PUT /api/settings
 { "freeAccessPolicy": "strict", "excludeTosAvoid": false }
 ```
 
-Ntọala ọhụrụ abụọ ahụ na-eji ụkpụrụ ha tupu njirimara ahụ dị ka ndabara (`"off"` / `false`) — ịghara ịgbalite nke ọ bụla n’ime ha
-anaghị agbanwe omume ntụgharị ụzọ `auto/*` ọ bụla dị ugbu a.
+`freeAccessPolicy` ndabara na `"off"`, nke na-agbanwe ihe ọ bụla na `auto/*` routing. `excludeTosAvoid` ndabara na `true`; ihe atụ dị n'elu na-agbanyụ ya.

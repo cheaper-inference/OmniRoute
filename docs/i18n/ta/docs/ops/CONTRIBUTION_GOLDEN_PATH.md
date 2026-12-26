@@ -47,8 +47,8 @@
 ```bash
 npm run check:provider-consistency
 npm run check:provider-assets
-node --import tsx/esm --test tests/unit/provider-translate-path-golden.test.ts
-node --import tsx/esm --test tests/unit/<provider-or-executor>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/provider-translate-path-golden.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<provider-or-executor>.test.ts
 npm run gen:provider-reference   # preview the generated reference; do not commit it
 npm run lint
 ```
@@ -67,7 +67,7 @@ npm run lint
 **ஃபோகஸ்டு லூப்**
 
 ```bash
-node --import tsx/esm --test tests/unit/combo-<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/combo-<behavior>.test.ts
 npm run test:combo:matrix        # strategy or dispatch changes
 npm run check:known-symbols      # strategy registration changes
 npm run lint
@@ -86,7 +86,7 @@ npm run lint
 **ஃபோகஸ்டு லூப்**
 
 ```bash
-node --import tsx --test tests/unit/dashboard/<feature>.test.ts
+node --import tsx --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/dashboard/<feature>.test.ts
 npx vitest run --config vitest.config.ts tests/unit/ui/<component>.test.tsx
 npm run check:dashboard-typecheck
 npm run lint
@@ -102,7 +102,7 @@ npm run lint
 - CLI பட்டியல்கள் `bin/cli/locales/` இன் கீழ் தனித்தனியாக வாழ்கின்றன.
 - ICU ஒதுக்கிடங்கள் மற்றும் குறிச்சொற்களை சரியாகப் பாதுகாக்கவும். product/provider/model பெயர்கள், நெறிமுறை மற்றும் தலைப்பு பெயர்கள், கட்டளைகள், code/JSON அடையாளங்காட்டிகள், URLs, சூழல் மாறிகள் அல்லது `OmniRoute`, `OAuth`, `MCP`, மற்றும் `A2A` போன்ற பாதுகாக்கப்பட்ட சொற்களை மொழிபெயர்க்க வேண்டாம். தற்போதைய மூலப் பட்டியல் `scripts/i18n/glossary/protected-terms.json` ஆகும்.
 
-ஒரு அம்சம் PR `src/i18n/messages/en.json` மட்டுமே திருத்துகிறது (CLI: `bin/cli/locales/en.json`); மற்ற மொழிகள் ஒரு வெளியீட்டிற்கு ஒரு முறை ரிலீஸ் ரெஃப்ரெஷ் அல்லது மொழிபெயர்ப்பு அலை (`docs/guides/I18N.md` → "அம்சம் PRs டச் `en.json` மட்டும்") மூலம் முடிக்கப்படும். `npm run check:pr-derived-paths` மற்றொரு லோகேல் கேட்லாக்கைத் திருத்தும் அம்சமான PR தோல்வியடைகிறது.
+ஒரு அம்சம் PR `src/i18n/messages/en.json` மட்டுமே திருத்துகிறது (CLI: `bin/cli/locales/en.json`); மற்ற மொழிகள் ஒரு வெளியீட்டிற்கு ஒரு முறை ரிலீஸ் ரெஃப்ரெஷ் அல்லது மொழிபெயர்ப்பு அலை (`docs/guides/I18N.md` → "அம்சம் PRs டச் `en.json` மட்டும்") மூலம் முடிக்கப்படும். `npm run check:pr-derived-paths` மற்றொரு லோகேல் கேட்லாக்கைத் திருத்தும் அம்சம் PR இல் தோல்வியடைந்தது.
 
 **ஃபோகஸ்டு லூப்**
 
@@ -125,13 +125,13 @@ npm run lint
 **ஒப்பந்தங்கள்**
 
 - `bin/cli/` இல் உள்ள பொது கட்டளைகள் மற்றும் கொடிகள், உருவாக்கப்பட்ட API கட்டளைகள், வெளியேறும் குறியீடுகள், stdout/stderr மற்றும் JSON வெளியீட்டு வடிவங்கள், config/environment நடத்தை மற்றும் தொகுக்கப்பட்ட கோப்புகள்.
-- CLI பயனர் எதிர்கொள்ளும் சரங்கள் CLI i18n லேயரைப் பயன்படுத்த வேண்டும் ( `bin/cli/locales/en.json` இல் இருக்கும்`t()` விசைகள்). ஒரு அம்சம் PR `en.json` மட்டுமே திருத்துகிறது; `pt-BR` மற்றும் பிற இடங்கள் வெளியீட்டில் நிறைவடைகின்றன.
+- CLI பயனர் எதிர்கொள்ளும் சரங்கள் CLI i18n லேயரைப் பயன்படுத்த வேண்டும் ( `bin/cli/locales/en.json` இல் இருக்கும்`t()` விசைகள்). ஒரு அம்சம் PR `en.json` மட்டுமே திருத்துகிறது; `pt-BR` மற்றும் பிற இடங்கள் வெளியீட்டில் நிறைவுற்றன.
 - ஆதரிக்கப்படும் இயக்க நேரமாகவும் வெளியிடப்பட்ட பைனரி ஒப்பந்தமாகவும் முனையைப் பாதுகாக்கவும்.
 
 **ஃபோகஸ்டு லூப்**
 
 ```bash
-node --import tsx/esm --test tests/unit/cli/<command>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/cli/<command>.test.ts
 node scripts/check/check-cli-i18n.mjs --mode=pr
 npm run build:cli             # generated/bundled CLI changes
 npm run check:pack-policy     # package-surface changes
@@ -153,12 +153,12 @@ npm run lint
 ```bash
 npm run check:migration-numbering
 npm run check:db-rules
-node --import tsx/esm --test tests/unit/db/<domain>.test.ts
-node --import tsx/esm --test tests/unit/db/migration-<number>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/<domain>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/migration-<number>.test.ts
 npm run lint
 ```
 
-ஒரு புதிய தரவுத்தளத்தைச் சோதித்து, இடம்பெயர்வைச் சேர்க்கும்போது முந்தைய திட்டத்திலிருந்து மேம்படுத்தவும். தரவுத்தள சோதனைகள் கைப்பிடிகளை மூட வேண்டும் மற்றும் சுத்தம் செய்யும் போது `resetDbInstance()` அழைக்க வேண்டும். சிறந்த முயற்சி Bun அடாப்டர் பாதை மாறும் போது மட்டும் `npm run test:bun:db` இயக்கவும்; முனை அதிகாரப்பூர்வமாக உள்ளது.
+புதிய தரவுத்தளத்தை சோதித்து, நகர்த்தலைச் சேர்க்கும்போது முந்தைய திட்டத்திலிருந்து மேம்படுத்தவும். தரவுத்தள சோதனைகள் கைப்பிடிகளை மூட வேண்டும் மற்றும் சுத்தம் செய்யும் போது `resetDbInstance()` அழைக்க வேண்டும். சிறந்த முயற்சி Bun அடாப்டர் பாதை மாறும் போது மட்டும் `npm run test:bun:db` இயக்கவும்; முனை அதிகாரப்பூர்வமாக உள்ளது.
 
 ### உருவாக்கவும் / வரிசைப்படுத்தவும்
 
@@ -171,14 +171,14 @@ npm run lint
 **ஃபோகஸ்டு லூப்**
 
 ```bash
-node --import tsx/esm --test tests/unit/build/<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/build/<behavior>.test.ts
 npm run check:build-scope
 npm run check:lockfile         # dependency or lockfile changes
 npm run check:pack-policy      # published package surface changes
 npm run lint
 ```
 
-மாற்றம் தொகுத்தல், தனித்தனியான அசெம்பிளி, சொத்துக்கள் அல்லது இயக்க நேரத் தொகுத்தல் ஆகியவற்றைப் பாதிக்கும் போது மட்டுமே `npm run build` உள்நாட்டில் பயன்படுத்தவும். release/deploy சரிபார்ப்புக்கு மட்டும் `npm run build:release` பயன்படுத்தவும். CI இன் உருவாக்கம் என்பது இறுதி குறுக்கு-தளம் சமிக்ஞையாகும்; இயங்குதளம்-குறிப்பிட்ட Electron மாற்றங்களுக்குப் பொருந்தக்கூடிய மையப்படுத்தப்பட்ட உருவாக்கம் அல்லது புகை ஆதாரம் தேவை.
+மாற்றம் தொகுத்தல், தனித்தனி அசெம்பிளி, சொத்துக்கள் அல்லது இயக்க நேரத் தொகுத்தல் ஆகியவற்றைப் பாதிக்கும் போது மட்டுமே `npm run build` உள்நாட்டில் பயன்படுத்தவும். release/deploy சரிபார்ப்புக்கு மட்டும் `npm run build:release` பயன்படுத்தவும். CI இன் உருவாக்கம் என்பது இறுதி குறுக்கு-தளம் சமிக்ஞையாகும்; இயங்குதளம்-குறிப்பிட்ட Electron மாற்றங்களுக்கு, பொருந்தக்கூடிய மையப்படுத்தப்பட்ட உருவாக்கம் அல்லது புகை ஆதாரம் தேவை.
 
 ## பகிரப்பட்ட கணினிக்கான டெவலப்பர் ஸ்கிரிப்ட்கள்
 
@@ -238,11 +238,11 @@ installation மற்றும் அதன் data directory ஒருபோ�
 
 ## உள்ளூர் சுழற்சியும் CI-யும்
 
-| ஒவ்வொரு patch-க்கும் உள்ளூரில் இயக்க வேண்டியவை                                         | CI வழங்கும் விரிவான சிக்னல்                                                |
-| -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| ஒவ்வொரு patch-க்கும் உள்ளூரில் இயக்க வேண்டியவை                                           | CI வழங்கும் விரிவான சிக்னல்                                             |
+| --------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
 | மேலே உள்ள நேரடி நடத்தைச் சோதனைகளும் வகை gates-உம்                                      | பிரிக்கப்பட்ட முழு unit suite மற்றும் தொடர் சோதனைகள்                       |
-| `npm run lint`                                                                         | Vitest suites மற்றும் coverage/quality ratchets                            |
-| பாதிக்கப்பட்ட contract தேவைப்படும்போது மட்டும் typecheck அல்லது build                  | Production build, security, docs, dependency மற்றும் PR-policy gates       |
+| `npm run lint`                                                                    | Vitest suites மற்றும் coverage/quality ratchets                       |
+| பாதிக்கப்பட்ட contract தேவைப்படும்போது மட்டும் typecheck அல்லது build                     | Production build, security, docs, dependency மற்றும் PR-policy gates  |
 | automation மூலம் நடத்தையை நிரூபிக்க முடியாதபோது மட்டும் கைமுறை interaction/live checks | workflow-ஆல் கட்டமைக்கப்பட்ட cross-job integration மற்றும் platform checks |
 
 பச்சை நிலையில் உள்ள கவனக்குவிப்புச் சுழற்சி, மாற்றப்பட்ட contract குறித்த ஆதாரமாகும்; தொடர்பில்லாத CI checks

@@ -288,12 +288,12 @@ Consulte [MCP-SERVER.md](./MCP-SERVER.md) para a configuração de transporte e 
 
 ## Dicas operacionais
 
-- **Chave geral:** `settings.skillsEnabled = false` bloqueia todas as execuções e retorna HTTP `503` em `/api/skills/executions`. O registro continua sendo carregado.
-- **Restrinja o tráfego de saída:** mantenha `SKILLS_SANDBOX_NETWORK_ENABLED` não definida (padrão) para um sandbox totalmente isolado da rede. A opção `networkEnabled: true` por chamada ainda exige a habilitação geral.
-- **Permita imagens específicas:** defina `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"` para ampliar a lista de permissões.
-- **Audite execuções:** `/dashboard/skills/executions` e `omniroute_skills_executions` consultam `skill_executions`. Execuções bem-sucedidas incluem `durationMs`; falhas incluem `errorMessage`.
-- **Invalidação de cache:** chame `skillRegistry.invalidateCache()` após edições manuais no banco de dados; caso contrário, aguarde 60 s.
-- **Workspace anônimo:** quando `apiKeyId` está vazio, todas as chamadas geram hash para o mesmo workspace `"anonymous"` — códigos que consideram compartilhamento devem sempre fornecer uma chave real.
+- **Interruptor mestre:** `settings.skillsEnabled = false` bloqueia toda a execução e retorna HTTP `503` em `/api/skills/executions`. O registro continua a carregar.
+- **Bloquear saída:** mantenha `SKILLS_SANDBOX_NETWORK_ENABLED` indefinido (padrão) para um sandbox totalmente isolado. `networkEnabled: true` por chamada ainda requer o portão mestre.
+- **Permitir imagens específicas:** defina `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"` para estender a lista de permissões.
+- **Execuções de auditoria:** a guia Execuções do `/dashboard/omni-skills` e a ferramenta `omniroute_skills_executions` MCP consultam `skill_executions`. As execuções bem-sucedidas incluem `durationMs`; as falhas incluem `errorMessage`.
+- **Invalidação de cache:** chame `skillRegistry.invalidateCache()` após edições manuais DB ; caso contrário, espere 60 s.
+- **Espaço de trabalho anônimo:** quando `apiKeyId` está vazio, todas as chamadas hash para o mesmo código com reconhecimento de compartilhamento `"anonymous"` do espaço de trabalho — devem sempre passar uma chave real.
 
 ---
 

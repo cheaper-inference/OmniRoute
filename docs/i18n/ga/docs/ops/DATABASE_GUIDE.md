@@ -576,18 +576,18 @@ Má thugann sé aon rud seachas `ok` ar ais, **stop den bhunachar sonraí a ús�
 
 ---
 
-## Athshlánú ó Thubaiste
+## Aisghabháil Tubaiste
 
-### Cás 1: Comhad WAL Caillte
+### Cás 1: WAL Comhad Caillte
 
-Tá an comhad `-wal` ar iarraidh ach tá `-shm` agus an príomhbhunachar sonraí slán:
+Tá an comhad `-wal` in easnamh ach tá `-shm` agus príomh- DB slán:
 
 ```bash
-# Athshlánaítear go huathoibríoch é an chéad uair eile a osclaítear é
+# Recovers automatically on next open
 omniroute
 ```
 
-Mura féidir le SQLite athshlánú go huathoibríoch:
+Murar féidir le SQLite a ghnóthú go huathoibríoch:
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite ".recover" > recovered.sql
@@ -595,29 +595,28 @@ sqlite3 recovered.db < recovered.sql
 mv recovered.db ~/.omniroute/storage.sqlite
 ```
 
-### Cás 2: Príomhchomhad an Bhunachair Sonraí Truaillithe
+### Cás 2: DB truaillithe
 
 Athchóirigh ó chúltaca:
 
 ```bash
-omniroute backup restore <backup-id>
+omniroute restore <backup-id>
 ```
 
-Ní dhéanann `omniroute sync pull [outPath]` ach cartlann iomlán `.tar.gz` a íoslódáil ó fhreastalaí atá ag rith
-(`GET /api/db-backups/exportAll`, dintiúr oibreora de dhíth); ní dhéanann sé aon rud a athchóiriú.
+ní íoslódálann `omniroute sync pull [outPath]` ach cartlann iomlán `.tar.gz` ó fhreastalaí reatha (`GET /api/db-backups/exportAll`, tá creidiúint oibreora riachtanach); ní chuireann sé aon rud ar ais.
 
-### Cás 3: Eochair Chriptithe Caillte
+### Cás 3: Eochair Chriptiúcháin Caillte
 
-**Ní féidir athshlánú a dhéanamh** gan an eochair. Ní féidir na réimsí criptithe a léamh. Cuir gach soláthraí leis arís de láimh le dintiúir nua.
+**Níl aon aisghabháil indéanta** gan an eochair. Níl na réimsí criptithe inléite. Cuir na soláthraithe go léir leis de láimh le dintiúir nua.
 
-> **Maolú**: Déan cúltaca den eochair chriptithe ar leithligh i gcónaí, i mbainisteoir focal faire nó in KMS más féidir.
+> **Maolú** : Cúltaca an eochair criptithe ar leithligh i gcónaí, go hidéalach i mbainisteoir pasfhocail nó KMS.
 
-### Cás 4: Diosca Lán
+### Cás 4: Diosca Iomlán
 
-Tabharfaidh SQLite earráidí `SQLITE_FULL` ar ais. Saor spás diosca, ansin:
+Tabharfaidh SQLite earráidí `SQLITE_FULL` ar ais. Spás diosca saor in aisce, mar sin:
 
 ```bash
-# Déan seicphointe ar WAL chun spás a shaoradh
+# Checkpoint WAL to free up space
 sqlite3 ~/.omniroute/storage.sqlite "PRAGMA wal_checkpoint(TRUNCATE);"
 ```
 

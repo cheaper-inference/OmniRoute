@@ -10,7 +10,7 @@
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env      # then edit the 2 lines marked "EDIT ME"
@@ -47,11 +47,11 @@ Quraşdırma alətləri silsiləsi, Node, git klonu tələb olunmur: siz iki fay
 
 ## Addım 1 — Konfiqurasiya (1 dəq)
 
-Buraxılış etiketinə bərkidilmiş iki öz-özünə host faylını boş qovluğa endirin və şablondan `.env` yaradın:
+İki self-host faylını boş qovluğa endirin və şablondan `.env` yaradın. `main` filialı ən son buraxılışa malikdir:
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env
@@ -84,7 +84,7 @@ Digər dəyişənlərin (`DASHBOARD_PORT`, `API_PORT`, `LIVE_WS_PORT`, `OMNIROUT
 docker compose -f docker-compose.selfhost.yml up -d
 ```
 
-`cheaperinference/omniroute:latest` (çox arx AMD64 + ARM64, ~ 530 MB sıxılmış) və `redis:8.8.5-alpine` çəkir, hər ikisini işə salır və proqram işə düşməzdən əvvəl Redis sağlam olmasını gözləyir.
+`cheaperinference/omniroute:latest` (çox arx AMD64 + ARM64, ~ 530 MB sıxılmış) və `redis:8.8.6-alpine` çəkir, hər ikisini işə salır və proqram işə düşməzdən əvvəl Redis sağlam olmasını gözləyir.
 
 ### Addım 3 — Doğrulama (30 s)
 
@@ -204,7 +204,7 @@ TLS / a domen üçün Caddy və ya Traefik-i qabaqda işlədin və `APP_BIND_HOS
 <details>
 <summary><code>cp: cannot stat '.env.selfhost.example': No such file or directory</code></summary>
 
-Self-host faylları cari kataloqunuzda deyil. Əvvəlcə onları yükləyin ( [1-ci addıma](#step-1--configure-1-min) baxın); onlar v3.8.51-dən göndərilir, ona görə də etiketlə bağlanmış URLs v3.8.50 və ya daha əvvəl mövcud deyil. v3.8.50-də [`docker run` axınından](../guides/DOCKER_GUIDE.md#quick-run) istifadə edin.
+Self-host faylları cari kataloqunuzda deyil. Əvvəlcə onları yükləyin ( [1-ci addıma](#step-1--configure-1-min) baxın). Onlar v3.8.51 və sonrakı versiyalar üçündür. v3.8.50-də [`docker run` axınından](../guides/DOCKER_GUIDE.md#quick-run) istifadə edin.
 </details>
 
 <details>
@@ -216,7 +216,7 @@ Bu fayl yalnız npm CLI quraşdırması tərəfindən oxunur. Docker axını `do
 <details>
 <summary><code>docker compose up</code> yalnız Redis başlayır</summary>
 
-Siz idarə edirsiniz** dolu** `docker-compose.yml`, onun proqram xidmətləri profil qapılıdır. Bir komanda yolu üçün öz-özünə host faylından istifadə edin:
+Siz idarə edirsiniz** dolu** `docker-compose.yml`, onun tətbiq xidmətləri profil qapalıdır. Bir komanda yolu üçün öz-özünə host faylından istifadə edin:
 
 ```bash
 docker compose -f docker-compose.selfhost.yml up -d
@@ -248,8 +248,8 @@ Və ya tam tərtiblə profil seçin: `docker compose --profile base up -d`.
 Sənədləşdirilmiş standartı dəyişdirmədən onu düzəltməyin iki yolu:
 
 - **`chown` aparıcı rejissor** konteynerin istifadəçisinə, beləliklə bağlama qurğusu yazıla bilər. Şəkil `node` istifadəçisi kimi işləyir (UID/GID 1000): `sudo chown -R 1000:1000 ./data`.
-- **Docker tərəfindən idarə olunan adlandırılmış həcmə daxil olun** bağlama montajının əvəzinə: `docker-compose.selfhost.yml`-da `- ./data:/app/data` xəttini şərh edin və onun altındakı `- omniroute-data:/app/data` alternativini, üstəlik yuxarı səviyyəli `volumes:` altındakı `omniroute-data:` girişini şərhdən çıxarın. Nəzərə alın ki, bu, məlumatlarınızın harada yaşadığını dəyişir:
-  - yeni adlandırılmış cild başlayır** boş** mövcud quraşdırmada —, əvvəlcə `./data` ona köçürün, yoxsa OmniRoute yeni nümunə kimi yüklənəcək;
+- **Docker tərəfindən idarə olunan adlandırılmış həcmə daxil olun** bağlama montajı əvəzinə: `docker-compose.selfhost.yml`-da `- ./data:/app/data` xəttini şərh edin və onun altındakı `- omniroute-data:/app/data` alternativini, üstəlik yuxarı səviyyəli `volumes:` altındakı `omniroute-data:` girişini şərhdən çıxarın. Nəzərə alın ki, bu, datanızın yaşadığı yeri dəyişir:
+  - adlı yeni cild başlayır** boş** mövcud quraşdırmada —, əvvəlcə `./data` ona köçürün, yoxsa OmniRoute yeni nümunə kimi yüklənəcək;
   - `bin/snapshot-data.sh` və `bin/restore-data.sh` read/write `./data` birbaşa hostda yükləyirlər, buna görə də siz onu ayrıca yedəkləməsəniz, onlar adlandırılmış həcmin məzmununu görməyəcəklər, məsələn:
 
     ```bash

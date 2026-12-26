@@ -286,14 +286,14 @@ Lee [MCP-SERVER.md](./MCP-SERVER.md) maka nhazi mbufe na ikenye scope.
 
 ---
 
-## Ndụmọdụ Maka Ọrụ
+## Ndụmọdụ arụ ọrụ
 
-- **Isi mgba ọkụ:** `settings.skillsEnabled = false` na-egbochi mmezu niile ma weghachite HTTP `503` na `/api/skills/executions`. Registry ahụ na-aga n’ihu ibu data.
-- **Mechie ụzọ ọpụpụ:** hapụ `SKILLS_SANDBOX_NETWORK_ENABLED` ka edoghị ya (ndabara) maka sandboxing kewapụrụ kpamkpam na netwọkụ. `networkEnabled: true` nke oku ọ bụla ka chọrọ isi gate ahụ.
-- **Kwe ka images ụfọdụ:** tọọ `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"` iji gbasaa allowlist.
-- **Nyochaa mmezu:** `/dashboard/skills/executions` na `omniroute_skills_executions` abụọ na-ajụ `skill_executions`. Mmezu gara nke ọma nwere `durationMs`; ndị dara ada nwere `errorMessage`.
-- **Ime ka cache ghara ịdị ire:** kpọọ `skillRegistry.invalidateCache()` mgbe i ji aka dezie DB; ma ọ bụghị ya, chere 60 s.
-- **Workspace amaghị onye nwe ya:** mgbe `apiKeyId` tọgbọ chakoo, oku niile na-enweta otu hash gaa na workspace `"anonymous"` ahụ — koodu na-eburu nkekọ n’uche kwesịrị izipu ezigbo key mgbe niile.
+- **Master mgba ọkụ:** `settings.skillsEnabled = false` gbochiri ogbugbu niile wee weghachi HTTP `503` na `/api/skills/executions`. Ndebanye aha na-aga n'ihu na-ebu.
+- **Kpochie egress:** dobe `SKILLS_SANDBOX_NETWORK_ENABLED` unset (ndabara) maka igbe ájá nwere oghere zuru oke. Kpọọ oku `networkEnabled: true` ka na-achọ ọnụ ụzọ nna ukwu.
+- **Kwe ka onyonyo a kapịrị ọnụ:** tọọ `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"` ịgbatị ndepụta ikike.
+- **Mkpebi nyocha:** taabụ mmegbu nke `/dashboard/omni-skills` na ngwa MCP `omniroute_skills_executions` ma ajụjụ `skill_executions`. Ọsọ na-aga nke ọma gụnyere `durationMs`; ọdịda gụnyere `errorMessage`.
+- **Mmebi cache:** kpọọ `skillRegistry.invalidateCache()` mgbe edezigharị akwụkwọ ntuziaka DB ; ma ọ bụghị chere 60 s.
+- **Oghere ọrụ na-amaghị aha:** mgbe `apiKeyId` tọgbọrọ chakoo, oku niile hash gaa n'otu ebe ọrụ `"anonymous"` — koodu njirimara kwesịrị ịfefe ezigbo igodo mgbe niile.
 
 ---
 

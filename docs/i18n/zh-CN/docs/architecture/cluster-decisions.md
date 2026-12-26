@@ -35,7 +35,7 @@ OmniRoute 现有的部署形态已经足够精简，并且经过了验证：
 
 | 服务     | 图像                    | 港口        | 笔记                                    |
 | -------- | ----------------------- | ----------- | --------------------------------------- |
-| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | HNSW索引；持久卷`omniroute_qdrant_data` |
+| `qdrant` | `qdrant/qdrant:v1.20.4` | `6333` HTTP | HNSW索引；持久卷`omniroute-qdrant-data` |
 
 **激活：**在设置UI中翻转`qdrantEnabled = true`**或者**设置`QDRANT_HOST=qdrant`环境。请参阅[`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts)了解优先规则（设置表→ env var →默认值）。
 

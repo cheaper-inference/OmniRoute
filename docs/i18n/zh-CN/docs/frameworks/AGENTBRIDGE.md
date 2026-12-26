@@ -233,7 +233,7 @@ certutil -addstore -f Root $env:USERPROFILE\.omniroute\mitm\ca.crt
    ```
 2. **从该 shell 启动IDE 。**从桌面图标/Dock/开始菜单启动它**不是**继承 shell 导出，并且`~/.config/environment.d/*.conf`仅在全新的图形登录后应用。完全退出IDE第一次— Electron的单例锁意味着第二次启动仅关注现有进程，而忽略新环境。
 
-上面的操作系统信任+ NSS步骤仍然是必要的（某些身份验证流程使用的 Chromium 网络堆栈读取每个用户的NSS存储，并且有自己的`*.googleapis.com`静态引脚，本地可信CA会覆盖该引脚）。 `NODE_EXTRA_CA_CERTS`覆盖了其上的 Node `fetch`路径。
+上面的操作系统信任+ NSS步骤仍然是必要的（某些身份验证流程使用的 Chromium 网络堆栈读取每个用户的NSS存储，并且具有自己的`*.googleapis.com`静态引脚，本地可信CA会覆盖该引脚）。 `NODE_EXTRA_CA_CERTS`覆盖了其上的 Node `fetch`路径。
 
 ### 3.3 DNS路由
 
@@ -263,7 +263,7 @@ GitHub Copilot的`/etc/hosts`条目示例：
 
 AgentBridge拦截IDE用于向上游提供者进行身份验证的凭据（OAuth令牌、 API密钥）。这些都是**记录前屏蔽**（参见§2.7）但对OmniRoute的MITM层可见。每个代理的首次激活都会显示可忽略的风险通知模式。
 
-### 3.6 维护与诊断
+### 3.6 维护和诊断
 
 仪表板暴露了一个**维护与诊断**卡（`AgentBridgeMaintenanceCard`，在`src/app/(dashboard)/dashboard/tools/agent-bridge/components/`中），显示以前没有UI可操作MITM路线。它的副标题：_“自测试捕获管道，撤消剩余的系统状态，并在机器之间移动您的设置。”_卡客户端助手位于`src/lib/inspector/agentBridgeMaintenanceApi.ts`中。
 
@@ -287,7 +287,7 @@ AgentBridge拦截IDE用于向上游提供者进行身份验证的凭据（OAuth�
 | `cert-trusted`     | MITM根CA位于OS信任存储中                | “ MITM根CA不受OS存储信任，因此TLS拦截将失败。信任AgentBridge选项卡中的证书。”                  |
 | `dns-configured`   | 目标主机名在`/etc/hosts`中被欺骗        | “目标主机名不会在 /etc/hosts 中被欺骗，因此流量永远不会到达代理。为您想要捕获的代理启用DNS 。” |
 
-**孤儿州旗帜：**当页面检测到崩溃留下的状态（DNS spoof / CA / 系统代理）时，该卡会显示琥珀色横幅— *“上一个会话留下系统状态（DNS spoof、 CA或系统代理）。运行修复以清理它。”* —并突出显示**维修**按钮。 `Repair`是ProxyBridge的`--cleanup`标志的应用层类似物（它委托给`src/mitm/manager.ts`中的`repairMitm()` ）。
+**孤儿州旗帜：**当页面检测到崩溃留下的状态（DNS spoof / CA / 系统代理）时，该卡会显示琥珀色横幅— *“上一个会话留下系统状态（DNS spoof、 CA或系统代理）。运行修复以将其清理。”* —并突出显示**维修**按钮。 `Repair`是ProxyBridge的`--cleanup`标志的应用层类似物（它委托给`src/mitm/manager.ts`中的`repairMitm()` ）。
 
 > MITM根CA保持安装在stop/start中以避免重复的 sudo 提示（与mitmproxy/Charles行为相同），因此删除它是一个显式的操作**删除CA**动作而不是停止时自动发生的事情。
 
@@ -295,7 +295,7 @@ AgentBridge拦截IDE用于向上游提供者进行身份验证的凭据（OAuth�
 
 AgentBridge可以序列化**操作员可调**状态到版本化的JSON blob 中，以便可以跨机器复制设置。序列化器是`src/lib/inspector/configPortability.ts` (`exportConfig()` / `importConfig()`)，由`AgentBridgeConfigSchema`验证。
 
-导出正好包含三部分（内置默认值是故意的**NOT**导出，因此导入永远不会重复或对抗它们）：
+导出正好包含三部分（内置默认值是故意的**NOT**导出，因此导入不会重复或对抗它们）：
 
 | 场地             | 来源                                            | 笔记                                                          |
 | ---------------- | ----------------------------------------------- | ------------------------------------------------------------- |
@@ -313,7 +313,7 @@ AgentBridge可以序列化**操作员可调**状态到版本化的JSON blob 中�
 }
 ```
 
-**导入行为**(`POST /api/tools/agent-bridge/config`)：绕过模式和每个代理映射**替换批发**;添加自定义主机**幂等地**（`INSERT OR IGNORE`）。响应报告了每种应用的数量：
+**导入行为**(`POST /api/tools/agent-bridge/config`)：绕过模式和每个代理映射**替换批发**;添加自定义主机**幂等地**（`INSERT OR IGNORE`）。 `400`会拒绝为一个代理多次映射同一模型的文件，并且不会存储任何内容。响应报告了每种应用的数量：
 
 ```jsonc
 { "ok": true, "bypassPatterns": 1, "customHosts": 1, "agents": 1 }
@@ -472,42 +472,42 @@ ipconfig /flushdns
 
 ---
 
-## §7 API 参考
+## §7 API参考
 
-所有路由均为 `LOCAL_ONLY`（仅限回环访问，在身份验证前强制执行）和 `SPAWN_CAPABLE`。请参阅 `src/server/authz/routeGuard.ts`。
+所有路由都是`LOCAL_ONLY` （仅环回，在身份验证之前强制执行）和`SPAWN_CAPABLE`。参见`src/server/authz/routeGuard.ts`。
 
-基础路径：`/api/tools/agent-bridge/`
+基本路径： `/api/tools/agent-bridge/`
 
-| 方法                | 路径                                           | 描述                                                                                                  |
-| ------------------- | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| GET                 | `/api/tools/agent-bridge/state`                | 全局服务器状态及各代理的检测结果/状态                                                                 |
-| GET                 | `/api/tools/agent-bridge/agents`               | 列出已注册的代理（id、名称、主机、可用性、状态）                                                      |
-| GET                 | `/api/tools/agent-bridge/agents/{id}`          | 单个代理的状态（目标配置、检测结果及存储状态）                                                        |
-| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | 更新代理的 `setup_completed`                                                                          |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | 对代理运行检测探针（`installed`、`version?`、`path?`）                                                |
-| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | 为代理启用/禁用 DNS（`{enabled: boolean}`）                                                           |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | 获取代理的模型映射                                                                                    |
-| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | 替换模型映射                                                                                          |
-| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | 恢复默认设置：取消此代理的 DNS 欺骗、清除其映射并重置其状态（参见 §3.6）                              |
-| POST                | `/api/tools/agent-bridge/server`               | 启动/停止/重启服务器（`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`）         |
-| GET                 | `/api/tools/agent-bridge/cert`                 | 证书状态（`exists`、`trusted`、`path`）                                                               |
-| POST                | `/api/tools/agent-bridge/cert`                 | 信任（安装）MITM 根 CA                                                                                |
-| DELETE              | `/api/tools/agent-bridge/cert`                 | 取消信任（移除）MITM 根 CA——幂等操作（参见 §3.6）                                                     |
-| POST                | `/api/tools/agent-bridge/cert/regenerate`      | 在不更改证书模型的情况下重新生成活动证书（旧版叶证书或根 CA 轮换——参见 §3.1）                         |
-| GET                 | `/api/tools/agent-bridge/cert/download`        | 以流式方式下载活动的 PEM 证书（根 CA 模型下为 `ca.crt`，旧版叶证书安装下为 `server.crt`）             |
-| GET                 | `/api/tools/agent-bridge/bypass`               | 列出绕过模式（`default` + `user`）                                                                    |
-| POST                | `/api/tools/agent-bridge/bypass`               | 整体替换用户定义的绕过模式                                                                            |
-| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | 移除单个用户定义的绕过模式                                                                            |
-| GET                 | `/api/tools/agent-bridge/diagnose`             | 捕获管道自检（参见 §3.6）                                                                             |
-| POST                | `/api/tools/agent-bridge/repair`               | 撤销遗留的 MITM 系统状态（参见 §3.6）                                                                 |
-| GET                 | `/api/tools/agent-bridge/config`               | 导出可移植配置 JSON（参见 §3.7）                                                                      |
-| POST                | `/api/tools/agent-bridge/config`               | 导入可移植配置 JSON（参见 §3.7）                                                                      |
-| GET                 | `/api/tools/agent-bridge/upstream-ca`          | 获取已配置的上游 CA 路径                                                                              |
-| POST                | `/api/tools/agent-bridge/upstream-ca`          | 验证并持久化上游 CA 路径                                                                              |
-| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | 仅验证（试运行）上游 CA 路径——不持久化                                                                |
-| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | TPROXY 透明解密捕获模式——参见 `docs/security/MITM-TPROXY-DECRYPT.md`（位于 git 中；未编译到 `/docs`） |
+| 方法                | 小路                                           | 描述                                                                                              |
+| ------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| GET                 | `/api/tools/agent-bridge/state`                | 全局服务器状态+每个代理detection/status                                                           |
+| GET                 | `/api/tools/agent-bridge/agents`               | 列出已注册的代理（ID、名称、主机、生存能力、状态）                                                |
+| GET                 | `/api/tools/agent-bridge/agents/{id}`          | 一个代理的状态（目标配置+检测+存储状态）                                                          |
+| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | 更新代理的`setup_completed`                                                                       |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | 运行代理检测探针（`installed`、 `version?`、 `path?`）                                            |
+| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | Enable/disable DNS代理 (`{enabled: boolean}`)                                                     |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | 代理的模型映射                                                                                    |
+| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | 替换模型映射                                                                                      |
+| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | 恢复默认值：取消欺骗该代理的DNS，清除其映射，重置其状态（参见§3.6）                               |
+| POST                | `/api/tools/agent-bridge/server`               | Start/stop/restart服务器（`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`） |
+| GET                 | `/api/tools/agent-bridge/cert`                 | 证书状态（`exists`、 `trusted`、 `path`）                                                         |
+| POST                | `/api/tools/agent-bridge/cert`                 | 信任（安装） MITM root CA                                                                         |
+| DELETE              | `/api/tools/agent-bridge/cert`                 | 不信任（删除） MITM根CA —幂等（参见§3.6）                                                         |
+| POST                | `/api/tools/agent-bridge/cert/regenerate`      | 重新生成活动证书而不更改证书模型（旧叶或根 CA 轮换—请参阅第 3.1 节）                              |
+| GET                 | `/api/tools/agent-bridge/cert/download`        | 流式传输活动PEM证书以供下载（根 CA 模型下的`ca.crt` ，旧叶安装上的`server.crt` ）                 |
+| GET                 | `/api/tools/agent-bridge/bypass`               | 列出绕过模式 (`default` + `user`)                                                                 |
+| PUT / POST          | `/api/tools/agent-bridge/bypass`               | 批量替换用户定义的旁路模式；服务器启动时读取它们                                                  |
+| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | 删除单个用户定义的绕过模式                                                                        |
+| GET                 | `/api/tools/agent-bridge/diagnose`             | 捕获管道自测试（参见§3.6）                                                                        |
+| POST                | `/api/tools/agent-bridge/repair`               | 撤消孤立的MITM系统状态（参见§3.6）                                                                |
+| GET                 | `/api/tools/agent-bridge/config`               | 导出可移植配置JSON （参见§3.7）                                                                   |
+| POST                | `/api/tools/agent-bridge/config`               | 导入可移植配置JSON （参见§3.7）                                                                   |
+| GET                 | `/api/tools/agent-bridge/upstream-ca`          | 获取配置的上游CA路径                                                                              |
+| POST                | `/api/tools/agent-bridge/upstream-ca`          | 验证+持续上游CA路径                                                                               |
+| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | 仅验证（空运行）上游CA路径—不持久                                                                 |
+| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | TPROXY透明解密捕获模式—参见`docs/security/MITM-TPROXY-DECRYPT.md` （git；未编译到`/docs`中）      |
 
-完整的 OpenAPI 模式：`docs/openapi.yaml` → 标签 `AgentBridge`。
+完整的OpenAPI模式： `docs/openapi.yaml` →标签`AgentBridge`。
 
 ---
 

@@ -288,12 +288,12 @@ Se [MCP-SERVER.md](./MCP-SERVER.md) for opsætning af transport og tildeling af 
 
 ## Driftstips
 
-- **Hovedafbryder:** `settings.skillsEnabled = false` blokerer al eksekvering og returnerer HTTP `503` på `/api/skills/executions`. Registret fortsætter med at blive indlæst.
-- **Begræns udgående trafik:** Lad `SKILLS_SANDBOX_NETWORK_ENABLED` være udefineret (standard) for fuldt air-gapped sandboxing. `networkEnabled: true` pr. kald kræver stadig, at hovedadgangen er aktiveret.
-- **Tillad specifikke images:** Indstil `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"` for at udvide tilladelseslisten.
-- **Revidér eksekveringer:** `/dashboard/skills/executions` og `omniroute_skills_executions` forespørger begge `skill_executions`. Vellykkede kørsler inkluderer `durationMs`; fejl inkluderer `errorMessage`.
-- **Cacheinvalidering:** Kald `skillRegistry.invalidateCache()` efter manuelle databaseændringer; vent ellers 60 s.
-- **Anonymt workspace:** Når `apiKeyId` er tom, hashes alle kald til det samme `"anonymous"`-workspace — kode, der tager højde for deling, bør altid videregive en rigtig nøgle.
+- **Hovedafbryder:** `settings.skillsEnabled = false` blokerer al udførelse og returnerer HTTP `503` på `/api/skills/executions`. Registret fortsætter med at indlæse.
+- **Lås udgang:** hold `SKILLS_SANDBOX_NETWORK_ENABLED` deaktiveret (standard) for sandboxing med fuld luftgab. Per-call `networkEnabled: true` kræver stadig hovedporten.
+- **Tillad specifikke billeder:** sæt `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"` for at udvide tilladelseslisten.
+- **Revisionsudførelser:** fanen Udførelser i `/dashboard/omni-skills` og `omniroute_skills_executions` MCP værktøjet forespørger begge `skill_executions`. Vellykkede kørsler inkluderer `durationMs`; fejl omfatter `errorMessage`.
+- **Cache-invalidering:** kald `skillRegistry.invalidateCache()` efter manuelle DB -redigeringer; ellers vent 60 sek.
+- **Anonymt arbejdsområde:** når `apiKeyId` er tom, skal alle opkald hash til det samme `"anonymous"` arbejdsområde — share-aware kode altid sende en rigtig nøgle.
 
 ---
 

@@ -8,77 +8,76 @@
 
 ## Vezetői összefoglaló
 
-Az OmniRoute egy Next.js-re épülő helyi AI-útválasztási átjáró és irányítópult.
-Egyetlen OpenAI-kompatibilis végpontot (`/v1/*`) biztosít, és a forgalmat több upstream szolgáltató között irányítja átfordítással, tartalékmegoldással, tokenfrissítéssel és használatkövetéssel.
+OmniRoute egy helyi AI útválasztási átjáró és műszerfal, amely Next.js re épül. Egyetlen OpenAI-kompatibilis végpontot (`/v1/*`) biztosít, és a forgalmat több upstream szolgáltató között irányítja át fordítással, tartalékkal, tokenfrissítéssel és használat követéssel.
 
-Fő képességek:
+Alapvető képességek:
 
-- OpenAI-kompatibilis API-felület CLI-k és eszközök számára (541 szolgáltató, 159 végrehajtómodul)
-- Kérés- és válaszátfordítás a szolgáltatói formátumok között
-- Modellkombinációs tartalékmegoldás (többmodellből álló sorozat)
-- Strukturált kombinációs lépések (`provider + model + connection`), futásidejű sorrendezéssel a `compositeTiers` alapján
-- Fiókszintű tartalékmegoldás (szolgáltatónként több fiók)
-- Kvóta-előellenőrzés és kvótatudatos P2C-fiókválasztás a fő csevegési útvonalon
-- OAuth- és API-kulcs-alapú szolgáltatói kapcsolatkezelés (27 OAuth-szolgáltatói modul)
-- Beágyazások generálása a `/v1/embeddings` használatával (18 szolgáltató)
-- Képgenerálás a `/v1/images/generations` használatával (10+ szolgáltató, 20+ modell)
-- Hangátírás a `/v1/audio/transcriptions` használatával (18 szolgáltató)
-- Szövegfelolvasás a `/v1/audio/speech` használatával (24 beépített szolgáltató)
-- Videógenerálás a `/v1/videos/generations` használatával (ComfyUI + SD WebUI)
-- Zene generálása a `/v1/music/generations` használatával (ComfyUI)
-- Webes keresés a `/v1/search` használatával (20 szolgáltató)
-- Moderációk a `/v1/moderations` használatával
-- Újrarangsorolás a `/v1/rerank` használatával
-- Think-címkék elemzése (`<think>...</think>`) következtetési modellekhez
-- Válaszok tisztítása a szigorú OpenAI SDK-kompatibilitás érdekében
-- Szerepnormalizálás (developer→system, system→user) a szolgáltatók közötti kompatibilitás érdekében
-- Strukturált kimenet konvertálása (json_schema → Gemini responseSchema)
-- Helyi perzisztencia szolgáltatókhoz, kulcsokhoz, aliasokhoz, kombinációkhoz, beállításokhoz és árazáshoz (122 DB-modul)
-- Használat- és költségkövetés, valamint kérések naplózása
-- Opcionális felhőszinkronizálás több eszköz és állapot szinkronizálásához
-- IP-engedélyezési és -tiltási lista az API-hozzáférés szabályozásához
-- Gondolkodási költségkeret kezelése (passthrough/auto/custom/adaptive)
-- Globális rendszerszintű prompt beszúrása
-- Munkamenetek követése és ujjlenyomat-készítése
-- Fiókonkénti továbbfejlesztett sebességkorlátozás szolgáltatóspecifikus profilokkal
-- Circuit breaker minta a szolgáltatói ellenálló képességhez
-- A thundering herd probléma elleni védelem mutex-zárolással
-- Aláírásalapú kérésdeduplikációs gyorsítótár
-- Tartományi réteg: költségszabályok, tartalékmegoldási szabályzat, zárolási szabályzat
+- OpenAI-kompatibilis API felület CLI/tools (541 szolgáltató, 159 végrehajtó modul)
+- Request/response fordítás a szolgáltatói formátumok között
+- Modell kombinált tartalék (több modell sorozat)
+- Strukturált kombinált lépések (`provider + model + connection`) `compositeTiers` futásidejű sorrendjével
+- Fiókszintű tartalék (szolgáltatónként több fiók)
+- Kvóta előzetes ellenőrzése és kvóta-tudatos P2C -fiók kiválasztása a fő csevegési útvonalon
+- OAuth + API-kulcs szolgáltató kapcsolatkezelés (27 OAuth szolgáltató modul)
+- Generáció beágyazása `/v1/embeddings` keresztül (18 szolgáltató)
+- Képgenerálás `/v1/images/generations` keresztül (10 + szolgáltató, 20 + modell)
+- Hang átírása `/v1/audio/transcriptions` keresztül (18 szolgáltató)
+- Szövegfelolvasó `/v1/audio/speech` keresztül (24 beépített szolgáltató)
+- Videó generálása `/v1/videos/generations` segítségével (ComfyUI + SD WebUI)
+- Zenegenerálás `/v1/music/generations` keresztül (ComfyUI)
+- Internetes keresés `/v1/search` keresztül (20 szolgáltató)
+- Moderálás `/v1/moderations` keresztül
+- Újrasorolás `/v1/rerank` keresztül
+- Gondoljon a címkeelemzésre (`<think>...</think>`) az érvelési modellekhez
+- Válasz fertőtlenítés a szigorú OpenAI SDK kompatibilitás érdekében
+- Szerepkör normalizálás (fejlesztői → rendszer, rendszer → felhasználó) a szolgáltatók közötti kompatibilitás érdekében
+- Strukturált kimenet átalakítás (json_schema → Gemini responseSchema)
+- Helyi megmaradás a szolgáltatók, kulcsok, álnevek, kombinációk, beállítások, árképzés számára (122 DB modul)
+- Usage/cost követés és kérésnaplózás
+- Opcionális felhőszinkronizálás multi-device/state szinkronizáláshoz
+- IP allowlist/blocklist API hozzáférés-vezérléshez
+- Gondolkodó költségvetés-menedzsment (passthrough/auto/custom/adaptive)
+- Globális rendszer azonnali befecskendezése
+- Munkamenet követés és ujjlenyomat
+- Fiókonként továbbfejlesztett díjkorlátozás szolgáltató-specifikus profilokkal
+- Megszakító minta a szolgáltatói rugalmasság érdekében
+- Mennydörgés elleni állományvédelem mutex zárral
+- Aláírás-alapú kérés deduplikációs gyorsítótár
+- Domain réteg: költségszabályok, tartalék házirend, kizárási szabályzat
 - Context Relay: munkamenet-átadási összefoglalók a fiókrotáció folytonosságához
-- Tartományi állapot perzisztenciája (SQLite write-through gyorsítótár tartalékmegoldásokhoz, költségkeretekhez, zárolásokhoz és circuit breakerekhez)
-- Szabályzatmotor a kérések központi kiértékeléséhez (zárolás → költségkeret → tartalékmegoldás)
-- Kérés-telemetria p50/p95/p99 késleltetés-aggregációval
-- Kombinációs célpontok telemetriája és a korábbi kombinációs célpontok állapota a `combo_execution_key` / `combo_step_id` használatával
-- Korrelációs azonosító (X-Request-Id) a végpontok közötti nyomkövetéshez
-- Megfelelőségi auditnaplózás API-kulcsonkénti letiltási lehetőséggel
-- Értékelési keretrendszer az LLM-minőségbiztosításhoz
-- Állapotfigyelő irányítópult a szolgáltatói circuit breakerek valós idejű állapotával
-- MCP Server (110 eszköz) 3 átvitellel (stdio/SSE/Streamable HTTP)
-- A2A Server (JSON-RPC 2.0 + SSE) képességekkel és feladat-életciklussal
-- Memóriarendszer (kinyerés, beszúrás, lekérés, összegzés)
-- Képességrendszer (nyilvántartás, végrehajtó, sandbox, beépített képességek)
-- MITM-proxy tanúsítványkezeléssel és DNS-kezeléssel
-- Promptinjektálás elleni védelmi middleware
-- Prompttömörítési folyamat Caveman, RTK, egymásra épülő folyamatok, tömörítési kombinációk, nyelvi csomagok és analitika támogatásával
+- Tartomány állapotának fennmaradása (SQLite átírási gyorsítótár tartalékok, költségvetések, zárolások, árammegszakítók számára)
+- Házirend motor a kérelmek központosított kiértékeléséhez (lockout → budget → backback)
+- Telemetria kérése p50/p95/p99 késleltetési összesítéssel
+- Kombinált céltelemetria és történelmi kombinált célállapot `combo_execution_key` / `combo_step_id` segítségével
+- Korreláció ID (X-Request-Id) a végpontok közötti nyomkövetéshez
+- Megfelelőségi audit naplózás API kulcsonkénti leiratkozással
+- Eval keretrendszer LLM minőségbiztosításhoz
+- Egészségügyi műszerfal valós idejű szolgáltatói megszakító állapottal
+- MCP szerver (110 eszköz) 3 átvitellel (stdio/SSE/Streamable HTTP)
+- A2A szerver (JSON-RPC 2.0 + SSE) készségekkel és feladatok életciklusával
+- Memóriarendszer (kivonás, injekció, előhívás, összegzés)
+- Skills rendszer (nyilvántartó, végrehajtó, homokozó, beépített készségek)
+- MITM proxy tanúsítványkezeléssel és DNS kezeléssel
+- Azonnali befecskendezésvédő köztes szoftver
+- Gyors tömörítési folyamat Cavemannel, RTK, halmozott folyamatokkal, tömörítési kombókkal, nyelvi csomagokkal és elemzésekkel
 - ACP (Agent Communication Protocol) nyilvántartás
-- Moduláris OAuth-szolgáltatók (22 egyedi modul a `src/lib/oauth/providers/` alatt)
-- Eltávolítási/teljes eltávolítási szkriptek
-- OAuth-környezetjavító művelet
-- WebSocket-híd OpenAI-kompatibilis WS-kliensekhez (`/v1/ws`)
-- Szinkronizálási tokenek kezelése (kiadás/visszavonás, ETag-verziózott konfigurációs csomag letöltése)
-- GLM Thinking (`glmt`) első osztályú szolgáltatói előbeállításként
-- Hibrid tokenek számlálása (szolgáltatói `/messages/count_tokens`, becsléses tartalékmegoldással)
-- Modellaliasok automatikus előfeltöltése (30+ szolgáltatók közötti proxy-dialektus normalizálása indításkor)
-- Biztonságos kimenő lekérés SSRF-védelemmel, privát URL-ek tiltásával és konfigurálható újrapróbálással
-- Lehűlésfigyelembe vevő csevegési újrapróbálások konfigurálható `requestRetry` és `maxRetryIntervalSec` beállításokkal
-- Futásidejű környezet-érvényesítés Zod segítségével indításkor
-- Megfelelőségi audit v2 lapozással, szolgáltatói CRUD-eseményekkel és az SSRF által blokkolt érvényesítések naplózásával
+- Moduláris OAuth szolgáltatók (22 egyedi modul a `src/lib/oauth/providers/` alatt)
+- Uninstall/full-uninstall szkriptek
+- OAuth környezetvédelmi javítási akció
+- WebSocket híd OpenAI-kompatibilis WS kliensekhez (`/v1/ws`)
+- Szinkron tokenkezelés (issue/revoke, ETag-verziójú konfigurációs csomag letöltése)
+- GLM Thinking (`glmt`) első osztályú szolgáltató előre beállított
+- Hibrid token számlálás (szolgáltató oldali `/messages/count_tokens` becslési tartalékkal)
+- Modell alias automatikus vetés (30 + proxy dialektusok közötti normalizálás indításkor)
+- Biztonságos kimenő lekérés SSRF védelemmel, privát URL blokkolással és konfigurálható újrapróbálkozással
+- Lehűlés-tudatos csevegési próbálkozások konfigurálható `requestRetry` és `maxRetryIntervalSec` segítségével
+- Futási környezet ellenőrzése Zod val indításkor
+- Megfelelőségi audit v2 oldalszámozással, szolgáltatói CRUD eseményekkel és SSRF által blokkolt érvényesítési naplózással
 
 Elsődleges futásidejű modell:
 
-- A `src/app/api/*` alatti Next.js-alkalmazásútvonalak valósítják meg mind az irányítópult API-jait, mind a kompatibilitási API-kat
-- A `src/sse/*` + `open-sse/*` közös SSE-/útválasztási magja kezeli a szolgáltatói végrehajtást, az átfordítást, a streamelést, a tartalékmegoldást és a használatot
+- A Next.js alkalmazásútvonalai `src/app/api/*` alatt mind a műszerfali APIs, mind a kompatibilitási APIs megvalósítják
+- A `src/sse/*` + `open-sse/*` megosztott SSE/routing magja kezeli a szolgáltató végrehajtását, fordítását, adatfolyamát, visszaállítását és használatát
 
 ## Referenciadiagramok
 
@@ -112,51 +111,46 @@ a többi a saját szakterületéhez tartozó útmutatóból érhető el.
 - A helyi folyamaton kívüli szolgáltatói SLA/vezérlősík
 - Maguk a külső CLI-binárisok (Claude CLI, Codex CLI stb.)
 
-## Irányítópult-felület (jelenlegi)
+## Irányítópult felülete (jelenlegi)
 
-Fő oldalak a `src/app/(dashboard)/dashboard/` alatt:
+Főoldalak `src/app/(dashboard)/dashboard/` alatt:
 
-- `/dashboard` — gyors kezdés és szolgáltatói áttekintés
-- `/dashboard/endpoint` — végpontproxy, valamint MCP-, A2A- és API-végpontfülek
+- `/dashboard` — gyorsindítás + szolgáltató áttekintése
+- `/dashboard/endpoint` — végpont proxy + MCP + A2A + API végpont lapok
 - `/dashboard/providers` — szolgáltatói kapcsolatok és hitelesítő adatok
-- `/dashboard/combos` — kombinációs stratégiák, sablonok, lépésalapú összeállító, modellútválasztási szabályok és kézzel beállított, tartós sorrend
-- `/dashboard/auto-combo` — Auto Combo Engine: pontozási súlyok, módcsomagok, virtuális gyári előbeállítások és telemetria
-- `/dashboard/costs` — költségösszesítés és árképzési áttekinthetőség
-- `/dashboard/analytics` — használati analitika, kiértékelések és a kombinációs célok állapota
-- `/dashboard/limits` — kvóta- és sebességkorlátozási vezérlők
-- `/dashboard/cli-tools` — CLI-bevezetés, futtatókörnyezet-észlelés és konfigurációgenerálás
-- `/dashboard/agents` — észlelt ACP-ügynökök és egyéni ügynökök regisztrációja
-- `/dashboard/cloud-agents` — felhőben futtatott ügynökfeladatok (Codex Cloud, Devin, Jules) és a feladatok életciklusa
-- `/dashboard/skills` — A2A-képességjegyzék, homokozókörnyezetben történő végrehajtás és beépített képességkatalógus
+- `/dashboard/combos` — kombinált stratégiák, sablonok, lépésalapú építő, modell útválasztási szabályok, kézi tartós rendelés
+- `/dashboard/auto-combo` — Auto Combo Engine: pontozási súlyok, módcsomagok, virtuális gyári beállítások, telemetria
+- `/dashboard/costs` — költségösszesítés és árképzés láthatósága
+- `/dashboard/analytics` — használati elemzés, kiértékelések, kombinált célállapot
+- `/dashboard/limits` — quota/rate vezérlők
+- `/dashboard/cli-tools` — CLI beépítés, futásidejű észlelés, konfiguráció generálás
+- `/dashboard/agents` — észlelt ACP ügynökök + egyéni ügynök regisztráció
+- `/dashboard/cloud-agents` — felhő által üzemeltetett ügynökfeladatok (Codex Cloud, Devin, Jules) és a feladatok életciklusa
+- `/dashboard/skills` — A2A készségnyilvántartás, sandbox végrehajtás, beépített készségkatalógus
 - `/dashboard/memory` — tartós társalgási memória vizsgálata és visszakeresése
-- `/dashboard/webhooks` — kimenő webhook-előfizetések, titokkulcs-rotáció és újrapróbálkozási statisztikák
-- `/dashboard/batch` — kötegelt feladatok beküldése és előrehaladása
-- `/dashboard/cache` — átengedéses és következtetési gyorsítótár statisztikái, valamint kiürítési vezérlők
-- `/dashboard/playground` — interaktív csevegési tesztkörnyezet bármely konfigurált kombinációval vagy modellel
-- `/dashboard/changelog` — alkalmazáson belüli változásnapló-megjelenítő (a `CHANGELOG.md` fájlt rendereli)
-- `/dashboard/system` — futtatókörnyezeti diagnosztika, verzióinformációk és környezet-ellenőrzési felület
-- `/dashboard/onboarding` — első futtatási beállítóvarázsló új telepítésekhez
-- `/dashboard/media` — kép-, videó- és zenetesztkörnyezet
-- `/dashboard/search-tools` — keresési szolgáltatók tesztelése és előzmények
-- `/dashboard/health` — rendelkezésre állás, megszakítók, sebességkorlátok és kvótafigyelt munkamenetek
-- `/dashboard/logs` — kérés-, proxy-, audit- és konzolnaplók
-- `/dashboard/settings` — rendszerbeállítási fülek (általános, útválasztás, kombinációs alapértelmezések stb.)
+- `/dashboard/webhooks` — kimenő webhook előfizetések, titkos rotáció, újrapróbálkozási statisztikák
+- `/dashboard/batch` — kötegelt feladat benyújtása és előrehaladás
+- `/dashboard/cache` — átolvasási és érvelési gyorsítótár statisztikái, kilakoltatási vezérlők
+- `/dashboard/playground` — interaktív chat játszótér bármely konfigurált combo/model ellen
+- `/dashboard/changelog` — alkalmazáson belüli változásnapló-megjelenítő ( `CHANGELOG.md` formátumot jeleníti meg)
+- `/dashboard/runtime` — éles megszakítók, leállások, modellzárások, munkamenetek és kvóta riasztások
+- `/dashboard/system/proxy` — upstream proxybeállítások kimenő szolgáltatói kapcsolatokhoz
+- `/dashboard/onboarding` — első futtatási beállítási varázsló új telepítésekhez
+- `/dashboard/media-providers` — szolgáltatók médiatípusok szerint csoportosítva, például kép, videó, zene és beszéd
+- `/dashboard/search-tools` — keresőszolgáltató tesztelése és előzményei
+- `/dashboard/health` — üzemidő, megszakítók, sebességkorlátok, kvóta-felügyeletű munkamenetek
+- `/dashboard/logs` — request/proxy/audit/console naplók
+- `/dashboard/settings` — rendszerbeállítások lapjai (általános, útválasztás, kombinált alapértelmezések stb.)
 - `/dashboard/context/caveman` — Caveman tömörítési szabályok, nyelvi csomagok, előnézet és kimeneti mód
-- `/dashboard/context/rtk` — RTK parancskimeneti szűrők, előnézet és futásidejű biztonsági beállítások
-- `/dashboard/context/combos` — útválasztási kombinációkhoz rendelt, elnevezett tömörítési folyamatláncok
-- `/dashboard/translator` — fordítóvizsgálat és kérésformátum-konverziós előnézet
-- `/dashboard/audit` — megfelelőségi auditnaplók lapozható böngészője strukturált metaadatokkal
-- `/dashboard/usage` — kérésenkénti használati böngésző a `usage_history` adataihoz kapcsolva
-- `/dashboard/compression` — tömörítési analitika, statisztikák és folyamatlánc-hozzárendelés
-- `/dashboard/api-manager` — API-kulcsok életciklusa és modellengedélyek
+- `/dashboard/context/rtk` — RTK parancs-kimeneti szűrők, előnézeti és futásidejű biztonsági beállítások
+- `/dashboard/context/combos` — elnevezett tömörítési csővezetékeket, amelyek az útválasztási kombókhoz vannak hozzárendelve
+- `/dashboard/translator` — fordító ellenőrzése és kérés formátum átalakítás előnézet
+- `/dashboard/audit` — megfelelőségi ellenőrzési naplóböngésző lapozással és strukturált metaadatokkal
+- `/dashboard/usage` — kérésenkénti használati böngésző `usage_history` hez kötve
+- `/dashboard/compression` — tömörítési elemzés, statisztika és folyamat-hozzárendelés
+- `/dashboard/api-manager` — API kulcs életciklusa és modellengedélyei
 
-Felhasználói felületi réteg: minden oldal egyetlen kereten belül jelenik meg — `src/app/(dashboard)/layout.tsx` →
-`src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` (a készlet
-`SidebarProvider`/`SidebarInset` elemei, valamint az OmniRoute `Sidebar.tsx` és `Header.tsx` fájljai). Az oldalak az
-építőelemeiket a `@/shared/components` modulból (a `packages/ui-kit` alatt szállított Keak CI UI Kit adapterei)
-vagy a készlet komponens-alútvonalairól (`@omniroute/ui-kit/table`, `…/page-header`) importálják, az ikonokat pedig
-az `<Icon>` elemen keresztül (`ICON_MAP` → Lucide). A téma (alapértelmezés szerint `system`, világos/sötét) és a tokenek
-a készletből származnak a `src/app/globals.css` fájlban található hídon keresztül. Részletek: `docs/architecture/DESIGN_SYSTEM.md`.
+UI réteg: minden oldal egy shellben jelenik meg — `src/app/(dashboard)/layout.tsx` → `src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` (a készlet `SidebarProvider`/`SidebarInset`, OmniRoute `Sidebar.tsx` és `Header.tsx`). Az oldalak építőelemeiket `@/shared/components` ből (adapterek a forgalmazott Keak CI UI Kit-en keresztül `packages/ui-kit` ben) vagy a készlet összetevőinek alútvonalaiból (`@omniroute/ui-kit/table`, `…/page-header`), az ikonokat pedig `<Icon>` keresztül (`ICON_MAP` → Lucide) importálják. A téma (alapértelmezés szerint `system`, light/dark) és a tokenek a készletből származnak a `src/app/globals.css` ben található hídon keresztül. Részletek: `docs/architecture/DESIGN_SYSTEM.md`.
 
 ## Magas szintű rendszerkörnyezet
 
@@ -348,7 +342,7 @@ Mélymerülés: `docs/frameworks/EMBEDDED-SERVICES.md`
 
 ### A. Automatikus kombinált motor
 
-Az Auto Combo dinamikusan pontozza és kiválasztja az útválasztási célokat a kérés időpontjában, ahelyett, hogy statikus kombináció-definícióra hagyatkozna. Ez hajtja a `auto/*` modell előtagcsaládot.
+Az Auto Combo dinamikusan pontozza és kiválasztja az útválasztási célokat a kérés időpontjában, ahelyett, hogy statikus kombinált definícióra hagyatkozna. Ez hajtja a `auto/*` modell előtagcsaládot.
 
 - Motorbemenet: `open-sse/services/autoCombo/` (`autoComboEngine.ts`, `scoringEngine.ts`, `virtualFactory.ts`, `modePacks.ts`)
 - Élő kombinált bejegyzés: `open-sse/services/combo.ts` (`handleComboChat`, `resolveComboTargets`), `src/sse/handlers/chat.ts` hívja
@@ -357,7 +351,7 @@ Az Auto Combo dinamikusan pontozza és kiválasztja az útválasztási célokat 
 
 Főbb képességek:
 
-- **22 útválasztási stratégia** (prioritás, súlyozott, kitöltési sorrend, körmérkőzés, P2C, véletlenszerű, legkevésbé használt, költségoptimalizált, alaphelyzetbe állítás, reset-window, expiry-first, headroom, kvótával súlyozott, szigorú véletlenszerű,** auto** , lkgp, kontextusra optimalizált, gyorsítótárra optimalizált, környezetrelé,** fúzió** , pipeline, jev) — auto a 3.8.0 v3.8.0-s fejléc kiegészítése; `fusion` (panel fan-out + bíró szintézis, `open-sse/services/fusion.ts`) új a v3.8.36-ban.
+- **22 útválasztási stratégia** (prioritás, súlyozott, kitöltési sorrend, körmérkőzés, P2C, véletlenszerű, legkevésbé használt, költségoptimalizált, alaphelyzetbe állítás, reset-window, expiry-first, headroom, kvótával súlyozott, szigorú véletlenszerű,** auto** , lkgp, kontextusra optimalizált, gyorsítótárra optimalizált, környezetrelé,** fúzió** , pipeline, jev) — auto a főcím-kiegészítés a 3.8.0-s verzióban; `fusion` (panel fan-out + bíró szintézis, `open-sse/services/fusion.ts`) új a v3.8.36-ban.
 - **16 faktoros pontozás** : kvóta, egészség, fordított költség, fordított késleltetés, feladat-illesztés és még tíz. A faktorok kanonikus táblázata és alapértelmezett súlyaik [`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md) — -ben élnek, ha itt újra megismételjük, ez egy második helyet adna az elavulásnak.
 - **Virtuális gyár** efemer kombinációkat valósít meg, ha nem létezik megfelelő nevű kombináció, így a jelölteket egészséges aktív szolgáltatói kapcsolatokból szerzi be.
 - **Automatikus előtagok** : `auto/coding`, `auto/cheap`, `auto/fast`, `auto/offline`, `auto/smart`, `auto/lkgp` — mindegyiket hangolt súlyprofil támogatja.
@@ -383,7 +377,7 @@ Az ügynökönkénti kiépítés és OAuth sajátosságaiért lásd: [`docs/fram
 A védőkorlát modul egy üzem közben újratölthető köztes szoftverréteg, amely megvizsgálja a kéréseket és válaszokat PII, a gyors befecskendezés és a nem biztonságos látástartalom szempontjából. A szabálysértések rövidre zárják a kérést HTTP vel** 503** plusz egy strukturált hibakód, amely lehetővé teszi a későbbi hívók számára, hogy újra próbálkozzanak vagy elágazjanak.
 
 - Modul gyökér: `src/lib/guardrails/` (`base.ts`, `registry.ts`, `piiMasker.ts`, `promptInjection.ts`, `visionBridge.ts`, `visionBridgeHelpers.ts`)
-- Gyors újratöltés: a rendszerleíró adatbázis figyeli a konfigurációs változásokat, és újraépíti a láncot a helyén
+- Hot reload: a rendszerleíró adatbázis figyeli a konfigurációs változásokat, és a helyén újraépíti a láncot
 - Bekötési pontok: chatkezelő belépés, képgeneráló kezelő, válaszfertőtlenítő
 - HTTP szerződés: a jogsértések `503` ként jelennek meg `error.code = "GUARDRAIL_VIOLATION"` vel
 
@@ -431,6 +425,8 @@ A teljes útvonal-besorolási szabályokat lásd: [`docs/architecture/AUTHZ_GUID
 ### F. Workflow FSM és Task-Aware Router
 
 Egy véges állapotú gép által vezérelt útválasztó, amely a kombinált kiválasztás fölé rétegezve irányítja a forgalmat az észlelt munkafolyamat szakasza (tervezés, végrehajtás, áttekintés) és a háttérfeladat-affinitás alapján.
+
+Amikor a feladat-tudatos útválasztó kiválaszt egy `auto` útvonalat, amelyet [elutasítanak](../routing/AUTO-COMBO.md#when-an-auto-route-is-refused-http-503), a kérés megtartja a kért modellt (`src/sse/handlers/chat/taskAwareRoute.ts`).
 
 - Munkafolyamat FSM: `open-sse/services/workflowFSM.ts`
 - Feladat-tudatos útválasztó: `open-sse/services/taskAwareRouter.ts`

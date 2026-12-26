@@ -4,15 +4,15 @@
 
 ---
 
-OmniRoute’ning oʻzi boshqa joyda (VPS, uy serveri yoki Tailnet’ingizdagi boshqa qurilmada) ishlayotgan paytda `omniroute` CLI’ni noutbukingizda ishga tushiring. Siz `omniroute connect` yordamida bir marta tizimga kirasiz va shundan keyin **har bir** CLI buyrugʻi oʻsha masofaviy serverga yoʻnaltiriladi — buyruqlar ham, chiqish natijalari ham bir xil, faqat masofaviy serverda bajariladi.
+Noutbukingizda `omniroute` CLI ni ishga tushiring, OmniRoute esa boshqa joyda ( VPS, uy serveri, Tailnet-dagi boshqa mashina) ishlaydi. Siz bir marta `omniroute connect` bilan tizimga kirasiz va bundan buyon CLI buyruqlari o'sha masofaviy serverga — bir xil buyruqlar, bir xil chiqish, faqat masofadan boshqarish pultiga qarshi amalga oshiriladi. Ba'zilar faqat o'zlari ishlaydigan mashinada harakat qilishlari mumkin: [Mashinangizda qoladigan buyruqlar ga](#commands-that-stay-on-your-machine) qarang.
 
-Oʻrnatish uchun ikkinchi vosita yoʻq: masofaviy rejim — bu odatiy `omniroute` CLI va qamrovi belgilangan **kirish tokenlari**.
+O'rnatish uchun ikkinchi vosita yo'q: masofaviy rejim oddiy `omniroute` CLI plus ko'lamli** kirish tokenlari** .
 
 ```bash
-npm install -g omniroute                 # odatiy CLI
-omniroute connect 192.168.0.15           # tizimga kirish (parol → qamrovli token)
-omniroute models list                    # ← endi MASOFAVIY server modellarini koʻrsatadi
-omniroute configure codex                # ← masofaviy katalogdan mahalliy Codex profilini yaratadi
+npm install -g omniroute                 # the normal CLI
+omniroute connect 192.168.0.15           # log in (password → scoped token)
+omniroute models list                    # ← now lists the REMOTE server's models
+omniroute configure codex                # ← writes a local Codex profile from the remote catalog
 ```
 
 ---
@@ -74,23 +74,45 @@ CLI uni `GET /api/cli/whoami` orqali tasdiqlaydi va uni faol kontekst sifatida s
 
 ---
 
-## Qamrovlar
+## Qo'llash sohalari
 
-Ierarxik tuzilgan uchta daraja (`admin ⊃ write ⊃ read`):
+Uch daraja, ierarxik (`admin ⊃ write ⊃ read`):
 
-| Qamrov  | Bajarishi mumkin                                                                        |
-| ------- | --------------------------------------------------------------------------------------- |
-| `read`  | roʻyxat/koʻrish — `models list`, `providers status`, `logs`, `usage`, `cost`            |
-| `write` | read **+** sozlash/qoʻllash — `setup-codex`, `keys add`, `config set`, kombinatsiyalar  |
-| `admin` | write **+** boshqarish — `tokens` CRUD, provayderlar qoʻshish, xizmatlar, policy, oauth |
+| Qo'llash doirasi | qila oladi                                                                               |
+| ---------------- | ---------------------------------------------------------------------------------------- |
+| `read`           | list/inspect — `models list`, `providers status`, `logs`, `usage`, `cost`                |
+| `write`          | o'qing**+** configure/apply — `setup-codex`, `config set`, kombinatsiyalar               |
+| `admin`          | yozish**+** — `tokens` CRUD boshqaring, provayderlar, xizmatlar, siyosat, oauth qo‘shing |
 
-Server har bir yoʻnalish talab qiladigan qamrovni HTTP metodidan
-(`GET`→read, oʻzgartirishlar→write) hamda maxfiy boʻlimlar uchun admin ruxsat roʻyxatidan
-(`/api/cli/tokens`, `/api/providers` oʻzgartirishlari, `/api/oauth`, `/api/services`, …)
-kelib chiqib aniqlaydi. Qamrovi yetarli boʻlmagan token aniq xabar bilan `403` javobini oladi.
+Server HTTP usulidan (`GET` → o‘qish, mutatsiyalar → yozish) hamda sezgir yuzalar (`/api/cli/tokens`, `/api/providers` mutatsiyalari, `/api/oauth`, `/api/services`, …) uchun administrator ruxsatnomalari ro‘yxatidan har bir marshrut talab qiladigan qamrovni aniqlaydi. Miqdori yetarli boʻlmagan token aniq xabar bilan `403` oladi.
 
-> Jarayonlarni ishga tushiradigan yoʻnalishlar (`/api/services/*`, `/api/mcp/*`, …)
-> **faqat loopback orqali** ishlaydi — qamrovidan qat’i nazar, masofaviy token ularga hech qachon kira olmaydi.
+> Jarayonlarni keltirib chiqaradigan marshrutlar (`/api/services/*`, `/api/mcp/*`, …) qoladi** faqat orqaga qaytish uchun** — masofaviy token, qamrovidan qat'i nazar, ularga hech qachon erisha olmaydi.
+
+---
+
+## Mashinangizda qoladigan buyruqlar
+
+Ushbu buyruqlar ma'lumotlar bazasida, fayllarda yoki ular ishlaydigan mashina jarayonlarida ishlaydi:
+
+| Buyruq                                                                                                                                                   | Masofaviy server uchun foydalaning                                                 |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `keys add`, `setup`                                                                                                                                      | `providers add <provider>` (`keys add` mos keladigan tugun uchun unga etib boradi) |
+| `keys list`, `providers list`                                                                                                                            | `providers status`                                                                 |
+| `keys remove`                                                                                                                                            | `providers remove <connection>`                                                    |
+| `providers rotate`                                                                                                                                       | `providers edit <connection> --credential-stdin`                                   |
+| `providers test`, `providers test-all`                                                                                                                   | `test <connection>`, `test --all-providers`                                        |
+| `serve`, `stop`, `restart`, `update`, `uninstall`, `backup`, `restore`, `providers validate`, `auth export`, `reset-password`, `reset-encrypted-columns` | Xuddi shu buyruq, o'sha mashinada                                                  |
+
+Masofaviy serverni `--context` yoki `--base-url` bilan nomlaganingizda, ular to'xtaydi, hech narsani o'zgartirmaydi va o'rniga foydalanish uchun buyruqni chop etmaydi. U faqat faol kontekstdan yoki muhitdan kelganda, `keys add`, `keys list`, `keys remove` va `providers rotate` ham to'xtaydi; boshqalar sizning mashinangizda ishlaydi va shunday deyishadi.
+
+`keys add`, `keys list`, `keys remove`, `providers rotate` va `combo` buyruqlari mashinangizning maʼlumotlar bazasiga faqat maqsad mashinangizning shaxsiy serveri boʻlsa va u server oʻchirilgan boʻlsa oʻtadi. Uchta `keys` buyrug'i serverda kerakli marshrutga ega bo'lmaganda ham buni amalga oshiradi. Mashinangizning o'z serveri `PORT` (standart `20128`), `DASHBOARD_PORT` yoki `API_PORT` dagi qayta tiklash manzilini bildiradi. Har qanday boshqa orqaga qaytish porti uzoq serverga tunnel bo'lishi mumkin, shuning uchun u bitta hisoblanadi. Mashinangizning o'z portlaridan biridagi tunnelni ajratib bo'lmaydi: ushbu buyruqlarni bajarishdan oldin uni yoping.
+
+Agar kontekstni saqlaganingizdan so'ng `PORT` o'zgartirsangiz, `default` konteksti eski portni saqlab qoladi va uzoq server sifatida ham hisoblanadi. Yangi port bilan kontekstni saqlang va unga o'ting:
+
+```bash
+omniroute contexts add local --url http://localhost:3000
+omniroute contexts use local
+```
 
 ---
 
@@ -321,13 +343,13 @@ opencode -m omniroute/glm/glm-5.2 "..."          # avval OMNIROUTE_API_KEY ni ek
 
 ---
 
-## Kontekstlarni boshqarish (serverlar orasida almashish)
+## Kontekstlarni boshqarish (serverlar o'rtasida almashish)
 
-Bir **kontekst** saqlangan server (baseUrl + credential + scope) hisoblanadi. `omniroute connect` uni yaratadi va faollashtiradi; shundan so'ng har bir buyruq unga yo'naltiriladi. Ularni `omniroute contexts` yordamida boshqaring va ular orasida almashing:
+A** kontekst** saqlangan serverdir (baseUrl + hisob ma'lumotlari + doirasi). `omniroute connect` birini yaratadi va uni faol qiladi; shundan keyin buyruqlar uni nishonga oladi. `omniroute contexts` yordamida ularni boshqaring va almashtiring:
 
 ```bash
-omniroute contexts list            # barcha kontekstlar; faol bo'lgani ● bilan belgilangan
-omniroute contexts current         # faol server, autentifikatsiya holati, doirasi
+omniroute contexts list            # all contexts; the active one is marked ●
+omniroute contexts current         # the active server, auth status, scope
 ```
 
 ```text
@@ -336,43 +358,43 @@ omniroute contexts current         # faol server, autentifikatsiya holati, doira
   | default | http://localhost:20128    | ✗     |       |
 ```
 
-**Serverlarni almashtirish** — har bir keyingi buyruq faol kontekstga amal qiladi:
+**Serverlarni almashtirish** — buyruqlari [kompyuteringizda qoladiganlardan](#commands-that-stay-on-your-machine) tashqari, faol kontekstga amal qiladi:
 
 ```bash
-omniroute contexts use vps         # → endi barcha buyruqlar masofaviy VPSga yuboriladi
-omniroute tokens list              #   (VPSga qarshi ishlaydi)
+omniroute contexts use vps         # → commands now go to the remote VPS
+omniroute tokens list              #   (runs against the VPS)
 
-omniroute contexts use default     # → localhostga qaytish
-omniroute tokens list              #   (mahalliy serverga qarshi ishlaydi)
+omniroute contexts use default     # → back to localhost
+omniroute tokens list              #   (runs against the local server)
 ```
 
-**Kontekstni qo'lda qo'shish** (`connect` o'rniga), tekshirish yoki qayta nomlash:
+**Kontekstni qo'lda qo'shing** ( `connect` o'rniga), tekshiring yoki nomini o'zgartiring:
 
 ```bash
 omniroute contexts add staging --url https://staging.example.com:20128 \
-  --access-token oma_live_xxxx --scope write --description "staging qutisi"
-omniroute contexts show staging    # bir kontekst uchun to'liq ma'lumotlar
+  --access-token oma_live_xxxx --scope write --description "staging box"
+omniroute contexts show staging    # full details for one context
 omniroute contexts rename staging stg
 ```
 
-**Kontekstni o'chirish** — tasdiqlashni so'raydi; uni o'tkazib yuborish uchun `--yes` ni kiriting (skriptlar / interaktiv bo'lmagan qobiqlar uchun talab qilinadi, aks holda ular xavfsiz tarzda rad etiladi):
+**Kontekstni olib tashlang** — tasdiqlash uchun takliflar; uni o'tkazib yuborish uchun `--yes` o'ting (aks holda xavfsiz ravishda rad etiladigan skriptlar / interaktiv bo'lmagan qobiqlar uchun talab qilinadi):
 
 ```bash
 omniroute contexts remove stg --yes
 ```
 
-> `default` (localhost) o'chirilmaydi. Faol kontekstni o'chirish `default` ga qaytadi. Maslahat: kontekstni o'chirish faqat **mahalliy** saqlangan hisobga olish ma'lumotlarini o'chiradi — kirishni butunlay to'xtatish uchun serverdagi tokenni `omniroute tokens revoke <id>` yordamida bekor qiling.
+> `default` (localhost) o'chirilmaydi. Faol kontekstni olib tashlash `default` ga qaytadi. Maslahat: kontekstni olib tashlash faqat o'chirib tashlaydi** mahalliy** saqlangan hisob ma'lumotlari — kirishni o'chirish uchun serverdagi tokenni `omniroute tokens revoke <id>` bilan bekor qiladi.
 
-**Kontekstlarni eksport / import qilish** (masalan, ularni mashinalar orasida ko'chirish uchun). Eksportlar sukut bo'yicha hisobga olish ma'lumotlarini, shu jumladan fayl zaxirasi tomonidan saqlangan hisobga olish ma'lumotlarini ham o'tkazib yuboradi. Ko'chma, hisobga olish ma'lumotlarini o'z ichiga olgan zaxira nusxasi kerak bo'lganda `--include-secrets` dan aniq foydalaning:
+**Eksport / import** kontekstlar (masalan, ularni mashinalar o'rtasida ko'chirish uchun). Eksportlar sukut boʻyicha hisob maʼlumotlarini, shu jumladan fayl zaxirasi tomonidan saqlangan hisob maʼlumotlarini oʻtkazib yuboradi. Portativ hisobga olish ma'lumotlariga ega zahira zarur bo'lganda `--include-secrets` aniq foydalaning:
 
 ```bash
-omniroute contexts export --out contexts.json     # tahrirlangan; sukut bo'yicha manzil: stdout
+omniroute contexts export --out contexts.json     # redacted; default destination: stdout
 omniroute contexts export --include-secrets --out private-contexts.json
-omniroute contexts import contexts.json            # ustiga yozish; mavjudlarini saqlash uchun --merge
-omniroute contexts migrate --yes                  # eski oddiy matnli tokenlarni kalit zanjiriga ko'chirish
+omniroute contexts import contexts.json            # overwrite; --merge to keep existing
+omniroute contexts migrate --yes                  # move legacy plaintext tokens to keychain
 ```
 
-`--include-secrets` eksport qilishdan oldin kalit zanjiri havolalarini hal qiladi va agar biron bir havolali hisobga olish ma'lumotlari o'qib bo'lmasa, xatolik yuz beradi. `--no-secrets` har doim ustunlik qiladi. Eksport fayllari `0600` rejimida atomik tarzda yoziladi. Aniqlangan sirni o'z ichiga olgan eksportni maxfiy material sifatida qabul qiling. Foydalanish mumkin bo'lgan OS kalit zanjiri bo'lmagan boshsiz tizimlarda, CLI `config.json` ga `0600` rejimida qaytadi va bir martalik ogohlantirishni chop etadi; sukut bo'yicha eksport bu rejimda tahrirlangan holda qoladi.
+`--include-secrets` kalit zanjiri havolalarini eksport qilishdan oldin hal qiladi va agar havola qilingan hisob maʼlumotlarini oʻqib boʻlmasa, ishlamay qoladi. `--no-secrets` har doim ustunlik qiladi. Eksport fayllari `0600` rejimi bilan atomik tarzda yoziladi. Yashirin ma'lumotga ega bo'lgan eksportni maxfiy material sifatida ko'rib chiqing. Foydalanish mumkin bo'lgan OS kaliti bo'lmagan boshsiz tizimlarda CLI `0600` rejimi bilan `config.json` ga qaytadi va bir martalik ogohlantirishni chop etadi; standart eksport ushbu rejimda tahrirlangan holda qoladi.
 
 ---
 

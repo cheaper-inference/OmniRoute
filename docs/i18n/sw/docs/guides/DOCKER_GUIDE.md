@@ -15,6 +15,7 @@
 - [Ugumu wa chombo](#container-hardening)
 - [Inasanidi zana za mwenyeji CLI wakati OmniRoute inaendeshwa katika Docker](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
 - [Redis Sidecar](#redis-sidecar)
+- [Qdrant Sidecar](#qdrant-sidecar)
 - [Uzalishaji Tunga](#production-compose)
 - [Hatua za Dockerfile](#dockerfile-stages)
 - [Vigezo Muhimu vya Mazingira](#critical-environment-variables)
@@ -229,6 +230,49 @@ Vigezo vinavyohusiana vya mazingira:
 docker compose up -d --scale redis=0
 ```
 
+## Qdrant Sidecar
+
+Wasifu wa `memory` unaendesha Qdrant kama duka la hiari la vekta. Angalia [mfumo wa Kumbukumbu](../frameworks/MEMORY.md) kwa wakati wa kuutumia.
+
+Usakinishaji mpya hauhitaji hatua ya ziada: `docker compose --profile memory up -d` huunda sauti tupu.
+
+### Kuboresha sauti Qdrant iliyopo
+
+Qdrant haitumii kuruka matoleo madogo kwenye nodi moja: kila mwanzo huhamisha hifadhi kutoka kwa madogo yaliyotangulia. Kuanzisha picha ya sasa kwenye sauti ya zamani kunaweza kuacha wakati wa kuanza kwa `Failed to read segment state`. Pitia kiasi cha `omniroute-qdrant-data` kupitia kiraka kipya cha kila mtoto kabla ya kuanza faili mpya ya kutunga.
+
+1. Simamisha gari la kando na uhifadhi nakala ya kiasi katika saraka ya sasa:
+
+   ```bash
+   docker compose --profile memory rm --stop --force qdrant
+   docker run --rm --entrypoint tar \
+     -v omniroute-qdrant-data:/qdrant/storage:ro -v "$PWD:/backup" \
+     docker.io/qdrant/qdrant:v1.17.1 czf /backup/qdrant-storage.tgz -C /qdrant/storage .
+   ```
+
+2. Anzisha kila toleo mara moja, kwa mpangilio. Kitanzi kinasimama kwenye toleo la kwanza ambalo halianzi au halijawa tayari:
+
+   ```bash
+   for version in v1.17.1 v1.18.3 v1.19.2 v1.20.4; do
+     if ! docker run -d --name qdrant-upgrade -p 127.0.0.1:6333:6333 \
+       -v omniroute-qdrant-data:/qdrant/storage "docker.io/qdrant/qdrant:$version"; then
+       echo "Qdrant $version did not start. Free port 6333 and remove any leftover qdrant-upgrade container."
+       break
+     fi
+     if ! timeout 300 bash -c 'until curl -fs -o /dev/null http://127.0.0.1:6333/readyz; do sleep 2; done'; then
+       docker logs --tail 50 qdrant-upgrade
+       echo "Qdrant $version did not become ready"
+       break
+     fi
+     docker stop qdrant-upgrade && docker rm qdrant-upgrade
+   done
+   ```
+
+3. Anzisha gari la kando tena: `docker compose --profile memory up -d`.
+
+Ruka matoleo ambayo sauti yako tayari imewashwa. OmniRoute v3.8.55 na kusafirishwa mapema Qdrant v1.12.4, na v3.8.56 kusafirishwa v1.17.1; kitanzi huanza saa v1.17.1 kwa sababu hufungua hifadhi iliyoandikwa na v1.12.4.
+
+Ikiwa hatua itashindikana, ondoa chombo `qdrant-upgrade` na urejeshe `qdrant-storage.tgz` kwenye sauti kabla ya kujaribu tena. OmniRoute inaendelea kufanya kazi wakati huo huo: urejeshaji unarudi kwenye duka la ndani wakati Qdrant haipatikani.
+
 ## Uzalishaji Tunga
 
 Kwa taswira ya uzalishaji iliyotengwa inayoendeshwa pamoja na dev, tumia `docker-compose.prod.yml`.
@@ -239,7 +283,7 @@ Kwa taswira ya uzalishaji iliyotengwa inayoendeshwa pamoja na dev, tumia `docker
 | Mlango chaguomsingi wa dashibodi | `PROD_DASHBOARD_PORT=20130` (iliyopangwa kwa `${DASHBOARD_PORT:-20128}` ya ndani)        |
 | Lango chaguomsingi API           | `PROD_API_PORT=20131`                                                                    |
 | Picha                            | `omniroute:prod` (iliyojengwa kutoka kwa lengo la `runner-cli` )                         |
-| chombo cha Redis                 | `omniroute-redis-prod` (`redis:8.8.5`, kiasi cha `redis-prod-data` kilichotolewa)        |
+| chombo cha Redis                 | `omniroute-redis-prod` (`redis:8.8.6`, kiasi cha `redis-prod-data` kilichotolewa)        |
 | Kiasi cha data                   | `omniroute-prod-data` (iliyopewa jina, iliendelea katika ujenzi upya)                    |
 | Vipimo vya afya                  | `node healthcheck.mjs` + `redis-cli ping`, na `depends_on` iliyofungwa kwenye Redis afya |
 
@@ -256,7 +300,7 @@ docker compose -f docker-compose.prod.yml logs -f
 docker compose -f docker-compose.prod.yml down
 ```
 
-Rafu ya prod inaendeshwa sambamba na utunzi wa dev (majina ya kontena, bandari, na ujazo tofauti), kwa hivyo unaweza kuendelea kurudia ndani wakati uzalishaji unasalia.
+Rafu ya bidhaa inaendeshwa sambamba na utunzi wa usanidi (majina ya kontena, bandari, na ujazo tofauti), kwa hivyo unaweza kuendelea kurudia ndani wakati uzalishaji ukisalia.
 
 ## Hatua za Dockerfile
 
@@ -442,7 +486,7 @@ volumes:
   omniroute-data:
 ```
 
-Caddy huweka vichwa vya kawaida vya usambazaji kwa chombo cha juu cha mkondo. OmniRoute hutumia `NEXT_PUBLIC_BASE_URL` kama asili ya kisheria ya umma kwa simu za nyuma OAuth na kuunda viungo vya umma; dashibodi iliyothibitishwa huandika tumia maombi ya asili moja pamoja na ulinzi CSRF wa kikao. Washa `OMNIROUTE_TRUST_PROXY` kwa matumizi ya hali ya juu pekee ambapo unataka OmniRoute kwa makusudi kupata asili ya umma kutoka kwa vichwa vinavyoaminika vilivyotumwa badala ya usanidi wazi.
+Caddy huweka vichwa vya kawaida vya usambazaji kwa chombo cha juu cha mkondo. OmniRoute hutumia `NEXT_PUBLIC_BASE_URL` kama asili ya kisheria ya umma kwa simu za nyuma OAuth na kuunda viungo vya umma; dashibodi iliyothibitishwa huandika tumia maombi ya asili moja pamoja na ulinzi CSRF wa kikao. Washa `OMNIROUTE_TRUST_PROXY` kwa matumizi ya hali ya juu pekee ambapo unataka OmniRoute kimakusudi kupata asili ya umma kutoka kwa vichwa vinavyoaminika vilivyotumwa badala ya usanidi wazi.
 
 ## Cloudflare Quick Tunnel
 

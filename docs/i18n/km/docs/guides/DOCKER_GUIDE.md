@@ -11,10 +11,11 @@
 - [រត់រហ័ស](#quick-run)
 - [ជាមួយឯកសារបរិស្ថាន](#with-environment-file)
 - [Docker តែង](#docker-compose)
-- [ទម្រង់ដែលមាន](#available-profiles)
+- [កម្រងព័ត៌មានដែលមាន](#available-profiles)
 - [ការឡើងរឹងនៃធុង](#container-hardening)
 - [កំណត់រចនាសម្ព័ន្ធឧបករណ៍ CLI ម៉ាស៊ីននៅពេល OmniRoute ដំណើរការក្នុង Docker](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
 - [Redis Sidecar](#redis-sidecar)
+- [Qdrant Sidecar](#qdrant-sidecar)
 - [សមាសភាពផលិតកម្ម](#production-compose)
 - [ដំណាក់កាល Dockerfile](#dockerfile-stages)
 - [អថេរបរិស្ថានសំខាន់](#critical-environment-variables)
@@ -229,6 +230,49 @@ OmniRoute ពឹងផ្អែកលើ Redis ដើម្បីគាំទ្
 docker compose up -d --scale redis=0
 ```
 
+## Qdrant Sidecar
+
+ទម្រង់ `memory` ដំណើរការ Qdrant ជាហាងវ៉ិចទ័រស្រេចចិត្ត។ មើល [ប្រព័ន្ធ Memory](../frameworks/MEMORY.md) សម្រាប់ពេលណាត្រូវប្រើវា។
+
+ការដំឡើងថ្មីមិនត្រូវការជំហានបន្ថែមទេ៖ `docker compose --profile memory up -d` បង្កើតបរិមាណទទេ។
+
+### ធ្វើបច្ចុប្បន្នភាពកម្រិតសំឡេង Qdrant ដែលមានស្រាប់
+
+Qdrant មិនគាំទ្រការរំលងកំណែតូចនៅលើថ្នាំងតែមួយទេ៖ ការចាប់ផ្តើមនីមួយៗផ្លាស់ទីកន្លែងផ្ទុកពីអនីតិជនពីមុន។ ការចាប់ផ្ដើមរូបភាពបច្ចុប្បន្ននៅលើកម្រិតសំឡេងចាស់អាចបញ្ឈប់នៅពេលចាប់ផ្ដើមជាមួយ `Failed to read segment state`។ បោះជំហានកម្រិតសំឡេង `omniroute-qdrant-data` តាមរយៈបំណះចុងក្រោយបំផុតនៃអនីតិជននីមួយៗ មុនពេលអ្នកចាប់ផ្តើមឯកសារតែងថ្មី។
+
+1. បញ្ឈប់រថយន្តចំហៀង ហើយរក្សាទុកច្បាប់ចម្លងនៃបរិមាណនៅក្នុងថតបច្ចុប្បន្ន៖
+
+   ```bash
+   docker compose --profile memory rm --stop --force qdrant
+   docker run --rm --entrypoint tar \
+     -v omniroute-qdrant-data:/qdrant/storage:ro -v "$PWD:/backup" \
+     docker.io/qdrant/qdrant:v1.17.1 czf /backup/qdrant-storage.tgz -C /qdrant/storage .
+   ```
+
+2. ចាប់ផ្តើមកំណែនីមួយៗម្តង តាមលំដាប់លំដោយ។ រង្វិលជុំឈប់នៅកំណែដំបូងដែលមិនចាប់ផ្តើម ឬមិនទាន់រួចរាល់៖
+
+   ```bash
+   for version in v1.17.1 v1.18.3 v1.19.2 v1.20.4; do
+     if ! docker run -d --name qdrant-upgrade -p 127.0.0.1:6333:6333 \
+       -v omniroute-qdrant-data:/qdrant/storage "docker.io/qdrant/qdrant:$version"; then
+       echo "Qdrant $version did not start. Free port 6333 and remove any leftover qdrant-upgrade container."
+       break
+     fi
+     if ! timeout 300 bash -c 'until curl -fs -o /dev/null http://127.0.0.1:6333/readyz; do sleep 2; done'; then
+       docker logs --tail 50 qdrant-upgrade
+       echo "Qdrant $version did not become ready"
+       break
+     fi
+     docker stop qdrant-upgrade && docker rm qdrant-upgrade
+   done
+   ```
+
+3. ចាប់ផ្តើមរថយន្តចំហៀងម្តងទៀត៖ `docker compose --profile memory up -d`។
+
+រំលងកំណែដែលកម្រិតសំឡេងរបស់អ្នកបានដំណើរការរួចហើយ។ OmniRoute v3.8.55 និងមុនបានដឹកជញ្ជូន Qdrant v1.12.4 និង v3.8.56 ដឹកជញ្ជូន v1.17.1; រង្វិលជុំចាប់ផ្តើមនៅ v1.17.1 ព្រោះវាបើកការផ្ទុកដែលសរសេរដោយ v1.12.4 ។
+
+ប្រសិនបើជំហានមួយបរាជ័យ សូមដកធុង `qdrant-upgrade` ហើយស្ដារ `qdrant-storage.tgz` ទៅក្នុងកម្រិតសំឡេង មុនពេលអ្នកព្យាយាមម្តងទៀត។ OmniRoute បន្តដំណើរការក្នុងពេលដំណាលគ្នា៖ ការទាញយកត្រឡប់ទៅហាងក្នុងស្រុកវិញ នៅពេលដែល Qdrant មិនអាចទៅដល់បាន។
+
 ## សមាសភាពផលិតកម្ម
 
 សម្រាប់រូបថតផលិតកម្មដាច់ដោយឡែកដែលដំណើរការជាមួយ dev សូមប្រើ `docker-compose.prod.yml`។
@@ -239,7 +283,7 @@ docker compose up -d --scale redis=0
 | ច្រកផ្ទាំងគ្រប់គ្រងលំនាំដើម | `PROD_DASHBOARD_PORT=20130` (គូសផែនទីទៅ `${DASHBOARD_PORT:-20128}` ខាងក្នុង)          |
 | ច្រក API លំនាំដើម      | `PROD_API_PORT=20131`                                                             |
 | រូបភាព               | `omniroute:prod` (សាងសង់ពីគោលដៅ `runner-cli` )                                      |
-| ធុង Redis            | `omniroute-redis-prod` (`redis:8.8.5`, បរិមាណ `redis-prod-data` ឧទ្ទិស)              |
+| ធុង Redis            | `omniroute-redis-prod` (`redis:8.8.6`, បរិមាណ `redis-prod-data` ឧទ្ទិស)              |
 | បរិមាណទិន្នន័យ          | `omniroute-prod-data` (ដាក់ឈ្មោះ បន្តសាងសង់ឡើងវិញ)                                     |
 | ការពិនិត្យសុខភាព        | `node healthcheck.mjs` + `redis-cli ping`, ជាមួយ `depends_on` gated លើ Redis សុខភាព |
 
@@ -411,7 +455,7 @@ services:
 
 ## Docker តែងជាមួយ Caddy (HTTPS Auto-TLS)
 
-OmniRoute អាចត្រូវបានលាតត្រដាងដោយសុវត្ថិភាពដោយប្រើការផ្តល់ SSL ដោយស្វ័យប្រវត្តិរបស់ Caddy ។ ធានាឱ្យប្រាកដថា DNS នៃដែនរបស់អ្នកកត់ត្រាពិន្ទុទៅ IP របស់ម៉ាស៊ីនមេរបស់អ្នក។
+OmniRoute អាចត្រូវបានលាតត្រដាងដោយសុវត្ថិភាពដោយប្រើការផ្តល់ SSL ដោយស្វ័យប្រវត្តិរបស់ Caddy ។ ធានាឱ្យប្រាកដ DNS A record របស់ដែនរបស់អ្នកចង្អុលទៅ IP របស់ម៉ាស៊ីនមេរបស់អ្នក។
 
 ```yaml
 services:
@@ -442,7 +486,7 @@ volumes:
   omniroute-data:
 ```
 
-Caddy កំណត់បឋមកថាបញ្ជូនបន្តស្តង់ដារសម្រាប់កុងតឺន័រខាងលើ។ OmniRoute ប្រើ `NEXT_PUBLIC_BASE_URL` ជាប្រភពដើមសាធារណៈ Canonical សម្រាប់ការហៅត្រឡប់ OAuth និងបង្កើតតំណភ្ជាប់សាធារណៈ។ ផ្ទាំងគ្រប់គ្រងដែលបានផ្ទៀងផ្ទាត់ការសរសេរប្រើសំណើដើមដូចគ្នា បូកនឹងការការពារ CSRF ដែលចងភ្ជាប់សម័យ។ បើកតែ `OMNIROUTE_TRUST_PROXY` សម្រាប់ការដាក់ពង្រាយកម្រិតខ្ពស់ ដែលអ្នកមានបំណងចង់ឱ្យ OmniRoute ទាញយកប្រភពដើមសាធារណៈពីបឋមកថាដែលបានបញ្ជូនបន្តដែលគួរឱ្យទុកចិត្តជំនួសឱ្យការកំណត់រចនាសម្ព័ន្ធច្បាស់លាស់។
+Caddy កំណត់បឋមកថាបញ្ជូនបន្តស្តង់ដារសម្រាប់កុងតឺន័រខាងលើ។ OmniRoute ប្រើ `NEXT_PUBLIC_BASE_URL` ជាប្រភពដើមសាធារណៈ Canonical សម្រាប់ការហៅត្រឡប់ OAuth និងបង្កើតតំណភ្ជាប់សាធារណៈ។ ផ្ទាំងគ្រប់គ្រងដែលបានផ្ទៀងផ្ទាត់ការសរសេរប្រើសំណើដើមដូចគ្នា បូកនឹងការការពារ CSRF ដែលចងភ្ជាប់សម័យ។ បើកដំណើរការតែ `OMNIROUTE_TRUST_PROXY` សម្រាប់ការដាក់ពង្រាយកម្រិតខ្ពស់ ដែលអ្នកមានបំណងចង់ OmniRoute ទាញយកប្រភពដើមសាធារណៈពីបឋមកថាដែលបានបញ្ជូនបន្តដែលគួរឱ្យទុកចិត្តជំនួសឱ្យការកំណត់រចនាសម្ព័ន្ធច្បាស់លាស់។
 
 ## Cloudflare Quick Tunnel
 

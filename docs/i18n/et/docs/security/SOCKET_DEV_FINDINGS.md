@@ -4,67 +4,44 @@
 
 ---
 
-> **Käsitlusala märkus:** `socket.yml` konfigureerib Socket.dev-i registripoolse npm-i artefakti avaldamisjärgse kontrolli (eiratud teed paketti mittekuuluva sisu jaoks, näiteks `tests/`, `docs/` ja koostearuanded). See ei seadista CI/PR-i ühendamise kontrollväravat — ükski töövoog kataloogis `.github/workflows`, ükski `package.json`-i skript ega ükski `Makefile`-i sihtmärk ei käivita Socket.dev-i.
+> **Märkus ulatuse kohta:** `socket.yml` konfigureerib Socket.devi registripoolse npm-artefakti avaldamisjärgse kontrolli (eirata tarnimata sisu (nt `tests/`, `docs/` ja ehitusaruanded) teid). See ei ühenda CI/PR -ühendamisväravat — ei `.github/workflows` töövoogu, `package.json` skripti ega `Makefile` sihtmärki ei kutsu Socket.dev.
 
-See dokument on hooldaja koostatud kinnitus kuue
-`AI tuvastatud potentsiaalse pahavara` leiu kohta, mis tuvastati versioonis `omniroute@3.8.5`, ning
-versioonis `omniroute@3.8.6` rakendatud leevendusmeetmete kohta. Selle eesmärgid on järgmised:
+See dokument on hooldaja kinnitatud kinnitus kuuele `AI-detected potential malware` leiule, mis on esitatud `omniroute@3.8.5` vastu, ja `omniroute@3.8.6` rakendatud leevendustele. See eksisteerib nii:
 
-1. Turbekonveieri haldajatel on üks viiteallikas, millele osutada, kui neil on vaja
-   hinnata leide tegeliku lähtekoodi põhjal.
-2. Tulevased tehisintellektil põhinevad skannerid saavad tuvastada hooldaja allkirjastatud kinnituse, et iga
-   märgistatud tee on tahtlik, vabatahtlikult kasutatav ja dokumenteeritud.
-3. Meil on kirjalik ülevaade sellest, _miks_ iga väljakutsekoht on just sellise kujuga —
-   et tulevane refaktoreerimine ei tooks kogemata uuesti sisse tunnusmustrit, mis
-   teadlikult eemaldati.
+1. Turvatoru operaatoritel on üksainus viide, kui neil on vaja tulemusi hinnata tegeliku allika suhtes.
+2. Tulevased AI skannerid saavad tuvastada hooldaja allkirjastatud väite, et iga märgistatud tee on tahtlik, vabatahtlik ja dokumenteeritud.
+3. Meil on kirjalik ülestähendus selle kohta, _miks_ iga kõnesait on kujundatud nii, nagu see on —, et tulevane refaktor ei võtaks kogemata uuesti kasutusele sõrmejälge, mis tahtlikult eemaldati.
 
-Kui haldate skannerit, mis märgistab pärast v3.8.6 leevendusmeetmete avaldamist mõne
-alltoodud väljakutsekoha uuesti, avage palun probleem koos kontrollijäljega ja
-me täiendame siinset kinnitust.
+Kui kasutate skannerit, mis pärast v3.8.6 leevendusmeetmete tarnimist märgistab uuesti mõne alloleva kõne saidi, avage skannimisjäljega seotud probleem ja me pikendame kinnitust siin.
 
 ---
 
-## §1 — MITM-i juur-CA installimine (`77484.js`)
+## §1 — MITM juur-CA installimine (`77484.js`)
 
-**Lähtefailid**:
+**Lähtefailid** :
 
-- `src/mitm/cert/install.ts` — avalikud `installCert()` / `uninstallCert()`,
-  platvormipõhised `installCertWindows/Mac/Linux`.
-- `src/mitm/systemCommands.ts` — ühised `execFile` / `spawn` / PowerShelli
-  abifunktsioonid, mida installimisteed kasutavad.
+- `src/mitm/cert/install.ts` — avalik `installCert()` / `uninstallCert()`, platvormipõhine `installCertWindows/Mac/Linux`.
+- `src/mitm/systemCommands.ts` — jagatud `execFile` / `spawn` / PowerShell abistajad, mida installiteed kasutavad.
 
-**Käivitaja**: kasutaja klõpsab kohalikul juhtpaneelil aadressil
-`/dashboard/cli-tools/mitm` valikut „Luba MITM-puhverserver“. Marsruut on juurdepääsetav ainult tagasisideaadressilt — vt ranget reeglit nr 17 failis
-`CLAUDE.md` ja `src/server/authz/routeGuard.ts::isLocalOnlyPath()`. Tunneli kaudu lekkinud
-JWT **ei saa** seda kooditeed käivitada.
+**Päästik** : kasutaja käivitab MITM serveri kohalikul armatuurlaual, `/dashboard/tools/agent-bridge` s või `/dashboard/cli-code/antigravity` Antigravity -kaardil või klõpsab** Usaldussertifikaat** esimesel lehel. Marsruudid on ainult kohalikud — vt kõva reeglit #17 `CLAUDE.md` ja `src/server/authz/routeGuard.ts::isLocalOnlyPath()`. Tunneli kaudu paljastatud lekkinud JWT** ei saa** käivitage see kooditee.
 
-**Tehtavad privilegeeritud toimingud (platvormide kaupa)**:
+**Tehtud privilegeeritud toimingud (platvormi kohta)** :
 
-| OS                     | Käsk/käsud                                                                                                        |
+| OS                     | Käsklus(ed)                                                                                                       |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | Windows                | `certutil -addstore Root <cert>` UAC kaudu                                                                        |
 | macOS                  | `sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain <cert>`                     |
 | Linux                  | `sudo cp <cert> <distro-trust-dir>` + `sudo update-ca-certificates` (Debian) / `sudo update-ca-trust` (RHEL/SUSE) |
-| Linux+Firefox/Chromium | profiilipõhine NSS-i andmebaasi uuendamine käsuga `certutil -d sql:<profile>`                                     |
+| Linux+Firefox/Chromium | profiilipõhine NSS DB värskendus `certutil -d sql:<profile>` kaudu                                                |
 
-Need on samad käsud, mida kasutavad `mitmproxy`, Charles Proxy, Fiddler ja
-Caddy. Nende olemasolu OmniRoute'is on dokumenteeritud failis
-`docs/security/STEALTH_GUIDE.md`.
+Need on samad käsud, mida kasutavad `mitmproxy`, Charles Proxy, Fiddler ja Caddy. Asjaolu, et need on OmniRoute olemas, on dokumenteeritud aadressil `docs/security/STEALTH_GUIDE.md`.
 
-**v3.8.6 leevendusmeede**:
+**v3.8.6 leevendamine** :
 
-- `runElevatedPowerShell()` ei kasuta enam argumenti `-EncodedCommand <base64utf16le>`.
-  Kõrgendatud õigustega käivitatav sisu kirjutatakse iga väljakutse jaoks eraldi ajutisse `.ps1` faili (režiim 0o600,
-  privaatses `mkdtempSync` kataloogis) ja sellele viidatakse argumendiga `-File`. Fail
-  kustutatakse plokis `finally`. See eemaldab Socket.dev-i tehisintellekti
-  klassifikaatori märgistatud tüüpilise
-  PowerShelli kaudu base64-kodeeringuga õiguste tõstmise signatuuri.
-- `installCertWindows` sisaldab tekstisisest `SECURITY-AUDITOR-NOTE:` plokki,
-  mis viitab siia.
+- `runElevatedPowerShell()` ei kasuta enam `-EncodedCommand <base64utf16le>`. Kõrgendatud kasulik koormus kirjutatakse kõne kohta ajutisse `.ps1` faili (režiim 0o600, privaatses `mkdtempSync` -kataloogis) ja sellele viidatakse `-File` kaudu. Fail on `finally` is lahti linkitud. See eemaldab õpiku base64-elevation-via-PowerShell -sõrmejälje, mille märgib Socket.devi AI klassifikaator.
+- `installCertWindows` kannab siia suunatud `SECURITY-AUDITOR-NOTE:` -plokki.
 
-**Miks me selle säilitame**: MITM-puhverserver on dokumenteeritud funktsioon, mida kasutatakse failides
-`docs/security/STEALTH_GUIDE.md` ja `docs/frameworks/MITM-PROXY.md`. Selle eemaldamine
-rikuks agendisilla funktsioonikomplekti.
+**Miks me seda hoiame** : MITM puhverserver on dokumenteeritud funktsioon, mida kasutavad `docs/security/STEALTH_GUIDE.md` ja `docs/frameworks/AGENTBRIDGE.md`. Selle eemaldamine rikuks agent-silla funktsioonikomplekti.
 
 ---
 
@@ -132,41 +109,26 @@ funktsiooni `execFileWithPassword` puhul `sudo`-käsu käivitamiseks.
 
 ---
 
-## §4 / §6 — 9routeri teenusejärelevalve (`api/services/9router/{start,restart}/route.js`)
+## §4 / §6 — 9ruuteri teenuse järelevaataja (`api/services/9router/{start,restart}/route.js`)
 
-**Lähtefailid**:
+**Lähtefailid** :
 
-- `src/app/api/services/9router/_lib.ts` — järelevalve tehasefunktsioon.
+- `src/app/api/services/9router/_lib.ts` — järelevaataja tehas.
 - `src/app/api/services/9router/{start,stop,restart,status,install,update,auto-start}/route.ts`.
-- `src/lib/services/ServiceSupervisor.ts` — üldotstarbeline protsessi käivitamine / seisundikontroll / logipuhver.
+- `src/lib/services/ServiceSupervisor.ts` — üldine spawn / terviseküsitlus / logi-puhver.
 
-**Käivitaja**: kasutaja klõpsab kohaliku töölaua manustatud teenuste lehel nuppu
-„Installi“ / „Käivita“.
+**Päästik** : kasutaja klõpsab kohaliku armatuurlaua manustatud teenuste lehel nuppu "Install" / "Start".
 
-**Juba rakendatud kaitsemeetmed**:
+**Juba paigas kaitsed** :
 
-- Kõik marsruudid `/api/services/*` on faili
-  `src/server/authz/routeGuard.ts` kohaselt `LOCAL_ONLY` (range reegel nr 17).
-  Tagasisideaadressi nõude jõustamine toimub enne mis tahes autentimiskontrolli
-  — lekkinud JWT-ga ei ole neile võimalik ligi pääseda.
-- 9routeri andmebaasirida luuakse väärtustega `status='not_installed', auto_start=0`
-  (vt `src/lib/db/migrations/071_services.sql:19`). Teenus **ei käivitu**
-  esmakordsel käivitamisel.
-- Funktsiooni `spawn()` kutsutakse binaarfaili teega, mille tagastab
-  `resolveSpawnArgs(apiKey, PORT)` failis `src/lib/services/installers/ninerouter.ts`;
-  see funktsioon kasutab toetatud binaarfailide fikseeritud lubatud loendit.
-- Standardväljund ja standardveavoog puhverdatakse mälus (5 MB piirang, vt
-  `_lib.ts`) — kettale ei kirjutata midagi, välja arvatud juhul, kui kasutaja
-  lubab töölaualt logimise.
+- Kõik `/api/services/*` marsruudid on LOCAL_ONLY `src/server/authz/routeGuard.ts` kohta (kõva reegel #17). Loopback jõustamine toimub enne autentimiskontrolli — lekkinud JWT ei jõua neile kätte.
+- 9ruuteri DB rida on külvatud kui `status='not_installed', auto_start=0` (vt `src/lib/db/migrations/071_services.sql:19`). Teenus teeb** mitte** alustada esimesel käivitamisel.
+- `spawn()` kutsutakse kahendarvuga, mille `resolveSpawnArgs(apiKey, PORT)` tagastab `src/lib/services/installers/ninerouter.ts`, mis on toetatud kahendfailide fikseeritud lubatud loend.
+- Stdout/stderr on mällu puhverdatud (5 MB cap, vt `_lib.ts`) — ei kirjuta kettale, välja arvatud juhul, kui kasutaja lubab armatuurlaualt logimist.
 
-**v3.8.6 leevendus**: funktsionaalseid muudatusi pole. Minimaalne koostamisprofiil
-(`OMNIROUTE_BUILD_PROFILE=minimal`) asendab faili
-`src/lib/services/installers/ninerouter.ts` tühifunktsiooniga nende kasutajate
-jaoks, kes soovivad kõrgendatud õigustega kooditeed paketist füüsiliselt
-eemaldada.
+**v3.8.6 leevendamine** : funktsionaalne muutus puudub. Minimaalne ehitusprofiil (`OMNIROUTE_BUILD_PROFILE=minimal`) asendab `src/lib/services/installers/ninerouter.ts` tünniga kasutajatele, kes soovivad privilegeeritud teed komplektist füüsiliselt eemaldada.
 
-**Miks me selle alles jätame**: 9router on valikuline kohalikult installitav
-kaasteenus (analoogne WordPressi pistikprogrammiga) — rangelt nõusolekupõhine.
+**Miks me seda hoiame** : 9ruuter on valikuline kohapeal installitav kaasteenus (mõelge: WordPressi-stiilis pistikprogramm) — on rangelt lubatud.
 
 ---
 

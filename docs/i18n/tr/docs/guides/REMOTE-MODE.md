@@ -4,18 +4,15 @@
 
 ---
 
-OmniRoute'un kendisi başka bir yerde (bir VPS, ev sunucusu veya Tailnet'inizdeki başka bir makine) çalışırken `omniroute` CLI'ını dizüstü bilgisayarınızda çalıştırın.
-`omniroute connect` ile bir kez oturum açarsınız ve bundan sonra **her** CLI komutu
-o uzak sunucuyu hedefler — aynı komutlar, aynı çıktı; yalnızca uzak sunucu üzerinde yürütülür.
+OmniRoute kendisi başka bir yerde çalışırken (bir VPS, bir ev sunucusu, Tailnet'inizdeki başka bir makine) `omniroute` CLI dizüstü bilgisayarınızda çalıştırın. `omniroute connect` ile bir kez oturum açarsınız ve bundan sonra CLI komutları uzak sunucuyu hedefler — aynı komutlar, aynı çıktı, yalnızca uzaktan kumandaya karşı yürütülür. Birkaçı yalnızca üzerinde çalıştıkları makinede işlem yapabilir: bkz. [Makinenizde kalan komutlar](#commands-that-stay-on-your-machine).
 
-Kurulacak ikinci bir araç yoktur: uzak mod, standart `omniroute` CLI'ı ile
-kapsamlandırılmış **erişim token'larını** kullanır.
+Yüklenecek ikinci bir araç yoktur: uzak mod normal `omniroute` CLI plus kapsamıdır** erişim belirteçleri** .
 
 ```bash
-npm install -g omniroute                 # standart CLI
-omniroute connect 192.168.0.15           # oturum açın (parola → kapsamlandırılmış token)
-omniroute models list                    # ← artık UZAK sunucunun modellerini listeler
-omniroute configure codex                # ← uzak katalogdan yerel bir Codex profili yazar
+npm install -g omniroute                 # the normal CLI
+omniroute connect 192.168.0.15           # log in (password → scoped token)
+omniroute models list                    # ← now lists the REMOTE server's models
+omniroute configure codex                # ← writes a local Codex profile from the remote catalog
 ```
 
 ---
@@ -79,21 +76,43 @@ CLI bunu `GET /api/cli/whoami` aracılığıyla doğrular ve aktif bağlam olara
 
 ## Kapsamlar
 
-Hiyerarşik üç seviye (`admin ⊃ write ⊃ read`):
+Üç düzey, hiyerarşik (`admin ⊃ write ⊃ read`):
 
-| Kapsam  | Yapabilecekleri                                                                            |
-| ------- | ------------------------------------------------------------------------------------------ |
-| `read`  | listeleme/inceleme — `models list`, `providers status`, `logs`, `usage`, `cost`            |
-| `write` | read **+** yapılandırma/uygulama — `setup-codex`, `keys add`, `config set`, kombinasyonlar |
-| `admin` | write **+** yönetim — `tokens` CRUD, sağlayıcı ekleme, servisler, politika, oauth          |
+| Kapsam  | Yapabilir                                                                             |
+| ------- | ------------------------------------------------------------------------------------- |
+| `read`  | list/inspect — `models list`, `providers status`, `logs`, `usage`, `cost`             |
+| `write` | Okumak**+** configure/apply — `setup-codex`, `config set`, kombinasyonlar             |
+| `admin` | yazmak**+** — `tokens` CRUD yönetin, sağlayıcılar, hizmetler, politika, oauth ekleyin |
 
-Sunucu, her rotanın gerektirdiği kapsamı HTTP yönteminden
-(`GET`→read, değişiklikler→write) ve hassas yüzeylere yönelik bir admin izin listesinden
-(`/api/cli/tokens`, `/api/providers` değişiklikleri, `/api/oauth`, `/api/services`, …)
-çıkarır. Kapsamı yetersiz bir token, açık bir mesajla birlikte `403` alır.
+Sunucu, HTTP yönteminden (`GET` → okuma,→ yazma mutasyonları) ve hassas yüzeyler için bir yönetici izin verilenler listesinden (`/api/cli/tokens`, `/api/providers` mutasyonları, `/api/oauth`, `/api/services`, …) her rotanın gerektirdiği kapsamı çıkarır. Kapsamı yetersiz olan bir token, net bir mesaj içeren `403` alır.
 
-> İşlem başlatan rotalar (`/api/services/*`, `/api/mcp/*`, …)
-> **yalnızca loopback** erişimine açık kalır — uzak bir token, kapsamı ne olursa olsun bunlara asla erişemez.
+> Süreçleri (`/api/services/*`, `/api/mcp/*`, …) doğuran rotalar kalır** yalnızca geri döngü** — kapsamdan bağımsız olarak uzak bir belirteç onlara asla ulaşamaz.
+
+---
+
+## Makinenizde kalan komutlar
+
+Bu komutlar, üzerinde çalıştıkları makinenin veritabanı, dosyaları veya süreçleri üzerinde çalışır:
+
+| Emretmek                                                                                                                                                 | Uzak sunucu için şunu kullanın:                                          |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `keys add`, `setup`                                                                                                                                      | `providers add <provider>` (`keys add` uyumlu bir düğüm için ona ulaşır) |
+| `keys list`, `providers list`                                                                                                                            | `providers status`                                                       |
+| `keys remove`                                                                                                                                            | `providers remove <connection>`                                          |
+| `providers rotate`                                                                                                                                       | `providers edit <connection> --credential-stdin`                         |
+| `providers test`, `providers test-all`                                                                                                                   | `test <connection>`, `test --all-providers`                              |
+| `serve`, `stop`, `restart`, `update`, `uninstall`, `backup`, `restore`, `providers validate`, `auth export`, `reset-password`, `reset-encrypted-columns` | o makinede aynı komut                                                    |
+
+Uzak bir sunucuyu `--context` veya `--base-url` ile adlandırdığınızda dururlar, hiçbir şeyi değiştirmezler ve bunun yerine kullanılacak komutu yazdırırlar. Yalnızca aktif bağlamdan veya ortamdan geldiğinde `keys add`, `keys list`, `keys remove` ve `providers rotate` de durur; diğerleri makinenize göre hareket eder ve bunu söyler.
+
+`keys add`, `keys list`, `keys remove`, `providers rotate` ve `combo` komutları, yalnızca hedef makinenizin kendi sunucusu olduğunda ve o sunucu kapalı olduğunda makinenizin veritabanına döner. Üç `keys` komutu, sunucunun ihtiyaç duyduğu rotaya sahip olmadığı durumlarda da bunu yapar. Makinenizin kendi sunucusu `PORT` (varsayılan `20128`), `DASHBOARD_PORT` veya `API_PORT` üzerinde bir geridöngü adresi anlamına gelir. Diğer herhangi bir geridöngü bağlantı noktası uzak sunucuya giden bir tünel olabilir, dolayısıyla bir olarak sayılır. Makinenizin kendi bağlantı noktalarından birindeki tüneli birbirinden ayırmak mümkün değildir: bu komutları çalıştırmadan önce tüneli kapatın.
+
+Bir bağlamı kaydettikten sonra `PORT` değiştirirseniz `default` bağlamı eski bağlantı noktasını korur ve uzak sunucu olarak da sayılır. Yeni bağlantı noktasıyla bir bağlam kaydedin ve ona geçin:
+
+```bash
+omniroute contexts add local --url http://localhost:3000
+omniroute contexts use local
+```
 
 ---
 
@@ -319,13 +338,13 @@ opencode -m omniroute/glm/glm-5.2 "..."          # önce OMNIROUTE_API_KEY değe
 
 ---
 
-## Bağlamları Yönetme (sunucular arasında geçiş yapma)
+## Bağlamları yönetme (sunucular arasında geçiş yapma)
 
-Bir **bağlam**, kaydedilmiş bir sunucudur (baseUrl + kimlik bilgisi + kapsam). `omniroute connect` bir bağlam oluşturur ve onu etkin hale getirir; bundan sonra her komut bu bağlamı hedefler. `omniroute contexts` ile bunları yönetin ve aralarında geçiş yapın:
+A** bağlam** kayıtlı bir sunucudur (baseUrl + kimlik bilgileri + kapsamı). `omniroute connect` bir tane yaratır ve onu aktif hale getirir; o andan itibaren komutlar onu hedef alır. `omniroute contexts` ile bunları yönetin ve aralarında geçiş yapın:
 
 ```bash
-omniroute contexts list            # tüm bağlamlar; etkin olan ● ile işaretlenmiştir
-omniroute contexts current         # etkin sunucu, kimlik doğrulama durumu, kapsam
+omniroute contexts list            # all contexts; the active one is marked ●
+omniroute contexts current         # the active server, auth status, scope
 ```
 
 ```text
@@ -334,43 +353,43 @@ omniroute contexts current         # etkin sunucu, kimlik doğrulama durumu, kap
   | default | http://localhost:20128    | ✗     |       |
 ```
 
-**Sunucular arasında geçiş yapın** — sonraki her komut etkin bağlamı takip eder:
+**Sunucuları değiştir** — komutları, [makinenizde kalanlar](#commands-that-stay-on-your-machine) dışında aktif bağlamı takip eder:
 
 ```bash
-omniroute contexts use vps         # → tüm komutlar artık uzak VPS'e ulaşır
-omniroute tokens list              #   (VPS'e karşı çalışır)
+omniroute contexts use vps         # → commands now go to the remote VPS
+omniroute tokens list              #   (runs against the VPS)
 
-omniroute contexts use default     # → localhost'a geri dön
-omniroute tokens list              #   (yerel sunucuya karşı çalışır)
+omniroute contexts use default     # → back to localhost
+omniroute tokens list              #   (runs against the local server)
 ```
 
-**Manuel olarak bir bağlam ekleyin** (`connect` yerine), inceleyin veya yeniden adlandırın:
+**Manüel olarak bağlam ekleme** ( `connect` yerine), inceleyin veya yeniden adlandırın:
 
 ```bash
 omniroute contexts add staging --url https://staging.example.com:20128 \
   --access-token oma_live_xxxx --scope write --description "staging box"
-omniroute contexts show staging    # bir bağlam için tüm detaylar
+omniroute contexts show staging    # full details for one context
 omniroute contexts rename staging stg
 ```
 
-**Bir bağlamı kaldırın** — onay ister; bunu atlamak için `--yes` parametresini kullanın (aksi takdirde güvenli bir şekilde reddeden betikler / etkileşimli olmayan kabuklar için gereklidir):
+**Bir bağlamı kaldırma** — onay ister; atlamak için `--yes` iletin (aksi takdirde güvenli bir şekilde reddedilen komut dosyaları/etkileşimli olmayan kabuklar için gereklidir):
 
 ```bash
 omniroute contexts remove stg --yes
 ```
 
-> `default` (localhost) kaldırılamaz. Etkin bağlamı kaldırmak `default` bağlamına geri döner. İpucu: bir bağlamı kaldırmak yalnızca **yerel** olarak kaydedilmiş kimlik bilgisini düşürür — erişimi tamamen sonlandırmak için sunucudaki belirteci `omniroute tokens revoke <id>` ile iptal edin.
+> `default` (localhost) kaldırılamaz. Aktif bağlamın kaldırılması `default` geri döner. İpucu: Bir bağlamın kaldırılması yalnızca** yerel** kaydedilen kimlik bilgileri — erişimi gerçekten sonlandırmak için sunucudaki belirteci `omniroute tokens revoke <id>` ile iptal eder.
 
-**Bağlamları dışa aktarın / içe aktarın** (örn. makineler arasında taşımak için). Dışa aktarımlar, dosya yedeklemesiyle depolanan kimlik bilgileri de dahil olmak üzere, varsayılan olarak kimlik bilgilerini atlar. Taşınabilir, kimlik bilgisi içeren bir yedeklemeye ihtiyaç duyulduğunda `--include-secrets` parametresini açıkça kullanın:
+**İhracat / ithalat** bağlamlar (örneğin bunları makineler arasında taşımak için). Dışa aktarımlar, yedek dosya tarafından saklanan kimlik bilgileri de dahil olmak üzere kimlik bilgilerini varsayılan olarak atlar. Taşınabilir kimlik bilgisi taşıyan bir yedeğe ihtiyaç duyulduğunda `--include-secrets` açıkça kullanın:
 
 ```bash
-omniroute contexts export --out contexts.json     # gizlenmiş; varsayılan hedef: stdout
+omniroute contexts export --out contexts.json     # redacted; default destination: stdout
 omniroute contexts export --include-secrets --out private-contexts.json
-omniroute contexts import contexts.json            # üzerine yaz; mevcut olanları korumak için --merge
-omniroute contexts migrate --yes                  # eski düz metin belirteçlerini anahtarlığa taşı
+omniroute contexts import contexts.json            # overwrite; --merge to keep existing
+omniroute contexts migrate --yes                  # move legacy plaintext tokens to keychain
 ```
 
-`--include-secrets`, dışa aktarmadan önce anahtarlık referanslarını çözer ve başvurulan herhangi bir kimlik bilgisi okunamıyorsa başarısız olur. `--no-secrets` her zaman önceliklidir. Dışa aktarma dosyaları `0600` moduyla atomik olarak yazılır. Açıkça sır içeren bir dışa aktarımı gizli materyal olarak ele alın. Kullanılabilir bir işletim sistemi anahtarlığı olmayan başsız sistemlerde, CLI `config.json` dosyasına `0600` moduyla geri döner ve bir kerelik bir uyarı yazdırır; bu modda varsayılan bir dışa aktarım gizli kalır.
+`--include-secrets` dışa aktarmadan önce anahtarlık referanslarını çözer ve referans verilen herhangi bir kimlik bilgisinin okunamaması durumunda başarısız olur. `--no-secrets` her zaman önceliklidir. Dışa aktarma dosyaları `0600` moduyla atomik olarak yazılır. Açıkça sır içeren bir ihracata gizli materyal muamelesi yapın. Kullanılabilir bir OS anahtarlığı olmayan başsız sistemlerde CLI, `0600` moduyla `config.json` geri döner ve bir kerelik bir uyarı yazdırır; bu modda varsayılan bir dışa aktarma düzeltilmiş olarak kalır.
 
 ---
 

@@ -532,28 +532,28 @@ In `package.json` → `bin` worden twee uitvoerbare bestanden beschikbaar gestel
 
 ## 7. `tests/`
 
-| Map                                                  | Type                                                                                                      |
-| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `tests/unit/`                                        | Unittests via de ingebouwde Node-testrunner (1821 bestanden, plus de submappen `api/`, `auth/`, `authz/`) |
-| `tests/integration/`                                 | Tests van interacties tussen modules en databasestatussen                                                 |
-| `tests/e2e/`                                         | Playwright-UI-tests                                                                                       |
-| `tests/e2e/protocol-clients.test.ts`                 | End-to-endtests voor MCP/A2A-protocollen                                                                  |
-| `tests/translator/`                                  | Vertalerspecifieke tests                                                                                  |
-| `tests/security/`                                    | Beveiligingsregressies                                                                                    |
-| `tests/load/`                                        | Belastings-/stresstests                                                                                   |
-| `tests/golden-set/`                                  | Referentie-uitvoer voor vertalerregressies                                                                |
-| `tests/helpers/`, `tests/fixtures/`, `tests/manual/` | Ondersteuning                                                                                             |
+| Directory                                            | Type                                                                                               |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `tests/unit/`                                        | Eenheidstests via Node native test runner (1821 bestanden, plus `api/`, `auth/`, `authz/` subdirs) |
+| `tests/integration/`                                 | Cross-module + DB-statustests                                                                      |
+| `tests/e2e/`                                         | Playwright UI testen                                                                               |
+| `tests/e2e/protocol-clients.test.ts`                 | MCP/A2A protocol e2e                                                                               |
+| `tests/translator/`                                  | Vertaler-specifieke tests                                                                          |
+| `tests/security/`                                    | Beveiligingsregressies                                                                             |
+| `tests/load/`                                        | Belasting-/stresstesten                                                                            |
+| `tests/golden-set/`                                  | Referentie-uitvoer voor vertalerregressies                                                         |
+| `tests/helpers/`, `tests/fixtures/`, `tests/manual/` | Steun                                                                                              |
 
-Veelgebruikte opdrachten:
+Algemene opdrachten:
 
-| Opdracht                                                 | Wat er wordt uitgevoerd                                                  |
-| -------------------------------------------------------- | ------------------------------------------------------------------------ |
-| `npm run test:unit`                                      | Alle `tests/unit/*.test.ts` via de Node-testrunner (gelijktijdigheid 10) |
-| `npm run test:vitest`                                    | Vitest-testsuite (MCP, autoCombo, cache)                                 |
-| `npm run test:e2e`                                       | Playwright-UI-testsuite                                                  |
-| `npm run test:protocols:e2e`                             | End-to-endtests voor MCP- en A2A-protocollen                             |
-| `npm run test:coverage`                                  | Dekkingsdrempel (≥60% regels/instructies/functies/vertakkingen)          |
-| `node --import tsx/esm --test tests/unit/<file>.test.ts` | Uitvoering van één bestand                                               |
+| Commando                                                                                                                                      | Wat het draait                                                   |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| `npm run test:unit`                                                                                                                           | Alle `tests/unit/*.test.ts` via Node-testrunner (concurrency 10) |
+| `npm run test:vitest`                                                                                                                         | Vitest suite (MCP, autoCombo, cache)                             |
+| `npm run test:e2e`                                                                                                                            | Playwright UI -suite                                             |
+| `npm run test:protocols:e2e`                                                                                                                  | MCP + A2A protocol e2e                                           |
+| `npm run test:coverage`                                                                                                                       | Dekking poort (≥ 60% lines/statements/functions/branches)        |
+| `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts` | Uitvoeren van één bestand                                        |
 
 ---
 

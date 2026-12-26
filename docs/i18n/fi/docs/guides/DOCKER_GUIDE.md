@@ -15,6 +15,7 @@
 - [Säiliön kovettuminen](#container-hardening)
 - [Isäntä- CLI työkalujen määrittäminen, kun OmniRoute toimii Docker ssä](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
 - [Redis Sivuvaunu](#redis-sidecar)
+- [Qdrant Sivuvaunu](#qdrant-sidecar)
 - [Tuotanto Säveltää](#production-compose)
 - [Dockerfile-vaiheet](#dockerfile-stages)
 - [Kriittiset ympäristömuuttujat](#critical-environment-variables)
@@ -229,6 +230,49 @@ Liittyvät ympäristömuuttujat:
 docker compose up -d --scale redis=0
 ```
 
+## Qdrant Sivuvaunu
+
+`memory` profiili käyttää Qdrant tä valinnaisena vektorivarastona. Katso [Muistijärjestelmä](../frameworks/MEMORY.md), milloin sitä käytetään.
+
+Uusi asennus ei vaadi ylimääräistä vaihetta: `docker compose --profile memory up -d` luo tyhjän taltion.
+
+### Nykyisen Qdrant -taltion päivittäminen
+
+Qdrant ei tue sivuversioiden ohittamista yhdessä solmussa: jokainen aloitus siirtää tallennustilan edellisestä sivuversiosta. Nykyisen kuvan käynnistäminen vanhemmalla taltiolla voi pysähtyä käynnistyksen yhteydessä `Failed to read segment state` llä. Astu `omniroute-qdrant-data` -taltio läpi kunkin molin viimeisimmän korjaustiedoston läpi ennen kuin aloitat uuden kirjoitustiedoston.
+
+1. Pysäytä sivuvaunu ja tallenna kopio asemasta nykyiseen hakemistoon:
+
+   ```bash
+   docker compose --profile memory rm --stop --force qdrant
+   docker run --rm --entrypoint tar \
+     -v omniroute-qdrant-data:/qdrant/storage:ro -v "$PWD:/backup" \
+     docker.io/qdrant/qdrant:v1.17.1 czf /backup/qdrant-storage.tgz -C /qdrant/storage .
+   ```
+
+2. Käynnistä jokainen versio kerran järjestyksessä. Silmukka pysähtyy ensimmäiseen versioon, joka ei käynnisty tai ole valmis:
+
+   ```bash
+   for version in v1.17.1 v1.18.3 v1.19.2 v1.20.4; do
+     if ! docker run -d --name qdrant-upgrade -p 127.0.0.1:6333:6333 \
+       -v omniroute-qdrant-data:/qdrant/storage "docker.io/qdrant/qdrant:$version"; then
+       echo "Qdrant $version did not start. Free port 6333 and remove any leftover qdrant-upgrade container."
+       break
+     fi
+     if ! timeout 300 bash -c 'until curl -fs -o /dev/null http://127.0.0.1:6333/readyz; do sleep 2; done'; then
+       docker logs --tail 50 qdrant-upgrade
+       echo "Qdrant $version did not become ready"
+       break
+     fi
+     docker stop qdrant-upgrade && docker rm qdrant-upgrade
+   done
+   ```
+
+3. Käynnistä sivuvaunu uudelleen: `docker compose --profile memory up -d`.
+
+Ohita versiot, joilla äänenvoimakkuus on jo käynnissä. OmniRoute v3.8.55 ja aikaisemmin toimitettu Qdrant v1.12.4 ja v3.8.56 toimitettu v1.17.1; silmukka alkaa versiosta 1.17.1, koska se avaa v1.12.4:n kirjoittaman tallennustilan.
+
+Jos jokin vaihe epäonnistuu, poista `qdrant-upgrade` säilö ja palauta `qdrant-storage.tgz` taltioon ennen kuin yrität uudelleen. OmniRoute jatkaa toimintaansa sillä välin: haku palautuu paikalliseen kauppaan, kun Qdrant ei ole tavoitettavissa.
+
 ## Tuotanto Säveltää
 
 Käytä `docker-compose.prod.yml` eristetyn tuotannon tilannekuvan saamiseksi kehittäjän rinnalla.
@@ -239,7 +283,7 @@ Käytä `docker-compose.prod.yml` eristetyn tuotannon tilannekuvan saamiseksi ke
 | Kojelaudan oletusportti | `PROD_DASHBOARD_PORT=20130` (kartoitettu sisäiseen `${DASHBOARD_PORT:-20128}`:hen)  |
 | Oletus API portti       | `PROD_API_PORT=20131`                                                               |
 | Kuva                    | `omniroute:prod` (rakennettu `runner-cli` kohteesta)                                |
-| Redis kontti            | `omniroute-redis-prod` (`redis:8.8.5`, omistettu `redis-prod-data` tilavuus)        |
+| Redis kontti            | `omniroute-redis-prod` (`redis:8.8.6`, omistettu `redis-prod-data` tilavuus)        |
 | Tietojen määrä          | `omniroute-prod-data` (nimeltään, säilyi läpi uusintojen)                           |
 | Terveystarkastukset     | `node healthcheck.mjs` + `redis-cli ping`, `depends_on` aidatulla Redis terveydellä |
 

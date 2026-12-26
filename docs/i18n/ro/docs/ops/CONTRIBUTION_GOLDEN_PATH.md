@@ -31,7 +31,7 @@ obișnuit de modificare cu contractele sale, verificările focalizate și acoper
 
 ## Căi de aur după tipul schimbării
 
-Comenzile de mai jos sunt verificări focalizate minime, nu permisiunea de a sări peste un test care acoperă direct comportamentul pe care l-ați schimbat.
+Comenzile de mai jos sunt verificări focalizate minim, nu permisiunea de a sări peste un test care acoperă direct comportamentul pe care l-ați schimbat.
 
 ### Furnizor
 
@@ -47,13 +47,13 @@ Comenzile de mai jos sunt verificări focalizate minime, nu permisiunea de a să
 ```bash
 npm run check:provider-consistency
 npm run check:provider-assets
-node --import tsx/esm --test tests/unit/provider-translate-path-golden.test.ts
-node --import tsx/esm --test tests/unit/<provider-or-executor>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/provider-translate-path-golden.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<provider-or-executor>.test.ts
 npm run gen:provider-reference   # preview the generated reference; do not commit it
 npm run lint
 ```
 
-De asemenea, testați fiecare familie de solicitări afectată: chat, răspunsuri, imagini, încorporare, audio sau video. Examinați catalogul generat și diferențele de aur pe măsură ce se modifică contractul; nu le accepta orbeste.
+De asemenea, testați fiecare familie de solicitări afectată: chat, răspunsuri, imagini, încorporare, audio sau video. Examinați catalogul generat și diferențele de aur pe măsură ce contractul se modifică; nu le accepta orbeste.
 
 ### Dirijare
 
@@ -67,7 +67,7 @@ De asemenea, testați fiecare familie de solicitări afectată: chat, răspunsur
 **Buclă focalizată**
 
 ```bash
-node --import tsx/esm --test tests/unit/combo-<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/combo-<behavior>.test.ts
 npm run test:combo:matrix        # strategy or dispatch changes
 npm run check:known-symbols      # strategy registration changes
 npm run lint
@@ -80,13 +80,13 @@ Folosiți local teste deterministe simulate în amonte. Fumaturile live combo ne
 **Contracte**
 
 - Next.js route/page și limitele componentelor partajate sub `src/app/` și `src/shared/components/`.
-- Forme de răspuns API, stări loading/empty/error, comportament de tastatură și cititor de ecran, aspect receptiv, tematică și extinderea localizării.
+- Formele de răspuns API, stările loading/empty/error, comportamentul tastaturii și cititorului de ecran, aspectul receptiv, tematica și extinderea localizării.
 - șiruri sursă UI engleză în `src/i18n/messages/en.json`; nu codificați o copie nouă pentru utilizator.
 
 **Buclă focalizată**
 
 ```bash
-node --import tsx --test tests/unit/dashboard/<feature>.test.ts
+node --import tsx --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/dashboard/<feature>.test.ts
 npx vitest run --config vitest.config.ts tests/unit/ui/<component>.test.tsx
 npm run check:dashboard-typecheck
 npm run lint
@@ -131,7 +131,7 @@ Acesta este un ghid pentru sistemul existent, nu o invitație de a-și extinde i
 **Buclă focalizată**
 
 ```bash
-node --import tsx/esm --test tests/unit/cli/<command>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/cli/<command>.test.ts
 node scripts/check/check-cli-i18n.mjs --mode=pr
 npm run build:cli             # generated/bundled CLI changes
 npm run check:pack-policy     # package-surface changes
@@ -153,8 +153,8 @@ Utilizați comanda exactă într-un director de date temporar atunci când compo
 ```bash
 npm run check:migration-numbering
 npm run check:db-rules
-node --import tsx/esm --test tests/unit/db/<domain>.test.ts
-node --import tsx/esm --test tests/unit/db/migration-<number>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/<domain>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/migration-<number>.test.ts
 npm run lint
 ```
 
@@ -171,14 +171,14 @@ Testați atât o bază de date proaspătă, cât și actualizați de la schema a
 **Buclă focalizată**
 
 ```bash
-node --import tsx/esm --test tests/unit/build/<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/build/<behavior>.test.ts
 npm run check:build-scope
 npm run check:lockfile         # dependency or lockfile changes
 npm run check:pack-policy      # published package surface changes
 npm run lint
 ```
 
-Utilizați `npm run build` la nivel local numai atunci când modificarea afectează compilarea, asamblarea independentă, elementele sau gruparea timpului de execuție. Utilizați `npm run build:release` numai pentru validarea release/deploy. build-ul lui CI este semnalul final multiplatform; Modificările Electron specifice platformei necesită o construcție concentrată pe potrivire sau dovezi de fum.
+Utilizați `npm run build` la nivel local numai atunci când modificarea afectează compilarea, asamblarea independentă, elementele sau gruparea timpului de execuție. Utilizați `npm run build:release` numai pentru validarea release/deploy. Construirea lui CI este semnalul final multiplatform; Modificările Electron specifice platformei necesită o construcție concentrată pe potrivire sau dovezi de fum.
 
 ## Scripturi pentru dezvoltatori pe o mașină partajată
 

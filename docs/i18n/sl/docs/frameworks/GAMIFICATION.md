@@ -782,19 +782,18 @@ Pot → Predhodna zahteva CORS → Preverjanje telesa (Zod) → Avtentikacija (e
 
 ## Orodja MCP (8)
 
-Registrirana v `open-sse/mcp-server/` poleg obstoječih orodij. Omejena na
-obseg dovoljenj `gamification`.
+Registriran v [gamificationTools.ts](../../open-sse/mcp-server/tools/gamificationTools.ts). Register razglasi `read:gamification` za orodja za branje in `write:gamification` za prenos in ustvarjanje povabil. `?` označuje vnos, ki ga lahko izpustite.
 
-| Orodje                     | Opis                                             | Vhodna shema                 |           |
-| -------------------------- | ------------------------------------------------ | ---------------------------- | --------- |
-| `gamification_leaderboard` | Pridobi lestvico za obseg/obdobje                | `{ scope, period?, limit? }` |
-| `gamification_rank`        | Pridobi uvrstitev klicatelja in njegove sosede   | `{ scope }`                  |
-| `gamification_profile`     | Pridobi povzetek XP, ravni, naziva in niza       | `{}`                         |
-| `gamification_badges`      | Navedi pridobljene značke ali vse definicije     | `{ earned?: boolean }`       |
-| `gamification_transfer`    | Pošlji žetone drugemu uporabniku                 | `{ to, amount }`             |
-| `gamification_invite`      | Ustvari ali navedi kode povabil                  | `{ action: "create"          | "list" }` |
-| `gamification_servers`     | Navedi strežnike skupnosti ali se poveži z njimi | `{ action, token? }`         |
-| `gamification_anomalies`   | Prikaži poročila o anomalijah (skrbniški obseg)  | `{ limit?, since? }`         |
+| Orodje                     | Opis                                                         | Vhodna shema                                                                                                               |
+| -------------------------- | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| `gamification_leaderboard` | Pridobite lestvice najboljših za obseg                       | `scope?` (enum: `global`, `weekly`, `monthly`, `tokens_shared`; privzeto `global`), `limit?` (število, 1–100; privzeto 50) |
+| `gamification_rank`        | Pridobite uvrstitev ključa API na lestvici najboljših        | `apiKeyId` (niz), `scope?` (enum: `global`, `weekly`, `monthly`, `tokens_shared`; privzeto `global`)                       |
+| `gamification_profile`     | Pridobite XP, raven, naziv, niz in značke za ključ API       | `apiKeyId` (niz)                                                                                                           |
+| `gamification_badges`      | Navedite definicije značk ali prislužene značke za ključ API | `apiKeyId?` (niz), `category?` (niz)                                                                                       |
+| `gamification_transfer`    | Prenos žetonov med ključi API                                | `fromApiKeyId` (niz), `toApiKeyId` (niz), `amount` (pozitivno število), `reason?` (niz)                                    |
+| `gamification_invite`      | Ustvarite žeton povabila za povezavo s strežnikom            | `apiKeyId` (niz), `serverUrl?` (niz), `maxUses?` (pozitivno število; privzeto 1)                                           |
+| `gamification_servers`     | Seznam povezanih strežnikov skupnosti                        | `{}`                                                                                                                       |
+| `gamification_anomalies`   | Pridobite označeno nenormalno dejavnost XP (samo skrbnik)    | `{}`                                                                                                                       |
 
 ---
 

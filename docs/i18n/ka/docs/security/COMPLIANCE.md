@@ -10,74 +10,59 @@ OmniRoute ჩაწერს ადმინისტრაციულ ქმ�
 
 იმპლემენტაცია მოქმედებს `src/lib/compliance/index.ts` ში (T-43 — "შესაბამისობის კონტროლი") და `src/lib/compliance/providerAudit.ts`. აუდიტი წერს არასოდეს გადააგდოთ: ნებისმიერი წარუმატებლობის შემთხვევაში ზარი ჩუმად იყლაპება, ამიტომ აუდიტის ჟურნალი ვერ არღვევს მოთხოვნის ძირითად ნაკადს.
 
-## რა იწერება ჟურნალში
+## რა ხდება შესული
 
-### ადმინისტრაციული აუდიტის მოვლენები (`audit_log`)
+### ადმინისტრაციული აუდიტის ღონისძიებები (`audit_log`)
 
-`logAuditEvent({ action, actor, target, details, ... })`-ის ყოველი გამოძახება
-ერთ სტრიქონს წარმოქმნის. მოქმედებების სტრიქონები მიჰყვება `domain.verb` (ან
-`domain.verb.outcome`) შაბლონს. კოდში დადასტურებული მოქმედებების ტიპებია:
+ყოველი ზარი `logAuditEvent({ action, actor, target, details, ... })` ზე წარმოქმნის ერთ რიგს. სამოქმედო სტრიქონები მიჰყვება `domain.verb` (ან `domain.verb.outcome`) შაბლონს. ხეში მოქმედების დადასტურებული ტიპები მოიცავს:
 
-| მოქმედება                            | წყარო                                    |
-| ------------------------------------ | ---------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
-| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
+| მოქმედება                            | წყარო                                                               |
+| ------------------------------------ | ------------------------------------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`                                   |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`                                  |
+| `auth.oidc.session_ended`            | `src/lib/auth/oidcSessionRevalidation.ts`, `src/lib/db/settings.ts` |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`                                    |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`                                    |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`                                  |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`                             |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`                                       |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts`                            |
 
-თითოეული ჩანაწერი ინახავს `action`-ს, `actor`-ს (ნაგულისხმევად `"system"`),
-`target`-ს, `details`/`metadata`-ს (JSON), `ip_address`-ს, `resource_type`-ს,
-`status`-ს, `request_id`-ს და `timestamp`-ს. მგრძნობიარე გასაღებები
-(`apiKey`, `accessToken`, `refreshToken`, `password`, ნებისმიერი, რომელიც
-ემთხვევა `*token`/`*secret`/`*apikey`-ს და სხვ.) სტრიქონის ჩაწერამდე
-რეკურსიულად იფარება `"[redacted]"` მნიშვნელობით.
+თითოეული ჩანაწერი იჭერს `action`, `actor` (ნაგულისხმევი `"system"`), `target`, `details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`, `request_id` და `timestamp`. სენსიტიური კლავიშები (`apiKey`, `accessToken`, `refreshToken`, `password`, ყველაფერი, რომელიც შეესაბამება `*token`/`*secret`/`*apikey` და ა.შ.) რეკურსიულად რედაქტირდება `"[redacted]"` ზე, სანამ მწკრივი ჩაიწერება.
 
-`api_key.auth.touch` სტრიქონები აღრიცხავს API-გასაღების წარმატებულ მეტამონაცემებსა
-და აღმოჩენის წაკითხვებს (GET/HEAD), რომლებიც მოთხოვნების ჟურნალამდე ვერ აღწევს:
-რომელი გასაღები გამოიყენეს, როდის და ნორმალიზებული გზა; ჩანაწერები ერთიანდება და
-მათი რაოდენობა 1,000 სტრიქონით შემოიფარგლება. `noLog`-ის მქონე გასაღებები და
-გარემოს გასაღები გამოტოვებულია. გამომძახებლის IP-მისამართი და user-agent
-ემატება მხოლოდ მაშინ, როდესაც `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` ფუნქციის
-ალამი ჩართულია (ნაგულისხმევად გამორთულია).
+`api_key.auth.touch` სტრიქონები ჩაწერენ წარმატებულ API-გასაღების მეტამონაცემებს და აღმოჩენის წაკითხულებს (GET/HEAD), რომლებიც არასოდეს მიაღწევენ მოთხოვნის ჟურნალს: რომელი კლავიში, როდის და ნორმალიზებული გზა გაერთიანდა და დახურულია 1000 მწკრივზე. კლავიშები `noLog` და გარემოს ღილაკით გამოტოვებულია. აბონენტის IP მისამართი და მომხმარებლის აგენტი ემატება მხოლოდ მაშინ, როდესაც `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` ფუნქციის დროშა ჩართულია (ნაგულისხმევად გამორთულია).
 
-### MCP ხელსაწყოების გამოძახებები (`mcp_tool_audit`)
+### MCP ინსტრუმენტის ზარები (`mcp_tool_audit`)
 
-MCP ხელსაწყოს ყოველი გამოძახება სტრიქონს წერს
-`open-sse/mcp-server/audit.ts`-ის მეშვეობით. სქემა (აქედან
-`src/lib/db/migrations/002_mcp_a2a_tables.sql`):
+ყოველი MCP ინსტრუმენტის გამოძახება წერს მწკრივს `open-sse/mcp-server/audit.ts` ში. სქემა ( `src/lib/db/migrations/002_mcp_a2a_tables.sql` დან):
 
-| სვეტი            | შენიშვნები                             |
-| ---------------- | -------------------------------------- |
-| `id`             | ავტოინკრემენტი                         |
-| `tool_name`      | MCP ხელსაწყოს იდენტიფიკატორი           |
-| `input_hash`     | შეყვანის sha256 (payload არ ინახება)   |
-| `output_summary` | მოკლე, შეკვეცილი შეჯამება              |
-| `duration_ms`    | გასული დრო                             |
-| `api_key_id`     | გამომძახებელი (შეიძლება იყოს null)     |
-| `success`        | `1` / `0`                              |
-| `error_code`     | საბოლოო შეცდომის კოდი წარუმატებლობისას |
-| `created_at`     | ISO დროის ნიშნული                      |
+| სვეტი            | შენიშვნები                                              |
+| ---------------- | ------------------------------------------------------- |
+| `id`             | ავტოინკრემენტი                                          |
+| `tool_name`      | MCP ინსტრუმენტის იდენტიფიკატორი                         |
+| `input_hash`     | შეყვანის sha256 (სასარგებლო დატვირთვა არ არის შენახული) |
+| `output_summary` | მოკლე, შეკვეცილი რეზიუმე                                |
+| `duration_ms`    | კედლის დრო                                              |
+| `api_key_id`     | აბონენტი (გაუქმებადი)                                   |
+| `success`        | `1` / `0`                                               |
+| `error_code`     | ტერმინალის შეცდომის კოდი წარუმატებლობისას               |
+| `created_at`     | ISO დროის შტამპი                                        |
 
-### მოთხოვნებისა და გამოყენების ჟურნალები
+### მოთხოვნის/გამოყენების ჟურნალი
 
-ესენი ოპერაციული ტელემეტრიაა (და არა მკაცრად ადმინისტრაციული აუდიტი), თუმცა
-იგივე შენახვის პროცესს იზიარებს:
+ეს არის ოპერაციული ტელემეტრია (არ არის მკაცრად ადმინისტრაციული აუდიტი), მაგრამ იზიარებს იმავე შეკავების მილსადენს:
 
-- `usage_history` — თითოეული მოთხოვნის გამოყენების აგრეგირებული ჩანაწერი
-- `call_logs` — თითოეული მოთხოვნის სრული ჟურნალი (სტრიქონების ლიმიტს ექვემდებარება; იხილეთ ქვემოთ)
-- `proxy_logs` — პროქსი-ტრაფიკის ჟურნალი (სტრიქონების ლიმიტს ექვემდებარება)
-- `request_detail_logs` — მოთხოვნის ძველი დეტალური ჟურნალი (არსებობის შემთხვევაში კვლავ იწმინდება)
+- `usage_history` — თითო მოთხოვნის გამოყენების შეკრება
+- `call_logs` — სრული თითო მოთხოვნის ჟურნალი (ექვემდებარება მწკრივის ქუდი, იხილეთ ქვემოთ)
+- `proxy_logs` — პროქსის ტრაფიკის ჟურნალი (ექვემდებარება მწკრივის ქუდი)
+- `request_detail_logs` — მოძველებული მოთხოვნის დეტალური ჟურნალი (ასეთის არსებობის შემთხვევაში ჯერ კიდევ მოჭრილი)
 
 ## შენახვის სქემა
 

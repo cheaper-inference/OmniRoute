@@ -140,15 +140,15 @@ omniroute providers validate
 
 ---
 
-## Usanidi wa Zana ya CLI
+## CLI Tool Configuration
 
-### 1) Unganisha Watoa Huduma na Uunde Ufunguo wa API
+### 1) Unganisha Watoa Huduma na Unda Ufunguo API
 
-1. Fungua Dashibodi → `Providers` na uunganishe angalau mtoa huduma mmoja (OAuth au ufunguo wa API).
-2. Fungua Dashibodi → `Endpoints` na uunde ufunguo wa API.
-3. (Si lazima) Fungua Dashibodi → `Combos` na usanidi mnyororo wako wa mbadala.
+1. Fungua Dashibodi → `Providers` na uunganishe angalau mtoaji mmoja (OAuth au API key).
+2. Fungua Dashibodi → `Endpoints` na uunde kitufe cha API.
+3. (Si lazima) Fungua Dashibodi → `Combos` na uweke msururu wako wa kurudi nyuma.
 
-### 2) Elekeza Zana Yako ya Kuandika Misimbo
+### 2) Elekeza Chombo chako cha Kuandika
 
 ```txt
 Base URL: http://localhost:20128/v1
@@ -156,7 +156,7 @@ API Key:  [copy from Endpoint page]
 Model:    if/qwen3.8-max-preview (or any provider/model prefix)
 ```
 
-Ikiwa kihariri chako hakiwezi kutuma `Authorization: Bearer ...`, tumia anwani msingi ya uoanifu iliyo na tokeni badala yake:
+Ikiwa kihariri chako hakiwezi kutuma `Authorization: Bearer ...`, tumia msingi wa upatanifu wa ishara badala yake:
 
 ```txt
 Base URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/
@@ -165,22 +165,23 @@ Chat URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
 Ollama Tags URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
 ```
 
-Hufanya kazi na Claude Code, Codex CLI, Cursor, Cline, OpenClaw, OpenCode, na SDK zinazoendana na OpenAI.
+Rekodi ya ombi na historia ya matumizi huhifadhi njia hizi na `[redacted]` badala ya ufunguo. Wakala wa nyuma au kumbukumbu ya ufikiaji mbele ya OmniRoute bado huona kamili URL, kwa hivyo pendelea kichwa cha `Authorization` wakati wowote mhariri anaweza kukituma.
 
-#### Sanidi kiotomatiki kwa `setup-*`
+Inafanya kazi na Claude Code, Codex CLI, Cursor, Cline, OpenClaw, OpenCode, na SDKs inayotangamana na OpenAI .
 
-Badala ya kubandika anwani msingi na ufunguo mwenyewe, ruhusu OmniRoute iandike usanidi
-wa kila zana kutoka kwenye katalogi hai ya modeli. Amri moja kwa kila zana:
+#### Sanidi kiotomatiki na `setup-*`
+
+Badala ya kubandika URL msingi na ufunguo kwa mkono, acha OmniRoute iandike usanidi wa kila chombo kutoka kwa orodha ya modeli ya moja kwa moja. Amri moja kwa kila chombo:
 
 ```bash
-omniroute setup-codex        # profaili za ~/.codex/<name>.config.toml
+omniroute setup-codex        # ~/.codex/<name>.config.toml profiles
 omniroute setup-claude       # ~/.claude/profiles/<name>/settings.json
-omniroute setup-opencode     # ~/.config/opencode/opencode.json (inaoendana na OpenAI)
-omniroute setup-cline        # mipangilio ya Cline CLI + kiendelezi cha VS Code
+omniroute setup-opencode     # ~/.config/opencode/opencode.json (openai-compatible)
+omniroute setup-cline        # Cline CLI + VS Code extension settings
 omniroute setup-kilo         # Kilo Code
 omniroute setup-continue     # ~/.continue/config.yaml (Continue / cn)
-omniroute setup-cursor       # huchapisha hatua za ndani ya programu ya Cursor
-omniroute setup-roo          # uingizaji wa Roo Code + kielekezi cha autoImport
+omniroute setup-cursor       # prints Cursor's in-app steps
+omniroute setup-roo          # Roo Code import + autoImport pointer
 omniroute setup-crush        # ~/.config/crush/crush.json
 omniroute setup-zed          # ~/.config/zed/settings.json (openai_compatible)
 omniroute setup-goose        # ~/.config/goose/config.yaml
@@ -188,17 +189,11 @@ omniroute setup-aider        # ~/.aider.conf.yml
 omniroute setup-qwen         # ~/.qwen/settings.json + ~/.qwen/.env
 ```
 
-Kila moja hukubali `--remote <url> --api-key <key>` ili kusanidi zana ya ndani dhidi ya
-OmniRoute ya **mbali**, pamoja na `--dry-run` ili kuhakiki. Ili kuzindua CLI huku
-mazingira sahihi yakiwa yameingizwa na bila kuandika usanidi wowote, tumia kizinduzi cha jumla
-`omniroute run <target>` (claude, codex, aider, goose, opencode, qwen, gemini);
-vizinduzi vya awali vya kila zana `omniroute launch` (Claude Code) na
-`omniroute launch-codex` (Codex) bado vinapatikana.
+Kila mmoja anakubali `--remote <url> --api-key <key>` kusanidi zana ya ndani dhidi ya a** kijijini** OmniRoute, pamoja na `--dry-run` ya kuhakiki. Ili kuzindua CLI na env ya kulia iliyochomwa na hakuna usanidi ulioandikwa hata kidogo, tumia kizindua generic `omniroute run <target>` (claude, codex, aider, goose, opencode, qwen, gemini); vizindua vya urithi kwa kila chombo `omniroute launch` ( Msimbo wa Claude ) na `omniroute launch-codex` (Codex) bado vinapatikana.
 
-Kwa jedwali kamili (kile ambacho kila amri huandika, kila alama, ya ndani dhidi ya ya mbali, kanuni za anwani msingi
-za `/v1`), tazama **[Miunganisho ya CLI](./CLI-INTEGRATIONS.md)**.
+Kwa jedwali kamili (kile ambacho kila amri inaandika, kila bendera, mitaa dhidi ya kijijini, kanuni za msingi za URL `/v1` ), ona** [Ushirikiano wa CLI](./CLI-INTEGRATIONS.md)** .
 
-Kwa usanidi wa kina wa kila zana (Claude Code, Codex CLI, Cursor, Cline, OpenClaw, Kilo Code, Copilot, na nyinginezo), tazama **[Mwongozo wa Zana za CLI](../reference/CLI-TOOLS.md)** uliotengwa.
+Kwa usanidi wa kina wa kila chombo (Claude Code, Codex CLI, Cursor, Cline, OpenClaw, Kilo Code, Copilot, na zaidi), tazama iliyojitolea.** [Mwongozo wa Vyombo vya CLI](../reference/CLI-TOOLS.md)** .
 
 ---
 

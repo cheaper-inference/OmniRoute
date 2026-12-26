@@ -579,16 +579,16 @@ sqlite3 ~/.omniroute/storage.sqlite "PRAGMA integrity_check;"
 
 ## 灾难恢复
 
-### 场景 1：WAL 文件丢失
+### 场景1： WAL文件丢失
 
-`-wal` 文件丢失，但 `-shm` 文件和主数据库完好：
+`-wal`文件丢失，但`-shm`和主DB完好无损：
 
 ```bash
-# 下次打开时自动恢复
+# Recovers automatically on next open
 omniroute
 ```
 
-如果 SQLite 无法自动恢复：
+如果SQLite无法自动恢复：
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite ".recover" > recovered.sql
@@ -596,29 +596,28 @@ sqlite3 recovered.db < recovered.sql
 mv recovered.db ~/.omniroute/storage.sqlite
 ```
 
-### 场景 2：主数据库文件损坏
+### 场景 2：主DB文件损坏
 
 从备份恢复：
 
 ```bash
-omniroute backup restore <backup-id>
+omniroute restore <backup-id>
 ```
 
-`omniroute sync pull [outPath]` 仅从正在运行的服务器下载完整的 `.tar.gz` 归档
-（`GET /api/db-backups/exportAll`，需要操作员凭据）；它不会执行任何恢复操作。
+`omniroute sync pull [outPath]`仅从正在运行的服务器下载完整的`.tar.gz`存档（`GET /api/db-backups/exportAll`，需要操作员凭证）；它不会恢复任何东西。
 
 ### 场景 3：加密密钥丢失
 
-没有密钥时**无法恢复**。加密字段将无法读取。请使用新凭据手动重新添加所有提供者。
+**无法恢复**没有钥匙。加密的字段不可读。使用新凭据手动重新添加所有提供者。
 
-> **缓解措施**：请始终单独备份加密密钥，最好将其存储在密码管理器或 KMS 中。
+> **减轻**：始终单独备份加密密钥，最好在密码管理器或KMS中备份。
 
 ### 场景 4：磁盘已满
 
-SQLite 将返回 `SQLITE_FULL` 错误。释放磁盘空间，然后执行：
+SQLite将返回`SQLITE_FULL`错误。释放磁盘空间，然后：
 
 ```bash
-# 对 WAL 执行检查点操作以释放空间
+# Checkpoint WAL to free up space
 sqlite3 ~/.omniroute/storage.sqlite "PRAGMA wal_checkpoint(TRUNCATE);"
 ```
 

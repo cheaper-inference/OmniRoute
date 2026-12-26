@@ -15,6 +15,7 @@
 - [ኮንቴይነር ማጠንከሪያ](#container-hardening)
 - [OmniRoute በ Docker ውስጥ ሲሰራ የአስተናጋጅ CLI መሳሪያዎችን በማዋቀር ላይ](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
 - [Redis Sidecar](#redis-sidecar)
+- [Qdrant Sidecar](#qdrant-sidecar)
 - [የምርት አዘጋጅ](#production-compose)
 - [Dockerfile ደረጃዎች](#dockerfile-stages)
 - [ወሳኝ የአካባቢ ተለዋዋጮች](#critical-environment-variables)
@@ -229,6 +230,49 @@ OmniRoute የተሰራጨውን የፍጥነት ገዳቢ እና የጋራ መ�
 docker compose up -d --scale redis=0
 ```
 
+## Qdrant Sidecar
+
+የ `memory` መገለጫ Qdrant እንደ አማራጭ የቬክተር ማከማቻ ያሄዳል። መቼ እንደሚጠቀሙበት [የማህደረ ትውስታ ስርዓትን](../frameworks/MEMORY.md) ይመልከቱ።
+
+አዲስ ጭነት ምንም ተጨማሪ እርምጃ አያስፈልገውም `docker compose --profile memory up -d` ባዶ ድምጽ ይፈጥራል።
+
+### ያለውን Qdrant መጠን በማሻሻል ላይ
+
+Qdrant በነጠላ መስቀለኛ መንገድ ላይ ትናንሽ ስሪቶችን መዝለልን አይደግፍም፡ እያንዳንዱ ጅምር ማከማቻውን ከቀድሞው ትንሽ ያፈልሳል። የአሁኑን ምስል በአሮጌው ድምጽ መጀመር በ `Failed to read segment state` ሲጀመር ሊቆም ይችላል። አዲሱን የአጻጻፍ ፋይል ከመጀመርዎ በፊት `omniroute-qdrant-data` ድምጽን በእያንዳንዱ ትንሽ ልጅ የቅርብ ጊዜ ፕላስተር በኩል ደረጃ ያድርጉ።
+
+1. የጎን መኪናውን ያቁሙ እና የድምጽ ቅጂውን አሁን ባለው ማውጫ ውስጥ ያስቀምጡ፡-
+
+   ```bash
+   docker compose --profile memory rm --stop --force qdrant
+   docker run --rm --entrypoint tar \
+     -v omniroute-qdrant-data:/qdrant/storage:ro -v "$PWD:/backup" \
+     docker.io/qdrant/qdrant:v1.17.1 czf /backup/qdrant-storage.tgz -C /qdrant/storage .
+   ```
+
+2. በቅደም ተከተል እያንዳንዱን ስሪት አንድ ጊዜ ይጀምሩ። ሉፕ በማይጀምር ወይም ዝግጁ ባልሆነ የመጀመሪያው ስሪት ላይ ይቆማል፡-
+
+   ```bash
+   for version in v1.17.1 v1.18.3 v1.19.2 v1.20.4; do
+     if ! docker run -d --name qdrant-upgrade -p 127.0.0.1:6333:6333 \
+       -v omniroute-qdrant-data:/qdrant/storage "docker.io/qdrant/qdrant:$version"; then
+       echo "Qdrant $version did not start. Free port 6333 and remove any leftover qdrant-upgrade container."
+       break
+     fi
+     if ! timeout 300 bash -c 'until curl -fs -o /dev/null http://127.0.0.1:6333/readyz; do sleep 2; done'; then
+       docker logs --tail 50 qdrant-upgrade
+       echo "Qdrant $version did not become ready"
+       break
+     fi
+     docker stop qdrant-upgrade && docker rm qdrant-upgrade
+   done
+   ```
+
+3. የጎን መኪናውን እንደገና ይጀምሩ: `docker compose --profile memory up -d`.
+
+ድምጽህ አስቀድሞ የሮባቸውን ስሪቶች ዝለል። OmniRoute v3.8.55 እና ቀደም ሲል Qdrant v1.12.4, እና v3.8.56 ተልኳል v1.17.1; loop በ v1.17.1 ይጀምራል ምክንያቱም በ v1.12.4 የተፃፈ ማከማቻ ስለሚከፍት ነው።
+
+አንድ እርምጃ ካልተሳካ፣ እንደገና ከመሞከርዎ በፊት የ `qdrant-upgrade` መያዣውን ያስወግዱ እና `qdrant-storage.tgz` ወደ ድምጹ ይመልሱ። OmniRoute እስከዚያው መስራቱን ይቀጥላል Qdrant በማይደረስበት ጊዜ መልሶ ማግኘት ወደ አካባቢያዊ መደብር ይመለሳል።
+
 ## የምርት አዘጋጅ
 
 ለገለልተኛ የምርት ቅጽበታዊ ገጽ እይታ ከዴቭ ጋር እየሄደ፣ `docker-compose.prod.yml` ይጠቀሙ።
@@ -239,7 +283,7 @@ docker compose up -d --scale redis=0
 | ነባሪ ዳሽቦርድ ወደብ | `PROD_DASHBOARD_PORT=20130` (ወደ ውስጣዊ `${DASHBOARD_PORT:-20128}` የተቀረጸ)      |
 | ነባሪ API ወደብ   | `PROD_API_PORT=20131`                                                       |
 | ምስል           | `omniroute:prod` (ከ `runner-cli` ኢላማ የተሰራ)                                  |
-| Redis መያዣ     | `omniroute-redis-prod` (`redis:8.8.5`፣ የተወሰነ `redis-prod-data` መጠን)         |
+| Redis መያዣ     | `omniroute-redis-prod` (`redis:8.8.6`፣ የተወሰነ `redis-prod-data` መጠን)         |
 | የውሂብ መጠን      | `omniroute-prod-data` (የተሰየመ፣ በመልሶ ግንባታዎች ላይ የቀጠለ)                          |
 | የጤና ምርመራዎች    | `node healthcheck.mjs` + `redis-cli ping`፣ `depends_on` በ Redis ጤና ላይ የተከለለ |
 

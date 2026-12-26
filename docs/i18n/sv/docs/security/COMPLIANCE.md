@@ -10,73 +10,59 @@ OmniRoute registrerar administrativa åtgärder, autentiseringshändelser, för�
 
 Implementeringen lever i `src/lib/compliance/index.ts` (T-43 — "Compliance Controls") och `src/lib/compliance/providerAudit.ts`. Granskning skriver aldrig kasta: vid något fel sväljs samtalet tyst så granskningsloggning inte kan bryta huvudförfrågningsflödet.
 
-## Vad som loggas
+## Vad loggas
 
-### Administrativa granskningshändelser (`audit_log`)
+### Administrativa revisionshändelser (`audit_log`)
 
-Varje anrop till `logAuditEvent({ action, actor, target, details, ... })` skapar
-en rad. Åtgärdssträngar följer ett
-`domain.verb`- (eller `domain.verb.outcome`-)mönster.
-Bekräftade åtgärdstyper i kodbasen omfattar:
+Varje anrop till `logAuditEvent({ action, actor, target, details, ... })` ger en rad. Actionsträngar följer ett `domain.verb` (eller `domain.verb.outcome`) mönster. Bekräftade åtgärdstyper i trädet inkluderar:
 
-| Åtgärd                               | Källa                                    |
-| ------------------------------------ | ---------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
-| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
+| Handling                             | Källa                                                               |
+| ------------------------------------ | ------------------------------------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`                                   |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`                                  |
+| `auth.oidc.session_ended`            | `src/lib/auth/oidcSessionRevalidation.ts`, `src/lib/db/settings.ts` |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`                                    |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`                                    |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`                                  |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`                             |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`                                       |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts`                            |
 
-Varje post innehåller `action`, `actor` (standardvärdet är `"system"`), `target`,
-`details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`,
-`request_id` och `timestamp`. Känsliga nycklar (`apiKey`, `accessToken`,
-`refreshToken`, `password`, allt som matchar `*token`/`*secret`/`*apikey`,
-etc.) maskeras rekursivt till `"[redacted]"` innan raden skrivs.
+Varje post fångar `action`, `actor` (standard till `"system"`), `target`, `details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`, `request_id` och `timestamp`. Känsliga nycklar (`apiKey`, `accessToken`, `refreshToken`, `password`, allt som matchar `*token`/`*secret`/`*apikey`, etc.) redigeras rekursivt till `"[redacted]"` innan raden skrivs.
 
-Rader med `api_key.auth.touch` registrerar lyckade läsningar av API-nyckelmetadata
-och upptäcktsläsningar (GET/HEAD) som aldrig når begärandeloggen: vilken nyckel,
-när och den normaliserade sökvägen, sammanslagna och begränsade till 1 000 rader.
-Nycklar med `noLog` samt miljönyckeln hoppas över. Den anropande klientens
-IP-adress och user-agent läggs endast till när funktionsflaggan
-`API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` är aktiverad (inaktiverad som standard).
+`api_key.auth.touch` rader registrerar framgångsrika API-nyckel-metadata och upptäcktsläsningar (GET/HEAD) som aldrig når förfrågningsloggen: vilken nyckel, när och den normaliserade sökvägen, sammansmält och begränsade till 1 000 rader. Nycklar med `noLog` och miljönyckeln hoppas över. Uppringarens IP adress och användaragent läggs endast till när `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` -funktionsflaggan är på (av som standard).
 
-### MCP-verktygsanrop (`mcp_tool_audit`)
+### MCP verktygsanrop (`mcp_tool_audit`)
 
-Varje anrop av ett MCP-verktyg skriver en rad via
-`open-sse/mcp-server/audit.ts`. Schema (från
-`src/lib/db/migrations/002_mcp_a2a_tables.sql`):
+Varje MCP -verktygsanrop skriver en rad genom `open-sse/mcp-server/audit.ts`. Schema (från `src/lib/db/migrations/002_mcp_a2a_tables.sql`):
 
-| Kolumn           | Anmärkningar                              |
+| Kolumn           | Anteckningar                              |
 | ---------------- | ----------------------------------------- |
-| `id`             | automatisk inkrementering                 |
-| `tool_name`      | MCP-verktygsidentifierare                 |
-| `input_hash`     | sha256 av indata (ingen nyttolast lagras) |
+| `id`             | autoinkrement                             |
+| `tool_name`      | MCP verktygsidentifierare                 |
+| `input_hash`     | sha256 av ingång (ingen nyttolast lagrad) |
 | `output_summary` | kort, trunkerad sammanfattning            |
-| `duration_ms`    | faktisk förfluten tid                     |
-| `api_key_id`     | anropare (kan vara null)                  |
+| `duration_ms`    | väggtid                                   |
+| `api_key_id`     | uppringare (nullbar)                      |
 | `success`        | `1` / `0`                                 |
-| `error_code`     | slutlig felkod vid fel                    |
-| `created_at`     | ISO-tidsstämpel                           |
+| `error_code`     | terminalfelkod vid fel                    |
+| `created_at`     | ISO tidsstämpel                           |
 
-### Begärande- och användningsloggar
+### Begäran/användningsloggar
 
-Dessa är operativ telemetri (inte strikt administrativa granskningsloggar), men
-delar samma lagringspipeline:
+Dessa är operativ telemetri (inte strikt administratörsrevision) men delar samma retention pipeline:
 
-- `usage_history` — sammanställning av användning per begäran
-- `call_logs` — fullständig logg per begäran (omfattas av radbegränsning, se nedan)
-- `proxy_logs` — logg över proxyt trafik (omfattas av radbegränsning)
-- `request_detail_logs` — äldre detaljerad begärandelogg (rensas fortfarande om den finns)
+- `usage_history` — per-begäran användning roll-up
+- `call_logs` — fullständig logg per förfrågan (med förbehåll för row-cap, se nedan)
+- `proxy_logs` — proxytrafiklogg (med förbehåll för row-cap)
+- `request_detail_logs` — äldre detaljerad förfrågningslogg (fortfarande beskuren om den finns)
 
 ## Lagringsschema
 

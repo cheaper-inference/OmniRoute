@@ -4,19 +4,15 @@
 
 ---
 
-ଆପଣଙ୍କ ଲ୍ୟାପଟପ୍ରେ `omniroute` CLI ଚଲାନ୍ତୁ, ଯେତେବେଳେ OmniRoute ନିଜେ ଅନ୍ୟ କୌଣସି ସ୍ଥାନରେ
-(ଏକ VPS, ଏକ ହୋମ୍ ସର୍ଭର୍, ଆପଣଙ୍କ Tailnetରେ ଥିବା ଅନ୍ୟ ଏକ ମେସିନ୍) ଚାଲୁଥାଏ। ଆପଣ
-`omniroute connect` ସହିତ ଥରେ ଲଗ୍ ଇନ୍ କରନ୍ତି, ଏବଂ ତା'ପରଠାରୁ **ପ୍ରତ୍ୟେକ** CLI କମାଣ୍ଡ ସେହି ରିମୋଟ୍
-ସର୍ଭର୍କୁ ଲକ୍ଷ୍ୟ କରେ — ସମାନ କମାଣ୍ଡ, ସମାନ ଆଉଟପୁଟ୍, କେବଳ ରିମୋଟ୍ରେ ନିଷ୍ପାଦିତ ହୁଏ।
+`omniroute` CLI କୁ ଆପଣଙ୍କର ଲାପଟପ୍ ରେ ଚଲାନ୍ତୁ ଯେତେବେଳେ OmniRoute ନିଜେ ଅନ୍ୟ କ runs ଣସି ସ୍ଥାନରେ ଚାଲିଥାଏ (ଏକ VPS, ଏକ ହୋମ୍ ସର୍ଭର, ଆପଣଙ୍କ ଟେଲନେଟରେ ଅନ୍ୟ ଏକ ମେସିନ୍)। ଆପଣ `omniroute connect` ସହିତ ଥରେ ଲଗ୍ ଇନ୍ କରନ୍ତି, ଏବଂ ସେବେଠାରୁ CLI କମାଣ୍ଡ୍ ଟାର୍ଗେଟ୍ କରନ୍ତି ଯେ ରିମୋଟ୍ ସର୍ଭର — ସମାନ କମାଣ୍ଡ, ସମାନ ଆଉଟପୁଟ୍, କେବଳ ରିମୋଟ୍ ବିରୁଦ୍ଧରେ ଏକଜେକ୍ୟୁଟ୍ ହୁଏ। ଅଳ୍ପ କେତେକ କେବଳ ସେମାନେ ଚାଲୁଥିବା ମେସିନରେ କାର୍ଯ୍ୟ କରିପାରିବେ: [ଆପଣଙ୍କ ମେସିନରେ ରହିଥିବା ନିର୍ଦ୍ଦେଶଗୁଡିକ](#commands-that-stay-on-your-machine) ଦେଖନ୍ତୁ।
 
-ଇନଷ୍ଟଲ୍ କରିବା ପାଇଁ କୌଣସି ଦ୍ୱିତୀୟ ଟୁଲ୍ ନାହିଁ: ରିମୋଟ୍ ମୋଡ୍ ହେଉଛି ନିୟମିତ `omniroute` CLI
-ସହିତ ସ୍କୋପ୍ଯୁକ୍ତ **ଆକ୍ସେସ୍ ଟୋକନ୍**।
+ସଂସ୍ଥାପନ କରିବାକୁ କ second ଣସି ଦ୍ୱିତୀୟ ଉପକରଣ ନାହିଁ: ରିମୋଟ୍ ମୋଡ୍ ହେଉଛି ନିୟମିତ `omniroute` CLI ପ୍ଲସ୍ ସ୍କୋପିଡ୍।** ଟୋକେନ୍ ପ୍ରବେଶ କରନ୍ତୁ।** ।
 
 ```bash
-npm install -g omniroute                 # ସାଧାରଣ CLI
-omniroute connect 192.168.0.15           # ଲଗ୍ ଇନ୍ କରନ୍ତୁ (ପାସୱାର୍ଡ → ସ୍କୋପ୍ଯୁକ୍ତ ଟୋକନ୍)
-omniroute models list                    # ← ବର୍ତ୍ତମାନ ରିମୋଟ୍ ସର୍ଭର୍ର ମଡେଲ୍ଗୁଡ଼ିକୁ ତାଲିକାଭୁକ୍ତ କରେ
-omniroute configure codex                # ← ରିମୋଟ୍ କ୍ୟାଟାଲଗ୍ରୁ ଏକ ସ୍ଥାନୀୟ Codex ପ୍ରୋଫାଇଲ୍ ଲେଖେ
+npm install -g omniroute                 # the normal CLI
+omniroute connect 192.168.0.15           # log in (password → scoped token)
+omniroute models list                    # ← now lists the REMOTE server's models
+omniroute configure codex                # ← writes a local Codex profile from the remote catalog
 ```
 
 ---
@@ -78,23 +74,45 @@ CLI ଏହାକୁ `GET /api/cli/whoami` ମାଧ୍ୟମରେ ବ valid ଧ
 
 ---
 
-## ସ୍କୋପ୍ଗୁଡ଼ିକ
+## ପରିସର
 
-ତିନୋଟି ସ୍ତର, କ୍ରମାନୁକ୍ରମିକ (`admin ⊃ write ⊃ read`):
+ତିନୋଟି ସ୍ତର, କ୍ରମିକ (`admin ⊃ write ⊃ read`):
 
-| ସ୍କୋପ୍  | କ'ଣ କରିପାରିବ                                                                   |
-| ------- | ------------------------------------------------------------------------------ |
-| `read`  | ତାଲିକା/ନିରୀକ୍ଷଣ — `models list`, `providers status`, `logs`, `usage`, `cost`   |
-| `write` | read **+** କନଫିଗର୍/ପ୍ରୟୋଗ — `setup-codex`, `keys add`, `config set`, ସମ୍ମିଶ୍ରଣ |
-| `admin` | write **+** ପରିଚାଳନା — `tokens` CRUD, ପ୍ରଦାତା ଯୋଡ଼ିବା, ସେବା, ନୀତି, oauth       |
+| ପରିସର    | କରିପାରିବେ।                                                                     |
+| ------- | ---------------------------------------------------------------------------- |
+| `read`  | list/inspect — `models list`, `providers status`, `logs`, `usage`, `cost`    |
+| `write` | ପ read ଼ନ୍ତୁ।**+** configure/apply — `setup-codex`, `config set`, କମ୍ବୋ।         |
+| `admin` | ଲେଖ**+** — `tokens` CRUD ପରିଚାଳନା କରନ୍ତୁ, ପ୍ରଦାନକାରୀ, ସେବା, ନୀତି, oauth ଯୋଗ କରନ୍ତୁ। |
 
-HTTP ମେଥଡ୍ (`GET`→read, ପରିବର୍ତ୍ତନ→write) ଏବଂ ସମ୍ବେଦନଶୀଳ ଅଂଶଗୁଡ଼ିକ ପାଇଁ ଏକ admin ଅନୁମତି-ତାଲିକା
-(`/api/cli/tokens`, `/api/providers` ପରିବର୍ତ୍ତନ, `/api/oauth`, `/api/services`, …)
-ଆଧାରରେ ସର୍ଭର୍ ପ୍ରତ୍ୟେକ ରୁଟ୍କୁ ଆବଶ୍ୟକ ସ୍କୋପ୍ ନିର୍ଣ୍ଣୟ କରେ।
-ଅପର୍ଯ୍ୟାପ୍ତ ସ୍କୋପ୍ ଥିବା ଏକ ଟୋକନ୍ ସ୍ପଷ୍ଟ ବାର୍ତ୍ତା ସହିତ `403` ପାଏ।
+ସର୍ଭର ପ୍ରତ୍ୟେକ ମାର୍ଗ HTTP ପଦ୍ଧତି (`GET` → ପଠନ, ମ୍ୟୁଟେସନ୍→ ଲିଖନ) ଏବଂ ସମ୍ବେଦନଶୀଳ ପୃଷ୍ଠଗୁଡ଼ିକ ପାଇଁ ଏକ ଆଡମିନି ଅନୁମତି ତାଲିକା (`/api/cli/tokens`, `/api/providers` ମ୍ୟୁଟେସନ୍, `/api/oauth`, `/api/services`,…) ରୁ ଆବଶ୍ୟକ କରେ। ପର୍ଯ୍ୟାପ୍ତ ପରିସର ସହିତ ଏକ ଟୋକନ୍ ଏକ ସ୍ୱଚ୍ଛ ବାର୍ତ୍ତା ସହିତ `403` ପାଇଥାଏ।
 
-> ପ୍ରକ୍ରିୟା ଆରମ୍ଭ କରୁଥିବା ରୁଟ୍ଗୁଡ଼ିକ (`/api/services/*`, `/api/mcp/*`, …)
-> **କେବଳ loopback** ରହେ — ସ୍କୋପ୍ ଯାହାହେଉ ନା କାହିଁକି, ଏକ ରିମୋଟ୍ ଟୋକନ୍ କେବେବି ସେଗୁଡ଼ିକୁ ପହଞ୍ଚିପାରିବ ନାହିଁ।
+> ମାର୍ଗଗୁଡିକ ଯାହା ପ୍ରକ୍ରିୟା ସୃଷ୍ଟି କରେ (`/api/services/*`, `/api/mcp/*`,…) ରହେ।** କେବଳ ଲୁପ୍ ବ୍ୟାକ୍।** — ଏକ ସୁଦୂର ଟୋକନ୍ ପରିସରକୁ ଖାତିର ନକରି ସେମାନଙ୍କ ନିକଟରେ କଦାପି ପହଞ୍ଚିପାରିବ ନାହିଁ।
+
+---
+
+## ଆପଣଙ୍କ ମେସିନରେ ରହିଥିବା ନିର୍ଦ୍ଦେଶ।
+
+ଏହି ନିର୍ଦ୍ଦେଶଗୁଡ଼ିକ ଡାଟାବେସ୍, ଫାଇଲ୍ କିମ୍ବା ସେମାନେ ଚାଲୁଥିବା ମେସିନର ପ୍ରକ୍ରିୟା ଉପରେ କାମ କରନ୍ତି:
+
+| ନିର୍ଦ୍ଦେଶ।                                                                                                                                                  | ସୁଦୂର ସର୍ଭର ପାଇଁ, ବ୍ୟବହାର କରନ୍ତୁ।                                         |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `keys add`, `setup`                                                                                                                                      | `providers add <provider>` (`keys add` ଏକ ସୁସଙ୍ଗତ ନୋଡ୍ ପାଇଁ ଏହା ପହଞ୍ଚେ) |
+| `keys list`, `providers list`                                                                                                                            | `providers status`                                                 |
+| `keys remove`                                                                                                                                            | `providers remove <connection>`                                    |
+| `providers rotate`                                                                                                                                       | `providers edit <connection> --credential-stdin`                   |
+| `providers test`, `providers test-all`                                                                                                                   | `test <connection>`, `test --all-providers`                        |
+| `serve`, `stop`, `restart`, `update`, `uninstall`, `backup`, `restore`, `providers validate`, `auth export`, `reset-password`, `reset-encrypted-columns` | ସେହି ମେସିନରେ ସମାନ ନିର୍ଦ୍ଦେଶ।                                            |
+
+ଯେତେବେଳେ ଆପଣ `--context` କିମ୍ବା `--base-url` ସହିତ ଏକ ସୁଦୂର ସର୍ଭରର ନାମ ଦିଅନ୍ତି, ସେମାନେ ଅଟକି ଯାଆନ୍ତି, କିଛି ପରିବର୍ତ୍ତନ କରନ୍ତି ନାହିଁ ଏବଂ ଏହା ବଦଳରେ ବ୍ୟବହାର କରିବାକୁ ନିର୍ଦ୍ଦେଶ ପ୍ରିଣ୍ଟ କରନ୍ତି। ଯେତେବେଳେ ଏହା କେବଳ ସକ୍ରିୟ ପ୍ରସଙ୍ଗରୁ କିମ୍ବା ପରିବେଶରୁ ଆସେ, `keys add`, `keys list`, `keys remove` ଏବଂ `providers rotate` ମଧ୍ୟ ବନ୍ଦ ହୁଏ; ଅନ୍ୟମାନେ ଆପଣଙ୍କ ମେସିନରେ କାର୍ଯ୍ୟ କରନ୍ତି ଏବଂ କୁହନ୍ତି।
+
+`keys add`, `keys list`, `keys remove`, `providers rotate` ଏବଂ `combo` ନିର୍ଦ୍ଦେଶଗୁଡ଼ିକ ତୁମ ମେସିନର ଡାଟାବେସକୁ ଯାଇଥାଏ। ତିନୋଟି `keys` କମାଣ୍ଡ ମଧ୍ୟ ଏହା କରନ୍ତି ଯେତେବେଳେ ସେହି ସର୍ଭରରେ ସେମାନଙ୍କର ଆବଶ୍ୟକ ମାର୍ଗ ନଥାଏ। ତୁମର ମେସିନର ନିଜସ୍ୱ ସର୍ଭରର ଅର୍ଥ ହେଉଛି `PORT` (ଡିଫଲ୍ଟ `20128`), `DASHBOARD_PORT` କିମ୍ବା `API_PORT` ଉପରେ ଏକ ଲୁପବ୍ୟାକ୍ ଠିକଣା। ଅନ୍ୟ କ lo ଣସି ଲୁପ୍ ବ୍ୟାକ୍ ପୋର୍ଟ ଏକ ସୁଦୂର ସର୍ଭର ପାଇଁ ଏକ ଟନେଲ୍ ହୋଇପାରେ, ତେଣୁ ଏହା ଗୋଟିଏ ଭାବରେ ଗଣନା କରେ। ଆପଣଙ୍କ ମେସିନର ନିଜସ୍ୱ ପୋର୍ଟ ମଧ୍ୟରୁ ଗୋଟିଏ ଟନେଲକୁ ଅଲଗା କୁହାଯାଇପାରିବ ନାହିଁ: ଆପଣ ଏହି ନିର୍ଦ୍ଦେଶଗୁଡ଼ିକୁ ଚଲାଇବା ପୂର୍ବରୁ ଏହାକୁ ବନ୍ଦ କରନ୍ତୁ।
+
+ଯଦି ଆପଣ ଏକ ପ୍ରସଙ୍ଗ ସଂରକ୍ଷଣ କରିବା ପରେ `PORT` ପରିବର୍ତ୍ତନ କରନ୍ତି, `default` ପ୍ରସଙ୍ଗ ପୁରୁଣା ପୋର୍ଟକୁ ରଖେ ଏବଂ ଏକ ସୁଦୂର ସର୍ଭର ଭାବରେ ମଧ୍ୟ ଗଣନା କରେ। ନୂତନ ପୋର୍ଟ ସହିତ ଏକ ପ୍ରସଙ୍ଗ ସଂରକ୍ଷଣ କରନ୍ତୁ ଏବଂ ଏହାକୁ ସୁଇଚ୍ କରନ୍ତୁ:
+
+```bash
+omniroute contexts add local --url http://localhost:3000
+omniroute contexts use local
+```
 
 ---
 
@@ -203,11 +221,11 @@ Antigravity callbackଟି dashboard port ମାଧ୍ୟମରେ ହିଁ ଯ
 
 Codex, xAI (`xai-oauth`) ଏବଂ Grok CLI (`grok-cli`) ପଞ୍ଜିକରଣ a** ସ୍ଥିର ହୋଇଛି।** ସେମାନଙ୍କର ଅପଷ୍ଟ୍ରିମ୍ OAuth ଆପ୍ ସହିତ ଲୁପବ୍ୟାକ୍ `redirect_uri`। OmniRoute ଏହାକୁ ପରିବର୍ତ୍ତନ କରିପାରିବ ନାହିଁ — ପ୍ରଦାନକାରୀ ସର୍ବଦା ବ୍ରାଉଜରକୁ ସମାନ ହାର୍ଡକୋଡେଡ୍ ଠିକଣାକୁ ପଠାଇଥାଏ:
 
-| ପ୍ରଦାନକାରୀ। | ଫିକ୍ସଡ୍ କଲବ୍ୟାକ୍ ପ୍ରଦାନକାରୀ ପୁନ ir ନିର୍ଦ୍ଦେଶ କରେ। |
-| ----------- | ------------------------------------------------- |
-| `codex`     | `http://localhost:1455/auth/callback`             |
-| `xai-oauth` | `http://127.0.0.1:56121/callback`                 |
-| `grok-cli`  | `http://127.0.0.1:56122/callback`                 |
+| ପ୍ରଦାନକାରୀ।  | ଫିକ୍ସଡ୍ କଲବ୍ୟାକ୍ ପ୍ରଦାନକାରୀ ପୁନ ir ନିର୍ଦ୍ଦେଶ କରେ। |
+| ----------- | --------------------------------------- |
+| `codex`     | `http://localhost:1455/auth/callback`   |
+| `xai-oauth` | `http://127.0.0.1:56121/callback`       |
+| `grok-cli`  | `http://127.0.0.1:56122/callback`       |
 
 `localhost` ଏହାର ଅର୍ଥ।** ବ୍ରାଉଜର୍ ଚଳାଉଥିବା ମେସିନ୍।** , ଯେତେବେଳେ OmniRoute ର PKCE କଲବ୍ୟାକ୍ ସର୍ଭର ଶୁଣେ।** ସର୍ଭରର।** ଲୁପ୍ ବ୍ୟାକ୍ `http://192.168.0.15:20128` ପରି LAN ଠିକଣାରେ ଡ୍ୟାସବୋର୍ଡ ଖୋଲନ୍ତୁ ଏବଂ ଦୁଇଜଣ କେବେହେଲେ ସାକ୍ଷାତ କରନ୍ତି ନାହିଁ: ପ୍ରାଧିକରଣ କୋଡ୍ ଆପଣଙ୍କ ନିଜ ଲାପଟପ୍ ର `localhost:1455` କୁ ବିତରଣ କରାଯାଇଥାଏ, ଯେଉଁଠାରେ କିଛି ଶୁଣନ୍ତି ନାହିଁ, ଏବଂ ପ୍ରଦାନକାରୀ ଏକ ତ୍ରୁଟି ନପାଇ ସାଇନ୍-ଇନ୍ ବିଫଳ କରନ୍ତି।
 
@@ -291,21 +309,21 @@ omniroute run codex --dry-run --json
 
 ପ୍ରତ୍ୟେକ ସମର୍ଥିତ CLI ର ଏକ remote-ସଚେତନ ସେଟଅପ୍ କମାଣ୍ଡ୍ ଅଛି (ସମସ୍ତେ ସକ୍ରିୟ ପ୍ରସଙ୍ଗକୁ ସମ୍ମାନ ଦିଅନ୍ତି, କିମ୍ବା `--remote <url> --api-key <key>`):
 
-| CLI         | କମାଣ୍ଡ୍                    | ଏହା ଯାହା ଲେଖେ                                                                                                                                                             |
-| ----------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CLI         | କମାଣ୍ଡ୍                      | ଏହା ଯାହା ଲେଖେ                                                                                                                                                        |
+| ----------- | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Codex       | `omniroute setup-codex`    | `~/.codex/<name>.config.toml` ପ୍ରୋଫାଇଲ୍ (ପ୍ରତି ମଡେଲ୍)                                                                                                                     |
-| Claude Code | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (ପ୍ରତି ମଡେଲ୍)                                                                                                                   |
-| OpenCode    | `omniroute setup-opencode` | `~/.config/opencode/opencode.json` — ସମସ୍ତ କ୍ୟାଟାଲଗ୍ ମଡେଲ୍ ସହ `omniroute` openai-compatible ପ୍ରଦାତା (`opencode -m omniroute/<model>` ଚଲାନ୍ତୁ)                             |
-| Cline       | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (CLI ମୋଡ୍) + ପେଷ୍ଟ କରିବାକୁ VS Code ଏକ୍ସଟେନସନ୍ ସେଟିଂସ୍ ପ୍ରିଣ୍ଟ କରେ (OpenAI-compatible, Base URL **ବିନା** `/v1`)                 |
-| Kilo Code   | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + VS Code `kilocode.*` ସେଟିଂସ୍ — OpenAI-compatible, Base URL **ସହ** `/v1`                                                           |
-| Continue    | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + `cn` CLI) — `provider: openai`, `apiBase` **ସହ** `/v1`, କୀ `${{ secrets.OMNIROUTE_API_KEY }}` ମାଧ୍ୟମରେ                     |
-| Cursor      | `omniroute setup-cursor`   | ଆପ୍‌ରେ ପଦକ୍ଷେପ ପ୍ରିଣ୍ଟ କରେ (Settings → Models → Override OpenAI Base URL **ସହ** `/v1` + କୀ + ମଡେଲ୍)। Cursor ବିନ୍ୟାସ ଅସ୍ପଷ୍ଟ SQLite — କେବଳ chat panel                      |
+| Claude Code | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (ପ୍ରତି ମଡେଲ୍)                                                                                                                 |
+| OpenCode    | `omniroute setup-opencode` | `~/.config/opencode/opencode.json` — ସମସ୍ତ କ୍ୟାଟାଲଗ୍ ମଡେଲ୍ ସହ `omniroute` openai-compatible ପ୍ରଦାତା (`opencode -m omniroute/<model>` ଚଲାନ୍ତୁ)                               |
+| Cline       | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (CLI ମୋଡ୍) + ପେଷ୍ଟ କରିବାକୁ VS Code ଏକ୍ସଟେନସନ୍ ସେଟିଂସ୍ ପ୍ରିଣ୍ଟ କରେ (OpenAI-compatible, Base URL **ବିନା** `/v1`)                        |
+| Kilo Code   | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + VS Code `kilocode.*` ସେଟିଂସ୍ — OpenAI-compatible, Base URL **ସହ** `/v1`                                                        |
+| Continue    | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + `cn` CLI) — `provider: openai`, `apiBase` **ସହ** `/v1`, କୀ `${{ secrets.OMNIROUTE_API_KEY }}` ମାଧ୍ୟମରେ                 |
+| Cursor      | `omniroute setup-cursor`   | ଆପ୍‌ରେ ପଦକ୍ଷେପ ପ୍ରିଣ୍ଟ କରେ (Settings → Models → Override OpenAI Base URL **ସହ** `/v1` + କୀ + ମଡେଲ୍)। Cursor ବିନ୍ୟାସ ଅସ୍ପଷ୍ଟ SQLite — କେବଳ chat panel                           |
 | Roo Code    | `omniroute setup-roo`      | Roo ଆମଦାନୀ JSON (`~/.omniroute/roo-settings.json`) ଲେଖେ + `roo-cline.autoImportSettingsPath` ସେଟ୍ କରେ + UI ପଦକ୍ଷେପ ପ୍ରିଣ୍ଟ କରେ (OpenAI-compatible, Base URL **ସହ** `/v1`) |
-| Crush       | `omniroute setup-crush`    | `~/.config/crush/crush.json` — `openai-compat` ପ୍ରଦାତା, `base_url` **ସହ** `/v1`, କୀ `$OMNIROUTE_API_KEY` ମାଧ୍ୟମରେ                                                         |
+| Crush       | `omniroute setup-crush`    | `~/.config/crush/crush.json` — `openai-compat` ପ୍ରଦାତା, `base_url` **ସହ** `/v1`, କୀ `$OMNIROUTE_API_KEY` ମାଧ୍ୟମରେ                                                      |
 | Zed         | `omniroute setup-zed`      | `~/.config/zed/settings.json` — `language_models.openai_compatible.omniroute`, `api_url` **ସହ** `/v1`, କୀ Zed ଦ୍ୱାରା `$OMNIROUTE_API_KEY` ରୁ ପଢ଼ାଯାଏ (କେବେ ଲେଖାଯାଏ ନାହିଁ) |
-| Goose       | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `OPENAI_HOST` **ବିନା** `/v1` + `GOOSE_MODEL`) + env recipe                                                       |
-| Aider       | `omniroute setup-aider`    | `~/.aider.conf.yml` (`openai-api-base` **ବିନା** `/v1` + `model: openai/<id>`) + env recipe (`aider --message --yes`)                                                      |
-| Qwen Code   | `omniroute setup-qwen`     | `~/.qwen/settings.json` V4 `modelProviders.openai` ଏଣ୍ଟ୍ରି + `~/.qwen/.env` ରେ `OMNIROUTE_API_KEY`                                                                        |
+| Goose       | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `OPENAI_HOST` **ବିନା** `/v1` + `GOOSE_MODEL`) + env recipe                                                   |
+| Aider       | `omniroute setup-aider`    | `~/.aider.conf.yml` (`openai-api-base` **ବିନା** `/v1` + `model: openai/<id>`) + env recipe (`aider --message --yes`)                                                  |
+| Qwen Code   | `omniroute setup-qwen`     | `~/.qwen/settings.json` V4 `modelProviders.openai` ଏଣ୍ଟ୍ରି + `~/.qwen/.env` ରେ `OMNIROUTE_API_KEY`                                                                      |
 
 ```bash
 # OpenCode (openai-compatible ପ୍ରଦାତା, ସମସ୍ତ କ୍ୟାଟାଲଗ୍ ମଡେଲ୍, remote VPS)
@@ -321,9 +339,9 @@ opencode -m omniroute/glm/glm-5.2 "..."          # ପ୍ରଥମେ OMNIROUTE_
 
 ---
 
-## କଣ୍ଟେକ୍ସଟ୍ଗୁଡ଼ିକୁ ପରିଚାଳନା କରିବା (ସର୍ଭର ମଧ୍ୟରେ ସୁଇଚ୍ କରିବା)
+## ପ୍ରସଙ୍ଗ ପରିଚାଳନା (ସର୍ଭର ମଧ୍ୟରେ ସୁଇଚ୍)
 
-ଏକ **କଣ୍ଟେକ୍ସଟ୍** ହେଉଛି ଏକ ସେଭ୍ ହୋଇଥିବା ସର୍ଭର (baseUrl + credential + scope)। `omniroute connect` ଏକ କଣ୍ଟେକ୍ସଟ୍ ସୃଷ୍ଟି କରେ ଏବଂ ଏହାକୁ ସକ୍ରିୟ କରେ; ତା'ପରେ ପ୍ରତ୍ୟେକ କମାଣ୍ଡ୍ ଏହାକୁ ଟାର୍ଗେଟ୍ କରେ। `omniroute contexts` ସହିତ ସେଗୁଡ଼ିକୁ ପରିଚାଳନା କରନ୍ତୁ ଏବଂ ସୁଇଚ୍ କରନ୍ତୁ:
+କ** ପ୍ରସଙ୍ଗ** ହେଉଛି ଏକ ସଞ୍ଚିତ ସର୍ଭର (baseUrl + ପ୍ରମାଣପତ୍ର + ପରିସର)। `omniroute connect` ଗୋଟିଏ ସୃଷ୍ଟି କରେ ଏବଂ ଏହାକୁ ସକ୍ରିୟ କରେ; ସେବେଠାରୁ କମାଣ୍ଡ୍ ଏହାକୁ ଟାର୍ଗେଟ୍ କରେ। `omniroute contexts` ସହିତ ସେମାନଙ୍କ ମଧ୍ୟରେ ପରିଚାଳନା ଏବଂ ସୁଇଚ୍ କରନ୍ତୁ:
 
 ```bash
 omniroute contexts list            # all contexts; the active one is marked ●
@@ -336,43 +354,43 @@ omniroute contexts current         # the active server, auth status, scope
   | default | http://localhost:20128    | ✗     |       |
 ```
 
-**ସର୍ଭରଗୁଡ଼ିକୁ ସୁଇଚ୍ କରନ୍ତୁ** — ପ୍ରତ୍ୟେକ ପରବର୍ତ୍ତୀ କମାଣ୍ଡ୍ ସକ୍ରିୟ କଣ୍ଟେକ୍ସଟ୍ ଅନୁସରଣ କରେ:
+**ସର୍ଭରଗୁଡିକ ସୁଇଚ୍ କରନ୍ତୁ।** — ନିର୍ଦ୍ଦେଶଗୁଡ଼ିକ ସକ୍ରିୟ ପ୍ରସଙ୍ଗକୁ ଅନୁସରଣ କରେ, [ଯାହା ଆପଣଙ୍କ ମେସିନରେ ରହିଥାଏ](#commands-that-stay-on-your-machine) :
 
 ```bash
-omniroute contexts use vps         # → all commands now hit the remote VPS
-omniroute tokens list              #   (VPS ବିରୁଦ୍ଧରେ ଚାଲେ)
+omniroute contexts use vps         # → commands now go to the remote VPS
+omniroute tokens list              #   (runs against the VPS)
 
 omniroute contexts use default     # → back to localhost
-omniroute tokens list              #   (ସ୍ଥାନୀୟ ସର୍ଭର ବିରୁଦ୍ଧରେ ଚାଲେ)
+omniroute tokens list              #   (runs against the local server)
 ```
 
-**ମାନୁଆଲ୍ ଭାବରେ ଏକ କଣ୍ଟେକ୍ସଟ୍ ଯୋଡ଼ନ୍ତୁ** (`connect` ବଦଳରେ), ଯାଞ୍ଚ କରନ୍ତୁ, କିମ୍ବା ନାମ ପରିବର୍ତ୍ତନ କରନ୍ତୁ:
+**ହସ୍ତକୃତ ଭାବରେ ଏକ ପ୍ରସଙ୍ଗ ଯୋଡନ୍ତୁ।** ( `connect` ପରିବର୍ତ୍ତେ), ଯାଞ୍ଚ କରନ୍ତୁ, କିମ୍ବା ପୁନ ame ନାମ କରନ୍ତୁ:
 
 ```bash
 omniroute contexts add staging --url https://staging.example.com:20128 \
   --access-token oma_live_xxxx --scope write --description "staging box"
-omniroute contexts show staging    # ଗୋଟିଏ କଣ୍ଟେକ୍ସଟ୍ ପାଇଁ ସମ୍ପୂର୍ଣ୍ଣ ବିବରଣୀ
+omniroute contexts show staging    # full details for one context
 omniroute contexts rename staging stg
 ```
 
-**ଏକ କଣ୍ଟେକ୍ସଟ୍ ହଟାନ୍ତୁ** — ନିଶ୍ଚିତକରଣ ପାଇଁ ପଚାରେ; ଏହାକୁ ଛାଡ଼ିବା ପାଇଁ `--yes` ପାସ୍ କରନ୍ତୁ (ସ୍କ୍ରିପ୍ଟ / ନନ୍-ଇଣ୍ଟରାକ୍ଟିଭ୍ ସେଲ୍ ପାଇଁ ଆବଶ୍ୟକ, ଯାହା ଅନ୍ୟଥା ସୁରକ୍ଷିତ ଭାବରେ ପ୍ରତ୍ୟାଖ୍ୟାନ କରେ):
+**ଏକ ପ୍ରସଙ୍ଗ ଅପସାରଣ କରନ୍ତୁ।** — ନିଶ୍ଚିତକରଣ ପାଇଁ ପଚାରିଥାଏ; ଏହାକୁ ଏଡ଼ାଇବା ପାଇଁ `--yes` ପାସ୍ କରନ୍ତୁ (ସ୍କ୍ରିପ୍ଟ / ଅଣ-ଇଣ୍ଟରାକ୍ଟିଭ୍ ଶେଲ୍ ପାଇଁ ଆବଶ୍ୟକ, ଯାହା ଅନ୍ୟଥା ନିରାପଦରେ ହ୍ରାସ ହୁଏ):
 
 ```bash
 omniroute contexts remove stg --yes
 ```
 
-> `default` (localhost) କୁ ହଟାଯାଇପାରିବ ନାହିଁ। ସକ୍ରିୟ କଣ୍ଟେକ୍ସଟ୍ ହଟାଇବା `default` କୁ ଫେରିଯାଏ। ଟିପ୍ସ: ଏକ କଣ୍ଟେକ୍ସଟ୍ ହଟାଇବା କେବଳ **ସ୍ଥାନୀୟ** ସେଭ୍ ହୋଇଥିବା କ୍ରେଡେନ୍ସିଆଲ୍ କୁ ଡ୍ରପ୍ କରେ — ପ୍ରକୃତରେ ଆକ୍ସେସ୍ ବନ୍ଦ କରିବା ପାଇଁ `omniroute tokens revoke <id>` ସହିତ ସର୍ଭରରେ ଟୋକେନ୍ ରଦ୍ଦ କରନ୍ତୁ।
+> `default` (ଲୋକାଲ୍ ହୋଷ୍ଟ) ଅପସାରଣ କରାଯାଇପାରିବ ନାହିଁ। ସକ୍ରିୟ ପ୍ରସଙ୍ଗ ଅପସାରଣ କରିବା `default` କୁ ଫେରିଯାଏ। ଟିପ୍ପଣୀ: ଏକ ପ୍ରସଙ୍ଗ ଅପସାରଣ କରିବା କେବଳ ଡ୍ରପ୍ କରେ।** ସ୍ଥାନୀୟ** ସଞ୍ଚିତ ପରିଚୟପତ୍ର — ପ୍ରକୃତରେ ପ୍ରବେଶକୁ ମାରିବା ପାଇଁ `omniroute tokens revoke <id>` ସହିତ ସର୍ଭରରେ ଟୋକେନ୍ ପ୍ରତ୍ୟାହାର କରେ।
 
-**କଣ୍ଟେକ୍ସଟ୍ଗୁଡ଼ିକୁ ଏକ୍ସପୋର୍ଟ / ଇମ୍ପୋର୍ଟ କରନ୍ତୁ** (ଯଥା, ସେଗୁଡ଼ିକୁ ମେସିନ୍ ମଧ୍ୟରେ ସ୍ଥାନାନ୍ତର କରିବା ପାଇଁ)। ଏକ୍ସପୋର୍ଟଗୁଡ଼ିକ ଡିଫଲ୍ଟ ଭାବରେ କ୍ରେଡେନ୍ସିଆଲ୍ ଛାଡ଼ିଦିଅନ୍ତି, ଯେଉଁଥିରେ ଫାଇଲ୍ ଫଲବ୍ୟାକ୍ ଦ୍ୱାରା ସଂରକ୍ଷିତ କ୍ରେଡେନ୍ସିଆଲ୍ ଅନ୍ତର୍ଭୁକ୍ତ। ଯେତେବେଳେ ଏକ ପୋର୍ଟେବଲ୍ କ୍ରେଡେନ୍ସିଆଲ୍-ବହନକାରୀ ବ୍ୟାକଅପ୍ ଆବଶ୍ୟକ ହୁଏ, ସେତେବେଳେ ସ୍ପଷ୍ଟ ଭାବରେ `--include-secrets` ବ୍ୟବହାର କରନ୍ତୁ:
+**ରପ୍ତାନି / ଆମଦାନୀ।** ପ୍ରସଙ୍ଗଗୁଡିକ (ଉଦାହରଣ ସ୍ୱରୂପ ସେମାନଙ୍କୁ ମେସିନ୍ ମଧ୍ୟରେ ଘୁଞ୍ଚାଇବା)। ଡିଫଲ୍ଟ ଭାବରେ ରପ୍ତାନି ପରିଚୟପତ୍ରକୁ ଛାଡିଦିଏ, ଫାଇଲ ଫଲବ୍ୟାକ୍ ଦ୍ୱାରା ଗଚ୍ଛିତ ପ୍ରମାଣପତ୍ରକୁ ଅନ୍ତର୍ଭୁକ୍ତ କରି। ଯେତେବେଳେ ଏକ ପୋର୍ଟେବଲ୍ ପରିଚୟ-ଭାରୀ ବ୍ୟାକଅପ୍ ଆବଶ୍ୟକ ହୁଏ `--include-secrets` ସ୍ପଷ୍ଟ ଭାବରେ ବ୍ୟବହାର କରନ୍ତୁ:
 
 ```bash
-omniroute contexts export --out contexts.json     # ସଂଶୋଧିତ; ଡିଫଲ୍ଟ ଗନ୍ତବ୍ୟସ୍ଥଳ: stdout
+omniroute contexts export --out contexts.json     # redacted; default destination: stdout
 omniroute contexts export --include-secrets --out private-contexts.json
-omniroute contexts import contexts.json            # ଓଭରରାଇଟ୍ କରନ୍ତୁ; ବିଦ୍ୟମାନକୁ ରଖିବା ପାଇଁ --merge
-omniroute contexts migrate --yes                  # ପୁରୁଣା ପ୍ଲେନ୍ଟେକ୍ସଟ୍ ଟୋକେନ୍ଗୁଡ଼ିକୁ କିଚେନ୍କୁ ସ୍ଥାନାନ୍ତର କରନ୍ତୁ
+omniroute contexts import contexts.json            # overwrite; --merge to keep existing
+omniroute contexts migrate --yes                  # move legacy plaintext tokens to keychain
 ```
 
-`--include-secrets` ଏକ୍ସପୋର୍ଟ କରିବା ପୂର୍ବରୁ କିଚେନ୍ ରେଫରେନ୍ସଗୁଡ଼ିକୁ ସମାଧାନ କରେ ଏବଂ ଯଦି କୌଣସି ରେଫରେନ୍ସ କ୍ରେଡେନ୍ସିଆଲ୍ ପଢ଼ାଯାଇପାରିବ ନାହିଁ ତେବେ ବିଫଳ ହୁଏ। `--no-secrets` ସର୍ବଦା ପ୍ରାଧାନ୍ୟ ନିଏ। ଏକ୍ସପୋର୍ଟ ଫାଇଲ୍ଗୁଡ଼ିକ ମୋଡ୍ `0600` ସହିତ ଆଟୋମିକ୍ ଭାବରେ ଲେଖାଯାଏ। ଏକ ସ୍ପଷ୍ଟ ସିକ୍ରେଟ୍-ବହନକାରୀ ଏକ୍ସପୋର୍ଟକୁ ଗୁପ୍ତ ସାମଗ୍ରୀ ଭାବରେ ବିବେଚନା କରନ୍ତୁ। ଏକ ବ୍ୟବହାର ଯୋଗ୍ୟ OS କିଚେନ୍ ବିନା ହେଡଲେସ୍ ସିଷ୍ଟମ୍ରେ, CLI ମୋଡ୍ `0600` ସହିତ `config.json` କୁ ଫେରିଯାଏ ଏବଂ ଏକ ଥରର ଚେତାବନୀ ପ୍ରିଣ୍ଟ୍ କରେ; ଏହି ମୋଡ୍ରେ ଏକ ଡିଫଲ୍ଟ ଏକ୍ସପୋର୍ଟ ସଂଶୋଧିତ ରହେ।
+`--include-secrets` ରପ୍ତାନି ପୂର୍ବରୁ କିଚେନ ରେଫରେନ୍ସ ସମାଧାନ କରେ ଏବଂ ଯଦି କ refer ଣସି ରେଫରେନ୍ସ ପ୍ରମାଣପତ୍ର ପ read ିହେବ ନାହିଁ ତେବେ ବିଫଳ ହୁଏ। `--no-secrets` ସର୍ବଦା ପ୍ରାଧାନ୍ୟ ଦେଇଥାଏ। ରପ୍ତାନି ଫାଇଲଗୁଡ଼ିକ `0600` ମୋଡ୍ ସହିତ ପରମାଣୁ ଭାବରେ ଲେଖାଯାଇଛି। ଏକ ଗୁପ୍ତ ଗୁପ୍ତ ବହନକାରୀ ରପ୍ତାନିକୁ ଗୁପ୍ତ ପଦାର୍ଥ ଭାବରେ ବ୍ୟବହାର କର। ଏକ ବ୍ୟବହାରଯୋଗ୍ୟ OS କିଚେନ ବିନା ମୁଣ୍ଡବିହୀନ ସିଷ୍ଟମରେ, CLI `0600` ମୋଡ୍ ସହିତ `config.json` କୁ ଫେରିଯାଏ ଏବଂ ଏକ ଥର ଚେତାବନୀ ଛାପିଥାଏ। ଏକ ଡିଫଲ୍ଟ ରପ୍ତାନି ଏହି ମୋଡ୍ ରେ ରିଡାକ୍ଟ ହୋଇ ରହିଥାଏ।
 
 ---
 
@@ -425,12 +443,12 @@ omniroute contexts remove 192-168-0-15 --yes   # ସ୍ଥାନୀୟ କଣ୍
 
 ## API ଏଣ୍ଡପଏଣ୍ଟଗୁଡ଼ିକ (ସନ୍ଦର୍ଭ)
 
-| ପଦ୍ଧତି | ରୁଟ୍                  | ପ୍ରମାଣୀକରଣ              | ସ୍କୋପ୍                             |
-| ------ | --------------------- | ----------------------- | ---------------------------------- |
+| ପଦ୍ଧତି   | ରୁଟ୍                    | ପ୍ରମାଣୀକରଣ            | ସ୍କୋପ୍                         |
+| ------ | --------------------- | -------------------- | ---------------------------- |
 | POST   | `/api/cli/connect`    | ପାସୱାର୍ଡ; ଚାଲୁ ଥିଲେ 2FA | — (ସାର୍ବଜନୀନ, ପାସୱାର୍ଡ-ନିୟନ୍ତ୍ରିତ) |
-| GET    | `/api/cli/whoami`     | ଆକ୍ସେସ୍ ଟୋକେନ୍          | read                               |
-| GET    | `/api/cli/tokens`     | ଆକ୍ସେସ୍ ଟୋକେନ୍          | admin                              |
-| POST   | `/api/cli/tokens`     | ଆକ୍ସେସ୍ ଟୋକେନ୍          | admin                              |
-| DELETE | `/api/cli/tokens/:id` | ଆକ୍ସେସ୍ ଟୋକେନ୍          | admin                              |
+| GET    | `/api/cli/whoami`     | ଆକ୍ସେସ୍ ଟୋକେନ୍          | read                         |
+| GET    | `/api/cli/tokens`     | ଆକ୍ସେସ୍ ଟୋକେନ୍          | admin                        |
+| POST   | `/api/cli/tokens`     | ଆକ୍ସେସ୍ ଟୋକେନ୍          | admin                        |
+| DELETE | `/api/cli/tokens/:id` | ଆକ୍ସେସ୍ ଟୋକେନ୍          | admin                        |
 
 ସମ୍ପୂର୍ଣ୍ଣ ସ୍କିମା ପାଇଁ [openapi.yaml](../openapi.yaml) ଦେଖନ୍ତୁ।

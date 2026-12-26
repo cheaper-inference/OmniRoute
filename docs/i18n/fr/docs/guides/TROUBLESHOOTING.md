@@ -502,16 +502,16 @@ Si un fournisseur passe de manière répétée à l’état OPEN :
 
 ## Problèmes de transcription audio
 
-### Erreur « Modèle non pris en charge »
+### Erreur "Modèle non pris en charge"
 
-- Utilisez un identifiant de modèle dont le premier segment correspond à un fournisseur pour lequel vous disposez d’identifiants (`openai/whisper-1`, `openrouter/deepgram/nova-3`). L’identifiant simple `deepgram/nova-3` nécessite une clé Deepgram native.
-- Vérifiez que le fournisseur est connecté dans **Tableau de bord → Fournisseurs**
+- Utilisez un identifiant de modèle dont le premier segment est un fournisseur pour lequel vous disposez d'informations d'identification (`openai/gpt-transcribe`, `openrouter/deepgram/nova-3`) ou un autre qu'un autre fournisseur connecté répertorie également.
+- Vérifiez que le fournisseur est connecté à** Fournisseurs de tableaux de bord →**
 
-### La transcription est vide ou échoue
+### La transcription revient vide ou échoue
 
-- Vérifiez les formats audio pris en charge : `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
-- Vérifiez que la taille du fichier respecte les limites du fournisseur (généralement < 25MB)
-- Vérifiez la validité de la clé API du fournisseur dans sa carte
+- Vérifiez les formats audio pris en charge : `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
+- Vérifiez que la taille du fichier est dans les limites du fournisseur (généralement < 25 Mo)
+- Vérifiez la validité de la clé API du fournisseur sur la carte du fournisseur.
 
 ---
 

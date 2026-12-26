@@ -492,18 +492,18 @@ Kung paulit-ulit na napupunta sa OPEN na estado ang isang provider:
 
 ---
 
-## Mga Isyu sa Audio Transcription
+## Mga Isyu sa Transkripsyon ng Audio
 
-### Error na "Unsupported model"
+### Error sa "hindi sinusuportahang modelo."
 
-- Gumamit ng ID ng modelo na ang unang segment ay isang provider na mayroon kang credentials para dito (`openai/whisper-1`, `openrouter/deepgram/nova-3`). Nangangailangan ang `deepgram/nova-3` lamang ng native na Deepgram key.
-- Tiyaking nakakonekta ang provider sa **Dashboard → Providers**
+- Gumamit ng model id na ang unang segment ay isang provider na mayroon kang mga kredensyal para sa (`openai/gpt-transcribe`, `openrouter/deepgram/nova-3`), o isa na nakalista din ng isa pang konektadong provider.
+- I-verify na konektado ang provider** Mga Provider ng Dashboard →**
 
-### Walang laman o nabibigo ang transcription
+### Nagbabalik ang transkripsyon na walang laman o nabigo
 
-- Tingnan ang mga sinusuportahang format ng audio: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
-- Tiyaking pasok ang laki ng file sa mga limitasyon ng provider (karaniwang < 25MB)
-- Tingnan kung valid ang API key ng provider sa provider card
+- Suriin ang mga sinusuportahang format ng audio: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
+- I-verify na ang laki ng file ay nasa mga limitasyon ng provider (karaniwang < 25MB)
+- Suriin ang validity ng provider API key sa provider card
 
 ---
 

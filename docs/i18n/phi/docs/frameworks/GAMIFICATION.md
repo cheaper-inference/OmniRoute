@@ -792,21 +792,20 @@ Route → CORS preflight → Pagpapatunay ng body (Zod) → Auth (extractApiKey)
 
 ---
 
-## Mga MCP Tool (8)
+## MCP Tools (8)
 
-Nakarehistro sa `open-sse/mcp-server/` kasama ng mga umiiral na tool. Nasasaklaw ng
-saklaw ng pahintulot na `gamification`.
+Nakarehistro sa [gamificationTools.ts](../../open-sse/mcp-server/tools/gamificationTools.ts). Ang registry ay nagdedeklara ng `read:gamification` para sa mga tool sa pagbabasa at `write:gamification` para sa paglilipat at paggawa ng imbitasyon. Ang isang `?` ay nagmamarka ng isang input na maaaring tanggalin.
 
-| Tool                       | Paglalarawan                                        | Input Schema                 |           |
-| -------------------------- | --------------------------------------------------- | ---------------------------- | --------- |
-| `gamification_leaderboard` | Kunin ang leaderboard para sa saklaw/panahon        | `{ scope, period?, limit? }` |
-| `gamification_rank`        | Kunin ang ranggo at mga katabi ng tumatawag         | `{ scope }`                  |
-| `gamification_profile`     | Kunin ang buod ng XP, level, title, streak          | `{}`                         |
-| `gamification_badges`      | Ilista ang mga nakuhang badge o lahat ng depinisyon | `{ earned?: boolean }`       |
-| `gamification_transfer`    | Magpadala ng mga token sa ibang user                | `{ to, amount }`             |
-| `gamification_invite`      | Bumuo o maglista ng mga invite code                 | `{ action: "create"          | "list" }` |
-| `gamification_servers`     | Ilista o ikonekta ang mga community server          | `{ action, token? }`         |
-| `gamification_anomalies`   | Tingnan ang mga ulat ng anomalya (saklaw ng admin)  | `{ limit?, since? }`         |
+| Tool                       | Paglalarawan                                                                  | Input Schema                                                                                                            |
+| -------------------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `gamification_leaderboard` | Kumuha ng mga ranggo sa leaderboard para sa isang saklaw                      | `scope?` (enum: `global`, `weekly`, `monthly`, `tokens_shared`; default `global`), `limit?` (numero, 1–100; default 50) |
+| `gamification_rank`        | Kumuha ng ranggo ng API key sa saklaw ng leaderboard                          | `apiKeyId` (string), `scope?` (enum: `global`, `weekly`, `monthly`, `tokens_shared`; default `global`)                  |
+| `gamification_profile`     | Kumuha ng XP, antas, pamagat, streak at mga badge para sa isang API key       | `apiKeyId` (kuwerdas)                                                                                                   |
+| `gamification_badges`      | Maglista ng mga kahulugan ng badge o mga nakuhang badge para sa isang API key | `apiKeyId?` (kuwerdas), `category?` (kuwerdas)                                                                          |
+| `gamification_transfer`    | Maglipat ng mga token sa pagitan ng mga API key                               | `fromApiKeyId` (string), `toApiKeyId` (string), `amount` (positibong numero), `reason?` (string)                        |
+| `gamification_invite`      | Gumawa ng token ng imbitasyon para sa isang koneksyon sa server               | `apiKeyId` (string), `serverUrl?` (string), `maxUses?` (positibong numero; default 1)                                   |
+| `gamification_servers`     | Maglista ng mga konektadong server ng komunidad                               | `{}`                                                                                                                    |
+| `gamification_anomalies`   | Ma-flag ang maanomalyang aktibidad XP (admin lang)                            | `{}`                                                                                                                    |
 
 ---
 

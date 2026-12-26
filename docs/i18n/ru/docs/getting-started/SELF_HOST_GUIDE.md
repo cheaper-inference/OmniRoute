@@ -10,7 +10,7 @@
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env      # then edit the 2 lines marked "EDIT ME"
@@ -47,11 +47,11 @@ OmniRoute предлагает сложную версию `docker-compose.yml` 
 
 ## Шаг 1. Настройка — (1 минута).
 
-Загрузите два файла самостоятельного размещения в пустой каталог, прикрепив их к тегу выпуска, и создайте `.env` из шаблона:
+Загрузите два файла собственного хостинга в пустой каталог и создайте `.env` на основе шаблона. В ветке `main` хранится последняя версия:
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env
@@ -84,7 +84,7 @@ docker logs omniroute | grep BOOTSTRAP
 docker compose -f docker-compose.selfhost.yml up -d
 ```
 
-Извлекает `cheaperinference/omniroute:latest` (мультиархивный AMD64 + ARM64, ~ 530 MB со сжатием) и `redis:8.8.5-alpine`, запускает оба и ожидает работоспособности Redis перед загрузкой приложения.
+Извлекает `cheaperinference/omniroute:latest` (мультиархивный AMD64 + ARM64, ~ 530 MB со сжатием) и `redis:8.8.6-alpine`, запускает оба и ожидает работоспособности Redis перед загрузкой приложения.
 
 ### Шаг 3. Проверка — (30 с)
 
@@ -204,7 +204,7 @@ npm run build && npm start
 <details>
 <summary><code>cp: cannot stat '.env.selfhost.example': No such file or directory</code></summary>
 
-Файлы собственного хоста находятся не в вашем текущем каталоге. Сначала загрузите их (см. [Шаг 1](#step-1--configure-1-min) ); они поставляются начиная с версии 3.8.51, поэтому прикрепленный тегом URLs не существует для версии 3.8.50 или более ранней. В версии 3.8.50 используйте [поток `docker run`](../guides/DOCKER_GUIDE.md#quick-run).
+Файлы собственного хоста находятся не в вашем текущем каталоге. Сначала загрузите их (см. [Шаг 1](#step-1--configure-1-min) ). Они предназначены для версии 3.8.51 и новее. В версии 3.8.50 используйте [поток `docker run`](../guides/DOCKER_GUIDE.md#quick-run).
 </details>
 
 <details>
@@ -243,7 +243,7 @@ docker compose -f docker-compose.selfhost.yml up -d
 <details>
 <summary><code>EACCES: permission denied</code> пишет в <code>/app/data</code></summary>
 
-`docker-compose.selfhost.yml` по умолчанию привязывает `./data:/app/data`, поэтому контейнер наследует владение каталогом хоста. Некоторые платформы управляемого развертывания запускают демон Docker от имени пользователя root, в то время как процесс контейнера выполняется от имени непривилегированного пользователя, что может вызвать `EACCES` при первой записи.
+`docker-compose.selfhost.yml` по умолчанию привязывает `./data:/app/data`, поэтому контейнер наследует владение каталогом хоста. Некоторые платформы управляемого развертывания запускают демон Docker от имени пользователя root, а процесс контейнера выполняется от имени непривилегированного пользователя, что может вызвать `EACCES` при первой записи.
 
 Два способа исправить это, не меняя документированного значения по умолчанию:
 

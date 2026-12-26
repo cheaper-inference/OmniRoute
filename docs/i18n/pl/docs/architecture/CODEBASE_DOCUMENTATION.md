@@ -546,14 +546,14 @@ Dwa binaria są wystawione w `package.json` → `bin`:
 
 Typowe polecenia:
 
-| Rozkaz                                                   | Co to działa                                                                               |
-| -------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `npm run test:unit`                                      | Wszystko `tests/unit/*.test.ts` za pośrednictwem modułu testowego węzła (współbieżność 10) |
-| `npm run test:vitest`                                    | pakiet Vitest (MCP, autoCombo, pamięć podręczna)                                           |
-| `npm run test:e2e`                                       | pakiet Playwright UI                                                                       |
-| `npm run test:protocols:e2e`                             | MCP + A2A protokół e2e                                                                     |
-| `npm run test:coverage`                                  | Brama pokrycia (≥ 60% lines/statements/functions/branches)                                 |
-| `node --import tsx/esm --test tests/unit/<file>.test.ts` | Uruchomienie pojedynczego pliku                                                            |
+| Rozkaz                                                                                                                                        | Co to działa                                                                               |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `npm run test:unit`                                                                                                                           | Wszystko `tests/unit/*.test.ts` za pośrednictwem modułu testowego węzła (współbieżność 10) |
+| `npm run test:vitest`                                                                                                                         | pakiet Vitest (MCP, autoCombo, pamięć podręczna)                                           |
+| `npm run test:e2e`                                                                                                                            | pakiet Playwright UI                                                                       |
+| `npm run test:protocols:e2e`                                                                                                                  | MCP + A2A protokół e2e                                                                     |
+| `npm run test:coverage`                                                                                                                       | Brama pokrycia (≥ 60% lines/statements/functions/branches)                                 |
+| `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts` | Uruchomienie pojedynczego pliku                                                            |
 
 ---
 

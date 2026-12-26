@@ -232,7 +232,7 @@ Väčšina čísel „bezplatných tokenov za mesiac“ v tomto priestore sú s�
 
 ## tabuľka pozornosti ToS
 
-> **Vlajka ToS je poradná, nie smerovacia brána.** Poskytovatelia označení `tos` sú v predvolenom nastavení stále zahrnutí do smerovania a combo/fallback ; vlajka sa vynára len na `/dashboard/free-tiers` a `/api/free-tier/summary`. Parameter dotazu `excludeTosAvoid` ovplyvňuje iba súhrnné zobrazenie, nie globálne smerovanie. Verdikt žije v `open-sse/config/freeTierCatalog.ts` (informatívny, nečítajú ho smerovacie nástroje).
+> **`avoid` tiež drží poskytovateľa mimo `auto` trás.** V predvolenom nastavení (`excludeTosAvoid`) automatické smerovanie preskakuje poskytovateľov označených `avoid`, a to aj s pripojeným účtom; priame vyžiadanie modelu stále funguje. Ak ich chcete zahrnúť, zapnite na stránke Kombinácie možnosť „Zahrnúť poskytovateľov označených ToS: vyhnúť sa automaticky“. Ostatné verdikty sú poradné a objavujú sa iba pri `/dashboard/free-tiers` a `/api/free-tier/summary`. Parameter dotazu `excludeTosAvoid` tohto koncového bodu filtruje iba súhrn, nie smerovanie. Verdikt žije v `open-sse/config/freeTierCatalog.ts`.
 
 > Rýchle čítanie podmienok každého poskytovateľa pre osobný server proxy pre jedného používateľa s vlastným hosťovaním. `caution` = klauzula na osobné použitie alebo proxy klauzula, ktorú stojí za to skontrolovať; `ambiguous` = nejasné; `ok` = výslovne povolené. Informačné, nie právne poradenstvo — sa rozhodnete.
 
@@ -244,7 +244,7 @@ Väčšina čísel „bezplatných tokenov za mesiac“ v tomto priestore sú s�
 | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `agy`            | Google Antigravity ToS výslovne zakazuje používanie softvéru, nástrojov alebo služieb tretích strán (vrátane serverov proxy) na prístup k službe prostredníctvom OAuth; robím…          |
 | `ai21`           | ToS §4.2/§8.2 zakazuje poskytovanie sublicencie alebo distribúciu prístupu API tretím stranám; § 3.3 obmedzuje produkty trial/evaluation na „interné hodnotenie na…                     |
-| `amazon-q`       | Produkt je ukončený pre nové registrácie; existujúci používatelia podliehajú zákazníckej zmluve AWS, ktorá upravuje používanie spravovaných služieb — self-hosted pro…                  |
+| `amazon-q`       | Produkt je ukončený pre nové registrácie; existujúci používatelia podliehajú AWS Zákazníckej zmluve, ktorá upravuje používanie spravovaných služieb — self-hosted pro…                  |
 | `blackbox`       | ToS výslovne zakazuje sublicencovanie, opätovný predaj, sprístupňovanie služby tretím stranám a vytváranie odvodených služieb — a self-hosted na…                                       |
 | `coze`           | Coze ToS výslovne obmedzuje používanie na „osobné a nekomerčné použitie“ a zakazuje prenájom, distribúciu, sublicencovanie alebo ďalší predaj služby; a…                                |
 | `duckduckgo-web` | Duck.ai ToS (duckduckgo.com/duckai/privacy-terms) výslovne zakazuje „automatické dopytovanie a vývoj alebo ponúkanie služieb AI “ a obchádzanie…                                        |

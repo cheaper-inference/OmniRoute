@@ -468,7 +468,17 @@ Bifrost es un backend de retransmisión de puerta de enlace Go AI (`@maximhq/bif
 | `POST` | `/api/services/bifrost/auto-start` | Alternar inicio automático                                                |
 | `GET`  | `/api/services/bifrost/logs`       | cola de registro SSE (a través de ruta dinámica `[name]/logs` compartida) |
 
-**Cableado de enrutamiento:** Cuando `BIFROST_BASE_URL` no está configurado y la instancia Bifrost supervisada se está ejecutando, `getBifrostRoutingConfig()` (en `routingBackend.ts`) usa automáticamente `http://127.0.0.1:{port}` como base de retransmisión URL. El entorno `BIFROST_BASE_URL` explícito siempre tiene prioridad.
+**Cableado de enrutamiento:** Cuando `BIFROST_BASE_URL` no está configurado y la instancia supervisada de Bifrost se está ejecutando, `getBifrostRoutingConfig()` (en `routingBackend.ts`) usa automáticamente `http://127.0.0.1:{port}` como base de retransmisión URL. El entorno `BIFROST_BASE_URL` explícito siempre tiene prioridad.
+
+**Solicitudes que permanecen en la canalización nativa:** Bifrost elige su propia cuenta de proveedor. Las solicitudes que necesitan la cuenta o los registros de OmniRoute son atendidas por el propio OmniRoute. En `/v1/chat/completions` y `/v1/messages` llevan el encabezado `X-Routing-Fallback: bifrost-ineligible`, también cuando `OMNIROUTE_RELAY_BACKEND=bifrost`:
+
+- un interruptor de redacción está activado (solicitud PII, respuesta PII o credenciales);
+- un enlace de solicitud previa global o un complemento está activo;
+- la clave tiene cierre de sesión o la solicitud lleva `x-omniroute-no-log`;
+- el modelo es un combo o una ruta `auto`, o la clave o la solicitud fija otro modelo;
+- la clave API tiene cuentas permitidas o preferidas, un proxy saliente, grupos de cuotas, un límite de sesiones simultáneas, un presupuesto (propio, de su grupo o de su equipo), un límite de token o una cuota de clave por minuto o mensual.
+
+Dicha solicitud necesita una cuenta de proveedor en OmniRoute; una cuenta que existe sólo en la configuración de Bifrost no sirve. Los modelos, los puntos finales, la programación y los límites de solicitud de una clave se verifican antes de llamar al sidecar.
 
 ---
 

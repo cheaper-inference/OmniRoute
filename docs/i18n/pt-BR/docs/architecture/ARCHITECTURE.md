@@ -6,79 +6,78 @@
 
 🌐 **Idiomas:** 🇺🇸 [Inglês](./ARCHITECTURE.md) | 🇪🇹 [Amárico](../i18n/am/docs/architecture/ARCHITECTURE.md) | 🇸🇦 [Árabe](../i18n/ar/docs/architecture/ARCHITECTURE.md) | 🇦🇿 [Azerbaijano](../i18n/az/docs/architecture/ARCHITECTURE.md) | 🇧🇬 [Búlgaro](../i18n/bg/docs/architecture/ARCHITECTURE.md) | 🇧🇩 [Bengali](../i18n/bn/docs/architecture/ARCHITECTURE.md) | 🇧🇦 [Bósnio](../i18n/bs/docs/architecture/ARCHITECTURE.md) | 🇨🇿 [Tcheco](../i18n/cs/docs/architecture/ARCHITECTURE.md) | 🇩🇰 [Dinamarquês](../i18n/da/docs/architecture/ARCHITECTURE.md) | 🇩🇪 [Alemão](../i18n/de/docs/architecture/ARCHITECTURE.md) | 🇬🇷 [Grego](../i18n/el/docs/architecture/ARCHITECTURE.md) | 🇪🇸 [Espanhol](../i18n/es/docs/architecture/ARCHITECTURE.md) | 🇪🇪 [Estoniano](../i18n/et/docs/architecture/ARCHITECTURE.md) | 🇮🇷 [Persa](../i18n/fa/docs/architecture/ARCHITECTURE.md) | 🇫🇮 [Finlandês](../i18n/fi/docs/architecture/ARCHITECTURE.md) | 🇫🇷 [Francês](../i18n/fr/docs/architecture/ARCHITECTURE.md) | 🇮🇪 [Irlandês](../i18n/ga/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Guzerate](../i18n/gu/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Hauçá](../i18n/ha/docs/architecture/ARCHITECTURE.md) | 🇮🇱 [Hebraico](../i18n/he/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Hindi](../i18n/hi/docs/architecture/ARCHITECTURE.md) | 🇭🇷 [Croata](../i18n/hr/docs/architecture/ARCHITECTURE.md) | 🇭🇺 [Húngaro](../i18n/hu/docs/architecture/ARCHITECTURE.md) | 🇦🇲 [Armênio](../i18n/hy/docs/architecture/ARCHITECTURE.md) | 🇮🇩 [Indonésio](../i18n/id/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Igbo](../i18n/ig/docs/architecture/ARCHITECTURE.md) | 🇮🇹 [Italiano](../i18n/it/docs/architecture/ARCHITECTURE.md) | 🇯🇵 [Japonês](../i18n/ja/docs/architecture/ARCHITECTURE.md) | 🇬🇪 [Georgiano](../i18n/ka/docs/architecture/ARCHITECTURE.md) | 🇰🇭 [Khmer](../i18n/km/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Canarês](../i18n/kn/docs/architecture/ARCHITECTURE.md) | 🇰🇷 [Coreano](../i18n/ko/docs/architecture/ARCHITECTURE.md) | 🇱🇹 [Lituano](../i18n/lt/docs/architecture/ARCHITECTURE.md) | 🇱🇻 [Letão](../i18n/lv/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Malaiala](../i18n/ml/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Marata](../i18n/mr/docs/architecture/ARCHITECTURE.md) | 🇲🇾 [Malaio](../i18n/ms/docs/architecture/ARCHITECTURE.md) | 🇲🇹 [Maltês](../i18n/mt/docs/architecture/ARCHITECTURE.md) | 🇲🇲 [Birmanês](../i18n/my/docs/architecture/ARCHITECTURE.md) | 🇳🇵 [Nepalês](../i18n/ne/docs/architecture/ARCHITECTURE.md) | 🇳🇱 [Neerlandês](../i18n/nl/docs/architecture/ARCHITECTURE.md) | 🇳🇴 [Norueguês](../i18n/no/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Odia](../i18n/or/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Punjabi](../i18n/pa/docs/architecture/ARCHITECTURE.md) | 🇵🇭 [Filipino](../i18n/phi/docs/architecture/ARCHITECTURE.md) | 🇵🇱 [Polonês](../i18n/pl/docs/architecture/ARCHITECTURE.md) | 🇵🇹 [Português (Portugal)](../i18n/pt/docs/architecture/ARCHITECTURE.md) | 🇧🇷 [Português (Brasil)](../i18n/pt-BR/docs/architecture/ARCHITECTURE.md) | 🇷🇴 [Romeno](../i18n/ro/docs/architecture/ARCHITECTURE.md) | 🇷🇺 [Russo](../i18n/ru/docs/architecture/ARCHITECTURE.md) | 🇱🇰 [Cingalês](../i18n/si/docs/architecture/ARCHITECTURE.md) | 🇸🇰 [Eslovaco](../i18n/sk/docs/architecture/ARCHITECTURE.md) | 🇸🇮 [Esloveno](../i18n/sl/docs/architecture/ARCHITECTURE.md) | 🇷🇸 [Sérvio](../i18n/sr/docs/architecture/ARCHITECTURE.md) | 🇸🇪 [Sueco](../i18n/sv/docs/architecture/ARCHITECTURE.md) | 🇰🇪 [Suaíli](../i18n/sw/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Tâmil](../i18n/ta/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Télugo](../i18n/te/docs/architecture/ARCHITECTURE.md) | 🇹🇭 [Tailandês](../i18n/th/docs/architecture/ARCHITECTURE.md) | 🇹🇷 [Turco](../i18n/tr/docs/architecture/ARCHITECTURE.md) | 🇺🇦 [Ucraniano](../i18n/uk-UA/docs/architecture/ARCHITECTURE.md) | 🇵🇰 [Urdu](../i18n/ur/docs/architecture/ARCHITECTURE.md) | 🇺🇿 [Uzbeque](../i18n/uz/docs/architecture/ARCHITECTURE.md) | 🇻🇳 [Vietnamita](../i18n/vi/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Iorubá](../i18n/yo/docs/architecture/ARCHITECTURE.md) | 🇨🇳 [Chinês (simplificado)](../i18n/zh-CN/docs/architecture/ARCHITECTURE.md) | 🇹🇼 [Chinês (tradicional)](../i18n/zh-TW/docs/architecture/ARCHITECTURE.md)。
 
-## Resumo executivo
+## Sumário executivo
 
-OmniRoute é um gateway e dashboard local de roteamento de IA desenvolvido com Next.js.
-Ele fornece um único endpoint compatível com OpenAI (`/v1/*`) e roteia o tráfego entre vários provedores upstream, com tradução, fallback, atualização de tokens e acompanhamento de uso.
+OmniRoute é um gateway de roteamento AI local e painel construído em Next.js. Ele fornece um único endpoint compatível com OpenAI (`/v1/*`) e roteia o tráfego entre vários provedores upstream com tradução, fallback, atualização de token e rastreamento de uso.
 
-Principais recursos:
+Capacidades principais:
 
-- Superfície de API compatível com OpenAI para CLI/ferramentas (541 provedores, 159 módulos de execução)
-- Tradução de solicitações/respostas entre formatos de provedores
+- Superfície API compatível com OpenAI para CLI/tools (541 provedores, 159 módulos executores)
+- Tradução Request/response em formatos de provedores
 - Fallback de combinação de modelos (sequência de vários modelos)
-- Etapas de combinação estruturadas (`provider + model + connection`) com ordenação em tempo de execução por `compositeTiers`
-- Fallback em nível de conta (várias contas por provedor)
-- Pré-verificação de cota e seleção de contas P2C ciente de cota no fluxo principal de chat
-- Gerenciamento de conexões de provedores OAuth + chave de API (27 módulos de provedores OAuth)
-- Geração de embeddings via `/v1/embeddings` (18 provedores)
-- Geração de imagens via `/v1/images/generations` (10+ provedores, 20+ modelos)
+- Etapas combinadas estruturadas (`provider + model + connection`) com ordenação de tempo de execução por `compositeTiers`
+- Fallback no nível da conta (várias contas por provedor)
+- Simulação de cota e seleção de conta P2C com reconhecimento de cota no caminho principal do chat
+- OAuth + gerenciamento de conexão do provedor de chave de API (27 módulos do provedor OAuth )
+- Geração de incorporação via `/v1/embeddings` (18 provedores)
+- Geração de imagens via `/v1/images/generations` (10 provedores +, 20 modelos + )
 - Transcrição de áudio via `/v1/audio/transcriptions` (18 provedores)
-- Conversão de texto em fala via `/v1/audio/speech` (24 provedores integrados)
-- Geração de vídeos via `/v1/videos/generations` (ComfyUI + SD WebUI)
-- Geração de músicas via `/v1/music/generations` (ComfyUI)
-- Pesquisa na Web via `/v1/search` (20 provedores)
-- Moderações via `/v1/moderations`
+- Conversão de texto para fala via `/v1/audio/speech` (24 provedores integrados)
+- Geração de vídeo via `/v1/videos/generations` (ComfyUI + SD WebUI)
+- Geração de música via `/v1/music/generations` (ComfyUI)
+- Pesquisa na web via `/v1/search` (20 provedores)
+- Moderação via `/v1/moderations`
 - Reclassificação via `/v1/rerank`
-- Análise de tags de raciocínio (`<think>...</think>`) para modelos de raciocínio
-- Sanitização de respostas para compatibilidade rigorosa com o SDK da OpenAI
-- Normalização de funções (developer→system, system→user) para compatibilidade entre provedores
+- Pense na análise de tags (`<think>...</think>`) para modelos de raciocínio
+- Sanitização de resposta para compatibilidade estrita OpenAI SDK
+- Normalização de funções (desenvolvedor do sistema →, usuário do sistema →) para compatibilidade entre provedores
 - Conversão de saída estruturada (json_schema → Gemini responseSchema)
-- Persistência local de provedores, chaves, aliases, combinações, configurações e preços (122 módulos de banco de dados)
-- Acompanhamento de uso/custo e registro de solicitações
-- Sincronização opcional na nuvem para sincronização entre dispositivos/estados
-- Lista de permissões/bloqueios de IP para controle de acesso à API
-- Gerenciamento do orçamento de raciocínio (pass-through/automático/personalizado/adaptativo)
-- Injeção global de prompt do sistema
-- Acompanhamento e identificação de sessões
-- Limitação de taxa aprimorada por conta, com perfis específicos por provedor
-- Padrão de disjuntor para resiliência dos provedores
-- Proteção contra efeito manada com bloqueio por mutex
-- Cache de deduplicação de solicitações baseado em assinatura
+- Persistência local para provedores, chaves, aliases, combos, configurações, preços (122 módulos DB )
+- rastreamento Usage/cost e registro de solicitação
+- Sincronização em nuvem opcional para sincronização multi-device/state
+- IP allowlist/blocklist para controle de acesso API
+- Pensando na gestão orçamentária (passthrough/auto/custom/adaptive)
+- Injeção imediata do sistema global
+- Rastreamento de sessão e impressão digital
+- Limitação de taxa aprimorada por conta com perfis específicos do provedor
+- Padrão de disjuntor para resiliência do provedor
+- Proteção de rebanho anti-trovão com bloqueio mutex
+- Cache de desduplicação de solicitação baseada em assinatura
 - Camada de domínio: regras de custo, política de fallback, política de bloqueio
-- Context Relay: resumos de transferência de sessão para continuidade durante a rotação de contas
-- Persistência do estado de domínio (cache de gravação imediata em SQLite para fallbacks, orçamentos, bloqueios e disjuntores)
-- Mecanismo de políticas para avaliação centralizada de solicitações (bloqueio → orçamento → fallback)
-- Telemetria de solicitações com agregação de latência p50/p95/p99
-- Telemetria de destinos de combinações e integridade histórica dos destinos de combinações via `combo_execution_key` / `combo_step_id`
-- ID de correlação (X-Request-Id) para rastreamento de ponta a ponta
-- Registro de auditoria de conformidade com opção de desativação por chave de API
-- Estrutura de avaliação para garantia de qualidade de LLMs
-- Dashboard de integridade com status em tempo real dos disjuntores dos provedores
+- Context Relay: resumos de transferência de sessão para continuidade de rotação de conta
+- Persistência de estado de domínio (cache write-through SQLite para fallbacks, orçamentos, bloqueios, disjuntores)
+- Mecanismo de política para avaliação centralizada de solicitações (lockout → budget → fallback)
+- Solicitar telemetria com agregação de latência p50/p95/p99
+- Telemetria do alvo combinado e integridade histórica do alvo combinado via `combo_execution_key` / `combo_step_id`
+- Correlação ID (X-Request-Id) para rastreamento de ponta a ponta
+- Registro de auditoria de conformidade com cancelamento por chave API
+- Estrutura de avaliação para garantia de qualidade LLM
+- Painel de saúde com status do disjuntor do fornecedor em tempo real
 - Servidor MCP (110 ferramentas) com 3 transportes (stdio/SSE/Streamable HTTP)
 - Servidor A2A (JSON-RPC 2.0 + SSE) com habilidades e ciclo de vida de tarefas
-- Sistema de memória (extração, injeção, recuperação e sumarização)
-- Sistema de habilidades (registro, executor, sandbox e habilidades integradas)
-- Proxy MITM com gerenciamento de certificados e tratamento de DNS
-- Middleware de proteção contra injeção de prompts
-- Pipeline de compressão de prompts com Caveman, RTK, pipelines empilhados, combinações de compressão, pacotes de idiomas e análises
-- Registro do ACP (Agent Communication Protocol)
+- Sistema de memória (extração, injeção, recuperação, resumo)
+- Sistema de habilidades (registro, executor, sandbox, habilidades integradas)
+- proxy MITM com gerenciamento de certificados e manipulação DNS
+- Middleware de proteção de injeção imediata
+- Pipeline de compactação imediata com Caveman, RTK, pipelines empilhados, combos de compactação, pacotes de idiomas e análises
+- Registro ACP (protocolo de comunicação de agente)
 - Provedores OAuth modulares (22 módulos individuais em `src/lib/oauth/providers/`)
-- Scripts de desinstalação/desinstalação completa
-- Ação de reparo do ambiente OAuth
-- Ponte WebSocket para clientes WS compatíveis com OpenAI (`/v1/ws`)
-- Gerenciamento de tokens de sincronização (emissão/revogação, download de pacote de configuração com versão ETag)
-- Predefinição de provedor GLM Thinking (`glmt`) de primeira classe
-- Contagem híbrida de tokens (com `/messages/count_tokens` no lado do provedor e fallback de estimativa)
-- Preenchimento automático de aliases de modelos (30+ normalizações de dialetos entre proxies na inicialização)
-- Busca segura de saída com proteção contra SSRF, bloqueio de URLs privadas e novas tentativas configuráveis
-- Novas tentativas de chat cientes do período de espera, com `requestRetry` e `maxRetryIntervalSec` configuráveis
-- Validação do ambiente de execução com Zod na inicialização
-- Auditoria de conformidade v2 com paginação, eventos CRUD de provedores e registro de validações bloqueadas por SSRF
+- scripts Uninstall/full-uninstall
+- ação de reparação ambiental OAuth
+- ponte WebSocket para clientes WS compatíveis com OpenAI (`/v1/ws`)
+- Gerenciamento de token de sincronização (issue/revoke, download do pacote de configuração com versão ETag)
+- GLM Thinking (`glmt`) predefinição de provedor de primeira classe
+- Contagem de tokens híbridos ( `/messages/count_tokens` do lado do provedor com fallback de estimativa)
+- Propagação automática de alias de modelo (30 normalizações de dialeto de proxy cruzado + na inicialização)
+- Busca de saída segura com SSRF guard, bloqueio URL privado e nova tentativa configurável
+- Novas tentativas de bate-papo com reconhecimento de resfriamento com `requestRetry` e `maxRetryIntervalSec` configuráveis
+- Validação do ambiente de tempo de execução com Zod na inicialização
+- Auditoria de conformidade v2 com paginação, eventos CRUD do provedor e registro de validação bloqueado por SSRF
 
-Modelo principal de execução:
+Modelo de tempo de execução primário:
 
-- As rotas da aplicação Next.js em `src/app/api/*` implementam tanto as APIs do dashboard quanto as APIs de compatibilidade
-- Um núcleo compartilhado de SSE/roteamento em `src/sse/*` + `open-sse/*` gerencia a execução dos provedores, a tradução, o streaming, o fallback e o uso
+- As rotas do aplicativo Next.js no `src/app/api/*` implementam o painel APIs e a compatibilidade APIs
+- Um núcleo SSE/routing compartilhado no `src/sse/*` + `open-sse/*` cuida da execução, tradução, streaming, fallback e uso do provedor
 
 ## Diagramas de Referência
 
@@ -112,51 +111,46 @@ as demais estão vinculadas em seus guias específicos de domínio.
 - SLA/plano de controle do provedor fora do processo local
 - Os próprios binários de CLI externos (Claude CLI, Codex CLI etc.)
 
-## Superfície do Dashboard (Atual)
+## Superfície do painel (atual)
 
-Principais páginas em `src/app/(dashboard)/dashboard/`:
+Páginas principais em `src/app/(dashboard)/dashboard/`:
 
-- `/dashboard` — início rápido + visão geral dos provedores
-- `/dashboard/endpoint` — proxy de endpoints + abas de endpoints MCP + A2A + API
-- `/dashboard/providers` — conexões e credenciais de provedores
-- `/dashboard/combos` — estratégias de combos, templates, construtor baseado em etapas, regras de roteamento de modelos e ordenação manual persistida
-- `/dashboard/auto-combo` — Auto Combo Engine: pesos de pontuação, pacotes de modos, predefinições de fábrica virtual e telemetria
+- `/dashboard` — início rápido visão geral do provedor +
+- proxy de terminal `/dashboard/endpoint` — + MCP + A2A + API guias de terminal
+- Conexões e credenciais do provedor `/dashboard/providers` —
+- estratégias de combinação `/dashboard/combos` —, modelos, construtor baseado em etapas, regras de roteamento de modelo, ordenação persistente manual
+- `/dashboard/auto-combo` — Auto Combo Engine: pontuação de pesos, pacotes de modos, predefinições virtuais de fábrica, telemetria
 - `/dashboard/costs` — agregação de custos e visibilidade de preços
-- `/dashboard/analytics` — análise de uso, avaliações e integridade dos destinos de combos
-- `/dashboard/limits` — controles de cotas/taxas
-- `/dashboard/cli-tools` — integração da CLI, detecção do ambiente de execução e geração de configurações
-- `/dashboard/agents` — agentes ACP detectados + registro de agentes personalizados
-- `/dashboard/cloud-agents` — tarefas de agentes hospedados na nuvem (Codex Cloud, Devin, Jules) e ciclo de vida das tarefas
-- `/dashboard/skills` — registro de habilidades A2A, execução em sandbox e catálogo de habilidades integradas
+- análise de uso `/dashboard/analytics` —, avaliações, integridade do alvo combinado
+- controles `/dashboard/limits` — quota/rate
+- integração `/dashboard/cli-tools` — CLI, detecção de tempo de execução, geração de configuração
+- `/dashboard/agents` — detectou agentes ACP registro de agente personalizado +
+- Tarefas do agente hospedado na nuvem `/dashboard/cloud-agents` — (Codex Cloud, Devin, Jules) e ciclo de vida da tarefa
+- registro de habilidades `/dashboard/skills` — A2A, execução de sandbox, catálogo de habilidades integrado
 - `/dashboard/memory` — inspeção e recuperação de memória conversacional persistente
-- `/dashboard/webhooks` — assinaturas de webhooks de saída, rotação de segredos e estatísticas de novas tentativas
-- `/dashboard/batch` — envio de trabalhos em lote e progresso
-- `/dashboard/cache` — estatísticas de cache de leitura e de raciocínio, além de controles de remoção
-- `/dashboard/playground` — playground de chat interativo com qualquer combo/modelo configurado
-- `/dashboard/changelog` — visualizador de changelog no aplicativo (renderiza `CHANGELOG.md`)
-- `/dashboard/system` — diagnósticos do ambiente de execução, informações de versão e superfície de validação do ambiente
-- `/dashboard/onboarding` — assistente de configuração inicial para novas instalações
-- `/dashboard/media` — playground de imagens/vídeos/músicas
-- `/dashboard/search-tools` — testes de provedores de pesquisa e histórico
-- `/dashboard/health` — tempo de atividade, disjuntores, limites de taxa e sessões monitoradas por cota
-- `/dashboard/logs` — logs de solicitações/proxy/auditoria/console
-- `/dashboard/settings` — abas de configurações do sistema (geral, roteamento, padrões de combos etc.)
-- `/dashboard/context/caveman` — regras de compactação do Caveman, pacotes de idiomas, pré-visualização e modo de saída
-- `/dashboard/context/rtk` — filtros de saída de comandos RTK, pré-visualização e configurações de segurança do ambiente de execução
+- assinaturas de webhook de saída `/dashboard/webhooks` —, rotação secreta, estatísticas de repetição
+- envio e progresso do trabalho em lote `/dashboard/batch` —
+- `/dashboard/cache` — leitura e raciocínio estatísticas de cache, controles de despejo
+- `/dashboard/playground` — playground de bate-papo interativo contra qualquer combo/model configurado
+- visualizador de changelog no aplicativo `/dashboard/changelog` — (renderiza `CHANGELOG.md`)
+- `/dashboard/runtime` — disjuntores ativos, resfriamentos, bloqueios de modelo, sessões e alertas de cota
+- Configurações de proxy upstream `/dashboard/system/proxy` — para conexões de provedor de saída
+- assistente de configuração de primeira execução `/dashboard/onboarding` — para novas instalações
+- Provedores `/dashboard/media-providers` — agrupados por tipo de mídia, como imagem, vídeo, música e fala
+- Teste e histórico do provedor de pesquisa `/dashboard/search-tools` —
+- tempo de atividade `/dashboard/health` —, disjuntores, limites de taxa, sessões monitoradas por cota
+- registros `/dashboard/logs` — request/proxy/audit/console
+- Guias de configurações do sistema `/dashboard/settings` — (geral, roteamento, padrões de combinação, etc.)
+- Regras de compactação, pacotes de idiomas, visualização e modo de saída `/dashboard/context/caveman` — Caveman
+- `/dashboard/context/rtk` — RTK filtros de saída de comando, visualização e configurações de segurança de tempo de execução
 - `/dashboard/context/combos` — pipelines de compactação nomeados atribuídos a combos de roteamento
-- `/dashboard/translator` — inspeção do tradutor e pré-visualização da conversão do formato de solicitações
-- `/dashboard/audit` — navegador de logs de auditoria de conformidade com paginação e metadados estruturados
-- `/dashboard/usage` — navegador de uso por solicitação vinculado a `usage_history`
-- `/dashboard/compression` — análises e estatísticas de compactação, além da atribuição de pipelines
-- `/dashboard/api-manager` — ciclo de vida das chaves de API e permissões de modelos
+- inspeção do tradutor `/dashboard/translator` — e solicitação de visualização da conversão de formato
+- navegador de log de auditoria de conformidade `/dashboard/audit` — com paginação e metadados estruturados
+- `/dashboard/usage` — navegador de uso por solicitação vinculado ao `usage_history`
+- análise de compactação `/dashboard/compression` —, estatísticas e atribuição de pipeline
+- Ciclo de vida da chave `/dashboard/api-manager` — API e permissões de modelo
 
-Camada da UI: cada página é renderizada dentro de um único shell — `src/app/(dashboard)/layout.tsx` →
-`src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` (os componentes
-`SidebarProvider`/`SidebarInset` do kit e `Sidebar.tsx` e `Header.tsx` do OmniRoute). As páginas importam seus
-blocos de construção de `@/shared/components` (adaptadores sobre o Keak CI UI Kit incorporado em
-`packages/ui-kit`) ou dos subcaminhos de componentes do kit (`@omniroute/ui-kit/table`, `…/page-header`), e
-ícones por meio de `<Icon>` (`ICON_MAP` → Lucide). O tema (`system` por padrão, claro/escuro) e os tokens vêm
-do kit por meio da ponte em `src/app/globals.css`. Detalhes: `docs/architecture/DESIGN_SYSTEM.md`.
+Camada UI : cada página é renderizada dentro de um shell — `src/app/(dashboard)/layout.tsx` → `src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` (o kit `SidebarProvider`/`SidebarInset`, OmniRoute's `Sidebar.tsx` e `Header.tsx`). As páginas importam seus blocos de construção de `@/shared/components` (adaptadores sobre o kit Keak CI UI vendido em `packages/ui-kit`) ou de subcaminhos de componentes do kit (`@omniroute/ui-kit/table`, `…/page-header`) e ícones por meio de `<Icon>` (`ICON_MAP` → Lucide). O tema (`system` por padrão, light/dark) e os tokens vêm do kit através da ponte em `src/app/globals.css`. Detalhes: `docs/architecture/DESIGN_SYSTEM.md`.
 
 ## Contexto de Alto Nível do Sistema
 
@@ -383,7 +377,7 @@ Para informações específicas sobre provisionamento por agente e OAuth, consul
 O módulo guardrails é uma camada de middleware recarregável que inspeciona solicitações e respostas para PII, injeção de prompt e conteúdo de visão inseguro. Violações causam curto-circuito na solicitação com HTTP** 503** além de um código de erro estruturado, permitindo que os chamadores downstream tentem novamente ou ramifiquem.
 
 - Raiz do módulo: `src/lib/guardrails/` (`base.ts`, `registry.ts`, `piiMasker.ts`, `promptInjection.ts`, `visionBridge.ts`, `visionBridgeHelpers.ts`)
-- Recarga a quente: o registro observa alterações de configuração e reconstrói a cadeia no local
+- Recarga a quente: o registro monitora alterações de configuração e reconstrói a cadeia no local
 - Pontos de conexão: entrada do manipulador de bate-papo, manipulador de geração de imagem, sanitizador de resposta
 - Contrato HTTP : violações surgem como `503` com `error.code = "GUARDRAIL_VIOLATION"`
 
@@ -431,6 +425,8 @@ Para obter as regras completas de classificação de rotas, consulte [`docs/arch
 ### F. Fluxo de trabalho FSM e roteador com reconhecimento de tarefas
 
 Um roteador acionado por máquina de estado finito colocado acima da seleção combinada para direcionar o tráfego com base no estágio do fluxo de trabalho detectado (planejamento, execução, revisão) e na afinidade da tarefa em segundo plano.
+
+Quando o roteador com reconhecimento de tarefa escolhe uma rota `auto` que seria [recusada](../routing/AUTO-COMBO.md#when-an-auto-route-is-refused-http-503), a solicitação mantém o modelo solicitado (`src/sse/handlers/chat/taskAwareRoute.ts`).
 
 - Fluxo de trabalho FSM: `open-sse/services/workflowFSM.ts`
 - Roteador com reconhecimento de tarefas: `open-sse/services/taskAwareRouter.ts`

@@ -30,13 +30,12 @@ Uzraudzība      ← PĀRKĀRTOTS (B grupa, 16. plāns)
 
 Ceļa prefikss: `/dashboard/costs/`
 
-| Vienums             | URL                                  | Apraksts                                                      |
-| ------------------- | ------------------------------------ | ------------------------------------------------------------- |
-| Pārskats            | `/dashboard/costs`                   | Apkopoto izmaksu informācijas panelis (pārcelts no Analytics) |
-| Cenu noteikšana     | `/dashboard/costs/pricing`           | Cenu tabula katram modelim                                    |
-| Budžets             | `/dashboard/costs/budget`            | Budžeta sliekšņi + brīdinājumi                                |
-| Kvotu koplietošana  | `/dashboard/costs/quota-share`       | Kvota Share pools + lietojums                                 |
-| Plāna konfigurācija | `/dashboard/costs/quota-share/plans` | Katra nodrošinātāja plāns ignorē                              |
+| Vienums            | URL                            | Apraksts                                                      |
+| ------------------ | ------------------------------ | ------------------------------------------------------------- |
+| Pārskats           | `/dashboard/costs`             | Apkopoto izmaksu informācijas panelis (pārcelts no Analytics) |
+| Cenu noteikšana    | `/dashboard/costs/pricing`     | Cenu tabula katram modelim                                    |
+| Budžets            | `/dashboard/costs/budget`      | Budžeta sliekšņi + brīdinājumi                                |
+| Kvotu koplietošana | `/dashboard/costs/quota-share` | Kvotas koplietošanas kopas, plānu ierobežojumi un lietojums   |
 
 **Pamatojums** : cenu noteikšana, budžets un kvotu koplietošana iepriekš bija zem `Monitoring > Costs Parameters`. Pārvietojot tos uz speciālu augstākā līmeņa sadaļu, tie kļūst atrodami, nepārvietojoties pa novērojamības rīkiem.
 

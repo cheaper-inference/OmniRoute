@@ -35,7 +35,7 @@
 
 | Υπηρεσία | Εικών                   | λιμάνια     | Σημειώσεις                                            |
 | -------- | ----------------------- | ----------- | ----------------------------------------------------- |
-| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | δείκτης HNSW ; επίμονος όγκος `omniroute_qdrant_data` |
+| `qdrant` | `qdrant/qdrant:v1.20.4` | `6333` HTTP | δείκτης HNSW ; επίμονος όγκος `omniroute-qdrant-data` |
 
 **Δραστηριοποίηση:** αναστρέψτε `qdrantEnabled = true` στις Ρυθμίσεις UI** ή** σετ `QDRANT_HOST=qdrant` env. Δείτε [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) για τους κανόνες προτεραιότητας (πίνακας ρυθμίσεων → env var → προεπιλογή).
 

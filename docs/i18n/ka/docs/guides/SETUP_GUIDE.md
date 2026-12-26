@@ -140,47 +140,48 @@ omniroute providers validate
 
 ---
 
-## CLI ხელსაწყოს კონფიგურაცია
+## CLI ინსტრუმენტის კონფიგურაცია
 
-### 1) პროვაიდერების დაკავშირება და API გასაღების შექმნა
+### 1) დააკავშირეთ პროვაიდერები და შექმენით API გასაღები
 
-1. გახსენით Dashboard → `Providers` და დააკავშირეთ მინიმუმ ერთი პროვაიდერი (OAuth-ით ან API გასაღებით).
+1. გახსენით Dashboard → `Providers` და დააკავშირეთ მინიმუმ ერთი პროვაიდერი (OAuth ან API გასაღები).
 2. გახსენით Dashboard → `Endpoints` და შექმენით API გასაღები.
-3. (არასავალდებულო) გახსენით Dashboard → `Combos` და დააყენეთ სარეზერვო გადართვის ჯაჭვი.
+3. (სურვილისამებრ) გახსენით Dashboard → `Combos` და დააყენეთ თქვენი სარეზერვო ჯაჭვი.
 
-### 2) თქვენი კოდირების ხელსაწყოს მითითება
-
-```txt
-საბაზისო URL: http://localhost:20128/v1
-API გასაღები:  [დააკოპირეთ Endpoint-ის გვერდიდან]
-მოდელი:        if/qwen3.8-max-preview (ან ნებისმიერი პროვაიდერის/მოდელის პრეფიქსი)
-```
-
-თუ თქვენს რედაქტორს არ შეუძლია `Authorization: Bearer ...`-ის გაგზავნა, ამის ნაცვლად გამოიყენეთ ტოკენიზებული თავსებადობის საბაზისო მისამართი:
+### 2) მიუთითეთ თქვენი კოდირების ინსტრუმენტი
 
 ```txt
-საბაზისო URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/
-მოდელების URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/models
-ჩატის URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
-Ollama Tags-ის URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
+Base URL: http://localhost:20128/v1
+API Key:  [copy from Endpoint page]
+Model:    if/qwen3.8-max-preview (or any provider/model prefix)
 ```
 
-მუშაობს Claude Code-თან, Codex CLI-სთან, Cursor-თან, Cline-თან, OpenClaw-თან, OpenCode-თან და OpenAI-თან თავსებად SDK-ებთან.
+თუ თქვენს რედაქტორს არ შეუძლია `Authorization: Bearer ...` გაგზავნა, ამის ნაცვლად გამოიყენეთ ტოკენიზებული თავსებადობის ბაზა:
 
-#### ავტომატური კონფიგურაცია `setup-*`-ის გამოყენებით
+```txt
+Base URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/
+Models URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/models
+Chat URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
+Ollama Tags URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
+```
 
-საბაზისო URL-ისა და გასაღების ხელით ჩასმის ნაცვლად, მიეცით OmniRoute-ს საშუალება, მოდელების აქტიური კატალოგიდან თითოეული ხელსაწყოს
-საკუთარი კონფიგურაცია ჩაწეროს. თითო ხელსაწყოზე ერთი ბრძანება:
+მოთხოვნის ჟურნალი და გამოყენების ისტორია ინახავს ამ ბილიკებს `[redacted]` ით გასაღების ნაცვლად. საპირისპირო პროქსი ან წვდომის ჟურნალი OmniRoute წინ კვლავ ხედავს სრულ URL, ამიტომ უპირატესობა მიანიჭეთ `Authorization` სათაურს, როდესაც რედაქტორს შეუძლია მისი გაგზავნა.
+
+მუშაობს Claude Code, Codex CLI, Cursor, Cline, OpenClaw, OpenCode და OpenAI-თან თავსებადი SDKs.
+
+#### ავტომატური კონფიგურაცია `setup-*` სთან ერთად
+
+იმის ნაცვლად, რომ ბაზის URL და გასაღები ხელით ჩასვათ, ნება მიეცით OmniRoute დაწეროს თითოეული ხელსაწყოს საკუთარი კონფიგურაცია ცოცხალი მოდელების კატალოგიდან. ერთი ბრძანება თითო ხელსაწყოზე:
 
 ```bash
-omniroute setup-codex        # ~/.codex/<name>.config.toml პროფილები
+omniroute setup-codex        # ~/.codex/<name>.config.toml profiles
 omniroute setup-claude       # ~/.claude/profiles/<name>/settings.json
-omniroute setup-opencode     # ~/.config/opencode/opencode.json (OpenAI-თან თავსებადი)
-omniroute setup-cline        # Cline CLI-ისა და VS Code გაფართოების პარამეტრები
+omniroute setup-opencode     # ~/.config/opencode/opencode.json (openai-compatible)
+omniroute setup-cline        # Cline CLI + VS Code extension settings
 omniroute setup-kilo         # Kilo Code
 omniroute setup-continue     # ~/.continue/config.yaml (Continue / cn)
-omniroute setup-cursor       # ბეჭდავს Cursor-ში შესასრულებელ ნაბიჯებს
-omniroute setup-roo          # Roo Code-ის იმპორტი და autoImport მაჩვენებელი
+omniroute setup-cursor       # prints Cursor's in-app steps
+omniroute setup-roo          # Roo Code import + autoImport pointer
 omniroute setup-crush        # ~/.config/crush/crush.json
 omniroute setup-zed          # ~/.config/zed/settings.json (openai_compatible)
 omniroute setup-goose        # ~/.config/goose/config.yaml
@@ -188,17 +189,11 @@ omniroute setup-aider        # ~/.aider.conf.yml
 omniroute setup-qwen         # ~/.qwen/settings.json + ~/.qwen/.env
 ```
 
-თითოეული მათგანი იღებს `--remote <url> --api-key <key>` პარამეტრებს, რათა ლოკალური ხელსაწყო
-**დისტანციურ** OmniRoute-ზე სამუშაოდ დააკონფიგურიროს, ასევე `--dry-run`-ს წინასწარი დათვალიერებისთვის. CLI-ის სწორი
-გარემოს ცვლადებით გასაშვებად, კონფიგურაციის საერთოდ ჩაწერის გარეშე, გამოიყენეთ ზოგადი გამშვები
-`omniroute run <target>` (claude, codex, aider, goose, opencode, qwen, gemini);
-ძველი, კონკრეტული ხელსაწყოებისთვის განკუთვნილი გამშვებები `omniroute launch` (Claude Code) და
-`omniroute launch-codex` (Codex) კვლავ ხელმისაწვდომია.
+თითოეული იღებს `--remote <url> --api-key <key>` ადგილობრივი ხელსაწყოს კონფიგურაციისთვის a** დისტანციური** OmniRoute, პლუს `--dry-run` გადახედვისთვის. CLI გასაშვებად მარჯვენა env ინექციით და კონფიგურაციის გარეშე, გამოიყენეთ generic launcher `omniroute run <target>` (claude, codex, aider, goose, opencode, qwen, gemini); ძველი თითო ხელსაწყოს გამშვები `omniroute launch` (Claude კოდი) და `omniroute launch-codex` (Codex) რჩება ხელმისაწვდომი.
 
-სრული ცხრილის სანახავად (რას წერს თითოეული ბრძანება, ყველა ალამი, ლოკალური და დისტანციური რეჟიმები, საბაზისო URL-ის
-`/v1`-თან დაკავშირებული წესები), იხილეთ **[CLI ინტეგრაციები](./CLI-INTEGRATIONS.md)**.
+სრული ცხრილისთვის (რას წერს თითოეული ბრძანება, ყველა დროშა, ადგილობრივი vs დისტანციური, base-URL `/v1` კონვენციები), იხ.** [CLI ინტეგრაციები](./CLI-INTEGRATIONS.md)** .
 
-თითოეული ხელსაწყოს დეტალური კონფიგურაციისთვის (Claude Code, Codex CLI, Cursor, Cline, OpenClaw, Kilo Code, Copilot და სხვა), იხილეთ სპეციალური **[CLI ხელსაწყოების სახელმძღვანელო](../reference/CLI-TOOLS.md)**.
+თითო ხელსაწყოს დეტალური კონფიგურაციისთვის (Claude Code, Codex CLI, Cursor, Cline, OpenClaw, კილო კოდი, Copilot და სხვა), იხილეთ გამოყოფილი** [CLI ინსტრუმენტების სახელმძღვანელო](../reference/CLI-TOOLS.md)** .
 
 ---
 

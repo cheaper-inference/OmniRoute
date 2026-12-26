@@ -248,7 +248,7 @@ Some IDEs — notably **Antigravity IDE**, and other Electron / VS Code-derived 
 
 ### 3.4 Αντιστοίχιση μοντέλων
 
-Χρησιμοποιήστε τον πίνακα αντιστοίχισης μοντέλων σε κάθε κάρτα αντιπροσώπου για να ορίσετε αντιστοιχίσεις στόχων προέλευσης → :
+Χρησιμοποιήστε τον πίνακα αντιστοίχισης μοντέλου σε κάθε κάρτα αντιπροσώπου για να ορίσετε αντιστοιχίσεις προέλευσης στόχων → :
 
 | Μοντέλο πηγής (εγγενής παράγοντα) | Μοντέλο στόχος (OmniRoute) |
 | --------------------------------- | -------------------------- |
@@ -270,8 +270,8 @@ AgentBridge παρεμποδίζει τα διαπιστευτήρια (κουπ
 | Κουμπί                   | Διαδρομή                               | Τι κάνει                                                                                                                                                                                                                                     |
 | ------------------------ | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Διαγιγνώσκω**          | `GET /api/tools/agent-bridge/diagnose` | Εκτελεί τον αυτοέλεγχο capture-pipeline και εμφανίζει μια αναφορά ανά έλεγχο (συμβουλή αποκατάστασης ✓/✗ + ).                                                                                                                                |
-| **Επισκευή**             | `POST /api/tools/agent-bridge/repair`  | Αναιρεί την ορφανή κατάσταση συστήματος MITM (καταχωρίσεις πλαστών DNS, ρίζα CA, διακομιστή μεσολάβησης συστήματος) που άφησε πίσω της η κατάρρευση ή SIGKILL. Το Idempotent — αναφέρει "Τίποτα για επισκευή" όταν η κατάσταση είναι καθαρή. |
-| **Αφαιρέστε CA**         | `DELETE /api/tools/agent-bridge/cert`  | Δεν εμπιστεύεται και αφαιρεί τη ρίζα MITM CA από το κατάστημα αξιοπιστίας OS (ρητό, ανίκανο). Εμφανίζεται μόνο όταν το CA είναι επί του παρόντος αξιόπιστο. απαιτεί ένα ενσωματωμένο "Κατάργηση CA?" επιβεβαίωση.                            |
+| **Επισκευή**             | `POST /api/tools/agent-bridge/repair`  | Αναιρεί την ορφανή κατάσταση συστήματος MITM (καταχωρίσεις πλαστών DNS, ρίζα CA, διακομιστή μεσολάβησης συστήματος) που άφησε πίσω της μια συντριβή ή SIGKILL. Το Idempotent — αναφέρει "Τίποτα για επισκευή" όταν η κατάσταση είναι καθαρή. |
+| **Αφαιρέστε CA**         | `DELETE /api/tools/agent-bridge/cert`  | Δεν εμπιστεύεται και καταργεί τη ρίζα MITM CA από το κατάστημα αξιοπιστίας OS (ρητό, αδύναμο). Εμφανίζεται μόνο όταν το CA είναι επί του παρόντος αξιόπιστο. απαιτεί ένα ενσωματωμένο "Κατάργηση CA?" επιβεβαίωση.                           |
 | **Εξαγωγή διαμόρφωσης**  | `GET /api/tools/agent-bridge/config`   | Πραγματοποιεί λήψη της φορητής διαμόρφωσης JSON (βλ. §3.7).                                                                                                                                                                                  |
 | **Εισαγωγή διαμόρφωσης** | `POST /api/tools/agent-bridge/config`  | Μεταφορτώνει μια ρύθμιση παραμέτρων JSON που είχε εξαχθεί στο παρελθόν (βλ. §3.7).                                                                                                                                                           |
 
@@ -313,7 +313,7 @@ AgentBridge μπορεί να σειριοποιήσει το** χειριστή
 }
 ```
 
-**Εισαγωγική συμπεριφορά** (`POST /api/tools/agent-bridge/config`): μοτίβα παράκαμψης και αντιστοιχίσεις ανά παράγοντα** αντικατάσταση χονδρικής** ; προστίθενται προσαρμοσμένοι κεντρικοί υπολογιστές** ανίκανα** (`INSERT OR IGNORE`). Η απάντηση αναφέρει πόσα από το καθένα εφαρμόστηκαν:
+**Συμπεριφορά εισαγωγής** (`POST /api/tools/agent-bridge/config`): μοτίβα παράκαμψης και αντιστοιχίσεις ανά παράγοντα** αντικατάσταση χονδρικής** ; προστίθενται προσαρμοσμένοι κεντρικοί υπολογιστές** ανίκανα** (`INSERT OR IGNORE`). Ένα αρχείο που αντιστοιχίζει το ίδιο μοντέλο περισσότερες από μία φορές για έναν πράκτορα απορρίπτεται με `400` και δεν αποθηκεύεται τίποτα. Η απάντηση αναφέρει πόσα από το καθένα εφαρμόστηκαν:
 
 ```jsonc
 { "ok": true, "bypassPatterns": 1, "customHosts": 1, "agents": 1 }
@@ -472,42 +472,42 @@ ipconfig /flushdns
 
 ---
 
-## §7 Αναφορά API
+## §7 αναφορά API
 
-Όλες οι διαδρομές είναι `LOCAL_ONLY` (μόνο loopback, επιβάλλεται πριν από τον έλεγχο ταυτότητας) και `SPAWN_CAPABLE`. Βλ. `src/server/authz/routeGuard.ts`.
+Όλες οι διαδρομές είναι `LOCAL_ONLY` (loopback μόνο, επιβάλλονται πριν από την εξουσιοδότηση) και `SPAWN_CAPABLE`. Δείτε `src/server/authz/routeGuard.ts`.
 
 Βασική διαδρομή: `/api/tools/agent-bridge/`
 
-| Μέθοδος             | Διαδρομή                                       | Περιγραφή                                                                                                                                                |
+| Μέθοδος             | Μονοπάτι                                       | Περιγραφή                                                                                                                                                |
 | ------------------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET                 | `/api/tools/agent-bridge/state`                | Καθολική κατάσταση διακομιστή + ανίχνευση/κατάσταση ανά πράκτορα                                                                                         |
-| GET                 | `/api/tools/agent-bridge/agents`               | Λίστα καταχωρισμένων πρακτόρων (id, όνομα, hosts, βιωσιμότητα, κατάσταση)                                                                                |
-| GET                 | `/api/tools/agent-bridge/agents/{id}`          | Κατάσταση ενός πράκτορα (ρύθμιση προορισμού + ανίχνευση + αποθηκευμένη κατάσταση)                                                                        |
-| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | Ενημέρωση του `setup_completed` για τον πράκτορα                                                                                                         |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | Εκτέλεση ελέγχου ανίχνευσης για τον πράκτορα (`installed`, `version?`, `path?`)                                                                          |
-| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | Ενεργοποίηση/απενεργοποίηση DNS για τον πράκτορα (`{enabled: boolean}`)                                                                                  |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Αντιστοιχίσεις μοντέλων για τον πράκτορα                                                                                                                 |
-| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Αντικατάσταση αντιστοιχίσεων μοντέλων                                                                                                                    |
-| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | Επαναφορά προεπιλογών: αναίρεση της πλαστογράφησης DNS αυτού του πράκτορα, εκκαθάριση των αντιστοιχίσεών του και επαναφορά της κατάστασής του (βλ. §3.6) |
-| POST                | `/api/tools/agent-bridge/server`               | Εκκίνηση/διακοπή/επανεκκίνηση διακομιστή (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)                                         |
+| GET                 | `/api/tools/agent-bridge/state`                | Παγκόσμια κατάσταση διακομιστή + ανά πράκτορα detection/status                                                                                           |
+| GET                 | `/api/tools/agent-bridge/agents`               | Λίστα εγγεγραμμένων αντιπροσώπων (αναγνωριστικό, όνομα, κεντρικοί υπολογιστές, βιωσιμότητα, κατάσταση)                                                   |
+| GET                 | `/api/tools/agent-bridge/agents/{id}`          | Κατάσταση ενός πράκτορα (διαμόρφωση στόχου εντοπισμού + + αποθηκευμένη κατάσταση)                                                                        |
+| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | Ενημέρωση `setup_completed` για πράκτορα                                                                                                                 |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | Εκτέλεση ανίχνευσης ανίχνευσης για πράκτορα (`installed`, `version?`, `path?`)                                                                           |
+| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | Enable/disable DNS για πράκτορα (`{enabled: boolean}`)                                                                                                   |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Αντιστοιχίσεις μοντέλων για πράκτορα                                                                                                                     |
+| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Αντικαταστήστε τις αντιστοιχίσεις μοντέλων                                                                                                               |
+| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | Επαναφορά προεπιλογής: καταργήστε την παραπλάνηση του DNS αυτού του πράκτορα, διαγράψτε τις αντιστοιχίσεις του, επαναφέρετε την κατάστασή του (βλ. §3.6) |
+| POST                | `/api/tools/agent-bridge/server`               | διακομιστής Start/stop/restart (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)                                                   |
 | GET                 | `/api/tools/agent-bridge/cert`                 | Κατάσταση πιστοποιητικού (`exists`, `trusted`, `path`)                                                                                                   |
-| POST                | `/api/tools/agent-bridge/cert`                 | Ορισμός ως έμπιστης (εγκατάσταση) της ριζικής CA του MITM                                                                                                |
-| DELETE              | `/api/tools/agent-bridge/cert`                 | Αναίρεση εμπιστοσύνης (κατάργηση) της ριζικής CA του MITM — ιδιοδύναμη λειτουργία (βλ. §3.6)                                                             |
-| POST                | `/api/tools/agent-bridge/cert/regenerate`      | Αναδημιουργία του ενεργού πιστοποιητικού χωρίς αλλαγή του μοντέλου πιστοποιητικού (παλαιού τύπου leaf ή εναλλαγή root-CA — βλ. §3.1)                     |
-| GET                 | `/api/tools/agent-bridge/cert/download`        | Ροή του ενεργού πιστοποιητικού PEM για λήψη (`ca.crt` στο μοντέλο root-CA, `server.crt` σε εγκατάσταση παλαιού τύπου leaf)                               |
+| POST                | `/api/tools/agent-bridge/cert`                 | Εμπιστευτείτε (εγκαταστήστε) τη ρίζα MITM CA                                                                                                             |
+| DELETE              | `/api/tools/agent-bridge/cert`                 | Μη εμπιστοσύνη (αφαίρεση) της ρίζας MITM CA — idempotent (βλ. §3.6)                                                                                      |
+| POST                | `/api/tools/agent-bridge/cert/regenerate`      | Αναδημιουργήστε το ενεργό πιστοποιητικό χωρίς να αλλάξετε το μοντέλο πιστοποιητικού (παλαιωμένο φύλλο ή ριζική περιστροφή CA — βλ. §3.1)                 |
+| GET                 | `/api/tools/agent-bridge/cert/download`        | Μεταδώστε σε ροή το ενεργό πιστοποιητικό PEM για λήψη (`ca.crt` στο μοντέλο root-CA, `server.crt` σε εγκατάσταση παλαιού τύπου)                          |
 | GET                 | `/api/tools/agent-bridge/bypass`               | Λίστα μοτίβων παράκαμψης (`default` + `user`)                                                                                                            |
-| POST                | `/api/tools/agent-bridge/bypass`               | Πλήρης αντικατάσταση των μοτίβων παράκαμψης που έχουν οριστεί από τον χρήστη                                                                             |
-| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | Κατάργηση ενός μεμονωμένου μοτίβου παράκαμψης που έχει οριστεί από τον χρήστη                                                                            |
-| GET                 | `/api/tools/agent-bridge/diagnose`             | Αυτοέλεγχος διοχέτευσης καταγραφής (βλ. §3.6)                                                                                                            |
-| POST                | `/api/tools/agent-bridge/repair`               | Αναίρεση ορφανής κατάστασης MITM του συστήματος (βλ. §3.6)                                                                                               |
+| PUT / POST          | `/api/tools/agent-bridge/bypass`               | Αντικατάσταση μοτίβων παράκαμψης που ορίζονται από τον χρήστη χονδρικής. ο διακομιστής τα διαβάζει όταν ξεκινά                                           |
+| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | Καταργήστε ένα μοτίβο παράκαμψης που ορίζεται από τον χρήστη                                                                                             |
+| GET                 | `/api/tools/agent-bridge/diagnose`             | Αυτόματος έλεγχος Capture-pipeline (βλ. §3.6)                                                                                                            |
+| POST                | `/api/tools/agent-bridge/repair`               | Αναίρεση ορφανής κατάστασης συστήματος MITM (βλ. §3.6)                                                                                                   |
 | GET                 | `/api/tools/agent-bridge/config`               | Εξαγωγή φορητής διαμόρφωσης JSON (βλ. §3.7)                                                                                                              |
 | POST                | `/api/tools/agent-bridge/config`               | Εισαγωγή φορητής διαμόρφωσης JSON (βλ. §3.7)                                                                                                             |
-| GET                 | `/api/tools/agent-bridge/upstream-ca`          | Λήψη της διαμορφωμένης διαδρομής upstream CA                                                                                                             |
-| POST                | `/api/tools/agent-bridge/upstream-ca`          | Επικύρωση + μόνιμη αποθήκευση της διαδρομής upstream CA                                                                                                  |
-| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | Μόνο επικύρωση (δοκιμαστική εκτέλεση) μιας διαδρομής upstream CA — δεν αποθηκεύεται μόνιμα                                                               |
-| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | Λειτουργία καταγραφής διαφανούς αποκρυπτογράφησης TPROXY — βλ. `docs/security/MITM-TPROXY-DECRYPT.md` (git· δεν μεταγλωττίζεται στο `/docs`)             |
+| GET                 | `/api/tools/agent-bridge/upstream-ca`          | Διαμορφώστε τη διαδρομή CA ανάντη                                                                                                                        |
+| POST                | `/api/tools/agent-bridge/upstream-ca`          | Επικύρωση + persist ανάντη διαδρομή CA                                                                                                                   |
+| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | Μόνο επικύρωση (dry-run) μια ανοδική διαδρομή CA — δεν παραμένει                                                                                         |
+| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | TPROXY λειτουργία λήψης διαφανής-αποκρυπτογράφησης — βλέπε `docs/security/MITM-TPROXY-DECRYPT.md` (git; δεν έχει μεταγλωττιστεί σε `/docs`)              |
 
-Πλήρη σχήματα OpenAPI: `docs/openapi.yaml` → ετικέτα `AgentBridge`.
+Πλήρη σχήματα OpenAPI : `docs/openapi.yaml` → tag `AgentBridge`.
 
 ---
 

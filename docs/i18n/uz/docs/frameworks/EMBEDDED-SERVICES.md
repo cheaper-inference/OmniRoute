@@ -472,13 +472,23 @@ Bifrost - bu Go AI-shlyuz o'rni orqa tomoni (`@maximhq/bifrost`). U CLIProxyAPI 
 
 **Marshrutlash simlari:** `BIFROST_BASE_URL` o‘rnatilmagan va nazorat ostidagi Bifrost misoli ishlayotgan bo‘lsa, `getBifrostRoutingConfig()` ( `routingBackend.ts` da) avtomatik ravishda `http://127.0.0.1:{port}` dan URL o‘rni sifatida foydalanadi. Aniq `BIFROST_BASE_URL` env har doim ustunlik qiladi.
 
+**Mahalliy quvur liniyasida qoladigan so'rovlar:** Bifrost o'zining provayder hisobini tanlaydi. Hisob yoki OmniRoute yozuvlari kerak bo'lgan so'rovlar OmniRoute tomonidan amalga oshiriladi. `/v1/chat/completions` va `/v1/messages` da ular `X-Routing-Fallback: bifrost-ineligible` sarlavhasini olib yuradilar, shuningdek, `OMNIROUTE_RELAY_BACKEND=bifrost` bo'lganda ham:
+
+- redaktsiya tugmasi yoqilgan (so'rov PII, javob PII yoki hisob ma'lumotlari);
+- global oldindan so'rov kancasi yoki plagin faol;
+- kalit tizimdan chiqib ketgan yoki so'rov `x-omniroute-no-log` o'z ichiga oladi;
+- model kombinatsiya yoki `auto` marshrutidir yoki kalit yoki so'rov boshqa modelni tuzatadi;
+- API kalitida ruxsat etilgan yoki afzal qilingan hisoblar, chiquvchi proksi-server, kvota hovuzlari, bir vaqtda seanslar uchun cheklov, byudjet (o'z, uning guruhi yoki jamoasi), token limiti yoki daqiqalik yoki oylik kalit kvotasi mavjud.
+
+Bunday so'rov uchun OmniRoute-da provayder hisobi kerak; faqat Bifrost konfiguratsiyasida mavjud hisob unga xizmat qilmaydi. Kalitning modellari, so'nggi nuqtalari, jadvali va so'rov chegaralari yon aravachani chaqirishdan oldin tekshiriladi.
+
 ---
 
 ### 4.5 Dario so'nggi nuqtalari (12 marshrut)
 
 Boshqa xizmatlar (`install`, `start`, `stop` `DARIO_ADMIN_TOKEN` `restart`, `update`, `status`, `auto-start`, `auto-restart-adopted`) bilan bir xil hayot tsikli shakli va `admin/` ostida token bilan qoplangan OAuth boshqaruv tekisligi: `admin/accounts`, `admin/import-from-omniroute`, `admin/login-start` all , `admin/login-complete`.
 
-### 4.6 ochiq-wa so'nggi nuqtalar (7 marshrut)
+### 4,6 ochiq-wa so'nggi nuqtalar (7 marshrut)
 
 open-wa (`@open-wa/wa-automate`) WhatsApp Web-ni avtomatlashtirish uchun boshsiz Chromium nusxasini (Pappeteer orqali) boshqaradi. U Mux bilan bir xil so'nggi nuqta shaklidan foydalanadi (hali `rotate-key` marshruti yo'q). U hayot tsikli tomonidan boshqariladi, faqat — marshrutlash maqsadi emas, 4-qatlam executor/provider kirishi yo'q.
 
@@ -486,7 +496,7 @@ open-wa (`@open-wa/wa-automate`) WhatsApp Web-ni avtomatlashtirish uchun boshsiz
 | ------ | --------------------------------- | ----------------------------------------------------------- |
 | `POST` | `/api/services/openwa/install`    | Open-wa-ni npm (`@open-wa/wa-automate`) dan o'rnating       |
 | `POST` | `/api/services/openwa/start`      | 8323-portda open-wa-ni ishga tushiring (standart)           |
-| `POST` | `/api/services/openwa/stop`       | Ochiq-oydin to'xtating                                      |
+| `POST` | `/api/services/openwa/stop`       | Ochig'ini to'xtating                                        |
 | `POST` | `/api/services/openwa/restart`    | Open-wa-ni qayta ishga tushiring                            |
 | `POST` | `/api/services/openwa/update`     | Yangi versiyaga yangilang                                   |
 | `GET`  | `/api/services/openwa/status`     | Jonli + DB holati                                           |

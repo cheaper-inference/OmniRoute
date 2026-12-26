@@ -382,7 +382,7 @@ Idaduro itan lilo jẹ tunto nipasẹ Awọn Eto aaye data ni UI tabi nipasẹ `
 
 Nipa aiyipada, itan lilo wa ni idaduro fun** 90 ọjọ** .
 
-Awọn aworan ifaworanhan ipin olupese jẹ gbigba lọtọ, pẹlu gige ti a ṣe sinu rẹ ti awọn ọjọ 90. Iye ti o fipamọ ni rọpo rẹ:** Awọn ifaworanhan Quota (awọn ọjọ)** ninu awọn Eto aaye data gba 1 si 365, ati `retention.quotaSnapshots` ninu API gba 1 si 3650. Eyikeyi fifipamọ lori oju-iwe dasibodu yẹn tun tọju iye ti o han ni aaye naa.
+Awọn aworan ifaworanhan ipin ti olupese jẹ gbigba lọtọ, pẹlu gige ti a ṣe sinu rẹ ti awọn ọjọ 90. Iye ti o fipamọ ni rọpo rẹ:** Awọn ifaworanhan Quota (awọn ọjọ)** ninu awọn Eto aaye data gba 1 si 365, ati `retention.quotaSnapshots` ninu API gba 1 si 3650. Fifipamọ awọn Eto aaye data ni dasibodu tun tọju iye ti o han ni aaye yẹn.
 
 ### Nu kuro
 
@@ -435,7 +435,7 @@ const response = await openai.chat({
 
 ### 3. Lo funmorawon
 
-RTK + Caveman funmorawon fipamọ** 15-95% lori awọn akoko ọpa-eru** :
+RTK + Caveman funmorawon fipamọ** 15-95% lori awọn akoko irinṣẹ-eru** :
 
 ```ts
 const config = {

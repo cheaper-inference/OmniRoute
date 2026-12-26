@@ -166,7 +166,7 @@ Domenii (v3.8): `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci`,
 npm run test:all
 
 # Single test file (Node.js native test runner — most tests use this)
-node --import tsx/esm --test tests/unit/your-file.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/your-file.test.ts
 
 # Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
 npm run test:scoped            # changes in the last commit (or the working tree)
@@ -213,8 +213,8 @@ Note de acoperire:
 - `npm run test:coverage` șterge `coverage/` înainte de a rula `c8`. Măsoară acoperirea sursei pentru suita principală de teste unitare, exclude `tests/**` și include `open-sse/**`.
 - Steagul său `--check-coverage` impune 60% statements/lines/functions/branches. Acesta este pragul absolut al regulii Hard 9 în [`AGENTS.md`](../../../AGENTS.md), nu bara care decide o cerere de extragere.
 - Bara de blocare este clichetul de acoperire: valorile `coverage.*` în [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json), judecate după CI** Acoperire** verifica. Citiți valorile curente din acel fișier, nu dintr-un document: eliberarea le strânge cu `npm run quality:ratchet -- --update`. O alergare care trece de podeaua de 60% poate eșua totuși clichetul.
-- Pe o mașină de dezvoltare tipică, `npm run test:coverage` monolitic poate să nu se termine. Întreaga suită scrie zeci de gigaocteți de acoperire brută V8, iar `c8` o pliază pe toate la sfârșitul rulării. CI nu rulează așa. Fiecare fragment de unitate își pliază propria acoperire, iar lucrarea Acoperire combină rezultatele fragmentului într-un singur raport ( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md), secțiunile „Acoperire unitară: îmbinat pe fragment” și „Clichet de acoperire rulează în `test-coverage`”).
-- Pentru a citi rezultatul care decide o cerere de extragere, deschideți-o** Acoperire** verifica. Rezumatul postului conține raportul de acoperire și rezultatul clichetului, iar artefactul `coverage-report` conține `coverage-summary.json` și `coverage-report.md`. Lucrarea rulează numai când fiecare fragment de unitate a fugit și a trecut. La o cerere de extragere nefinalizată, la o solicitare de extragere, CI clasifică ca neavând modificări de cod sau după o ciob roșu,** Acoperire** se afișează ca omis, fără rezumat sau artefact. La o cerere de extragere non-schiță care modifică codul și a fost deschisă dintr-o ramură a acestui depozit, the**PR Acoperire Comentariu** job postează raportul ca comentariu. Când Acoperirea nu a rulat, acel comentariu spune că artefactul de acoperire nu era disponibil.
+- Pe o mașină de dezvoltare tipică `npm run test:coverage` monolitic poate să nu se termine. Întreaga suită scrie zeci de gigaocteți de acoperire brută V8, iar `c8` o pliază pe toate la sfârșitul rulării. CI nu rulează așa. Fiecare fragment de unitate își pliază propria acoperire, iar lucrarea Acoperire combină rezultatele fragmentului într-un singur raport ( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md), secțiunile „Acoperire unitară: îmbinat pe fragment” și „Clichet de acoperire rulează în `test-coverage`”).
+- Pentru a citi rezultatul care decide o cerere de extragere, deschideți-o** Acoperire** verifica. Rezumatul postului conține raportul de acoperire și rezultatul clichetului, iar artefactul `coverage-report` conține `coverage-summary.json` și `coverage-report.md`. Lucrarea rulează numai când fiecare fragment de unitate a fugit și a trecut. La o cerere de extragere nefinalizată, la o solicitare de extragere, CI clasifică ca neavând modificări de cod sau după un fragment roșu,** Acoperire** se afișează ca omis, fără rezumat sau artefact. La o cerere de extragere non-schiță care modifică codul și a fost deschisă dintr-o ramură a acestui depozit, the**PR Acoperire Comentariu** job postează raportul ca comentariu. Când Acoperirea nu a rulat, acel comentariu spune că artefactul de acoperire nu era disponibil.
 - Dacă un PR modifică codul de producție în `src/`, `open-sse/`, `electron/` sau `bin/`, trebuie să adauge sau să actualizeze teste automate în același PR
 - `npm run coverage:report` tipărește raportul detaliat fișier cu fișier de la cea mai recentă rulare de acoperire
 - `npm run test:coverage:legacy` păstrează valoarea mai veche pentru comparație istorică
@@ -224,7 +224,7 @@ Note de acoperire:
 
 Înainte de a deschide un PR, utilizați [Calea de Aur Contribuție](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) pentru a rula bucla concentrată pentru ceea ce ați schimbat. Suita completă de unități (sharded în CI, vezi [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, podeaua de acoperire și clichetul (vezi „Notele de acoperire” de mai sus) și construcția de producție sunt responsabilitatea lui CI— rularea lor local nu adaugă niciun semnal pe care verificările PR nu vă vor da deja, iar pe mașinile mai mici poate satura gazda: (#8084)
 
-- Rulați fișierele de testare care acoperă modificarea dvs.: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- Rulați fișierele de testare care acoperă modificarea dvs.: `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts`
 - Rulați `npm run lint`
 - Includeți sau actualizați testele automate în același PR ori de câte ori se modifică codul de producție
 - În fișierele `node:test`, puneți fiecare `await` de nivel superior (cum ar fi `await import(...)`) înaintea primului `test()` / `describe()`: sub `--test-force-exit`, testele înregistrate după el nu pot rula niciodată (#18045; impus de `npm run check:test-tla-order`)
@@ -236,7 +236,7 @@ Starea actuală a testului:** 122 de fișiere de test unitar** acoperire:
 - Furnizor de traducători și conversie de format
 - Limitarea ratei, întrerupătorul de circuit și rezistența
 - Cache semantic, idempotenta, urmarirea progresului
-- Operații cu baze de date și schemă (21 module DB )
+- Operații și schemă cu baze de date (21 module DB )
 - OAuth fluxuri și autentificare
 - validarea punctului final API (Zod v4)
 - instrumentele serverului MCP și aplicarea domeniului de aplicare
@@ -403,7 +403,7 @@ Scrieți teste unitare în `tests/unit/` care să acopere cel puțin:
 
    ```bash
    npm run check:free-catalog-evidence
-   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/catalog-drift-live-manifest.test.ts
    ```
 
 6. Deschideți PR și adăugați `Closes #<issue>` la descrierea acestuia.

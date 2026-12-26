@@ -576,16 +576,16 @@ Ha az `ok` értéktől eltérő eredményt ad vissza, **azonnal hagyja abba az a
 
 ## Katasztrófa utáni helyreállítás
 
-### 1. forgatókönyv: A WAL-fájl elveszett
+### 1. forgatókönyv: WAL fájl elveszett
 
-A `-wal` fájl hiányzik, de a `-shm` fájl és a fő adatbázis sértetlen:
+A `-wal` fájl hiányzik, de `-shm` és a fő DB sértetlen:
 
 ```bash
-# A következő megnyitáskor automatikusan helyreáll
+# Recovers automatically on next open
 omniroute
 ```
 
-Ha az SQLite nem tudja automatikusan helyreállítani:
+Ha SQLite nem tud automatikusan helyreállni:
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite ".recover" > recovered.sql
@@ -593,29 +593,28 @@ sqlite3 recovered.db < recovered.sql
 mv recovered.db ~/.omniroute/storage.sqlite
 ```
 
-### 2. forgatókönyv: A fő adatbázisfájl megsérült
+### 2. forgatókönyv: A fő DB fájl sérült
 
-Állítsa helyre biztonsági mentésből:
+Visszaállítás biztonsági másolatból:
 
 ```bash
-omniroute backup restore <backup-id>
+omniroute restore <backup-id>
 ```
 
-Az `omniroute sync pull [outPath]` csak egy teljes `.tar.gz` archívumot tölt le egy futó szerverről
-(`GET /api/db-backups/exportAll`, operátori hitelesítő adatok szükségesek); nem állít helyre semmit.
+`omniroute sync pull [outPath]` csak egy teljes `.tar.gz` archívumot tölt le egy futó szerverről (`GET /api/db-backups/exportAll`, operátori hitelesítés szükséges); nem állít vissza semmit.
 
 ### 3. forgatókönyv: A titkosítási kulcs elveszett
 
-A kulcs nélkül **nem lehetséges a helyreállítás**. A titkosított mezők olvashatatlanok. Adja hozzá újra manuálisan az összes szolgáltatót új hitelesítő adatokkal.
+**A helyreállítás nem lehetséges** kulcs nélkül. A titkosított mezők olvashatatlanok. Adjon hozzá minden szolgáltatót manuálisan új hitelesítő adatokkal.
 
-> **Kockázatcsökkentés**: Mindig készítsen külön biztonsági mentést a titkosítási kulcsról, lehetőleg egy jelszókezelőben vagy KMS-ben.
+> **Enyhítés** : Mindig külön készítsen biztonsági másolatot a titkosítási kulcsról, ideális esetben jelszókezelőben vagy KMS ban.
 
-### 4. forgatókönyv: Megtelt a lemez
+### 4. forgatókönyv: A lemez megtelt
 
-Az SQLite `SQLITE_FULL` hibákat ad vissza. Szabadítson fel lemezterületet, majd futtassa a következőt:
+SQLite `SQLITE_FULL` hibákat ad vissza. Szabad lemezterület, majd:
 
 ```bash
-# WAL-ellenőrzőpont létrehozása a lemezterület felszabadításához
+# Checkpoint WAL to free up space
 sqlite3 ~/.omniroute/storage.sqlite "PRAGMA wal_checkpoint(TRUNCATE);"
 ```
 

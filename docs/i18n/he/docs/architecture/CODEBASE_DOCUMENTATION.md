@@ -92,7 +92,7 @@ src/
 
 פלחים ברמה העליונה תחת `src/app/`:
 
-| נָתִיב                                                                        | מַטָרָה                                        |
+| נָתִיב                                                                          | מַטָרָה                                           |
 | ----------------------------------------------------------------------------- | ---------------------------------------------- |
 | `api/`                                                                        | כל מסלולי HTTP API (ראה פירוט למטה)            |
 | `a2a/`                                                                        | A2A JSON-RPC 2.0 נקודת קצה (`POST /a2a`)       |
@@ -251,7 +251,7 @@ Route → CORS preflight → Zod body validation → optional auth
 
 תמיד ייבא נתונים, סנכרון, OAuth, מיומנות, זיכרון וכו' דרך המודולים הללו. הטבלה מקבצת את הספריות בפועל וקבצים בולטים ברמה העליונה.
 
-| מודול             | מַטָרָה                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| מודול             | מַטָרָה                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `a2a/`            | שרת פרוטוקול A2A : `taskManager.ts`, `streaming.ts`, `taskExecution.ts`, `routingLogger.ts`, `skills/` (6 מיומנויות: ניתוח עלויות, דוח בריאות, גילוי ספקים, ניהול מכסות, ניתוב חכם, יכולות רשימה)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `acp/`            | סוכן-בקרה-פרוטוקול: `index.ts`, `manager.ts`, `registry.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
@@ -328,7 +328,7 @@ Domain modules (each owns one or more tables): `apiKeys.ts`, `backup.ts`, `batch
 
 משטחי המדיניות החיים הם `src/shared/utils/apiKeyPolicy.ts` ו- `src/sse/handlers/chat/resolvedModelPolicy.ts`. טיפול משולב חי ורזולוציית יעד השתמש `open-sse/services/combo.ts`. חוזי `policyEngine.ts` ו- `comboResolver.ts` שנבדקו, יחד עם `src/lib/container.ts`, אינם החיווט של נתיב בקשת הצ'אט הנבדק. שמור אותם בנפרד מאותם משטחים פעילים בעת תכנון שינוי ניתוב.
 
-| קוֹבֶץ                                     | מַטָרָה                         |
+| קוֹבֶץ                                       | מַטָרָה                            |
 | ------------------------------------------ | ------------------------------- |
 | `policyEngine.ts`                          | חוזה שמור להערכת מדיניות        |
 | `fallbackPolicy.ts`                        | עץ החלטות נפילה                 |
@@ -399,7 +399,7 @@ open-sse/
 
 ### 4.1 `open-sse/handlers/`
 
-| מטפל                    | מַטָרָה                                                       |
+| מטפל                    | מַטָרָה                                                          |
 | ----------------------- | ------------------------------------------------------------- |
 | `chatCore.ts`           | צינור הצ'אט הראשי (מטמון, מגבלת קצב, ניתוב משולב, שיגור מבצע) |
 | `responsesHandler.ts`   | OpenAI תגובות API נקודת כניסה                                 |
@@ -410,7 +410,7 @@ open-sse/
 | `videoGeneration.ts`    | יצירת וידאו                                                   |
 | `musicGeneration.ts`    | דור מוזיקה                                                    |
 | `rerank.ts`             | דירוג מחדש                                                    |
-| `moderations.ts`        | מְתִינוּת                                                     |
+| `moderations.ts`        | מְתִינוּת                                                        |
 | `search.ts`             | חיפוש באינטרנט                                                |
 | `sseParser.ts`          | מנתח אירועי SSE                                               |
 | `usageExtractor.ts`     | משוך ספירת אסימונים מתוך זרמים במעלה הזרם                     |
@@ -443,21 +443,21 @@ open-sse/
 
 דגשים (רשימה מלאה תחת `open-sse/services/`):
 
-| דְאָגָה                 | קבצים                                                                                                                                                                                                                                                    |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ניתוב משולב             | `combo.ts` (22 אסטרטגיות), `comboConfig.ts`, `comboMetrics.ts`, `comboManifestMetrics.ts`, `comboAgentMiddleware.ts`                                                                                                                                     |
-| מנוע קומבו אוטומטי      | `autoCombo/` — `engine.ts`, `scoring.ts`, `taskFitness.ts`, `virtualFactory.ts`, `modePacks.ts`, `autoPrefix.ts`, `persistence.ts`, `providerDiversity.ts`, `providerRegistryAccessor.ts`, `routerStrategy.ts`, `selfHealing.ts`, `index.ts`             |
-| כּוֹשֵׁר הִתאוֹשְׁשׁוּת | `accountFallback.ts` (נעילת + של התקררות), `errorClassifier.ts`, `requestRejectedStreak.ts`, `emergencyFallback.ts`, `rateLimitManager.ts`, `rateLimitSemaphore.ts`, `accountSemaphore.ts`, `accountSelector.ts`                                         |
-| מכסות                   | `quotaMonitor.ts`, `quotaPreflight.ts`, `bailianQuotaFetcher.ts`, `codexQuotaFetcher.ts`, `deepseekQuotaFetcher.ts`, `openrouterQuotaFetcher.ts`, `openrouterFreeWindow.ts`, `llmgatewayQuotaFetcher.ts`, `crofUsageFetcher.ts`, `antigravityCredits.ts` |
-| שמירה במטמון            | `reasoningCache.ts`, `searchCache.ts`, `signatureCache.ts`, `requestDedup.ts`                                                                                                                                                                            |
-| ניתוב מודיעין           | `intentClassifier.ts`, `taskAwareRouter.ts`, `backgroundTaskDetector.ts`, `volumeDetector.ts`, `wildcardRouter.ts`, `workflowFSM.ts`, `specificityDetector.ts`, `specificityRules.ts`, `specificityTypes.ts`                                             |
-| טיפול בדגם              | `modelCapabilities.ts`, `modelDeprecation.ts`, `modelFamilyFallback.ts`, `modelStrip.ts`, `model.ts`, `provider.ts`, `providerRequestDefaults.ts`, `providerCostData.ts`, `payloadRules.ts`                                                              |
-| דְחִיסָה                | חיווט מנוע דחיסה מלא `compression/` —                                                                                                                                                                                                                    |
-| סשן + אסימון            | `tokenRefresh.ts`, `sessionManager.ts`, `apiKeyRotator.ts`, `contextManager.ts`, `contextHandoff.ts`, `systemPrompt.ts`, `roleNormalizer.ts`, `responsesInputSanitizer.ts`, `toolSchemaSanitizer.ts`, `toolLimitDetector.ts`, `thinkingBudget.ts`        |
-| שכבה / מניפסט           | `tierResolver.ts`, `tierConfig.ts`, `tierDefaults.json`, `tierTypes.ts`, `manifestAdapter.ts`                                                                                                                                                            |
-| IP / רשת                | `ipFilter.ts`, `webSearchFallback.ts`                                                                                                                                                                                                                    |
-| אצוות                   | `batchProcessor.ts`                                                                                                                                                                                                                                      |
-| נוֹהָג                  | `usage.ts`                                                                                                                                                                                                                                               |
+| דְאָגָה               | קבצים                                                                                                                                                                                                                                                    |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ניתוב משולב        | `combo.ts` (22 אסטרטגיות), `comboConfig.ts`, `comboMetrics.ts`, `comboManifestMetrics.ts`, `comboAgentMiddleware.ts`                                                                                                                                     |
+| מנוע קומבו אוטומטי | `autoCombo/` — `engine.ts`, `scoring.ts`, `taskFitness.ts`, `virtualFactory.ts`, `modePacks.ts`, `autoPrefix.ts`, `persistence.ts`, `providerDiversity.ts`, `providerRegistryAccessor.ts`, `routerStrategy.ts`, `selfHealing.ts`, `index.ts`             |
+| כּוֹשֵׁר הִתאוֹשְׁשׁוּת      | `accountFallback.ts` (נעילת + של התקררות), `errorClassifier.ts`, `requestRejectedStreak.ts`, `emergencyFallback.ts`, `rateLimitManager.ts`, `rateLimitSemaphore.ts`, `accountSemaphore.ts`, `accountSelector.ts`                                         |
+| מכסות              | `quotaMonitor.ts`, `quotaPreflight.ts`, `bailianQuotaFetcher.ts`, `codexQuotaFetcher.ts`, `deepseekQuotaFetcher.ts`, `openrouterQuotaFetcher.ts`, `openrouterFreeWindow.ts`, `llmgatewayQuotaFetcher.ts`, `crofUsageFetcher.ts`, `antigravityCredits.ts` |
+| שמירה במטמון       | `reasoningCache.ts`, `searchCache.ts`, `signatureCache.ts`, `requestDedup.ts`                                                                                                                                                                            |
+| ניתוב מודיעין      | `intentClassifier.ts`, `taskAwareRouter.ts`, `backgroundTaskDetector.ts`, `volumeDetector.ts`, `wildcardRouter.ts`, `workflowFSM.ts`, `specificityDetector.ts`, `specificityRules.ts`, `specificityTypes.ts`                                             |
+| טיפול בדגם         | `modelCapabilities.ts`, `modelDeprecation.ts`, `modelFamilyFallback.ts`, `modelStrip.ts`, `model.ts`, `provider.ts`, `providerRequestDefaults.ts`, `providerCostData.ts`, `payloadRules.ts`                                                              |
+| דְחִיסָה              | חיווט מנוע דחיסה מלא `compression/` —                                                                                                                                                                                                                    |
+| סשן + אסימון       | `tokenRefresh.ts`, `sessionManager.ts`, `apiKeyRotator.ts`, `contextManager.ts`, `contextHandoff.ts`, `systemPrompt.ts`, `roleNormalizer.ts`, `responsesInputSanitizer.ts`, `toolSchemaSanitizer.ts`, `toolLimitDetector.ts`, `thinkingBudget.ts`        |
+| שכבה / מניפסט      | `tierResolver.ts`, `tierConfig.ts`, `tierDefaults.json`, `tierTypes.ts`, `manifestAdapter.ts`                                                                                                                                                            |
+| IP / רשת           | `ipFilter.ts`, `webSearchFallback.ts`                                                                                                                                                                                                                    |
+| אצוות              | `batchProcessor.ts`                                                                                                                                                                                                                                      |
+| נוֹהָג               | `usage.ts`                                                                                                                                                                                                                                               |
 
 ### 4.6 `open-sse/mcp-server/`
 
@@ -532,28 +532,28 @@ bin/
 
 ## 7. `tests/`
 
-| ספרייה                                               | סוג                                                                                                        |
-| ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `tests/unit/`                                        | בדיקות יחידה באמצעות מריץ הבדיקות המובנה של Node‏ (1821 קבצים, וכן תיקיות המשנה `api/`, `auth/`, `authz/`) |
-| `tests/integration/`                                 | בדיקות חוצות-מודולים ומצב מסד נתונים                                                                       |
-| `tests/e2e/`                                         | בדיקות ממשק משתמש של Playwright                                                                            |
-| `tests/e2e/protocol-clients.test.ts`                 | בדיקות מקצה לקצה של פרוטוקולי MCP/A2A                                                                      |
-| `tests/translator/`                                  | בדיקות ייעודיות למתרגם                                                                                     |
-| `tests/security/`                                    | בדיקות רגרסיה לאבטחה                                                                                       |
-| `tests/load/`                                        | בדיקות עומס / מאמץ                                                                                         |
-| `tests/golden-set/`                                  | פלטי ייחוס לבדיקות רגרסיה של המתרגם                                                                        |
-| `tests/helpers/`, `tests/fixtures/`, `tests/manual/` | תמיכה                                                                                                      |
+| מַדרִיך                                                | סוּג                                                                                                 |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `tests/unit/`                                        | בדיקות יחידות באמצעות רץ בדיקה מקורי של צומת (1821 קבצים, בתוספת `api/`, `auth/`, `authz/` subdirs) |
+| `tests/integration/`                                 | בדיקות מצב DB חוצה מודול +                                                                          |
+| `tests/e2e/`                                         | בדיקות Playwright UI                                                                                |
+| `tests/e2e/protocol-clients.test.ts`                 | פרוטוקול MCP/A2A e2e                                                                                |
+| `tests/translator/`                                  | מבחנים ספציפיים למתרגם                                                                              |
+| `tests/security/`                                    | רגרסיות ביטחוניות                                                                                   |
+| `tests/load/`                                        | מבחני עומס / מאמץ                                                                                   |
+| `tests/golden-set/`                                  | פלטי הפניה עבור רגרסיות מתרגמים                                                                     |
+| `tests/helpers/`, `tests/fixtures/`, `tests/manual/` | תְמִיכָה                                                                                               |
 
 פקודות נפוצות:
 
-| פקודה                                                    | מה היא מריצה                                                                |
-| -------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `npm run test:unit`                                      | כל קובצי `tests/unit/*.test.ts` באמצעות מריץ הבדיקות של Node‏ (מקביליות 10) |
-| `npm run test:vitest`                                    | חבילת הבדיקות של Vitest‏ (MCP, autoCombo, cache)                            |
-| `npm run test:e2e`                                       | חבילת בדיקות ממשק המשתמש של Playwright                                      |
-| `npm run test:protocols:e2e`                             | בדיקות מקצה לקצה של פרוטוקולי MCP + A2A                                     |
-| `npm run test:coverage`                                  | סף כיסוי (≥60% שורות/פקודות/פונקציות/ענפים)                                 |
-| `node --import tsx/esm --test tests/unit/<file>.test.ts` | הרצה של קובץ יחיד                                                           |
+| פְּקוּדָה                                                                                                                                         | מה זה פועל                                               |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| `npm run test:unit`                                                                                                                           | כל `tests/unit/*.test.ts` דרך רץ מבחן צומת (במקבילות 10) |
+| `npm run test:vitest`                                                                                                                         | Vitest suite (MCP, autoCombo, cache)                     |
+| `npm run test:e2e`                                                                                                                            | סוויטת Playwright UI                                     |
+| `npm run test:protocols:e2e`                                                                                                                  | MCP + A2A e2e                                            |
+| `npm run test:coverage`                                                                                                                       | שער כיסוי (≥ 60% lines/statements/functions/branches)    |
+| `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts` | הפעלת קובץ בודד                                          |
 
 ---
 
@@ -602,7 +602,7 @@ Client request
 
 ### מצב זמן ריצה של חוסן (שלושה מנגנונים)
 
-| מַנגָנוֹן        | תְחוּם            | אֵיפֹה                                                                                                    |
+| מַנגָנוֹן           | תְחוּם              | אֵיפֹה                                                                                                      |
 | ---------------- | ----------------- | --------------------------------------------------------------------------------------------------------- |
 | מפסק חשמל של ספק | ספק שלם           | `src/shared/utils/circuitBreaker.ts`, התמיד `domain_circuit_breakers`                                     |
 | התקררות חיבור    | account/key אחת   | `markAccountUnavailable()` `src/sse/services/auth.ts`; נצרך על ידי `accountFallback.checkFallbackError()` |

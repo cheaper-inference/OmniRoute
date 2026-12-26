@@ -678,7 +678,7 @@ omniroute setup --add-provider \
 | ቫር                  | ዓላማ                                                 |
 | ------------------- | --------------------------------------------------- |
 | `OMNIROUTE_API_KEY` | አቅራቢ API ቁልፍ (ከ `--api-key` ጋር የተያያዘ በአዛዥ `.env()`) |
-| `DATA_DIR`          | የ OmniRoute ውሂብ ማውጫውን ይሽሩት                          |
+| `DATA_DIR`          | የ OmniRoute ውሂብ ማውጫውን ይሽሩ                           |
 
 ሁሉም ሌሎች መስተጋብራዊ ያልሆኑ ግብዓቶች እንደ ባንዲራ ነው የሚተላለፉት እንጂ የአካባቢ ተለዋዋጮች አይደሉም `--password`, `--provider`, `--provider-name`, `--provider-base-url`, `--default-model` (ከላይ ያለውን `omniroute setup` አማራጮችን ይመልከቱ)።
 
@@ -715,7 +715,7 @@ omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` ኤፒአይ-መጀመሪያ ናቸው እና ስለዚህ ከንቁ አካባቢያዊ ወይም የርቀት አውድ ጋር ይሰራሉ። የምስክር ወረቀት `--credential-stdin` ወይም `--credential-env` መጠቀም አለበት; `--dry-run --json` ሪፖርቶች ብቻ ቀይረዋል presence/shape. `providers available` OmniRoute ካታሎግ ያነባል; `providers list/test/test-all/validate` የአካባቢያቸውን SQLite ባህሪ ይዘው ይቆያሉ እና አገልጋዩ እንዲሰራ አይፈልጉም።
+`providers add/import/auth/edit/remove` ኤፒአይ-መጀመሪያ ናቸው እና ስለዚህ ከንቁ አካባቢያዊ ወይም የርቀት አውድ ጋር ይሰራሉ። የምስክር ወረቀት `--credential-stdin` ወይም `--credential-env` መጠቀም አለበት; `--dry-run --json` ሪፖርቶች ብቻ ቀይረዋል presence/shape. `providers available` OmniRoute ካታሎግ ያነባል; `providers list/test/test-all/validate` የዚህን ማሽን ዳታቤዝ ያንብቡ እና አገልጋዩ እንዲሰራ አይፈልጉም። ለርቀት አገልጋይ፣ [በማሽንዎ ላይ የሚቆዩ ትዕዛዞችን](../guides/REMOTE-MODE.md#commands-that-stay-on-your-machine) ይመልከቱ።
 
 ለብጁ OpenAI-ተኳሃኝ ወይም አንትሮፖክ-ተኳሃኝ መስቀለኛ መንገድ፣ `omniroute keys add "$NODE_ID" --stdin` በመጠቀም ወደ መስቀለኛ `omniroute nodes add` ከተመለሰው ID ጋር ያያይዙ። ይህ ለገቢር አውድ አሂድ አገልጋይ እና የአስተዳደር ማረጋገጫ ያስፈልገዋል። CLI `POST /api/providers` ይጠቀማል፣ እሱም መስቀለኛ መንገድን የሚያረጋግጥ እና የማለቂያ ነጥብ ቅንብሮቹን ወደ ግንኙነቱ ይቀዳል። የጎደለ መስቀለኛ መንገድ፣ የፈቃድ አለመሳካት ወይም የማይገኝ አገልጋይ የአካባቢ የውድቀት ማረጋገጫ ሳይፈጥር ስሕተቱን ይመልሳል።
 

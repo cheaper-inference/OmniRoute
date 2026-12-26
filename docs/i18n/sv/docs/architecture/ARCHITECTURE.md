@@ -8,77 +8,76 @@
 
 ## Sammanfattning
 
-OmniRoute är en lokal AI-routningsgateway och instrumentpanel byggd med Next.js.
-Den tillhandahåller en enda OpenAI-kompatibel slutpunkt (`/v1/*`) och dirigerar trafik mellan flera uppströmsleverantörer med översättning, reservlösningar, tokenförnyelse och användningsspårning.
+OmniRoute är en lokal AI -routinggateway och instrumentpanel byggd på Next.js. Den tillhandahåller en enda OpenAI-kompatibel slutpunkt (`/v1/*`) och dirigerar trafik över flera uppströmsleverantörer med översättning, reserv, tokenuppdatering och användningsspårning.
 
-Huvudfunktioner:
+Kärnfunktioner:
 
-- OpenAI-kompatibelt API för CLI/verktyg (541 leverantörer, 159 exekveringsmoduler)
-- Översättning av förfrågningar/svar mellan leverantörsformat
-- Reservlösning med modellkombinationer (sekvens med flera modeller)
-- Strukturerade kombinationssteg (`provider + model + connection`) med körningsordning vid runtime via `compositeTiers`
-- Reservlösning på kontonivå (flera konton per leverantör)
-- Förkontroll av kvoter och kvotmedvetet P2C-kontoval i den huvudsakliga chattvägen
-- Hantering av OAuth- och API-nyckelanslutningar för leverantörer (27 OAuth-leverantörsmoduler)
-- Generering av embeddingar via `/v1/embeddings` (18 leverantörer)
-- Bildgenerering via `/v1/images/generations` (10+ leverantörer, 20+ modeller)
-- Ljudtranskribering via `/v1/audio/transcriptions` (18 leverantörer)
+- OpenAI-kompatibel API -yta för CLI/tools (541 leverantörer, 159 executor-moduler)
+- Request/response -översättning över leverantörsformat
+- Modellkombination fallback (multimodellsekvens)
+- Strukturerade kombinationssteg (`provider + model + connection`) med körtidsordning efter `compositeTiers`
+- Reserv på kontonivå (flera konto per leverantör)
+- Quot preflight och kvotmedvetet P2C kontoval i huvudchattvägen
+- OAuth + API-nyckel leverantör anslutningshantering (27 OAuth leverantörsmoduler)
+- Inbäddningsgenerering via `/v1/embeddings` (18 leverantörer)
+- Bildgenerering via `/v1/images/generations` (10 + leverantörer, 20 + modeller)
+- Ljudtranskription via `/v1/audio/transcriptions` (18 leverantörer)
 - Text-till-tal via `/v1/audio/speech` (24 inbyggda leverantörer)
 - Videogenerering via `/v1/videos/generations` (ComfyUI + SD WebUI)
 - Musikgenerering via `/v1/music/generations` (ComfyUI)
 - Webbsökning via `/v1/search` (20 leverantörer)
-- Moderering via `/v1/moderations`
+- Moderationer via `/v1/moderations`
 - Omrankning via `/v1/rerank`
-- Tolkning av think-taggar (`<think>...</think>`) för resonemangsmodeller
-- Sanering av svar för strikt kompatibilitet med OpenAI SDK
-- Normalisering av roller (developer→system, system→user) för kompatibilitet mellan leverantörer
-- Konvertering av strukturerade utdata (json_schema → Gemini responseSchema)
-- Lokal beständig lagring av leverantörer, nycklar, alias, kombinationer, inställningar och prissättning (122 DB-moduler)
-- Spårning av användning/kostnad och loggning av förfrågningar
-- Valfri molnsynkronisering för synkronisering av flera enheter/tillstånd
-- IP-allowlist/blocklist för åtkomstkontroll av API:et
-- Hantering av tänkbudget (passthrough/auto/custom/adaptive)
-- Injektering av global systemprompt
+- Tänk taggparsning (`<think>...</think>`) för resonemangsmodeller
+- Svarssanering för strikt OpenAI SDK kompatibilitet
+- Rollnormalisering (utvecklare → system, system → användare) för kompatibilitet mellan leverantörer
+- Konvertering av strukturerad utdata (json_schema → Gemini responseSchema)
+- Lokal persistens för leverantörer, nycklar, alias, kombinationer, inställningar, prissättning (122 DB moduler)
+- Usage/cost -spårning och förfrågningsloggning
+- Valfri molnsynkronisering för multi-device/state synkronisering
+- IP allowlist/blocklist för API åtkomstkontroll
+- Tänkande budgethantering (passthrough/auto/custom/adaptive)
+- Global system snabb injektion
 - Sessionsspårning och fingeravtryck
-- Förbättrad hastighetsbegränsning per konto med leverantörsspecifika profiler
-- Circuit breaker-mönster för leverantörsresiliens
-- Skydd mot överbelastning från samtidiga förfrågningar med mutex-låsning
-- Signaturbaserad cache för deduplicering av förfrågningar
-- Domänlager: kostnadsregler, reservpolicy, utelåsningspolicy
-- Context Relay: sammanfattningar för sessionsöverlämning som bevarar kontinuitet vid kontorotation
-- Beständig lagring av domäntillstånd (SQLite write-through-cache för reserver, budgetar, utelåsningar och circuit breakers)
-- Policy-motor för centraliserad utvärdering av förfrågningar (utelåsning → budget → reservlösning)
-- Telemetri för förfrågningar med aggregering av p50/p95/p99-latens
-- Telemetri för kombinationsmål och historisk hälsa hos kombinationsmål via `combo_execution_key` / `combo_step_id`
-- Korrelations-ID (X-Request-Id) för spårning från början till slut
-- Loggning av efterlevnadsrevisioner med möjlighet att välja bort per API-nyckel
-- Eval-ramverk för kvalitetssäkring av LLM
-- Hälsopanel med realtidsstatus för leverantörernas circuit breakers
-- MCP-server (110 verktyg) med 3 transportmekanismer (stdio/SSE/Streamable HTTP)
-- A2A-server (JSON-RPC 2.0 + SSE) med färdigheter och livscykel för uppgifter
-- Minnessystem (extrahering, injektering, hämtning, sammanfattning)
-- Färdighetssystem (register, exekverare, sandlåda, inbyggda färdigheter)
-- MITM-proxy med certifikathantering och DNS-hantering
-- Middleware för skydd mot promptinjektion
-- Pipeline för promptkomprimering med Caveman, RTK, staplade pipelines, komprimeringskombinationer, språkpaket och analys
-- ACP-register (Agent Communication Protocol)
-- Modulära OAuth-leverantörer (22 individuella moduler under `src/lib/oauth/providers/`)
-- Skript för avinstallation/fullständig avinstallation
-- Åtgärd för reparation av OAuth-miljö
-- WebSocket-brygga för OpenAI-kompatibla WS-klienter (`/v1/ws`)
-- Hantering av synkroniseringstoken (utfärdande/återkallande, nedladdning av ETag-versionerat konfigurationspaket)
-- GLM Thinking (`glmt`) som förstaklassig leverantörsförinställning
-- Hybridräkning av token (leverantörssidig `/messages/count_tokens` med reservlösning genom uppskattning)
-- Automatisk förskapande av modellalias (30+ normaliseringar mellan proxydialekter vid start)
-- Säker utgående hämtning med SSRF-skydd, blockering av privata URL:er och konfigurerbara återförsök
-- Chattåterförsök med hänsyn till nedkylningsperioder, med konfigurerbara `requestRetry` och `maxRetryIntervalSec`
-- Validering av runtime-miljön med Zod vid start
-- Efterlevnadsrevision v2 med paginering, CRUD-händelser för leverantörer och loggning av SSRF-blockerad validering
+- Förbättrad prisbegränsning per konto med leverantörsspecifika profiler
+- Strömbrytarmönster för leverantörens motståndskraft
+- Anti-dundrande flockskydd med mutex-låsning
+- Signaturbaserad cache för begärandeduplicering
+- Domänlager: kostnadsregler, reservpolicy, lockoutpolicy
+- Kontextrelä: sammanfattningar av sessionsöverlämning för kontinuitet i kontorotation
+- Domäntillståndsbeständighet (SQLite -genomskrivningscache för reservdelar, budgetar, lockouter, strömbrytare)
+- Policymotor för centraliserad utvärdering av begäran (lockout → budget → fallback)
+- Begär telemetri med p50/p95/p99 latensaggregation
+- Combo target telemetri och historisk combo target hälsa via `combo_execution_key` / `combo_step_id`
+- Korrelation ID (X-Request-Id) för spårning från ände till ände
+- Efterlevnadsrevisionsloggning med opt-out per API -nyckel
+- Eval ramverk för LLM kvalitetssäkring
+- Hälsoinstrumentbräda med strömbrytarstatus för leverantör i realtid
+- MCP Server (110 verktyg) med 3 transporter (stdio/SSE/Streamable HTTP)
+- A2A Server (JSON-RPC 2.0 + SSE) med färdigheter och uppgiftslivscykel
+- Minnessystem (extraktion, injektion, hämtning, sammanfattning)
+- Färdighetssystem (register, executor, sandlåda, inbyggda färdigheter)
+- MITM proxy med certifikathantering och DNS -hantering
+- Snabb mellanvara för injektionsskydd
+- Snabbkompressionspipeline med Caveman, RTK, staplade pipelines, kompressionskombinationer, språkpaket och analyser
+- ACP registret (Agent Communication Protocol).
+- Modulära OAuth leverantörer (22 individuella moduler under `src/lib/oauth/providers/`)
+- Uninstall/full-uninstall skript
+- OAuth miljöreparationsåtgärd
+- WebSocket brygga för OpenAI-kompatibla WS klienter (`/v1/ws`)
+- Hantering av synkroniseringstoken (issue/revoke, nedladdning av konfigurationspaket med ETag-version)
+- GLM Thinking (`glmt`) förstklassig leverantörsförinställning
+- Hybrid tokenräkning ( `/messages/count_tokens` på leverantörssidan med uppskattning som reserv)
+- Modellalias automatisk seeding (30 + kors-proxy-dialektnormaliseringar vid start)
+- Säker utgående hämtning med SSRF vakt, privat URL blockering och konfigurerbart försök igen
+- Cooldown-medvetna chattförsök med konfigurerbara `requestRetry` och `maxRetryIntervalSec`
+- Körtidsmiljövalidering med Zod vid start
+- Efterlevnadsrevision v2 med paginering, leverantörs CRUD händelser och SSRF-blockerad valideringsloggning
 
-Primär runtime-modell:
+Primär körtidsmodell:
 
-- Next.js-appens routes under `src/app/api/*` implementerar både API:er för instrumentpanelen och kompatibilitets-API:er
-- En gemensam SSE-/routingkärna i `src/sse/*` + `open-sse/*` hanterar leverantörsexekvering, översättning, strömning, reservlösningar och användning
+- Next.js apprutter under `src/app/api/*` implementerar både instrumentpanelen APIs och kompatibilitet APIs
+- En delad SSE/routing kärna i `src/sse/*` + `open-sse/*` hanterar leverantörsexekvering, översättning, streaming, reserv och användning
 
 ## Referensdiagram
 
@@ -112,51 +111,46 @@ resten länkas från sina domänspecifika guider.
 - Leverantörens SLA/kontrollplan utanför den lokala processen
 - Själva de externa CLI-binärfilerna (Claude CLI, Codex CLI osv.)
 
-## Dashboardyta (Aktuell)
+## Instrumentbrädans yta (nuvarande)
 
 Huvudsidor under `src/app/(dashboard)/dashboard/`:
 
 - `/dashboard` — snabbstart + leverantörsöversikt
-- `/dashboard/endpoint` — endpoint-proxy + MCP + A2A + flikar för API-endpoints
+- `/dashboard/endpoint` — endpoint proxy + MCP + A2A + API endpoint tabs
 - `/dashboard/providers` — leverantörsanslutningar och autentiseringsuppgifter
-- `/dashboard/combos` — kombinationsstrategier, mallar, stegbaserad byggare, regler för modellroutning, manuell beständig sortering
-- `/dashboard/auto-combo` — Auto Combo Engine: poängvikter, lägespaket, virtuella fabrikskonfigurationer, telemetri
-- `/dashboard/costs` — kostnadsaggregering och prisöversikt
-- `/dashboard/analytics` — användningsanalys, utvärderingar, hälsostatus för kombinationsmål
-- `/dashboard/limits` — kvot- och hastighetskontroller
-- `/dashboard/cli-tools` — introduktion till CLI, identifiering av körningsmiljö, konfigurationsgenerering
-- `/dashboard/agents` — identifierade ACP-agenter + registrering av anpassade agenter
-- `/dashboard/cloud-agents` — molnbaserade agentuppgifter (Codex Cloud, Devin, Jules) och uppgifternas livscykel
-- `/dashboard/skills` — A2A-färdighetsregister, körning i sandlåda, katalog över inbyggda färdigheter
-- `/dashboard/memory` — inspektion och hämtning av beständigt konversationsminne
-- `/dashboard/webhooks` — utgående webhook-prenumerationer, rotation av hemligheter, statistik över återförsök
-- `/dashboard/batch` — inskickning av batchjobb och förlopp
-- `/dashboard/cache` — statistik för genomläsnings- och resonemangscache, kontroller för tömning
-- `/dashboard/playground` — interaktiv chattlekplats för valfri konfigurerad kombination/modell
-- `/dashboard/changelog` — ändringsloggvisare i appen (renderar `CHANGELOG.md`)
-- `/dashboard/system` — körningsdiagnostik, versionsinformation, vy för miljövalidering
-- `/dashboard/onboarding` — installationsguide vid första körningen för nya installationer
-- `/dashboard/media` — lekplats för bilder/video/musik
-- `/dashboard/search-tools` — testning av sökleverantörer och historik
-- `/dashboard/health` — upptid, kretsbrytare, hastighetsgränser, kvotövervakade sessioner
-- `/dashboard/logs` — förfrågnings-, proxy-, gransknings- och konsolloggar
-- `/dashboard/settings` — flikar för systeminställningar (allmänt, routning, standardvärden för kombinationer osv.)
-- `/dashboard/context/caveman` — Caveman-komprimeringsregler, språkpaket, förhandsgranskning och utdataläge
-- `/dashboard/context/rtk` — RTK-filter för kommandoutdata, förhandsgranskning och säkerhetsinställningar för körningsmiljön
-- `/dashboard/context/combos` — namngivna komprimeringspipelines tilldelade till routningskombinationer
-- `/dashboard/translator` — inspektion av översättaren och förhandsgranskning av konvertering av förfrågningsformat
-- `/dashboard/audit` — webbläsare för granskningsloggar för regelefterlevnad, med paginering och strukturerade metadata
-- `/dashboard/usage` — webbläsare för användning per förfrågan, kopplad till `usage_history`
-- `/dashboard/compression` — komprimeringsanalys, statistik och tilldelning av pipelines
-- `/dashboard/api-manager` — API-nycklars livscykel och modellbehörigheter
+- `/dashboard/combos` — kombinationsstrategier, mallar, stegbaserad byggare, regler för modelldirigering, manuell beständig beställning
+- `/dashboard/auto-combo` — Auto Combo Engine: poängvikter, lägespaket, virtuella fabriksinställningar, telemetri
+- `/dashboard/costs` — kostnadsaggregation och prissättningssynlighet
+- `/dashboard/analytics` — användningsanalyser, utvärderingar, kombinerad målhälsa
+- `/dashboard/limits` — quota/rate kontroller
+- `/dashboard/cli-tools` — CLI onboarding, körtidsdetektering, konfigurationsgenerering
+- `/dashboard/agents` — upptäckte ACP -agenter + anpassad agentregistrering
+- `/dashboard/cloud-agents` — molnbaserade agentuppgifter (Codex Cloud, Devin, Jules) och uppgiftens livscykel
+- `/dashboard/skills` — A2A färdighetsregister, sandlådekörning, inbyggd färdighetskatalog
+- `/dashboard/memory` — ihållande konversationsminnesinspektion och hämtning
+- `/dashboard/webhooks` — utgående webhook-prenumerationer, hemlig rotation, statistik om försök igen
+- `/dashboard/batch` — inlämning av batchjobb och framsteg
+- `/dashboard/cache` — genomläsning och resonemang cachestatistik, vräkningskontroller
+- `/dashboard/playground` — interaktiv chattlekplats mot valfri konfigurerad combo/model
+- `/dashboard/changelog` — ändringsloggvisning i appen (renderar `CHANGELOG.md`)
+- `/dashboard/runtime` — live strömbrytare, nedkylningar, modelllåsningar, sessioner och kvotvarningar
+- `/dashboard/system/proxy` — uppströms proxyinställningar för utgående leverantörsanslutningar
+- `/dashboard/onboarding` — första installationsguiden för nya installationer
+- `/dashboard/media-providers` — leverantörer grupperade efter mediaslag, såsom bild, video, musik och tal
+- `/dashboard/search-tools` — sökleverantörstestning och historik
+- `/dashboard/health` — drifttid, strömbrytare, hastighetsgränser, kvotövervakade sessioner
+- `/dashboard/logs` — request/proxy/audit/console loggar
+- `/dashboard/settings` — systeminställningar flikar (allmänt, routing, combo standarder, etc.)
+- `/dashboard/context/caveman` — Caveman-komprimeringsregler, språkpaket, förhandsvisning och utdataläge
+- `/dashboard/context/rtk` — RTK kommando-utgångsfilter, förhandsgranskning och säkerhetsinställningar för körtid
+- `/dashboard/context/combos` — namngivna kompressionspipelines tilldelade routingkombinationer
+- `/dashboard/translator` — översättare inspektion och begäran format konvertering förhandsgranskning
+- `/dashboard/audit` — efterlevnad granskningslogg webbläsare med paginering och strukturerad metadata
+- `/dashboard/usage` — webbläsare för användning per begäran kopplad till `usage_history`
+- `/dashboard/compression` — komprimeringsanalys, statistik och pipelinetilldelning
+- `/dashboard/api-manager` — API nyckellivscykel och modellbehörigheter
 
-Gränssnittslager: varje sida renderas i ett gemensamt skal — `src/app/(dashboard)/layout.tsx` →
-`src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` (paketets
-`SidebarProvider`/`SidebarInset`, OmniRoutes `Sidebar.tsx` och `Header.tsx`). Sidorna importerar sina
-byggblock från `@/shared/components` (adaptrar ovanpå det incheckade Keak CI UI Kit i
-`packages/ui-kit`) eller från komponentundersökvägar i paketet (`@omniroute/ui-kit/table`, `…/page-header`), och
-ikoner via `<Icon>` (`ICON_MAP` → Lucide). Tema (`system` som standard, ljust/mörkt) och designvariabler kommer
-från paketet via bryggan i `src/app/globals.css`. Mer information: `docs/architecture/DESIGN_SYSTEM.md`.
+UI lager: varje sida återges inuti ett skal — `src/app/(dashboard)/layout.tsx` → `src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` (satsens `SidebarProvider`/`SidebarInset`, OmniRoute:s `Sidebar.tsx` och `Header.tsx`). Sidor importerar sina byggstenar från `@/shared/components` (adaptrar över det levererade Keak CI UI Kit i `packages/ui-kit`) eller från kitkomponentundersökvägar (`@omniroute/ui-kit/table`, `…/page-header`) och ikoner genom `<Icon>` (`ICON_MAP` → Lucide). Tema (`system` som standard, light/dark) och tokens kommer från satsen via bryggan i `src/app/globals.css`. Detaljer: `docs/architecture/DESIGN_SYSTEM.md`.
 
 ## Systemkontext på hög nivå
 
@@ -432,6 +426,8 @@ För fullständiga ruttklassificeringsregler, se [`docs/architecture/AUTHZ_GUIDE
 
 En finite-state-maskindriven router skiktad ovanför kombinationsval för att dirigera trafik baserat på det upptäckta arbetsflödesstadiet (planering, utförande, granskning) och bakgrund-uppgiftsaffinitet.
 
+När den uppgiftsmedvetna routern väljer en `auto` rutt som skulle [nekas](../routing/AUTO-COMBO.md#when-an-auto-route-is-refused-http-503), behåller förfrågan modellen den bad om (`src/sse/handlers/chat/taskAwareRoute.ts`).
+
 - Arbetsflöde FSM: `open-sse/services/workflowFSM.ts`
 - Uppgiftsmedveten router: `open-sse/services/taskAwareRouter.ts`
 - Bakgrundsuppgiftsdetektor: `open-sse/services/backgroundTaskDetector.ts`
@@ -445,7 +441,7 @@ Flera leverantörer levererar dedikerade resiliens- och stealth-moduler som pigg
 
 - Antigravity 429-motor: `open-sse/services/antigravity429Engine.ts` (roterar identitet, skrubbar svarsrubriker, driver credits/version -spårning via `antigravityCredits.ts`, `antigravityHeaderScrub.ts`, `antigravityHeaders.ts`, `antigravityIdentity.ts`, `antigravityVersion.ts`)
 - Antigravity 429 guard: `open-sse/services/antigravity429Guard.ts` (per-begäran budget för uppströms 429s över alla värdar, `ANTIGRAVITY_MAX_429_ATTEMPTS`; en identisk återsändning av en nekad instans besvaras lokalt; `src/sse/handlers/chat.ts` startar inte om en sådan begäran genom det nedkylningsmedvetna försöket)
-- ModelScope -kvotpolicy: `open-sse/services/modelscopePolicy.ts`
+- ModelScope kvotpolicy: `open-sse/services/modelscopePolicy.ts`
 - Claude -kod CCH (kompatibilitetskanalhandskakning): `open-sse/services/claudeCodeCCH.ts`, plus `claudeCodeCompatible.ts`, `claudeCodeConstraints.ts`, `claudeCodeExtraRemap.ts`, `claudeCodeToolRemapper.ts`
 - Claude Kodformning av fingeravtryck: `open-sse/services/claudeCodeFingerprint.ts`
 - Claude Kodförvirring: `open-sse/services/claudeCodeObfuscation.ts`
@@ -459,7 +455,7 @@ För den fullständiga stealth-spelboken och operativ vägledning, se `docs/secu
   - Lagring: `webhooks` SQLite bord (via `src/lib/db/webhooks.ts`)
   - Instrumentpanel: `/dashboard/webhooks` (prenumerationer, hemligheter, försök igen)
   - För händelsetaxonomi och försök igen semantik, se [`docs/frameworks/WEBHOOKS.md`](../frameworks/WEBHOOKS.md).
-- **Resonerande Cache** — respelbara resonemangsblock för leverantörer som sänder ut tänkande tokens (Claude, GLMT, etc.) så att på varandra följande vändningar kan hoppa över att tänka om.
+- **Resonerande cache** — respelbara resonemangsblock för leverantörer som sänder ut tänkande tokens (Claude, GLMT, etc.) så att på varandra följande vändningar kan hoppa över att tänka om.
   - DB lager: `src/lib/db/reasoningCache.ts`
   - Servicelager: `open-sse/services/reasoningCache.ts`
   - För repris semantik, se [`docs/routing/REASONING_REPLAY.md`](../routing/REASONING_REPLAY.md).

@@ -26,47 +26,30 @@ v3.8.6 ఉపశమనాలు విడుదలైన తర్వాత ద�
 
 ## §1 — MITM రూట్-CA ఇన్స్టాల్ (`77484.js`)
 
-**సోర్స్ ఫైళ్లు**:
+**మూల ఫైళ్లు** :
 
-- `src/mitm/cert/install.ts` — పబ్లిక్ `installCert()` / `uninstallCert()`,
-  ప్రతి ప్లాట్ఫారమ్కు సంబంధించిన `installCertWindows/Mac/Linux`.
-- `src/mitm/systemCommands.ts` — ఇన్స్టాల్ పాత్లు ఉపయోగించే ఉమ్మడి
-  `execFile` / `spawn` / PowerShell సహాయకాలు.
+- `src/mitm/cert/install.ts` — పబ్లిక్ `installCert()` / `uninstallCert()`, పర్-ప్లాట్ఫారమ్ `installCertWindows/Mac/Linux`.
+- `src/mitm/systemCommands.ts` — ఇన్స్టాల్ పాత్ల ద్వారా ఉపయోగించే `execFile` / `spawn` / PowerShell సహాయకులను భాగస్వామ్యం చేసింది.
 
-**ట్రిగ్గర్**: వినియోగదారు స్థానిక డ్యాష్బోర్డ్లోని
-`/dashboard/cli-tools/mitm` వద్ద "MITM ప్రాక్సీని ప్రారంభించు"పై క్లిక్ చేస్తారు.
-ఈ రూట్ లూప్బ్యాక్కు మాత్రమే పరిమితం — `CLAUDE.md`లోని కఠిన నియమం #17 మరియు
-`src/server/authz/routeGuard.ts::isLocalOnlyPath()` చూడండి. టన్నెల్ ద్వారా
-బహిర్గతమైన JWT ఈ కోడ్ పాత్ను **ట్రిగ్గర్ చేయలేదు**.
+**ట్రిగ్గర్** : వినియోగదారు MITM సర్వర్ను స్థానిక డాష్బోర్డ్లో, `/dashboard/tools/agent-bridge` వద్ద లేదా `/dashboard/cli-code/antigravity` యొక్క Antigravity కార్డ్లో లేదా క్లిక్లలో ప్రారంభిస్తారు.** ట్రస్ట్ సర్ట్** మొదటి పేజీలో. మార్గాలు స్థానికం-మాత్రమే — `CLAUDE.md` మరియు `src/server/authz/routeGuard.ts::isLocalOnlyPath()` లో హార్డ్ రూల్ #17 చూడండి. లీక్ అయిన JWT సొరంగం ద్వారా బహిర్గతమైంది** కుదరదు** ఈ కోడ్ మార్గాన్ని ట్రిగ్గర్ చేయండి.
 
-**నిర్వహించే ప్రత్యేకాధికార ఆపరేషన్లు (ప్రతి ప్లాట్ఫారమ్కు)**:
+**ప్రత్యేక కార్యకలాపాలు నిర్వహించబడ్డాయి (ప్రతి ప్లాట్ఫారమ్)** :
 
 | OS                     | కమాండ్(లు)                                                                                                        |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Windows                | UAC ద్వారా `certutil -addstore Root <cert>`                                                                       |
-| macOS                  | `sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain <cert>`                     |
-| Linux                  | `sudo cp <cert> <distro-trust-dir>` + `sudo update-ca-certificates` (Debian) / `sudo update-ca-trust` (RHEL/SUSE) |
-| Linux+Firefox/Chromium | ప్రతి ప్రొఫైల్కు NSS DB నవీకరణ కోసం `certutil -d sql:<profile>`                                                   |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Windows                | UAC ద్వారా`certutil -addstore Root <cert>`                                                                         |
+| macOS                  | `sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain <cert>`                   |
+| Linux                  | `sudo cp <cert> <distro-trust-dir>` + `sudo update-ca-certificates` (డెబియన్) / `sudo update-ca-trust` (RHEL/SUSE) |
+| Linux+Firefox/Chromium | `certutil -d sql:<profile>` ద్వారా ప్రతి ప్రొఫైల్ NSS DB నవీకరణ                                                           |
 
-ఇవి `mitmproxy`, Charles Proxy, Fiddler మరియు Caddy ఉపయోగించే కమాండ్లే.
-అవి OmniRouteలో ఉన్నాయనే విషయం
-`docs/security/STEALTH_GUIDE.md`లో డాక్యుమెంట్ చేయబడింది.
+ఇవి `mitmproxy`, చార్లెస్ ప్రాక్సీ, ఫిడ్లర్ మరియు కేడీ ఉపయోగించే అదే ఆదేశాలు. వారు OmniRoute లో ఉన్నారనే వాస్తవం `docs/security/STEALTH_GUIDE.md` వద్ద డాక్యుమెంట్ చేయబడింది.
 
-**v3.8.6 ఉపశమనం**:
+**v3.8.6 తగ్గించడం** :
 
-- `runElevatedPowerShell()` ఇకపై `-EncodedCommand <base64utf16le>`ను ఉపయోగించదు.
-  ఎలివేటెడ్ పేలోడ్ ప్రతి కాల్కు ప్రత్యేకమైన తాత్కాలిక `.ps1` ఫైల్లో
-  (mode 0o600, ప్రైవేట్ `mkdtempSync` డైరెక్టరీ లోపల) వ్రాయబడి, `-File`
-  ద్వారా సూచించబడుతుంది. `finally`లో ఫైల్ అన్లింక్ చేయబడుతుంది. ఇది
-  Socket.dev యొక్క AI క్లాసిఫయర్ ఫ్లాగ్ చేసిన సుపరిచితమైన
-  base64-elevation-via-PowerShell ఫింగర్ప్రింట్ను తొలగిస్తుంది.
-- `installCertWindows` ఇక్కడికి సూచించే ఇన్లైన్ `SECURITY-AUDITOR-NOTE:`
-  బ్లాక్ను కలిగి ఉంటుంది.
+- `runElevatedPowerShell()` ఇకపై `-EncodedCommand <base64utf16le>` ఉపయోగించదు. ఎలివేటెడ్ పేలోడ్ పర్-కాల్ టెంప్ `.ps1` ఫైల్కి వ్రాయబడుతుంది (మోడ్ 0o600, ప్రైవేట్ `mkdtempSync` డైరెక్టరీ లోపల) మరియు `-File` ద్వారా సూచించబడుతుంది. ఫైల్ `finally` లో అన్లింక్ చేయబడింది. ఇది Socket.dev యొక్క AI వర్గీకరణ ద్వారా ఫ్లాగ్ చేయబడిన పాఠ్యపుస్తకం base64-elevation-via-PowerShell వేలిముద్రను తీసివేస్తుంది.
+- `installCertWindows` ఇక్కడ సూచించే ఇన్లైన్ `SECURITY-AUDITOR-NOTE:` బ్లాక్ను కలిగి ఉంది.
 
-**దీనిని ఎందుకు కొనసాగిస్తున్నాం**: MITM ప్రాక్సీ అనేది
-`docs/security/STEALTH_GUIDE.md` మరియు `docs/frameworks/MITM-PROXY.md`
-ఉపయోగించే, డాక్యుమెంట్ చేయబడిన ఫీచర్. దాన్ని తొలగిస్తే agent-bridge ఫీచర్
-సమితి పనిచేయదు.
+**ఎందుకు ఉంచుతాము** : MITM ప్రాక్సీ అనేది `docs/security/STEALTH_GUIDE.md` మరియు `docs/frameworks/AGENTBRIDGE.md` ద్వారా ఉపయోగించే డాక్యుమెంట్ చేయబడిన లక్షణం. దీన్ని తీసివేయడం ఏజెంట్-బ్రిడ్జ్ ఫీచర్ సెట్ను విచ్ఛిన్నం చేస్తుంది.
 
 ---
 
@@ -211,7 +194,7 @@ OMNIROUTE_BUILD_PROFILE=minimal npm run build
 
 webpack `NormalModuleReplacementPlugin` నాలుగు మాడ్యూళ్లను స్టబ్లకు అలియాస్ చేస్తుంది:
 
-| మాడ్యూల్                                    | స్టబ్                                            |
+| మాడ్యూల్                                       | స్టబ్                                              |
 | ------------------------------------------- | ------------------------------------------------ |
 | `src/mitm/cert/install.ts`                  | `src/mitm/cert/install.stub.ts`                  |
 | `src/lib/zed-oauth/keychain-reader.ts`      | `src/lib/zed-oauth/keychain-reader.stub.ts`      |

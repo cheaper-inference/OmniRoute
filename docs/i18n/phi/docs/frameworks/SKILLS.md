@@ -286,14 +286,14 @@ Tingnan ang [MCP-SERVER.md](./MCP-SERVER.md) para sa pag-setup ng transport at m
 
 ---
 
-## Mga Tip sa Operasyon
+## Mga Tip sa Pagpapatakbo
 
-- **Pangunahing switch:** Hinaharangan ng `settings.skillsEnabled = false` ang lahat ng pagpapatupad at nagbabalik ng HTTP `503` sa `/api/skills/executions`. Patuloy na naglo-load ang registry.
-- **Limitahan ang egress:** panatilihing hindi naka-set ang `SKILLS_SANDBOX_NETWORK_ENABLED` (default) para sa ganap na air-gapped na sandboxing. Nangangailangan pa rin ang bawat tawag na `networkEnabled: true` ng pahintulot mula sa pangunahing gate.
-- **Payagan ang mga partikular na image:** i-set ang `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"` upang palawakin ang allowlist.
-- **I-audit ang mga pagpapatupad:** parehong kini-query ng `/dashboard/skills/executions` at `omniroute_skills_executions` ang `skill_executions`. Kasama sa matagumpay na mga pagtakbo ang `durationMs`; kasama naman sa mga nabigo ang `errorMessage`.
-- **Pag-invalidate ng cache:** tawagin ang `skillRegistry.invalidateCache()` pagkatapos ng mga manu-manong pag-edit sa DB; kung hindi, maghintay ng 60 s.
-- **Anonymous na workspace:** kapag walang laman ang `apiKeyId`, nagha-hash ang lahat ng tawag sa iisang `"anonymous"` na workspace — dapat palaging magpasa ng tunay na key ang code na isinasaalang-alang ang pagbabahagi.
+- **Master switch:** Hinaharang `settings.skillsEnabled = false` ang lahat ng pagpapatupad at ibinabalik HTTP `503` sa `/api/skills/executions`. Ang pagpapatala ay patuloy na naglo-load.
+- **Lock down egress:** panatilihing hindi nakatakda `SKILLS_SANDBOX_NETWORK_ENABLED` (default) para sa ganap na air-gapped na sandboxing. Ang bawat tawag `networkEnabled: true` ay nangangailangan pa rin ng master gate.
+- **Payagan ang mga partikular na larawan:** itakda ang `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"` para i-extend ang allowlist.
+- **Mga pagpapatupad ng audit:** ang tab na Mga Pagpapatupad ng `/dashboard/omni-skills` at ang `omniroute_skills_executions` MCP tool ay parehong nagtatanong ng `skill_executions`. Kabilang sa mga matagumpay na pagtakbo `durationMs`; Kasama sa mga pagkabigo `errorMessage`.
+- **Pagkakawalang-bisa ng cache:** tawagan ang `skillRegistry.invalidateCache()` pagkatapos ng manu-manong pag-edit ng DB ; kung hindi maghintay ng 60 s.
+- **Anonymous na workspace:** kapag `apiKeyId` ay walang laman, ang lahat ng mga tawag na hash sa parehong `"anonymous"` workspace — share-aware code ay dapat palaging pumasa ng isang tunay na key.
 
 ---
 

@@ -74,11 +74,11 @@ Todos los cuerpos de error están formados por `createErrorResponse()` → `{ er
 
 ## Backend de enrutamiento de relés — del eje B (lado de despacho)
 
-Solo la ruta del proxy de retransmisión `/api/v1/relay/chat/completions` selecciona un backend de envío; la superficie principal `/api/v1/chat/completions` nunca consulta `routingBackend.ts`.
+La ruta del proxy de retransmisión `/api/v1/relay/chat/completions` selecciona un backend de envío. `/v1/chat/completions` y `/v1/messages` leen la misma configuración a través de `src/shared/services/bifrost/bifrostRouting.ts` y mantienen algunas solicitudes en la canalización nativa: consulte [Puntos finales de Bifrost](../frameworks/EMBEDDED-SERVICES.md#44-bifrost-endpoints-8-routes).
 
-- **Selección** (`resolveRelayRoutingBackend`): un único entorno global alterna entre — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. Si no está configurado, `auto` cuando Bifrost esté configurado + habilitado, de lo contrario `ts`.
+- **Selección** (`resolveRelayRoutingBackend`): un único entorno global alterna entre — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. Si no está configurado, `auto` cuando Bifrost esté configurado + habilitado; de lo contrario, `ts`.
 - **Comportamiento:**
-  - `bifrost` (forzado): falla de Bifrost → hard `502`, sin respaldo.
+  - `bifrost` (forzado): falla de Bifrost → duro `502`, sin respaldo.
   - `auto`: prueba Bifrost, en failure/cooldown pasa silenciosamente al nativo.
   - `ts` / post-fallback: la canalización nativa `open-sse` translator/executor.
 - **Enfriarse:** enfriamiento de falla per-`baseUrl` en `bifrostCooldown.ts`.

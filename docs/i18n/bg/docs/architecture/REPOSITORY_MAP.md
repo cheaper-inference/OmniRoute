@@ -75,7 +75,7 @@ _*/                      # private local-only folders (anchored /_* ignore); nev
 | Файл        | Цел                                                                                           |
 | ----------- | --------------------------------------------------------------------------------------------- |
 | `AGENTS.md` | Един източник на истина за всеки AI асистент: конвенции, прегради за качество, твърди правила |
-| `CLAUDE.md` | Claude Code – специфични делти; импортира `AGENTS.md`                                         |
+| `CLAUDE.md` | Claude специфични за кода делти; импортира `AGENTS.md`                                        |
 | `GEMINI.md` | Специфични за Близнаци делти; сочи обратно към `AGENTS.md`                                    |
 
 Вложени ръководства също съществуват до кода, който описват: `open-sse/services/AGENTS.md` и `src/lib/db/AGENTS.md`.
@@ -116,7 +116,7 @@ _*/                      # private local-only folders (anchored /_* ignore); nev
 | `eslint.complexity.config.mjs`            | Самостоятелна конфигурация само с ядро `complexity` + `max-lines-per-function` (използвано от тестове)            |
 | `prettier.config.mjs` / `.prettierignore` | Prettier правила и изключения                                                                                     |
 | `.editorconfig`                           | Стандартни настройки на редактора (отстъп с 2 интервала)                                                          |
-| `.markdownlint.json`                      | Препоръка за намаление (`npm run lint:md`)                                                                        |
+| `.markdownlint.json`                      | Консултативен маркдаун lint (`npm run lint:md`), файлове, които пропуска в `.markdownlint-cli2.jsonc`             |
 | `.vale.ini`                               | Консултативна проза lint (`npm run lint:prose`), лексика в `.vale/`                                               |
 
 ### Тестове, оценка и покритие

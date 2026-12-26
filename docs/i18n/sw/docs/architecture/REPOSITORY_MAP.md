@@ -75,7 +75,7 @@ Faili zote zilizofuatiliwa kwenye mzizi wa hifadhi (`git ls-files | grep -v /`),
 | Faili       | Kusudi                                                                                         |
 | ----------- | ---------------------------------------------------------------------------------------------- |
 | `AGENTS.md` | Chanzo kimoja cha ukweli kwa kila msaidizi wa AI : mikusanyiko, milango ya ubora, Kanuni Ngumu |
-| `CLAUDE.md` | Claude Code-deltas maalum; inaagiza `AGENTS.md`                                                |
+| `CLAUDE.md` | Claude Code-maalum deltas; inaagiza `AGENTS.md`                                                |
 | `GEMINI.md` | Deltas maalum ya Gemini; pointi nyuma kwa `AGENTS.md`                                          |
 
 Miongozo iliyoangaziwa pia ipo karibu na msimbo wanaoelezea: `open-sse/services/AGENTS.md` na `src/lib/db/AGENTS.md`.
@@ -116,7 +116,7 @@ Miongozo iliyoangaziwa pia ipo karibu na msimbo wanaoelezea: `open-sse/services/
 | `eslint.complexity.config.mjs`            | Usanidi wa pekee ulio na `complexity` + `max-lines-per-function` ya msingi pekee (inayotumiwa na majaribio) |
 | `prettier.config.mjs` / `.prettierignore` | Prettier sheria na kutengwa                                                                                 |
 | `.editorconfig`                           | Chaguo-msingi za kihariri (ujongezaji wa nafasi 2)                                                          |
-| `.markdownlint.json`                      | Upande wa alama wa kuashiria (`npm run lint:md`)                                                            |
+| `.markdownlint.json`                      | Lint ya kuashiria alama ya ushauri (`npm run lint:md`), faili inaruka katika `.markdownlint-cli2.jsonc`     |
 | `.vale.ini`                               | Lint ya nathari ya ushauri (`npm run lint:prose`), msamiati katika `.vale/`                                 |
 
 ### Vipimo, tathmini na chanjo

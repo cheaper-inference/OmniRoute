@@ -578,12 +578,12 @@ Om något annat än `ok` returneras ska du **omedelbart sluta använda databasen
 
 ## Katastrofåterställning
 
-### Scenario 1: WAL-filen har gått förlorad
+### Scenario 1: WAL fil förlorad
 
-Filen `-wal` saknas, men `-shm` och huvuddatabasen är intakta:
+`-wal` filen saknas men `-shm` och main DB är intakta:
 
 ```bash
-# Återställs automatiskt nästa gång den öppnas
+# Recovers automatically on next open
 omniroute
 ```
 
@@ -595,29 +595,28 @@ sqlite3 recovered.db < recovered.sql
 mv recovered.db ~/.omniroute/storage.sqlite
 ```
 
-### Scenario 2: Huvuddatabasfilen är skadad
+### Scenario 2: Huvudfilen DB är skadad
 
 Återställ från säkerhetskopia:
 
 ```bash
-omniroute backup restore <backup-id>
+omniroute restore <backup-id>
 ```
 
-`omniroute sync pull [outPath]` hämtar endast ett fullständigt `.tar.gz`-arkiv från en server som körs
-(`GET /api/db-backups/exportAll`, operatörsuppgifter krävs); kommandot återställer ingenting.
+`omniroute sync pull [outPath]` laddar bara ner ett fullständigt `.tar.gz` -arkiv från en körande server (`GET /api/db-backups/exportAll`, operatörsuppgifter krävs); den återställer ingenting.
 
-### Scenario 3: Krypteringsnyckeln har gått förlorad
+### Scenario 3: Krypteringsnyckel förlorad
 
-**Ingen återställning är möjlig** utan nyckeln. De krypterade fälten är oläsbara. Lägg till alla leverantörer manuellt igen med nya autentiseringsuppgifter.
+**Ingen återhämtning möjlig** utan nyckel. De krypterade fälten är oläsliga. Lägg till alla leverantörer igen manuellt med nya inloggningsuppgifter.
 
-> **Riskreducering**: Säkerhetskopiera alltid krypteringsnyckeln separat, helst i en lösenordshanterare eller KMS.
+> **Begränsning** : Säkerhetskopiera alltid krypteringsnyckeln separat, helst i en lösenordshanterare eller KMS.
 
-### Scenario 4: Disken är full
+### Scenario 4: Disken full
 
-SQLite returnerar `SQLITE_FULL`-fel. Frigör diskutrymme och kör sedan:
+SQLite kommer att returnera `SQLITE_FULL` fel. Frigör diskutrymme, då:
 
 ```bash
-# Skapa en kontrollpunkt för WAL för att frigöra utrymme
+# Checkpoint WAL to free up space
 sqlite3 ~/.omniroute/storage.sqlite "PRAGMA wal_checkpoint(TRUNCATE);"
 ```
 

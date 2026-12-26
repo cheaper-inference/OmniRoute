@@ -28,14 +28,14 @@
 **מתי להדליק:**
 
 - הטמעות > 1M לכל פריסה (sqlite-vec מתחיל להאט בקנה מידה).
-- פריסה מרובת העתקים הדורשת מצב וקטור משותף ברחבי `omniroute-1/2/3`.
+- פריסה מרובת העתקים שצריכה מצב וקטור משותף על פני `omniroute-1/2/3`.
 - כבר יש לך אשכול Qdrant חיצוני (Qdrant Cloud, on-prem).
 
 **מה זה מוסיף:**
 
-| שֵׁרוּת  | תְמוּנָה                | נמלים       | הערות                                        |
+| שֵׁרוּת     | תְמוּנָה                   | נמלים       | הערות                                        |
 | -------- | ----------------------- | ----------- | -------------------------------------------- |
-| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | מדד HNSW ; נפח מתמשך `omniroute_qdrant_data` |
+| `qdrant` | `qdrant/qdrant:v1.20.4` | `6333` HTTP | מדד HNSW ; נפח מתמשך `omniroute-qdrant-data` |
 
 **הַפעָלָה:** הפוך `qdrantEnabled = true` בהגדרות UI** אוֹ** הגדר `QDRANT_HOST=qdrant` env. ראה [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) עבור כללי העדיפות (טבלת ההגדרות → env var → ברירת מחדל).
 
@@ -51,11 +51,11 @@
 
 **מה זה מוסיף:**
 
-| שֵׁרוּת   | תְמוּנָה                          | נמלים  | הערות                                                            |
+| שֵׁרוּת      | תְמוּנָה                             | נמלים  | הערות                                                            |
 | --------- | --------------------------------- | ------ | ---------------------------------------------------------------- |
 | `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080` | נתב Tier-1 מבוסס Go; נפח יומנים מתמשכים `omniroute_bifrost_logs` |
 
-**הַפעָלָה:** הגדר `BIFROST_BASE_URL=http://bifrost:8080` ב- `.env.example`. מסלול ה-sidecar proxy הקיים ב- [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) (נוסף ב- PR #4381) יאסוף זאת באופן אוטומטי.
+**הַפעָלָה:** קבע `BIFROST_BASE_URL=http://bifrost:8080` ב- `.env.example`. מסלול ה-sidecar proxy הקיים ב- [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) (נוסף ב- PR #4381) יאסוף זאת באופן אוטומטי.
 
 **Env vars:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` (ראה שורות `.env.example` 1685-1695).
 

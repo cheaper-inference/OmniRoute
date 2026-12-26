@@ -209,7 +209,7 @@
 
 ## APIリファレンス
 
-`/api/services/`のすべてのルートは次のとおりです。**LOCAL_ONLY** (ループバックのみ、厳格なルール #17)。非ループバック リクエストは、認証トークンに関係なく`403 LOCAL_ONLY`を受け取ります。
+`/api/services/`のすべてのルートは次のとおりです。**LOCAL_ONLY** (ループバックのみ、ハード ルール#17)。非ループバック要求は、認証トークンに関係なく`403 LOCAL_ONLY`を受け取ります。
 
 ### 4.1 9Routerエンドポイント（11ルート）
 
@@ -236,7 +236,7 @@ npmから9Routerをインストールします。独自の`package.json`およ�
 | `409` | すでにインストールされています (ロックが保持されています)                              |
 | `500` | npm インストールに失敗しました—フレンドリーなエラーについては`message`参照してください |
 
-**注:** `execFile('npm', [...])` —を使用し、シェルも補間も使用しません (厳しい規則 #13)。 EACCESエラーはわかりやすいメッセージとして表示されます。
+**注:** `execFile('npm', [...])` —シェルも補間も使用しません (厳密なルール#13)。 EACCESエラーはわかりやすいメッセージとして表示されます。
 
 ---
 
@@ -470,6 +470,16 @@ Bifrost は、Go AI ゲートウェイ リレー バックエンド (`@maximhq/b
 
 **配線の取り回し：** `BIFROST_BASE_URL`が設定解除され、監視対象 Bifrost インスタンスが実行されている場合、 `getBifrostRoutingConfig()` ( `routingBackend.ts`内) は`http://127.0.0.1:{port}`リレー ベースURLとして自動的に使用します。明示的な`BIFROST_BASE_URL` env が常に優先されます。
 
+**ネイティブ パイプラインに留まるリクエスト:** Bifrost は独自のプロバイダー アカウントを選択します。 OmniRouteのアカウントまたはレコードを必要とするリクエストは、 OmniRoute自体によって処理されます。 `/v1/chat/completions`および`/v1/messages`では、 `OMNIROUTE_RELAY_BACKEND=bifrost`の場合にもヘッダー`X-Routing-Fallback: bifrost-ineligible`が含まれます。
+
+- 編集スイッチがオンになっています (要求PII、応答PIIまたは資格情報)。
+- グローバル事前リクエストフックまたはプラグインがアクティブである。
+- キーがログオフしているか、リクエストに`x-omniroute-no-log`が含まれています。
+- モデルがコンボまたは`auto`ルートであるか、キーまたはリクエストが別のモデルを修正する。
+- APIキーには、許可または優先アカウント、送信プロキシ、クォータ プール、同時セッションの制限、予算 (独自の、グループまたはチームの)、トークン制限、または分ごとまたは月ごとのキー クォータがあります。
+
+このようなリクエストには、 OmniRouteのプロバイダー アカウントが必要です。 Bifrost 構成内にのみ存在するアカウントは機能しません。モデル、エンドポイント、スケジュール、キーのリクエスト制限は、サイドカーが呼び出される前にチェックされます。
+
 ---
 
 ### 4.5 Dario エンドポイント (12 ルート)
@@ -478,7 +488,7 @@ Bifrost は、Go AI ゲートウェイ リレー バックエンド (`@maximhq/b
 
 ### 4.6 open-wa エンドポイント (7 ルート)
 
-open-wa (`@open-wa/wa-automate`) は、ヘッドレス Chromium インスタンスを (Puppeteer 経由で) 駆動して、 WhatsApp Web を自動化します。 Mux と同じエンドポイント形状を使用します ( `rotate-key`ルートはまだありません)。ライフサイクル管理されるのは—だけであり、ルーティング ターゲットではなく、レイヤ 4 executor/providerエントリもありません。
+open-wa (`@open-wa/wa-automate`) は、ヘッドレス Chromium インスタンスを (Puppeteer 経由で) 駆動して、 WhatsApp Web を自動化します。 Mux と同じエンドポイント形状を使用します ( `rotate-key`ルートはまだありません)。ライフサイクル管理されるのは—のみであり、ルーティング ターゲットではなく、レイヤ 4 executor/providerエントリはありません。
 
 | 方法   | パス                              | 説明                                                           |
 | ------ | --------------------------------- | -------------------------------------------------------------- |
@@ -505,8 +515,8 @@ LLMLinguaは、 `@atjsh/llmlingua-2` (最初の`/compress`呼び出しで Huggin
 | ------ | ---------------------------------------------- | ---------------------------------------------------------------------------------- |
 | `POST` | `/api/services/llmlingua/install`              | npm-install `@atjsh/llmlingua-2` +ピア、サイドカー サーバー スクリプトを作成します |
 | `POST` | `/api/services/llmlingua/start`                | ポート 20135 (デフォルト) でサイドカーを開始します。                               |
-| `POST` | `/api/services/llmlingua/stop`                 | サイドカーを止めて                                                                 |
-| `POST` | `/api/services/llmlingua/restart`              | サイドカーを再起動する                                                             |
+| `POST` | `/api/services/llmlingua/stop`                 | サイドカーを止めてください                                                         |
+| `POST` | `/api/services/llmlingua/restart`              | サイドカーを再起動します                                                           |
 | `POST` | `/api/services/llmlingua/update`               | 新しいパッケージバージョンにアップデートする                                       |
 | `GET`  | `/api/services/llmlingua/status`               | ライブ+ DBステータス                                                               |
 | `POST` | `/api/services/llmlingua/auto-start`           | 自動開始の切り替え                                                                 |
@@ -535,7 +545,7 @@ sing-box は、Mux —と同じエンドポイント形状を持ち、 `rotate-k
 | `POST` | `/api/services/singbox/auto-restart-adopted` | 採用された（既存の）プロセスの自動再起動を切り替えます            |
 | `GET`  | `/api/services/singbox/logs`                 | SSEログテール (共有`[name]/logs`動的ルート経由)                   |
 
-**TPROXY配線:** `ensureSingboxTproxy()` (`src/mitm/tproxy/setup.ts`) は、 `config.json`を書き込み、 `applyTproxy()` TPROXYファイアウォール ルールをインストールする前にスーパーバイザを起動します。スーパーバイザが見つからない場合、または`running`に到達できない場合、(失敗を黙って飲み込むのではなく) エラー レベルでログに記録されるようになりました。これにより、オペレータは、背後で動作するリスナーなしでTPROXYルールが適用されたことを知ることができます。
+**TPROXY配線:** `ensureSingboxTproxy()` (`src/mitm/tproxy/setup.ts`) は、 `config.json`を書き込み、 `applyTproxy()` TPROXYファイアウォール ルールをインストールする前にスーパーバイザを起動します。スーパーバイザが見つからない場合、または`running`に到達できない場合、(失敗を黙って飲み込むのではなく) エラー レベルでログに記録されるようになりました。そのため、オペレータは、背後で動作しているリスナーなしでTPROXYルールが適用されたことを知ることができます。
 
 ---
 
@@ -555,9 +565,7 @@ GET|POST|... /dashboard/providers/services/9router/embed/[...path]
 - 応答から`set-cookie`、 `content-security-policy`、 `x-frame-options`、 `cross-origin-*`を除去します。
 - HTML応答を書き換えて`<base href>`を挿入し、絶対パスを正規化します (`/foo` → `/dashboard/.../embed/foo`)
 
-組み込みダッシュボードのWebSocketアップグレードは、専用ポート上のコンパニオン サーバーによって処理されます ( `src/lib/services/embedWsProxy.ts`参照)。
-
-すべてのアップグレードはトンネルが開く前に承認され、 HTTP埋め込みルートと同じルールが適用されます。ピアはリバース プロキシ転送ヘッダーのないループバックである必要があり、ブラウザー`Origin`ダッシュボード起点である必要があり (`LIVE_WS_ALLOWED_ORIGINS` / `LIVE_WS_ALLOWED_HOSTS`ループバックのデフォルトを拡張します)、ダッシュボード ログインが無効になっていない限り、呼び出し元にはダッシュボード セッションまたは管理スコープのAPIキーが必要です。
+組み込みダッシュボードのWebSocketアップグレードは、専用ポート上のコンパニオン サーバーによって処理されます ( `src/lib/services/embedWsProxy.ts`参照)。すべてのアップグレードはトンネルが開く前に承認され、 HTTP埋め込みルートと同じルールが適用されます。ピアはリバース プロキシ転送ヘッダーのないループバックである必要があり、ブラウザー`Origin`はダッシュボード起点 (`LIVE_WS_ALLOWED_ORIGINS` / `LIVE_WS_ALLOWED_HOSTS`ループバックのデフォルトを拡張) である必要があり、ダッシュボード ログインが無効になっていない限り、呼び出し元にはダッシュボード セッションまたは管理スコープのAPIキーが必要です。
 
 **安全：**埋め込みプロキシ ルートは`LOCAL_ONLY_API_PREFIXES`に分類され、ループバックからのみ到達できます。 Cloudflare/Ngrokトンネル経由でJWTを取得した攻撃者は、組み込みサービスにプロキシすることはできません。
 

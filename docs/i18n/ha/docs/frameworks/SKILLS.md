@@ -286,14 +286,14 @@ Duba [MCP-SERVER.md](./MCP-SERVER.md) don saitin sufuri da rabon izini.
 
 ---
 
-## Shawarwarin Aiki
+## Tukwici Aiki
 
-- **Babban maɓalli:** `settings.skillsEnabled = false` yana hana duk wani aiwatarwa kuma yana mayar da HTTP `503` a `/api/skills/executions`. Registry yana ci gaba da lodawa.
-- **Takaita fitar hanyar sadarwa:** bar `SKILLS_SANDBOX_NETWORK_ENABLED` ba tare da saita shi ba (tsoho) don sandboxing da aka ware gaba ɗaya daga hanyar sadarwa. `networkEnabled: true` na kowane kira har yanzu yana buƙatar babbar ƙofar izini.
-- **Ba da izini ga takamaiman images:** saita `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"` don faɗaɗa allowlist.
-- **Binciken aiwatarwa:** `/dashboard/skills/executions` da `omniroute_skills_executions` dukansu suna yin query ga `skill_executions`. Ayyukan da suka yi nasara sun haɗa da `durationMs`; waɗanda suka gaza sun haɗa da `errorMessage`.
-- **Soke ingancin cache:** kira `skillRegistry.invalidateCache()` bayan gyare-gyaren DB na hannu; in ba haka ba, jira 60 s.
-- **Workspace marar suna:** idan `apiKeyId` babu komai, duk kira suna yin hash zuwa workspace ɗin `"anonymous"` iri ɗaya — lambar da ta kula da rabawa ya kamata koyaushe ta tura maɓalli na gaske.
+- **Babban canji:** `settings.skillsEnabled = false` yana toshe duk wani kisa kuma yana mayar da HTTP `503` akan `/api/skills/executions`. Ana ci gaba da lodin rijistar.
+- **Kulle egress:** kiyaye `SKILLS_SANDBOX_NETWORK_ENABLED` unset (default) don cikakken akwatin yashi mai tazara. Per-kiran `networkEnabled: true` har yanzu yana buƙatar babban ƙofar.
+- **Bada takamaiman hotuna:** saita `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"` don tsawaita lissafin izini.
+- **Hukuncin kisa:** shafin Kisa na `/dashboard/omni-skills` da `omniroute_skills_executions` MCP kayan aiki duka tambaya `skill_executions`. Gudun nasara sun haɗa `durationMs`; gazawar sun hada da `errorMessage`.
+- **Rashin aiki na cache:** kiran `skillRegistry.invalidateCache()` bayan gyaran DB na hannu; in ba haka ba jira 60 s.
+- **Wurin aiki mara sunan:** lokacin da `apiKeyId` ta zama fanko, duk kiran zantan zuwa wuri guda `"anonymous"` aiki — lambar sani ya kamata koyaushe ta wuce maɓalli na gaske.
 
 ---
 

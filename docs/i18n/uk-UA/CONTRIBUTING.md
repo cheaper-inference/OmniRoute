@@ -166,7 +166,7 @@ refactor(db): consolidate rate limit tables
 npm run test:all
 
 # Single test file (Node.js native test runner — most tests use this)
-node --import tsx/esm --test tests/unit/your-file.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/your-file.test.ts
 
 # Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
 npm run test:scoped            # changes in the last commit (or the working tree)
@@ -224,7 +224,7 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 
 Перш ніж відкривати PR, використовуйте [Contribution Golden Path](docs/ops/CONTRIBUTION_GOLDEN_PATH.md), щоб запустити сфокусований цикл для того, що ви змінили. Повний набір пристроїв (розрізнений у CI, див. [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, підлога покриття та храповик (див. «Примітки щодо покриття» вище), а також виробнича збірка є відповідальністю CI. Запускаючи їх локально, — не додає жодних сигналів, які перевірки PR ще не дадуть вам, а на менших машинах це може перенаситити хост (#8084):
 
-- Запустіть тестові файли, які охоплюють вашу зміну: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- Запустіть тестові файли, які охоплюють вашу зміну: `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts`
 - Запустіть `npm run lint`
 - Включайте або оновлюйте автоматизовані тести в той самий PR щоразу, коли змінюється робочий код
 - У файлах `node:test` розміщуйте кожен `await` верхнього рівня (наприклад, `await import(...)`) перед першим `test()` / `describe()`: у `--test-force-exit` тести, зареєстровані після нього, ніколи не можуть запускатися тихо (#18045; примусово виконується `npm run check:test-tla-order`)
@@ -236,7 +236,7 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 - Перекладачі постачальників і перетворення форматів
 - Обмеження швидкості, автоматичний вимикач і стійкість
 - Семантичний кеш, ідемпотентність, відстеження прогресу
-- Операції та схема бази даних (21 модуль DB )
+- Операції з базою даних і схема (21 модуль DB )
 - потоки OAuth та автентифікація
 - Перевірка кінцевої точки API (Zod v4)
 - Серверні інструменти MCP та забезпечення застосування
@@ -398,7 +398,7 @@ docs/
 
    ```bash
    npm run check:free-catalog-evidence
-   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/catalog-drift-live-manifest.test.ts
    ```
 
 6. Відкрийте PR та додайте `Closes #<issue>` до його опису.

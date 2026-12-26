@@ -34,13 +34,13 @@ backend එකක් නොවේ. `bifrost` එහි ප්රතිවිර�
 
 `domain/routing/routerBackends.ts` කොන්ත්‍රාත්තුව ( [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) සමඟ ඇති කේතය) සෑම එන්ජිමක්ම එහි ජීවන චක්‍රය, හැකියාවන්, සේවා අනන්‍යතාවය, පෙරනිමි වරාය, සෞඛ්‍ය වින්‍යාසය සහ ටෙලිමෙට්‍රි සහාය සමඟ එක් වරක් ප්‍රකාශ කරයි. පාරිභෝගිකයින් එක් එක් පැති කාර් විශේෂ ආවරණයක් වෙනුවට `getRouterBackend(id)`, `listRouterBackends()`, සහ `listRouterBackendsByCapability(cap)` හරහා එන්ජින් දෙස බලයි.
 
-| පසුපෙළ      | ජීවන චක්රය   | සේවාව (අක්ෂය A) | රිලේ පසුපෙළ (අක්ෂ B)   | සෞඛ්යය        | පෙරනිමි වරාය |
-| ----------- | ------------ | --------------- | ---------------------- | ------------- | ------------ |
-| `ts`        | `in-process` | —               | `ts` (දේශීය)           | —             | —            |
-| `bifrost`   | `external`¹  | —¹              | `bifrost` / `auto`     | `/health`     | —            |
-| `cliproxy`  | `supervised` | `cliproxy`      | — (සපයන්නා)            | `/v1/models`  | 8317         |
-| `9router`   | `supervised` | `9router`       | — (සපයන්නා)            | `/api/health` | 20130        |
-| `vibeproxy` | `external`   | —               | — (සැපයුම්කරු ඇඩප්ටරය) | `/v1/models`  | —            |
+| පසුපෙළ       | ජීවන චක්රය     | සේවාව (අක්ෂය A) | රිලේ පසුපෙළ (අක්ෂ B)  | සෞඛ්යය         | පෙරනිමි වරාය |
+| ----------- | ------------ | -------------- | ------------------ | ------------- | ---------- |
+| `ts`        | `in-process` | —              | `ts` (දේශීය)        | —             | —          |
+| `bifrost`   | `external`¹  | —¹             | `bifrost` / `auto` | `/health`     | —          |
+| `cliproxy`  | `supervised` | `cliproxy`     | — (සපයන්නා)         | `/v1/models`  | 8317       |
+| `9router`   | `supervised` | `9router`      | — (සපයන්නා)         | `/api/health` | 20130      |
+| `vibeproxy` | `external`   | —              | — (සැපයුම්කරු ඇඩප්ටරය) | `/v1/models`  | —          |
 
 ¹ Bifrost විසින් `supervised` කාවැද්දූ සේවාවක් වෙත ප්‍රවර්ධනය කිරීම (installable/startable සිට `/api/services/bifrost/`) [#5817](https://github.com/cheaper-inference/OmniRoute/pull/5817) හි නිරීක්ෂණය කෙරේ; එය ඒකාබද්ධ වන තුරු, Bifrost `external` -only වේ ( `BIFROST_BASE_URL` හරහා පමණක් ළඟා විය හැක).
 
@@ -66,15 +66,15 @@ backend එකක් නොවේ. `bifrost` එහි ප්රතිවිර�
 තත්ත්ව කේත **සැලසුම අනුව තත්ත්වය/ක්රියාව/path එකට විශේෂිතය** — මෙය ගිවිසුමයි,
 නොගැළපීමක් නොවේ:
 
-| ඇමතුම                        | කොන්දේසිය                           | තත්ත්වය                              |
-| ---------------------------- | ----------------------------------- | ------------------------------------ |
-| `POST .../start`             | සේවාව `not_installed`               | **409** (පූර්ව කොන්දේසිය)            |
-| `POST .../stop`              | දැනටමත් නවතා ඇත                     | **200** (idempotent කිසිවක් නොකිරීම) |
-| `GET .../status`             | හරි                                 | **200** (`live ?? row ?? "unknown"`) |
-| `POST .../start`             | spawn අසමත් වීම                     | **503** (තාවකාලික)                   |
-| `GET .../status`, `.../stop` | හසු නොකළ දෝෂයක්                     | **500**                              |
-| `GET /api/services/<x>/logs` | නොදන්නා මෙවලමක් `<x>`               | **404** `Service '<x>' not found`    |
-| `GET .../status?reveal=key`  | `X-Reveal-Confirm: yes` නොමැත       | **403** (9router සඳහා පමණි)          |
+| ඇමතුම                         | කොන්දේසිය                          | තත්ත්වය                                |
+| ---------------------------- | -------------------------------- | ------------------------------------ |
+| `POST .../start`             | සේවාව `not_installed`            | **409** (පූර්ව කොන්දේසිය)                |
+| `POST .../stop`              | දැනටමත් නවතා ඇත                   | **200** (idempotent කිසිවක් නොකිරීම)      |
+| `GET .../status`             | හරි                               | **200** (`live ?? row ?? "unknown"`) |
+| `POST .../start`             | spawn අසමත් වීම                    | **503** (තාවකාලික)                    |
+| `GET .../status`, `.../stop` | හසු නොකළ දෝෂයක්                    | **500**                              |
+| `GET /api/services/<x>/logs` | නොදන්නා මෙවලමක් `<x>`              | **404** `Service '<x>' not found`    |
+| `GET .../status?reveal=key`  | `X-Reveal-Confirm: yes` නොමැත    | **403** (9router සඳහා පමණි)           |
 | **ඕනෑම** `/api/services/*`   | ඇමතුම්කරු loopback/private-LAN නොවේ | **403 LOCAL_ONLY**                   |
 
 සියලු දෝෂ body, `createErrorResponse()` මඟින් →
@@ -91,7 +91,7 @@ backend එකක් නොවේ. `bifrost` එහි ප්රතිවිර�
 
 ## Axis B — relay routing backend (ඩිස්පැච් පැත්ත)
 
-`/api/v1/relay/chat/completions` රිලේ ප්‍රොක්සි මාර්ගය පමණක් ඩිස්පැච් බැක්එන්ඩ් එකක් තෝරා ගනී; ප්‍රධාන `/api/v1/chat/completions` පෘෂ්ඨය කිසිවිටෙක `routingBackend.ts` පරිශීලනය නොකරයි.
+රිලේ ප්‍රොක්සි මාර්ගය `/api/v1/relay/chat/completions` යැවීමේ පසු අන්තයක් තෝරා ගනී. `/v1/chat/completions` සහ `/v1/messages` එකම සැකසුම `src/shared/services/bifrost/bifrostRouting.ts` හරහා කියවා සමහර ඉල්ලීම් ස්වදේශීය නල මාර්ගයේ තබා ගන්න: [Bifrost අන්ත ලක්ෂ්‍ය](../frameworks/EMBEDDED-SERVICES.md#44-bifrost-endpoints-8-routes) බලන්න.
 
 - **තෝරා ගැනීම** (`resolveRelayRoutingBackend`): තනි ගෝලීය env ටොගල් — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. සකසා නොමැති නම්, Bifrost වින්‍යාස කර ඇති විට `auto` + සක්‍රීය කර ඇත, වෙනත් `ts`.
 - **හැසිරීම:**

@@ -288,12 +288,12 @@ Aktarım kurulumu ve kapsam atamaları için [MCP-SERVER.md](./MCP-SERVER.md) be
 
 ## Operasyonel İpuçları
 
-- **Ana anahtar:** `settings.skillsEnabled = false`, tüm çalıştırmaları engeller ve `/api/skills/executions` üzerinde HTTP `503` döndürür. Kayıt defteri yüklenmeye devam eder.
-- **Dışa giden trafiği kısıtlayın:** Tamamen ağdan yalıtılmış korumalı alan kullanımı için `SKILLS_SANDBOX_NETWORK_ENABLED` değişkenini ayarlamadan bırakın (varsayılan). Çağrı başına `networkEnabled: true` ayarı yine de ana geçidin etkin olmasını gerektirir.
-- **Belirli imajlara izin verin:** İzin verilenler listesini genişletmek için `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"` ayarını yapın.
-- **Çalıştırmaları denetleyin:** Hem `/dashboard/skills/executions` hem de `omniroute_skills_executions`, `skill_executions` tablosunu sorgular. Başarılı çalıştırmalar `durationMs`, başarısız olanlar ise `errorMessage` içerir.
-- **Önbellek geçersiz kılma:** Manuel DB düzenlemelerinden sonra `skillRegistry.invalidateCache()` çağrısını yapın; aksi takdirde 60 s bekleyin.
-- **Anonim çalışma alanı:** `apiKeyId` boş olduğunda tüm çağrılar aynı `"anonymous"` çalışma alanına özetlenir — paylaşımı dikkate alan kod her zaman gerçek bir anahtar iletmelidir.
+- **Ana anahtar:** `settings.skillsEnabled = false` tüm yürütmeyi engeller ve `/api/skills/executions` üzerinde HTTP `503` değerini döndürür. Kayıt defteri yüklenmeye devam ediyor.
+- **Çıkışı kilitleyin:** Tamamen hava boşluklu korumalı alan oluşturma için `SKILLS_SANDBOX_NETWORK_ENABLED` ayarsız (varsayılan) tutun. Çağrı başına `networkEnabled: true` hala ana kapıya ihtiyaç duyuyor.
+- **Belirli görsellere izin ver:** İzin verilenler listesini genişletmek için `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"` ayarlayın.
+- **Denetim yürütmeleri:** `/dashboard/omni-skills` Yürütmeler sekmesi ve `omniroute_skills_executions` MCP aracının her ikisi de `skill_executions` dosyasını sorgular. Başarılı çalıştırmalar arasında `durationMs`; başarısızlıklar `errorMessage` içerir.
+- **Önbellek geçersiz kılma:** manuel DB düzenlemelerinden sonra `skillRegistry.invalidateCache()` arayın; aksi takdirde 60 saniye bekleyin.
+- **Anonim çalışma alanı:** `apiKeyId` boş olduğunda, aynı `"anonymous"` çalışma alanı — paylaşıma duyarlı koda yapılan tüm çağrıların karması her zaman gerçek bir anahtar iletmelidir.
 
 ---
 

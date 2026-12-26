@@ -190,14 +190,14 @@ Müstəqil, təmiz otaq prinsipi ilə hazırlanmış skaner sorğu gövdələrin
 
 `/dashboard/tools/agent-bridge`-də AgentBridge Server Kartından istifadə edin:
 
-| Fəaliyyət                | Təsvir                                                                                                                                                                                                                                                                                                                                                                                 |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Serveri işə salın        | 443-cü portda `src/mitm/server.cjs` yaradır. Kök-CA modelində o, ilk başlanğıcda `ca.crt` yaradır və sudo parolu mövcud olduqda aktiv sertifikata etibar edir.                                                                                                                                                                                                                         |
-| Serveri dayandırın       | Uşaq prosesini zərif şəkildə bağlayır                                                                                                                                                                                                                                                                                                                                                  |
-| Serveri yenidən başladın | + başlanğıcını dayandırın (hədəf dəyişiklikləri və bərpa edilmiş sertifikatı götürür)                                                                                                                                                                                                                                                                                                  |
-| Güvən Sertifikatı        | Aktiv sertifikatı OS etibar mağazasına quraşdırır: kök-CA modeli altında `DATA_DIR/mitm/ca.crt`, köhnə yarpaq quraşdırmada `DATA_DIR/mitm/server.crt`                                                                                                                                                                                                                                  |
-| Sertifikatı yükləyin     | Əl ilə quraşdırma üçün aktiv sertifikatı endirir (`omniroute-mitm-ca.crt` = `ca.crt`, və ya köhnə yarpaq quraşdırmada `omniroute-mitm.crt` = `server.crt` )                                                                                                                                                                                                                            |
-| Sertifikatı bərpa edin   | Heç vaxt sertifikat modelini dəyişməyin. Legacy-leaf quraşdırma: yeni `server.crt`/`server.key` (ona xidmət etmək üçün serveri yenidən başladın). Kök-CA modeli: `ca.crt`/`ca.key` fırlanır, server işləyərkən imtina edilir; etibarlı köhnə CA əvvəlcə etibarsızdır (sudo parolu tələb olunur) və ya fırlanma dayandırılır. Müştərilər daha sonra yeni CA yenidən etibar etməlidirlər |
+| Fəaliyyət                | Təsvir                                                                                                                                                                                                                                                                                                                                                                                      |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Serveri işə salın        | 443-cü portda `src/mitm/server.cjs` yaradır. Kök-CA modelində o, ilk başlanğıcda `ca.crt` yaradır və sudo parolu mövcud olduqda aktiv sertifikata etibar edir.                                                                                                                                                                                                                              |
+| Serveri dayandırın       | Uşaq prosesini zərif şəkildə bağlayır                                                                                                                                                                                                                                                                                                                                                       |
+| Serveri yenidən başladın | + başlanğıcını dayandırın (hədəf dəyişikliklərini və bərpa edilmiş sertifikatı götürür)                                                                                                                                                                                                                                                                                                     |
+| Güvən Sertifikatı        | Aktiv sertifikatı OS etibar mağazasına quraşdırır: kök-CA modeli altında `DATA_DIR/mitm/ca.crt`, köhnə yarpaq quraşdırmada `DATA_DIR/mitm/server.crt`                                                                                                                                                                                                                                       |
+| Sertifikatı yükləyin     | Əl ilə quraşdırma üçün aktiv sertifikatı endirir (`omniroute-mitm-ca.crt` = `ca.crt`, və ya köhnə yarpaq quraşdırmada `omniroute-mitm.crt` = `server.crt` )                                                                                                                                                                                                                                 |
+| Sertifikatı bərpa edin   | Heç vaxt sertifikat modelini dəyişməyin. Legacy-leaf quraşdırma: yeni `server.crt`/`server.key` (ona xidmət göstərmək üçün serveri yenidən başladın). Root-CA modeli: `ca.crt`/`ca.key` fırlanır, server işləyərkən imtina edilir; etibarlı köhnə CA əvvəlcə etibarsızdır (sudo parolu tələb olunur) və ya fırlanma dayandırılır. Müştərilər daha sonra yeni CA yenidən etibar etməlidirlər |
 
 ### 3.2 Sertifikatı etibar edin
 
@@ -222,11 +222,11 @@ sudo security add-trusted-cert -d -r trustRoot \
 certutil -addstore -f Root $env:USERPROFILE\.omniroute\mitm\ca.crt
 ```
 
-Və ya tablosunda "Güvən Sertifikatı" düyməsini istifadə edin (lazım olduqda sudo əmri ilə OS üçün müvafiq əmri işlədir).
+Və ya tablosunda "Güvən Sertifikatı" düyməsini istifadə edin (lazım olduqda sudo sorğusu ilə OS üçün müvafiq əmri işlədir).
 
 #### Elektron əsaslı IDEs OS etibar mağazasına məhəl qoymur (`NODE_EXTRA_CA_CERTS`)
 
-Bəzi IDEs — xüsusilə**Antigravity IDE** , və digər Electron / VS Koddan əldə edilən proqramlar — öz Node.js işləmə müddətini birləşdirir** OS etibar mağazasına müraciət etmir** gedən `fetch`/HTTPS üçün. CA OS/NSS səviyyəsində etibar etmək IDE-in yerlisi üçün kifayətdir** arxa uç** (məsələn, OS CA paketindən istifadə edən Go dili serveri. macOS -da Antigravity 2.25.0-da olan birinin ƏS-in etibarlı CA rədd etdiyi bildirildi, §5-də Məlum məhdudiyyətlərə baxın), lakin**Electron frontend** hələ də uğursuz olacaq TLS — o, proqram _çıxış_ və ya _"bağlantı xətası"_ göstərdiyi üçün üzə çıxacaq, baxmayaraq ki, MITM jurnalı `200` ə qayıdan backendin açılış zənglərini göstərir. İki addım tələb olunur və hər ikisi vacibdir:
+Bəzi IDEs — xüsusilə**Antigravity IDE** , və digər Electron / VS Koddan əldə edilən proqramlar — öz Node.js işləmə müddətini birləşdirir** OS etibar mağazasına müraciət etmir** gedən `fetch`/HTTPS üçün. CA OS/NSS səviyyəsində etibar etmək IDE-in doğması üçün kifayətdir** arxa uç** (məsələn, OS CA paketindən istifadə edən Go dili serveri. macOS -da Antigravity 2.25.0-da olan birinin ƏS-in etibarlı CA rədd etdiyi bildirildi, §5-də Məlum məhdudiyyətlərə baxın), lakin**Electron frontend** hələ də uğursuz olacaq TLS — o, proqram _çıxış_ və ya _"bağlantı xətası"_ göstərdiyi üçün üzə çıxacaq, baxmayaraq ki, MITM jurnalı `200` ə qayıdan backendin açılış zənglərini göstərir. İki addım tələb olunur və hər ikisi vacibdir:
 
 1. İş vaxtını CA -da açıq şəkildə göstərin:
    ```bash
@@ -256,7 +256,7 @@ Mənbə → hədəf xəritələrini müəyyən etmək üçün hər bir agent kar
 | `gpt-4o`                   | `claude-sonnet-4.7`      |
 | `*` (joker simvol)         | `claude-haiku-4.7`       |
 
-Wildcard `*` hər hansı tanınmayan modeli göstərilən hədəfə uyğunlaşdırır. `agent_bridge_mappings` cədvəlində saxlanılır.
+Wildcard `*` hər hansı tanınmamış modeli müəyyən edilmiş hədəfə uyğunlaşdırır. `agent_bridge_mappings` cədvəlində davam etdi.
 
 > **İpucu — agentin real modelini kəşf edin IDs.** Bir IDE UI etiketlərindən fərqli və əsas versiyalar arasında dəyişən model adlarını göndərə bilər. Məsələn**Antigravity 2** köhnə sənədlərdə göstərilən `gemini-2.5-pro` deyil — tel üzərində `gemini-3.1-pro-low`, `gemini-pro-agent` və `gemini-3.1-flash-lite` göndərir. Heç bir uyğun xəritə olmadan bir söhbət göndərin: MITM dəqiq gələn `model:` qeyd edir və sorğunu keçir. Bu hərfi dəyəri xəritələyin, sonra növbəti sorğu ələ keçirilir və hədəfinizə yönləndirilir.
 
@@ -314,7 +314,7 @@ AgentBridge serializasiya edə bilər** operator tərəfindən tənzimlənə bil
 }
 ```
 
-**İdxal davranışı** (`POST /api/tools/agent-bridge/config`): bypass nümunələri və hər bir agent xəritələşdirilməsi** topdan dəyişdirin** ; xüsusi hostlar əlavə olunur** iradəsizcə** (`INSERT OR IGNORE`). Cavabda hər birinin nə qədər tətbiq edildiyi bildirilir:
+**İdxal davranışı** (`POST /api/tools/agent-bridge/config`): bypass nümunələri və hər bir agent xəritələşdirilməsi** topdan dəyişdirin** ; xüsusi hostlar əlavə olunur** iradəsizcə** (`INSERT OR IGNORE`). Bir agent üçün eyni modeli bir neçə dəfə xəritələyən fayl `400` ilə rədd edilir və heç nə saxlanılmır. Cavabda hər birinin nə qədər tətbiq edildiyi bildirilir:
 
 ```jsonc
 { "ok": true, "bypassPatterns": 1, "customHosts": 1, "agents": 1 }
@@ -475,40 +475,40 @@ AgentBridge ələ keçirsə, lakin bütün sorğular uğursuz olarsa:
 
 ## §7 API arayışı
 
-Bütün marşrutlar `LOCAL_ONLY` (yalnız loopback, autentifikasiyadan əvvəl tətbiq edilir) və `SPAWN_CAPABLE`-dır. Baxın: `src/server/authz/routeGuard.ts`.
+Bütün marşrutlar `LOCAL_ONLY` (yalnız loopback, auth-dan əvvəl tətbiq edilir) və `SPAWN_CAPABLE` dir. `src/server/authz/routeGuard.ts` baxın.
 
-Baza yolu: `/api/tools/agent-bridge/`
+Əsas yol: `/api/tools/agent-bridge/`
 
-| Metod               | Yol                                            | Təsvir                                                                                                                                            |
-| ------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET                 | `/api/tools/agent-bridge/state`                | Qlobal server vəziyyəti + hər agent üzrə aşkarlama/status                                                                                         |
-| GET                 | `/api/tools/agent-bridge/agents`               | Qeydiyyatdan keçmiş agentlərin siyahısı (id, ad, hostlar, işləkliyə uyğunluq, vəziyyət)                                                           |
-| GET                 | `/api/tools/agent-bridge/agents/{id}`          | Bir agentin vəziyyəti (hədəf konfiqurasiyası + aşkarlama + saxlanılan vəziyyət)                                                                   |
-| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | Agent üçün `setup_completed` dəyərini yeniləyin                                                                                                   |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | Agent üçün aşkarlama yoxlamasını işə salın (`installed`, `version?`, `path?`)                                                                     |
-| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | Agent üçün DNS-i aktivləşdirin/deaktivləşdirin (`{enabled: boolean}`)                                                                             |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Agent üçün model uyğunlaşdırmaları                                                                                                                |
-| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Model uyğunlaşdırmalarını əvəz edin                                                                                                               |
-| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | Standart vəziyyəti bərpa edin: bu agentin DNS saxtalaşdırmasını ləğv edin, uyğunlaşdırmalarını təmizləyin və vəziyyətini sıfırlayın (baxın: §3.6) |
-| POST                | `/api/tools/agent-bridge/server`               | Serveri başladın/dayandırın/yenidən başladın (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)                              |
-| GET                 | `/api/tools/agent-bridge/cert`                 | Sertifikat statusu (`exists`, `trusted`, `path`)                                                                                                  |
-| POST                | `/api/tools/agent-bridge/cert`                 | MITM kök CA-sına etibar edin (quraşdırın)                                                                                                         |
-| DELETE              | `/api/tools/agent-bridge/cert`                 | MITM kök CA-sına etibarı ləğv edin (silin) — idempotentdir (baxın: §3.6)                                                                          |
-| POST                | `/api/tools/agent-bridge/cert/regenerate`      | Sertifikat modelini dəyişmədən aktiv sertifikatı yenidən yaradın (köhnə tipli son sertifikat və ya kök CA rotasiyası — baxın: §3.1)               |
-| GET                 | `/api/tools/agent-bridge/cert/download`        | Aktiv PEM sertifikatını endirmə üçün axınla ötürün (kök CA modelində `ca.crt`, köhnə tipli son sertifikat quraşdırmasında `server.crt`)           |
-| GET                 | `/api/tools/agent-bridge/bypass`               | Yan keçmə nümunələrini siyahılayın (`default` + `user`)                                                                                           |
-| POST                | `/api/tools/agent-bridge/bypass`               | İstifadəçi tərəfindən müəyyən edilmiş yan keçmə nümunələrini bütövlükdə əvəz edin                                                                 |
-| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | İstifadəçi tərəfindən müəyyən edilmiş tək bir yan keçmə nümunəsini silin                                                                          |
-| GET                 | `/api/tools/agent-bridge/diagnose`             | Tutma konveyerinin özünü yoxlama testi (baxın: §3.6)                                                                                              |
-| POST                | `/api/tools/agent-bridge/repair`               | Sahibsiz qalmış MITM sistem vəziyyətini geri qaytarın (baxın: §3.6)                                                                               |
-| GET                 | `/api/tools/agent-bridge/config`               | Daşına bilən konfiqurasiya JSON-unu ixrac edin (baxın: §3.7)                                                                                      |
-| POST                | `/api/tools/agent-bridge/config`               | Daşına bilən konfiqurasiya JSON-unu idxal edin (baxın: §3.7)                                                                                      |
-| GET                 | `/api/tools/agent-bridge/upstream-ca`          | Konfiqurasiya edilmiş yuxarı axın CA yolunu əldə edin                                                                                             |
-| POST                | `/api/tools/agent-bridge/upstream-ca`          | Yuxarı axın CA yolunu yoxlayın + yadda saxlayın                                                                                                   |
-| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | Yuxarı axın CA yolunu yalnız yoxlayın (sınaq icrası) — yadda saxlanılmır                                                                          |
-| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | TPROXY şəffaf deşifrləmə tutma rejimi — baxın: `docs/security/MITM-TPROXY-DECRYPT.md` (git; `/docs` daxilində kompilyasiya edilmir)               |
+| Metod               | Yol                                            | Təsvir                                                                                                                        |
+| ------------------- | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| GET                 | `/api/tools/agent-bridge/state`                | Qlobal server vəziyyəti + hər agent detection/status                                                                          |
+| GET                 | `/api/tools/agent-bridge/agents`               | Qeydiyyatdan keçmiş agentlərin siyahısı (id, ad, hostlar, canlılıq, dövlət)                                                   |
+| GET                 | `/api/tools/agent-bridge/agents/{id}`          | Bir agentin vəziyyəti (hədəf konfiqurasiyası + aşkarlanması + saxlanmış vəziyyət)                                             |
+| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | Agent üçün `setup_completed` yeniləyin                                                                                        |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | Agent üçün aşkarlama zondu (`installed`, `version?`, `path?`)                                                                 |
+| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | agent üçün Enable/disable DNS (`{enabled: boolean}`)                                                                          |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Agent üçün model xəritələri                                                                                                   |
+| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Model xəritələrini dəyişdirin                                                                                                 |
+| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | Defoltunu bərpa edin: bu agentin DNS saxtalaşdırın, onun xəritələrini təmizləyin, vəziyyətini sıfırlayın (bax §3.6)           |
+| POST                | `/api/tools/agent-bridge/server`               | Start/stop/restart server (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)                             |
+| GET                 | `/api/tools/agent-bridge/cert`                 | Sertifikat statusu (`exists`, `trusted`, `path`)                                                                              |
+| POST                | `/api/tools/agent-bridge/cert`                 | MITM kök CA-ə etibar edin (quraşdırın).                                                                                       |
+| DELETE              | `/api/tools/agent-bridge/cert`                 | MITM kök CA — idempotentə etibar etmə (silmək) (bax §3.6)                                                                     |
+| POST                | `/api/tools/agent-bridge/cert/regenerate`      | Sertifikat modelini dəyişmədən aktiv sertifikatı bərpa edin (köhnə yarpaq və ya kök-CA fırlanması — §3.1-ə baxın)             |
+| GET                 | `/api/tools/agent-bridge/cert/download`        | Yükləmək üçün aktiv PEM sertifikatını yayımlayın (kök-CA modeli altında `ca.crt`, köhnə yarpaq quraşdırmasında `server.crt` ) |
+| GET                 | `/api/tools/agent-bridge/bypass`               | Yan keçid nümunələrinin siyahısı (`default` + `user`)                                                                         |
+| PUT / POST          | `/api/tools/agent-bridge/bypass`               | İstifadəçi tərəfindən müəyyən edilmiş bypass nümunələrini topdan dəyişdirin; server işə başlayanda onları oxuyur              |
+| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | Bir istifadəçi tərəfindən müəyyən edilmiş yan keçid nümunəsini silin                                                          |
+| GET                 | `/api/tools/agent-bridge/diagnose`             | Tutma-boru kəmərinin özünü sınağı (bax §3.6)                                                                                  |
+| POST                | `/api/tools/agent-bridge/repair`               | Yetim MITM sisteminin vəziyyətini ləğv edin (bax §3.6)                                                                        |
+| GET                 | `/api/tools/agent-bridge/config`               | Portativ konfiqurasiya JSON ixracı (bax §3.7)                                                                                 |
+| POST                | `/api/tools/agent-bridge/config`               | Portativ konfiqurasiya JSON idxalı (bax §3.7)                                                                                 |
+| GET                 | `/api/tools/agent-bridge/upstream-ca`          | Yuxarı CA yolunu konfiqurasiya edin                                                                                           |
+| POST                | `/api/tools/agent-bridge/upstream-ca`          | + davam edən yuxarı CA yolunu təsdiq edin                                                                                     |
+| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | Yalnız doğrulayın (quru işə salın) yuxarı axın CA yolu — davam etmir                                                          |
+| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | TPROXY şəffaf-şifrəni açan tutma rejimi — bax `docs/security/MITM-TPROXY-DECRYPT.md` (git; `/docs`-də tərtib edilməyib)       |
 
-Tam OpenAPI sxemləri: `docs/openapi.yaml` → `AgentBridge` teqi.
+Tam OpenAPI sxemləri: `docs/openapi.yaml` → tag `AgentBridge`.
 
 ---
 

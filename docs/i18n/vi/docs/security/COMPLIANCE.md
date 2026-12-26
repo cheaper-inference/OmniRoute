@@ -10,73 +10,59 @@ OmniRoute ghi lại các hành động quản trị, sự kiện xác thực, c�
 
 Việc triển khai nằm trong `src/lib/compliance/index.ts` (T-43 — "Kiểm soát tuân thủ") và `src/lib/compliance/providerAudit.ts`. Ghi kiểm tra không bao giờ ném: nếu có lỗi, lệnh gọi sẽ bị nuốt trong âm thầm nên việc ghi nhật ký kiểm tra không thể phá vỡ luồng yêu cầu chính.
 
-## Những gì được ghi nhật ký
+## Những gì được ghi lại
 
-### Sự kiện kiểm tra quản trị (`audit_log`)
+### Sự kiện kiểm toán hành chính (`audit_log`)
 
-Mỗi lần gọi `logAuditEvent({ action, actor, target, details, ... })` sẽ tạo
-một hàng. Chuỗi hành động tuân theo mẫu `domain.verb` (hoặc
-`domain.verb.outcome`). Các loại hành động đã được xác nhận trong mã nguồn
-bao gồm:
+Mỗi cuộc gọi đến `logAuditEvent({ action, actor, target, details, ... })` tạo ra một hàng. Chuỗi hành động tuân theo mẫu `domain.verb` (hoặc `domain.verb.outcome`). Các loại hành động trong cây đã được xác nhận bao gồm:
 
-| Hành động                            | Nguồn                                    |
-| ------------------------------------ | ---------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
-| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
+| Hoạt động                            | Nguồn                                                               |
+| ------------------------------------ | ------------------------------------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`                                   |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`                                  |
+| `auth.oidc.session_ended`            | `src/lib/auth/oidcSessionRevalidation.ts`, `src/lib/db/settings.ts` |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`                                    |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`                                    |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`                                  |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`                             |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`                                       |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts`                            |
 
-Mỗi mục ghi lại `action`, `actor` (mặc định là `"system"`), `target`,
-`details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`,
-`request_id` và `timestamp`. Các khóa nhạy cảm (`apiKey`, `accessToken`,
-`refreshToken`, `password`, mọi khóa khớp với `*token`/`*secret`/`*apikey`,
-v.v.) được đệ quy che lại thành `"[redacted]"` trước khi hàng được ghi.
+Mỗi mục ghi lại `action`, `actor` (mặc định là `"system"`), `target`, `details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`, `request_id` và `timestamp`. Các khóa nhạy cảm (`apiKey`, `accessToken`, `refreshToken`, `password`, bất cứ thứ gì khớp với `*token`/`*secret`/`*apikey`, v.v.) được xử lý đệ quy thành `"[redacted]"` trước khi hàng được ghi.
 
-Các hàng `api_key.auth.touch` ghi lại siêu dữ liệu khóa API thành công và các
-lần đọc phát hiện (GET/HEAD) không bao giờ đi vào nhật ký yêu cầu: khóa nào,
-thời điểm nào và đường dẫn đã chuẩn hóa, được gộp và giới hạn ở 1.000 hàng.
-Các khóa có `noLog` và khóa môi trường sẽ bị bỏ qua. Địa chỉ IP và user-agent
-của bên gọi chỉ được thêm khi cờ tính năng
-`API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` được bật (mặc định là tắt).
+Các hàng `api_key.auth.touch` ghi lại siêu dữ liệu khóa API thành công và các lần đọc khám phá (GET/HEAD) không bao giờ đạt đến nhật ký yêu cầu: khóa nào, thời điểm và đường dẫn chuẩn hóa, được kết hợp lại và giới hạn ở 1.000 hàng. Các khóa có `noLog` và khóa môi trường bị bỏ qua. Địa chỉ IP và tác nhân người dùng của người gọi chỉ được thêm khi cờ tính năng `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` bật (tắt theo mặc định).
 
-### Các lần gọi công cụ MCP (`mcp_tool_audit`)
+### lệnh gọi công cụ MCP (`mcp_tool_audit`)
 
-Mỗi lần gọi công cụ MCP sẽ ghi một hàng thông qua
-`open-sse/mcp-server/audit.ts`. Lược đồ (từ
-`src/lib/db/migrations/002_mcp_a2a_tables.sql`):
+Mỗi lệnh gọi công cụ MCP ghi một hàng thông qua `open-sse/mcp-server/audit.ts`. Lược đồ (từ `src/lib/db/migrations/002_mcp_a2a_tables.sql`):
 
-| Cột              | Ghi chú                                |
-| ---------------- | -------------------------------------- |
-| `id`             | tự động tăng                           |
-| `tool_name`      | mã định danh công cụ MCP               |
-| `input_hash`     | sha256 của đầu vào (không lưu payload) |
-| `output_summary` | bản tóm tắt ngắn, đã cắt ngắn          |
-| `duration_ms`    | thời gian thực tế                      |
-| `api_key_id`     | bên gọi (có thể rỗng)                  |
-| `success`        | `1` / `0`                              |
-| `error_code`     | mã lỗi cuối cùng khi thất bại          |
-| `created_at`     | dấu thời gian ISO                      |
+| Cột              | Ghi chú                                      |
+| ---------------- | -------------------------------------------- |
+| `id`             | tự động tăng                                 |
+| `tool_name`      | mã định danh công cụ MCP                     |
+| `input_hash`     | sha256 của đầu vào (không lưu trữ tải trọng) |
+| `output_summary` | tóm tắt ngắn gọn, cắt ngắn                   |
+| `duration_ms`    | thời gian trên tường                         |
+| `api_key_id`     | người gọi (nullable)                         |
+| `success`        | `1` / `0`                                    |
+| `error_code`     | mã lỗi thiết bị đầu cuối bị lỗi              |
+| `created_at`     | dấu thời gian ISO                            |
 
-### Nhật ký yêu cầu / sử dụng
+### Nhật ký yêu cầu/sử dụng
 
-Đây là dữ liệu đo từ xa vận hành (không hoàn toàn là kiểm tra quản trị) nhưng
-sử dụng chung quy trình lưu giữ:
+Đây là phương pháp đo lường hoạt động từ xa (không phải kiểm tra quản trị viên nghiêm ngặt) nhưng có chung quy trình lưu giữ:
 
-- `usage_history` — dữ liệu tổng hợp mức sử dụng theo từng yêu cầu
-- `call_logs` — nhật ký đầy đủ theo từng yêu cầu (chịu giới hạn số hàng, xem bên dưới)
-- `proxy_logs` — nhật ký lưu lượng proxy (chịu giới hạn số hàng)
-- `request_detail_logs` — nhật ký yêu cầu chi tiết cũ (vẫn được dọn dẹp nếu tồn tại)
+- `usage_history` — tổng hợp mức sử dụng theo yêu cầu
+- `call_logs` — nhật ký đầy đủ theo yêu cầu (tùy thuộc vào giới hạn hàng, xem bên dưới)
+- nhật ký lưu lượng proxy `proxy_logs` — (tùy thuộc vào giới hạn hàng)
+- Nhật ký yêu cầu chi tiết cũ của `request_detail_logs` — (vẫn được cắt bớt nếu có)
 
 ## Lược đồ lưu trữ
 

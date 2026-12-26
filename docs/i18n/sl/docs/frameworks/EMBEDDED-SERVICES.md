@@ -470,6 +470,16 @@ Bifrost je Go AI-gateway rele backend (`@maximhq/bifrost`). Uporablja enako obli
 
 **Usmerjanje ožičenja:** Ko `BIFROST_BASE_URL` ni nastavljen in se nadzorovana instanca Bifrost izvaja, `getBifrostRoutingConfig()` (v `routingBackend.ts`) samodejno uporablja `http://127.0.0.1:{port}` kot relejno osnovo URL. Eksplicitni `BIFROST_BASE_URL` env ima vedno prednost.
 
+**Zahteve, ki ostanejo v izvornem cevovodu:** Bifrost izbere lasten račun ponudnika. Zahteve, ki potrebujejo račun ali zapise OmniRoute streže OmniRoute sam. Na `/v1/chat/completions` in `/v1/messages` nosijo glavo `X-Routing-Fallback: bifrost-ineligible`, tudi ko `OMNIROUTE_RELAY_BACKEND=bifrost`:
+
+- vklopljeno je stikalo za urejanje (zahteva PII, odgovor PII ali poverilnice);
+- aktiven je globalni kavelj pred zahtevo ali vtičnik;
+- ključ ima odjavo ali zahteva nosi `x-omniroute-no-log`;
+- model je kombinirana ali `auto` pot ali pa ključ ali zahteva popravi drug model;
+- ključ API ima dovoljene ali prednostne račune, izhodni posrednik, skupine kvot, omejitev sočasnih sej, proračun (lastni, njegove skupine ali ekipe), omejitev žetonov ali minutno ali mesečno kvoto ključev.
+
+Takšna zahteva potrebuje račun ponudnika v OmniRoute; račun, ki obstaja samo v konfiguraciji Bifrost, tega ne služi. Modeli, končne točke, urnik in omejitve zahtev ključa se preverijo, preden se prikliče stranska prikolica.
+
 ---
 
 ### 4.5 Končne točke Dario (12 poti)
@@ -528,7 +538,7 @@ sing-box ima enako obliko končne točke kot Mux — brez poti `rotate-key`, bre
 | `POST` | `/api/services/singbox/install`              | Prenesite + preverite pripeto izdajo sing-boxa                   |
 | `POST` | `/api/services/singbox/start`                | Začni pevsko polje (`sing-box run -c config.json`)               |
 | `POST` | `/api/services/singbox/stop`                 | Nehajte peti                                                     |
-| `POST` | `/api/services/singbox/restart`              | Ponovno zaženite sing-box                                        |
+| `POST` | `/api/services/singbox/restart`              | Znova zaženite sing-box                                          |
 | `POST` | `/api/services/singbox/update`               | Re-verify/reinstall pripeta izdaja                               |
 | `GET`  | `/api/services/singbox/status`               | Status + DB v živo                                               |
 | `POST` | `/api/services/singbox/auto-start`           | Preklopi samodejni zagon                                         |

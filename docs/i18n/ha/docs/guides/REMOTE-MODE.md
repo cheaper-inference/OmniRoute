@@ -4,19 +4,15 @@
 
 ---
 
-Gudanar da `omniroute` CLI a kwamfutar tafi-da-gidanka yayin da OmniRoute kansa yake gudana a wani wuri
-(VPS, sabar gida, wata na'ura a Tailnet ɗinka). Za ka shiga sau ɗaya da
-`omniroute connect`, kuma daga nan gaba **kowane** umarnin CLI zai nufi wannan sabar
-mai nisa — umarni iri ɗaya, fitarwa iri ɗaya, kawai ana aiwatar da su a sabar mai nisa.
+Guda `omniroute` CLI akan kwamfutar tafi-da-gidanka yayin da OmniRoute kanta ke gudana a wani wuri dabam ( VPS, uwar garken gida, wata na'ura akan Tailnet ɗinku). Za ka shiga sau ɗaya tare da `omniroute connect`, kuma daga nan CLI ya ba da umarnin kai hari ga uwar garken nesa — umarni iri ɗaya, fitarwa iri ɗaya, kawai an aiwatar da shi akan ramut. Wasu kaɗan kawai zasu iya aiki akan injin ɗin da suke aiki dashi: duba [Umurnin da ke kan injin ku](#commands-that-stay-on-your-machine).
 
-Babu wani kayan aiki na biyu da za a girka: yanayin nesa shi ne `omniroute` CLI na yau da kullum
-tare da **access tokens** masu iyakancewar izini.
+Babu kayan aiki na biyu don shigarwa: yanayin nesa shine `omniroute` CLI na yau da kullun da ƙari** alamar shiga** .
 
 ```bash
-npm install -g omniroute                 # CLI na yau da kullum
-omniroute connect 192.168.0.15           # shiga (kalmar sirri → token mai iyakancewar izini)
-omniroute models list                    # ← yanzu yana jera samfuran SABAR NESA
-omniroute configure codex                # ← yana rubuta bayanan martabar Codex na gida daga kundin sabar nesa
+npm install -g omniroute                 # the normal CLI
+omniroute connect 192.168.0.15           # log in (password → scoped token)
+omniroute models list                    # ← now lists the REMOTE server's models
+omniroute configure codex                # ← writes a local Codex profile from the remote catalog
 ```
 
 ---
@@ -78,23 +74,47 @@ CLI yana inganta shi ta hanyar `GET /api/cli/whoami` kuma yana adana shi azaman 
 
 ---
 
-## Scopes
+## Iyaka
 
-Matakai uku, masu bin tsari (`admin ⊃ write ⊃ read`):
+Matakai uku, matsayi (`admin ⊃ write ⊃ read`):
 
-| Scope   | Abin da zai iya yi                                                                |
-| ------- | --------------------------------------------------------------------------------- |
-| `read`  | jera/duba — `models list`, `providers status`, `logs`, `usage`, `cost`            |
-| `write` | read **+** saita/amfani — `setup-codex`, `keys add`, `config set`, combos         |
-| `admin` | write **+** gudanarwa — CRUD na `tokens`, ƙara providers, services, policy, oauth |
+| Iyakar  | Iya yi                                                                             |
+| ------- | ---------------------------------------------------------------------------------- |
+| `read`  | list/inspect — `models list`, `providers status`, `logs`, `usage`, `cost`          |
+| `write` | karanta**+** configure/apply — `setup-codex`, `config set`, combos                 |
+| `admin` | rubuta**+** sarrafa — `tokens` CRUD, ƙara masu samarwa, ayyuka, manufofi, rantsuwa |
 
-Sabar tana tantance scope da kowace hanya ke buƙata daga hanyar HTTP
-(`GET`→read, sauye-sauye→write), tare da jerin izinin admin don wurare masu muhimmanci
-(sauye-sauyen `/api/cli/tokens`, `/api/providers`, `/api/oauth`, `/api/services`, …).
-Token da ba shi da isasshen scope zai sami `403` tare da saƙo bayyananne.
+Sabar tana nuna iyakar kowace hanya da ake buƙata daga hanyar HTTP ( karanta `GET` →, maye gurbin → rubuta) da jerin izinin gudanarwa don filaye masu mahimmanci (`/api/cli/tokens`, maye gurbin `/api/providers`, `/api/oauth`, `/api/services`,…). Alamar da ba ta isa ba tana samun `403` tare da bayyanannen saƙo.
 
-> Hanyoyin da ke ƙaddamar da processes (`/api/services/*`, `/api/mcp/*`, …) suna kasancewa
-> **loopback-only** — token na nesa ba zai taɓa iya isa gare su ba, komai scope ɗinsa.
+> Hanyoyin da ke haifar da matakai (`/api/services/*`, `/api/mcp/*`, ...) tsaya** loopback-kawai** — alama mai nisa ba zai taɓa isa gare su ba, komai girmansa.
+
+---
+
+## Umarnin da ke kan injin ku
+
+Waɗannan umarnin suna aiki akan ma'ajin bayanai, fayiloli ko tsarin injin ɗin da suke aiki a kai:
+
+| Umurni                                                                                                                                                   | Don uwar garken nesa, yi amfani                                                |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `keys add`, `setup`                                                                                                                                      | `providers add <provider>` (`keys add` ya isa gare shi don kumburi mai jituwa) |
+| `keys list`, `providers list`                                                                                                                            | `providers status`                                                             |
+| `keys remove`                                                                                                                                            | `providers remove <connection>`                                                |
+| `providers rotate`                                                                                                                                       | `providers edit <connection> --credential-stdin`                               |
+| `providers test`, `providers test-all`                                                                                                                   | `test <connection>`, `test --all-providers`                                    |
+| `serve`, `stop`, `restart`, `update`, `uninstall`, `backup`, `restore`, `providers validate`, `auth export`, `reset-password`, `reset-encrypted-columns` | umarni iri ɗaya, akan waccan na'ura                                            |
+
+Lokacin da kuka sanya sunan uwar garken nesa tare da `--context` ko `--base-url`, suna tsayawa, ba su canza kome ba kuma suna buga umarnin don amfani da su maimakon. Lokacin da kawai ya fito daga mahallin aiki ko daga muhalli, `keys add`, `keys list`, `keys remove` da `providers rotate` suna tsayawa kuma; sauran suna aiki akan injin ku kuma suna faɗin haka.
+
+`keys add`, `keys list`, `keys remove`, `providers rotate` da `combo` umarni suna juya zuwa rumbun adana bayanan injin ku kawai lokacin da manufa ta kasance uwar garken injin ku kuma uwar garken ta kashe. Umurnin `keys` guda uku kuma suna yin shi lokacin da uwar garken ba ta da hanyar da suke buƙata. Sabar na'urar ku tana nufin adireshin madauki akan `PORT` (tsoho `20128`), `DASHBOARD_PORT` ko `API_PORT`. Duk wani tashar madauki na iya zama rami zuwa uwar garken nesa, don haka yana ƙidaya ɗaya. Ba za a iya raba rami a ɗaya daga cikin tashoshin jiragen ruwa na injin ku ba: rufe shi kafin aiwatar da waɗannan umarni.
+
+Idan kun canza `PORT` bayan adana mahallin, mahallin `default` yana kiyaye tsohuwar tashar jiragen ruwa kuma yana ƙidaya azaman uwar garken nesa shima. Ajiye mahallin tare da sabuwar tashar jiragen ruwa kuma canza zuwa gare ta:
+
+```bash
+omniroute contexts add local --url http://localhost:3000
+omniroute contexts use local
+```
+
+---
 
 ## Haɗa Antigravity a kan shigarwa ta nesa
 
@@ -310,9 +330,9 @@ opencode -m omniroute/glm/glm-5.2 "..."          # fitar da OMNIROUTE_API_KEY da
 
 ---
 
-## Gudanar da mahallai (canzawa tsakanin sabobin)
+## Gudanar da mahallin (canza tsakanin sabobin)
 
-**Mahalli** sabar ce da aka ajiye (baseUrl + credential + scope). `omniroute connect` yana ƙirƙira ɗaya kuma ya sanya shi aiki; daga nan duk umarni za su yi amfani da shi. Gudanar da su da canzawa tsakanin su tare da `omniroute contexts`:
+A** mahallin** sabar da aka ajiye (baseUrl + credential + scope). `omniroute connect` ya halicci daya kuma ya sanya shi aiki; daga nan sai ya umarce shi ya nufa. Sarrafa kuma canza tsakanin su da `omniroute contexts`:
 
 ```bash
 omniroute contexts list            # all contexts; the active one is marked ●
@@ -325,17 +345,17 @@ omniroute contexts current         # the active server, auth status, scope
   | default | http://localhost:20128    | ✗     |       |
 ```
 
-**Canza sabobin** — kowane umarni na gaba yana bin mahalli mai aiki:
+**Canja sabobin** Umarnin — suna bin mahallin aiki, sai [waɗanda ke kan injin ku](#commands-that-stay-on-your-machine) :
 
 ```bash
-omniroute contexts use vps         # → all commands now hit the remote VPS
+omniroute contexts use vps         # → commands now go to the remote VPS
 omniroute tokens list              #   (runs against the VPS)
 
 omniroute contexts use default     # → back to localhost
 omniroute tokens list              #   (runs against the local server)
 ```
 
-**Ƙara mahalli da hannu** (maimakon `connect`), bincika, ko sake suna:
+**Ƙara mahallin da hannu** (maimakon `connect`), dubawa, ko sake suna:
 
 ```bash
 omniroute contexts add staging --url https://staging.example.com:20128 \
@@ -344,15 +364,15 @@ omniroute contexts show staging    # full details for one context
 omniroute contexts rename staging stg
 ```
 
-**Cire mahalli** — yana neman tabbatarwa; wuce `--yes` don tsallake shi (ana buƙata don rubutun / harsunan da ba na mu'amala ba, waɗanda in ba haka ba za su ƙi lafiya):
+**Cire mahallin** — tsokana don tabbatarwa; wuce `--yes` don tsallake shi (an buƙata don rubutun / bassoshi marasa hulɗa, waɗanda in ba haka ba sun ƙi lafiya):
 
 ```bash
 omniroute contexts remove stg --yes
 ```
 
-> `default` (localhost) ba za a iya cire shi ba. Cire mahalli mai aiki yana komawa zuwa `default`. Tukwici: cire mahalli yana kawai cire **takardar shaidar** da aka ajiye a gida — soke alamar a kan sabar tare da `omniroute tokens revoke <id>` don kashe damar shiga gaba ɗaya.
+> `default` (localhost) ba za a iya cirewa ba. Cire mahallin mai aiki yana komawa zuwa `default`. Tukwici: cire mahallin kawai yana sauke** na gida** bayanan shaidar da aka adana — soke alamar akan uwar garken tare da `omniroute tokens revoke <id>` don kashe isa ga zahiri.
 
-**Fitarwa / shigo da mahallai** (misali, don motsa su tsakanin injuna). Fitarwa suna cire takardun shaidar ta tsoho, gami da takardun shaidar da aka adana ta hanyar faɗuwar fayil. Yi amfani da `--include-secrets` a fili lokacin da ake buƙatar madadin mai ɗauke da takardar shaidar mai ɗauka:
+**Fitar da / shigo da** mahallin (misali don matsar da su tsakanin injuna). Fitar da keɓaɓɓu yana barin takaddun shaida ta tsohuwa, gami da takaddun shaida da fayil ɗin ya adana. Yi amfani da `--include-secrets` a sarari lokacin da ake buƙatar madadin mai ɗaukar hoto mai ɗaukar hoto:
 
 ```bash
 omniroute contexts export --out contexts.json     # redacted; default destination: stdout
@@ -361,7 +381,7 @@ omniroute contexts import contexts.json            # overwrite; --merge to keep 
 omniroute contexts migrate --yes                  # move legacy plaintext tokens to keychain
 ```
 
-`--include-secrets` yana warware abubuwan da aka ambata na keychain kafin fitarwa kuma yana kasa idan ba za a iya karanta kowane takardar shaidar da aka ambata ba. `--no-secrets` koyaushe yana da fifiko. Ana rubuta fayilolin fitarwa ta atomatik tare da yanayin `0600`. Bi da fitarwa mai ɗauke da sirri a fili a matsayin abu mai sirri. A kan tsarin da ba shi da kai ba tare da keychain na OS mai amfani ba, CLI yana komawa zuwa `config.json` tare da yanayin `0600` kuma yana buga gargaɗi na lokaci ɗaya; fitarwa ta tsoho tana kasancewa an gyara ta a wannan yanayin.
+`--include-secrets` yana warware nassoshi na keychain kafin fitarwa kuma ya kasa idan ba za a iya karanta duk wani abin da aka ambata ba. `--no-secrets` kullum yana da fifiko. Ana rubuta fayilolin fitarwa ta atomatik tare da yanayin `0600`. Ɗauki fitarwa mai ɗaukar sirri a matsayin abin sirri. A kan tsarin marasa kai ba tare da maɓalli OS mai amfani ba, CLI ya koma `config.json` tare da yanayin `0600` kuma yana buga gargaɗin lokaci ɗaya; ya rage an gyara fitar da tsoho a wannan yanayin.
 
 ---
 

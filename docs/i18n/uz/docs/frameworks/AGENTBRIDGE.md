@@ -184,18 +184,18 @@ ular Traffic Inspector buferiga yoki biror jurnalga kirishidan **oldin** qoʻlla
 
 ## §3 Sozlash
 
-### MITM serveriga 3.1 Start/stop
+### MITM serveri uchun 3.1 Start/stop
 
 AgentBridge server kartasidan `/dashboard/tools/agent-bridge` da foydalaning:
 
-| Harakat                        | Tavsif                                                                                                                                                                                                                                                                                                                                                                                             |
-| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Serverni ishga tushirish       | 443-portda `src/mitm/server.cjs` yaratadi. Root-CA modelida u birinchi ishga tushganda `ca.crt` yaratadi va sudo paroli mavjud bo'lganda faol sertifikatga ishonadi.                                                                                                                                                                                                                               |
-| Serverni to'xtatish            | Bola jarayonini xushmuomalalik bilan o'chiradi                                                                                                                                                                                                                                                                                                                                                     |
-| Serverni qayta ishga tushiring | + startni to'xtatish (maqsad o'zgarishlarini va qayta tiklangan sertifikatni oladi)                                                                                                                                                                                                                                                                                                                |
-| Ishonch sertifikati            | Faol sertifikatni OS ishonch doʻkoniga oʻrnatadi: root-CA modeli ostida `DATA_DIR/mitm/ca.crt`, eski barg oʻrnatishda `DATA_DIR/mitm/server.crt`                                                                                                                                                                                                                                                   |
-| Sertifikat yuklab olish        | Qo'lda o'rnatish uchun faol sertifikatni yuklab oladi (`omniroute-mitm-ca.crt` = `ca.crt` yoki eski o'rnatishda `omniroute-mitm.crt` = `server.crt` )                                                                                                                                                                                                                                              |
-| Sertifikatni qayta tiklash     | Hech qachon sertifikat modelini o'zgartirmang. Legacy-leaf o'rnatish: yangi `server.crt`/`server.key` ni chiqaradi (unga xizmat ko'rsatish uchun serverni qayta ishga tushiring). Root-CA modeli: `ca.crt`/`ca.key` ni aylantiradi, server ishlayotganda rad etiladi; avval ishonchli eski CA ishonchsiz (sudo paroli kerak) yoki aylanish to'xtatiladi. Mijozlar yangi CA yana ishonishlari kerak |
+| Harakat                        | Tavsif                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Serverni ishga tushirish       | 443-portda `src/mitm/server.cjs` yaratadi. Root-CA modelida u birinchi ishga tushganda `ca.crt` yaratadi va sudo paroli mavjud bo'lganda faol sertifikatga ishonadi.                                                                                                                                                                                                                                           |
+| Serverni to'xtatish            | Bola jarayonini xushmuomalalik bilan o'chiradi                                                                                                                                                                                                                                                                                                                                                                 |
+| Serverni qayta ishga tushiring | + startni to'xtatish (maqsad o'zgarishlarini va qayta tiklangan sertifikatni oladi)                                                                                                                                                                                                                                                                                                                            |
+| Ishonch sertifikati            | Faol sertifikatni OS ishonch doʻkoniga oʻrnatadi: root-CA modeli ostida `DATA_DIR/mitm/ca.crt`, eski barg oʻrnatishda `DATA_DIR/mitm/server.crt`                                                                                                                                                                                                                                                               |
+| Sertifikat yuklab olish        | Qo'lda o'rnatish uchun faol sertifikatni yuklab oladi (`omniroute-mitm-ca.crt` = `ca.crt` yoki eski o'rnatishda `omniroute-mitm.crt` = `server.crt` )                                                                                                                                                                                                                                                          |
+| Sertifikatni qayta tiklash     | Hech qachon sertifikat modelini o'zgartirmang. Legacy-leaf o'rnatish: yangi `server.crt`/`server.key` ni chiqaradi (unga xizmat ko'rsatish uchun serverni qayta ishga tushiring). Root-CA modeli: `ca.crt`/`ca.key` ni aylantiradi, server ishlayotganda rad etiladi; ishonchli eski CA birinchi navbatda ishonchsiz (sudo paroli kerak) yoki aylanish to'xtatiladi. Mijozlar yangi CA yana ishonishlari kerak |
 
 ### 3.2 Sertifikatga ishoning
 
@@ -236,7 +236,7 @@ Yuqoridagi OS-trust + NSS qadami zarur bo‘lib qolmoqda (ba’zi auth oqimlari 
 
 ### 3.3 DNS marshrutlash
 
-Siz tutmoqchi boʻlgan har bir agent uchun uning API xost(lar)i `127.0.0.1` ga oʻrnatilishi kerak. Oʻrnatish ustasida agent uchun DNS almashtirganingizda AgentBridge avtomatik ravishda `/etc/hosts` yozuvlarini boshqaradi.
+Siz tutmoqchi boʻlgan har bir agent uchun uning API xost(lar)i `127.0.0.1` ga oʻrnatilishi kerak. O'rnatish ustasida agent uchun DNS almashtirganingizda AgentBridge avtomatik ravishda `/etc/hosts` yozuvlarini boshqaradi.
 
 GitHub Copilot uchun `/etc/hosts` yozuvlariga misol:
 
@@ -274,7 +274,7 @@ Boshqaruv panelida a** Xizmat va diagnostika** ilgari UI bo'lmagan operatsion MI
 | **Eksport konfiguratsiyasi** | `GET /api/tools/agent-bridge/config`   | Portativ JSON konfiguratsiyasini yuklab oladi (§3.7 ga qarang).                                                                                                                                                        |
 | **Import konfiguratsiyasi**  | `POST /api/tools/agent-bridge/config`  | Oldindan eksport qilingan JSON konfiguratsiyasini yuklaydi (§3.7 ga qarang).                                                                                                                                           |
 
-Har bir agent kartasi ham o'ziga xos xususiyatlarga ega** Standartni tiklash** tugmasi (`POST /api/tools/agent-bridge/agents/{id}/reset`) — bir marta bosish bilan, har bir agent uchun bekor qilinadi, bu faqat o'sha agentning xostlarini buzadi, saqlangan model xaritalarini tozalaydi va `dns_enabled`/`setup_completed` holatini tiklaydi, shuning uchun IDE to'liq qayta ishga tushirilgandan so'ng yana haqiqiy yuqori oqim bilan gaplashadi. Bu qiladi** emas** umumiy MITM serveriga yoki CA ildiziga teging (boshqa agentlar hali ham ularga bog'liq bo'lishi mumkin) — bularga Server kartasi orqali kirish mumkin bo'ladi va** CA olib tashlang** yuqoridagi harakat. Windows da u `ipconfig /flushdns` ham ishga tushiradi, chunki Windows DNS Client xost-fayl yozuvlarini keshlaydi va boshqa hollarda yangi olib tashlangan parokandalikni tashlamaydi.
+Har bir agent kartasi ham o'ziga xosdir** Standartni tiklash** tugmasi (`POST /api/tools/agent-bridge/agents/{id}/reset`) — bir marta bosish bilan, har bir agent uchun bekor qilinadi, bu faqat o'sha agentning xostlarini buzadi, saqlangan model xaritalarini tozalaydi va `dns_enabled`/`setup_completed` holatini tiklaydi, shuning uchun IDE to'liq qayta ishga tushirilgandan so'ng yana haqiqiy yuqori oqim bilan gaplashadi. Bu qiladi** emas** umumiy MITM serveriga yoki CA ildiziga teging (boshqa agentlar hali ham ularga bog'liq bo'lishi mumkin) — bularga Server kartasi orqali kirish mumkin bo'ladi va** CA olib tashlang** yuqoridagi harakat. Windows da u `ipconfig /flushdns` ham ishga tushiradi, chunki Windows DNS Client xost-fayl yozuvlarini keshlaydi va boshqa hollarda yangi olib tashlangan parokandalikni tashlamaydi.
 
 **Diagnostika tekshiruvlari** (`summarizeDiagnostics()` `src/mitm/inspector/diagnostics.ts`). Marshrut har biri uchun samarali zondni ishga tushiradi va mantiqiylarni sof summarizerga o'tkazadi; bitta `healthy` hukmi va har bir muvaffaqiyatsizlikka ishora qaytariladi:
 
@@ -312,7 +312,7 @@ Eksport aniq uchta bo'lakni o'z ichiga oladi (o'rnatilgan standart sozlamalar qa
 }
 ```
 
-**Import harakati** (`POST /api/tools/agent-bridge/config`): chetlab o'tish naqshlari va har bir agent xaritalash** ulgurji almashtiring** ; maxsus xostlar qo'shiladi** bexosdan** (`INSERT OR IGNORE`). Javobda har birining nechtasi qo'llangani haqida xabar beriladi:
+**Import harakati** (`POST /api/tools/agent-bridge/config`): chetlab o'tish naqshlari va har bir agent xaritalash** ulgurji almashtiring** ; maxsus xostlar qo'shiladi** bexosdan** (`INSERT OR IGNORE`). Bitta agent uchun bir xil modelni bir necha marta xaritalashtirgan fayl `400` bilan rad etiladi va hech narsa saqlanmaydi. Javobda har birining nechtasi qo'llangani haqida xabar beriladi:
 
 ```jsonc
 { "ok": true, "bypassPatterns": 1, "customHosts": 1, "agents": 1 }
@@ -471,42 +471,42 @@ Agar AgentBridge tutsa, lekin barcha so'rovlar bajarilmasa:
 
 ---
 
-## §7 API maʼlumotnomasi
+## §7 API ma'lumotnomasi
 
-Barcha yoʻnalishlar `LOCAL_ONLY` (faqat loopback, autentifikatsiyadan oldin majburiy tekshiriladi) va `SPAWN_CAPABLE` hisoblanadi. `src/server/authz/routeGuard.ts` fayliga qarang.
+Barcha marshrutlar `LOCAL_ONLY` (faqat orqaga qaytish, authdan oldin amalga oshiriladi) va `SPAWN_CAPABLE`. `src/server/authz/routeGuard.ts` qarang.
 
-Asosiy yoʻl: `/api/tools/agent-bridge/`
+Asosiy yo'l: `/api/tools/agent-bridge/`
 
-| Metod               | Yoʻl                                           | Tavsif                                                                                                                                            |
-| ------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET                 | `/api/tools/agent-bridge/state`                | Global server holati + har bir agent uchun aniqlash/holat                                                                                         |
-| GET                 | `/api/tools/agent-bridge/agents`               | Roʻyxatdan oʻtgan agentlar roʻyxati (id, nom, hostlar, yaroqlilik, holat)                                                                         |
-| GET                 | `/api/tools/agent-bridge/agents/{id}`          | Bitta agent holati (maqsad konfiguratsiyasi + aniqlash + saqlangan holat)                                                                         |
-| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | Agent uchun `setup_completed` qiymatini yangilash                                                                                                 |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | Agent uchun aniqlash tekshiruvini ishga tushirish (`installed`, `version?`, `path?`)                                                              |
-| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | Agent uchun DNSʼni yoqish/oʻchirish (`{enabled: boolean}`)                                                                                        |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Agent uchun model mosliklari                                                                                                                      |
-| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Model mosliklarini almashtirish                                                                                                                   |
-| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | Standart holatni tiklash: ushbu agentning DNS soxtalashtirishini bekor qilish, mosliklarini tozalash va holatini tiklash (§3.6 ga qarang)         |
-| POST                | `/api/tools/agent-bridge/server`               | Serverni ishga tushirish/toʻxtatish/qayta ishga tushirish (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)                 |
-| GET                 | `/api/tools/agent-bridge/cert`                 | Sertifikat holati (`exists`, `trusted`, `path`)                                                                                                   |
-| POST                | `/api/tools/agent-bridge/cert`                 | MITM ildiz CAʼsiga ishonish (oʻrnatish)                                                                                                           |
-| DELETE              | `/api/tools/agent-bridge/cert`                 | MITM ildiz CAʼsiga ishonchni bekor qilish (olib tashlash) — idempotent (§3.6 ga qarang)                                                           |
-| POST                | `/api/tools/agent-bridge/cert/regenerate`      | Sertifikat modelini oʻzgartirmasdan faol sertifikatni qayta yaratish (eskirgan yakuniy sertifikat yoki ildiz CA rotatsiyasi — §3.1 ga qarang)     |
-| GET                 | `/api/tools/agent-bridge/cert/download`        | Faol PEM sertifikatini yuklab olish uchun oqim orqali uzatish (ildiz CA modelida `ca.crt`, eskirgan yakuniy sertifikat oʻrnatmasida `server.crt`) |
-| GET                 | `/api/tools/agent-bridge/bypass`               | Chetlab oʻtish andozalari roʻyxati (`default` + `user`)                                                                                           |
-| POST                | `/api/tools/agent-bridge/bypass`               | Foydalanuvchi belgilagan chetlab oʻtish andozalarini toʻliq almashtirish                                                                          |
-| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | Foydalanuvchi belgilagan bitta chetlab oʻtish andozasini olib tashlash                                                                            |
-| GET                 | `/api/tools/agent-bridge/diagnose`             | Tutib olish konveyerining oʻz-oʻzini tekshirishi (§3.6 ga qarang)                                                                                 |
-| POST                | `/api/tools/agent-bridge/repair`               | Yetim qolgan MITM tizim holatini bekor qilish (§3.6 ga qarang)                                                                                    |
-| GET                 | `/api/tools/agent-bridge/config`               | Koʻchma konfiguratsiya JSONʼini eksport qilish (§3.7 ga qarang)                                                                                   |
-| POST                | `/api/tools/agent-bridge/config`               | Koʻchma konfiguratsiya JSONʼini import qilish (§3.7 ga qarang)                                                                                    |
-| GET                 | `/api/tools/agent-bridge/upstream-ca`          | Sozlangan yuqori oqim CA yoʻlini olish                                                                                                            |
-| POST                | `/api/tools/agent-bridge/upstream-ca`          | Yuqori oqim CA yoʻlini tekshirish + saqlash                                                                                                       |
-| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | Yuqori oqim CA yoʻlini faqat tekshirish (sinov rejimi) — saqlanmaydi                                                                              |
-| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | TPROXY shaffof-deshlash tutib olish rejimi — `docs/security/MITM-TPROXY-DECRYPT.md` fayliga qarang (git; `/docs` ichiga kompilyatsiya qilinmaydi) |
+| Usul                | Yo'l                                           | Tavsif                                                                                                                           |
+| ------------------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| GET                 | `/api/tools/agent-bridge/state`                | Global server holati + boshiga agent detection/status                                                                            |
+| GET                 | `/api/tools/agent-bridge/agents`               | Roʻyxatdan oʻtgan agentlar roʻyxati (id, ism, xostlar, yashash qobiliyati, davlat)                                               |
+| GET                 | `/api/tools/agent-bridge/agents/{id}`          | Bitta agentning holati (maqsadli konfiguratsiya + aniqlash + saqlangan holat)                                                    |
+| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | Agent uchun `setup_completed` yangilash                                                                                          |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | Agent uchun aniqlash probini ishga tushirish (`installed`, `version?`, `path?`)                                                  |
+| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | agent uchun Enable/disable DNS (`{enabled: boolean}`)                                                                            |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Agent uchun model xaritalar                                                                                                      |
+| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Model xaritalarini almashtiring                                                                                                  |
+| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | Odatiy holatni tiklash: ushbu agentning DNS o'chirish, uning xaritalarini tozalash, holatini tiklash (3.6-bandga qarang)         |
+| POST                | `/api/tools/agent-bridge/server`               | Start/stop/restart server (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)                                |
+| GET                 | `/api/tools/agent-bridge/cert`                 | Sertifikat holati (`exists`, `trusted`, `path`)                                                                                  |
+| POST                | `/api/tools/agent-bridge/cert`                 | MITM root CA ga ishoning (o'rnating).                                                                                            |
+| DELETE              | `/api/tools/agent-bridge/cert`                 | MITM ildizi CA — idempotentga ishonmaslik (olib tashlash) (3.6-bandga qarang)                                                    |
+| POST                | `/api/tools/agent-bridge/cert/regenerate`      | Sertifikat modelini o'zgartirmasdan faol sertifikatni qayta tiklang (eski varaq yoki ildiz-CA aylanish — §3.1 ga qarang)         |
+| GET                 | `/api/tools/agent-bridge/cert/download`        | Yuklab olish uchun faol PEM sertifikatini oqimlash (root-CA modeli ostida `ca.crt`, eski barg oʻrnatishda `server.crt` )         |
+| GET                 | `/api/tools/agent-bridge/bypass`               | Roʻyxatni chetlab oʻtish naqshlari (`default` + `user`)                                                                          |
+| PUT / POST          | `/api/tools/agent-bridge/bypass`               | Foydalanuvchi tomonidan belgilangan chetlab o'tish naqshlarini butunlay almashtiring; server ishga tushganda ularni o'qiydi      |
+| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | Bitta foydalanuvchi tomonidan belgilangan chetlab o'tish naqshini olib tashlang                                                  |
+| GET                 | `/api/tools/agent-bridge/diagnose`             | Quvurni o'z-o'zini sinovdan o'tkazish (3.6-bandga qarang)                                                                        |
+| POST                | `/api/tools/agent-bridge/repair`               | Etim MITM tizimi holatini bekor qilish (3.6-bandga qarang)                                                                       |
+| GET                 | `/api/tools/agent-bridge/config`               | Portativ konfiguratsiyani eksport qilish (3.7- JSON qarang)                                                                      |
+| POST                | `/api/tools/agent-bridge/config`               | Portativ JSON konfiguratsiyasini import qilish (3.7-bandga qarang)                                                               |
+| GET                 | `/api/tools/agent-bridge/upstream-ca`          | Yuqori oqim CA yo'lini sozlang                                                                                                   |
+| POST                | `/api/tools/agent-bridge/upstream-ca`          | Yuqori oqim CA yo‘lida + davom etayotganligini tasdiqlang                                                                        |
+| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | Faqat tasdiqlash (quruq ishga tushirish) yuqori oqim CA yo‘li — davom etmaydi                                                    |
+| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | TPROXY shaffof-shifrini ochish rejimi — qarang `docs/security/MITM-TPROXY-DECRYPT.md` (git; `/docs` ga kompilyatsiya qilinmagan) |
 
-Toʻliq OpenAPI sxemalari: `docs/openapi.yaml` → `AgentBridge` tegi.
+To'liq OpenAPI sxemalari: `docs/openapi.yaml` → teg `AgentBridge`.
 
 ---
 

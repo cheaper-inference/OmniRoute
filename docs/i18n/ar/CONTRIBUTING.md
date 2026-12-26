@@ -166,7 +166,7 @@ refactor(db): consolidate rate limit tables
 npm run test:all
 
 # Single test file (Node.js native test runner — most tests use this)
-node --import tsx/esm --test tests/unit/your-file.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/your-file.test.ts
 
 # Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
 npm run test:scoped            # changes in the last commit (or the working tree)
@@ -224,7 +224,7 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 
 قبل فتح PR، استخدم [المسار الذهبي للمساهمة](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) لتشغيل الحلقة المركزة لما قمت بتغييره. تقع مسؤولية مجموعة الوحدات الكاملة (المقسمة في CI، راجع [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) )، Vitest، وأرضية التغطية والسقاطة (راجع "ملاحظات التغطية" أعلاه)، وبناء الإنتاج على CI— حيث لا يضيف تشغيلها محليًا أي إشارة إلى أن فحوصات PR لن تعطيك بالفعل، وعلى الأجهزة الأصغر يمكن أن تشبع المضيف (#8084):
 
-- قم بتشغيل ملفات الاختبار التي تغطي التغيير الخاص بك: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- قم بتشغيل ملفات الاختبار التي تغطي التغيير الخاص بك: `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts`
 - تشغيل `npm run lint`
 - قم بتضمين أو تحديث الاختبارات الآلية في نفس PR كلما تغير رمز الإنتاج
 - في ملفات `node:test` ، ضع كل مستوى أعلى `await` (مثل `await import(...)`) قبل `test()` / `describe()` الأول: ضمن `--test-force-exit`، لا يمكن أبدًا تشغيل الاختبارات المسجلة بعده بصمت (#18045;forced by `npm run check:test-tla-order`)
@@ -403,7 +403,7 @@ docs/
 
    ```bash
    npm run check:free-catalog-evidence
-   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/catalog-drift-live-manifest.test.ts
    ```
 
 6. افتح PR وأضف `Closes #<issue>` إلى وصفه.

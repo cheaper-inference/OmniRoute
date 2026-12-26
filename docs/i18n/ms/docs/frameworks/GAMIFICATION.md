@@ -783,19 +783,18 @@ Laluan → Prasemakan CORS → Pengesahan badan (Zod) → Pengesahan (extractApi
 
 ## Alat MCP (8)
 
-Didaftarkan dalam `open-sse/mcp-server/` bersama alat sedia ada. Dikhususkan di bawah
-skop kebenaran `gamification`.
+Berdaftar di [gamificationTools.ts](../../open-sse/mcp-server/tools/gamificationTools.ts). Pendaftaran mengisytiharkan `read:gamification` untuk alat baca dan `write:gamification` untuk pemindahan dan penciptaan jemputan. `?` menandakan input yang mungkin ditinggalkan.
 
-| Alat                       | Penerangan                                       | Skema Input                  |           |
-| -------------------------- | ------------------------------------------------ | ---------------------------- | --------- |
-| `gamification_leaderboard` | Dapatkan papan pendahulu bagi skop/tempoh        | `{ scope, period?, limit? }` |
-| `gamification_rank`        | Dapatkan kedudukan pemanggil dan kedudukan jiran | `{ scope }`                  |
-| `gamification_profile`     | Dapatkan ringkasan XP, tahap, gelaran, rentetan  | `{}`                         |
-| `gamification_badges`      | Senaraikan lencana diperoleh atau semua takrif   | `{ earned?: boolean }`       |
-| `gamification_transfer`    | Hantar token kepada pengguna lain                | `{ to, amount }`             |
-| `gamification_invite`      | Jana atau senaraikan kod jemputan                | `{ action: "create"          | "list" }` |
-| `gamification_servers`     | Senaraikan atau sambungkan pelayan komuniti      | `{ action, token? }`         |
-| `gamification_anomalies`   | Lihat laporan anomali (skop pentadbir)           | `{ limit?, since? }`         |
+| alat                       | Penerangan                                                              | Skema Input                                                                                                          |
+| -------------------------- | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `gamification_leaderboard` | Dapatkan kedudukan papan pendahulu untuk skop                           | `scope?` (enum: `global`, `weekly`, `monthly`, `tokens_shared`; `global` lalai ), `limit?` (nombor, 1–100; lalai 50) |
+| `gamification_rank`        | Dapatkan kedudukan kunci API dalam skop papan pendahulu                 | `apiKeyId` (rentetan), `scope?` (enum: `global`, `weekly`, `monthly`, `tokens_shared`; `global` lalai )              |
+| `gamification_profile`     | Dapatkan XP, tahap, tajuk, coretan dan lencana untuk kunci API          | `apiKeyId` (rentetan)                                                                                                |
+| `gamification_badges`      | Senaraikan definisi lencana atau lencana yang diperoleh untuk kunci API | `apiKeyId?` (rentetan), `category?` (rentetan)                                                                       |
+| `gamification_transfer`    | Pindahkan token antara kunci API                                        | `fromApiKeyId` (rentetan), `toApiKeyId` (rentetan), `amount` (nombor positif), `reason?` (rentetan)                  |
+| `gamification_invite`      | Buat token jemputan untuk sambungan pelayan                             | `apiKeyId` (rentetan), `serverUrl?` (rentetan), `maxUses?` (nombor positif; lalai 1)                                 |
+| `gamification_servers`     | Senaraikan pelayan komuniti yang disambungkan                           | `{}`                                                                                                                 |
+| `gamification_anomalies`   | Dapatkan aktiviti XP anomali yang dibenderakan (pentadbir sahaja)       | `{}`                                                                                                                 |
 
 ---
 

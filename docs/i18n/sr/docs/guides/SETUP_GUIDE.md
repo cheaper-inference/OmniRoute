@@ -165,6 +165,8 @@ Chat URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
 Ollama Tags URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
 ```
 
+Дневник захтева и историја коришћења чувају ове путање са `[redacted]` уместо кључа. Обрнути прокси или приступни дневник испред OmniRoute и даље види цео URL, па преферирајте `Authorization` заглавље кад год уређивач може да га пошаље.
+
 Ради са Claude Цоде, Codex CLI, Cursor, Cline, OpenClaw, OpenCode и SDKs компатибилним са ОпенАИ.
 
 #### Аутоматско конфигурисање помоћу `setup-*`

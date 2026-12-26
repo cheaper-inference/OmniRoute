@@ -212,7 +212,7 @@ arayüzü düğmesinin aynı anda tetiklenmesi durumunda yarış koşullarını 
 
 ## 4. API referansı
 
-`/api/services/` kapsamındaki tüm rotalar**LOCAL_ONLY** (yalnızca geridöngü, zor kural #17). Geridöngü olmayan istekler, kimlik doğrulama belirteci ne olursa olsun `403 LOCAL_ONLY` alır.
+`/api/services/` kapsamındaki tüm rotalar**LOCAL_ONLY** (yalnızca geridöngü, kesin kural #17). Geri döngü olmayan istekler, kimlik doğrulama belirteci ne olursa olsun `403 LOCAL_ONLY` alır.
 
 ### 4.1 9Yönlendirici uç noktaları (11 rota)
 
@@ -239,7 +239,7 @@ arayüzü düğmesinin aynı anda tetiklenmesi durumunda yarış koşullarını 
 | `409` | Zaten kuruluyor (kilit basılı tutuluyor)                      |
 | `500` | npm kurulumu başarısız oldu — kolay hata için `message` bakın |
 
-**Notlar:** `execFile('npm', [...])` — kullanır, kabuk yok, enterpolasyon yok (katı kural #13). EACCES hataları dostane mesajlar olarak ortaya çıkar.
+**Notlar:** `execFile('npm', [...])` — kullanır, kabuk yok, enterpolasyon yok ( #13 katı kuralı). EACCES hataları dostane mesajlar olarak ortaya çıkar.
 
 ---
 
@@ -473,6 +473,16 @@ Bifrost, bir Go AI ağ geçidi aktarma arka ucudur (`@maximhq/bifrost`). CLIProx
 
 **Yönlendirme kablolaması:** `BIFROST_BASE_URL` ayarlanmadığında ve denetlenen Bifrost örneği çalışırken, `getBifrostRoutingConfig()` ( `routingBackend.ts` içinde) otomatik olarak `http://127.0.0.1:{port}` URL aktarma tabanı olarak kullanır. Açık `BIFROST_BASE_URL` env her zaman önceliklidir.
 
+**Yerel ardışık düzende kalan istekler:** Bifrost kendi sağlayıcı hesabını seçer. OmniRoute hesabına veya kayıtlarına ihtiyaç duyan talepler OmniRoute kendisi tarafından karşılanır. `/v1/chat/completions` ve `/v1/messages` üzerinde `X-Routing-Fallback: bifrost-ineligible` başlığını taşırlar, ayrıca `OMNIROUTE_RELAY_BACKEND=bifrost`:
+
+- redaksiyon anahtarı açık ( PII isteği, PII yanıtı veya kimlik bilgileri);
+- genel bir ön istek kancası veya eklentinin etkin olması;
+- anahtar oturumu kapatmış veya istek `x-omniroute-no-log` taşıyor;
+- model bir kombo veya `auto` rotasıdır veya anahtar veya istek başka bir modeli düzeltir;
+- API anahtarının izin verilen veya tercih edilen hesapları, giden proxy'si, kota havuzları, eş zamanlı oturum limiti, bütçesi (kendisinin, grubunun veya ekibinin), jeton limiti veya dakika başına veya aylık anahtar kotası vardır.
+
+Böyle bir talebin OmniRoute bir sağlayıcı hesabına ihtiyacı vardır; yalnızca Bifrost konfigürasyonunda bulunan bir hesap bu hesaba hizmet etmez. Sepet çağrılmadan önce bir anahtarın modelleri, uç noktaları, programı ve istek sınırları kontrol edilir.
+
 ---
 
 ### 4.5 Dario uç noktaları (12 rota)
@@ -528,17 +538,17 @@ sing-box, Mux — ile aynı uç nokta şekline sahiptir, `rotate-key` yolu yok, 
 
 | Yöntem | Yol                                          | Tanım                                                                                   |
 | ------ | -------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `POST` | `/api/services/singbox/install`              | + indirin, sabitlenmiş şarkı kutusu sürümünü doğrulayın                                 |
+| `POST` | `/api/services/singbox/install`              | + indirin sabitlenmiş şarkı kutusu sürümünü doğrulayın                                  |
 | `POST` | `/api/services/singbox/start`                | Şarkı kutusunu başlat (`sing-box run -c config.json`)                                   |
 | `POST` | `/api/services/singbox/stop`                 | Şarkı söyleme kutusunu durdur                                                           |
 | `POST` | `/api/services/singbox/restart`              | Şarkı kutusunu yeniden başlat                                                           |
 | `POST` | `/api/services/singbox/update`               | Re-verify/reinstall sabitlenmiş sürüm                                                   |
 | `GET`  | `/api/services/singbox/status`               | Canlı + DB durumu                                                                       |
 | `POST` | `/api/services/singbox/auto-start`           | Otomatik başlatmayı aç/kapat                                                            |
-| `POST` | `/api/services/singbox/auto-restart-adopted` | Kabul edilen (önceden var olan) bir süreç için otomatik yeniden başlatmayı açın/kapatın |
+| `POST` | `/api/services/singbox/auto-restart-adopted` | Kabul edilen (önceden var olan) bir işlem için otomatik yeniden başlatmayı açın/kapatın |
 | `GET`  | `/api/services/singbox/logs`                 | SSE günlük kuyruğu (paylaşılan `[name]/logs` dinamik rota aracılığıyla)                 |
 
-**TPROXY kablolama:** `ensureSingboxTproxy()` (`src/mitm/tproxy/setup.ts`), `config.json` yazar ve `applyTproxy()` TPROXY güvenlik duvarı kurallarını yüklemeden önce denetçiyi başlatır. Denetleyici eksikse veya `running` ulaşamazsa, artık hata seviyesinde kayıt yapar (arızayı sessizce yutmak yerine), böylece operatör, arkasında çalışan bir dinleyici olmadan TPROXY kurallarının uygulandığını anlayabilir.
+**TPROXY kablolama:** `ensureSingboxTproxy()` (`src/mitm/tproxy/setup.ts`), `config.json` yazar ve `applyTproxy()` TPROXY güvenlik duvarı kurallarını yüklemeden önce denetçiyi başlatır. Denetleyici eksikse veya `running` ulaşamazsa, artık hata düzeyinde kayıt yapar (arızayı sessizce yutmak yerine), böylece operatör, arkasında çalışan bir dinleyici olmadan TPROXY kurallarının uygulandığını anlayabilir.
 
 ---
 
@@ -558,9 +568,7 @@ Bu vekil:
 - Yanıttan `set-cookie`, `content-security-policy`, `x-frame-options`, `cross-origin-*` çıkarılır
 - `<base href>` enjekte etmek ve mutlak yolları normalleştirmek için HTML yanıtlarını yeniden yazar (`/foo` → `/dashboard/.../embed/foo`)
 
-Gömülü kontrol paneli için WebSocket yükseltmeleri, özel bir bağlantı noktasındaki yardımcı bir sunucu tarafından gerçekleştirilir (bkz. `src/lib/services/embedWsProxy.ts`).
-
-Her yükseltme, HTTP yerleştirme rotasıyla aynı kurallarla tünel açılmadan önce yetkilendirilir: eş, ters proxy yönlendirme başlığı olmadan geridöngü olmalıdır, bir tarayıcı `Origin` bir kontrol paneli kaynağı olmalıdır (`LIVE_WS_ALLOWED_ORIGINS` / `LIVE_WS_ALLOWED_HOSTS`, geridöngü varsayılanlarını genişletir) ve kontrol panelinde oturum açma devre dışı bırakılmadığı sürece arayan kişinin bir kontrol paneli oturumuna veya yönetim kapsamı API anahtarına ihtiyacı vardır.
+Gömülü kontrol paneli için WebSocket yükseltmeleri, özel bir bağlantı noktasındaki yardımcı bir sunucu tarafından gerçekleştirilir (bkz. `src/lib/services/embedWsProxy.ts`). Her yükseltme, HTTP yerleştirme rotasıyla aynı kurallarla tünel açılmadan önce yetkilendirilir: eş, ters proxy yönlendirme başlığı olmadan geridöngü olmalıdır, bir tarayıcı `Origin` bir kontrol paneli kaynağı olmalıdır (`LIVE_WS_ALLOWED_ORIGINS` / `LIVE_WS_ALLOWED_HOSTS` geridöngü varsayılanlarını genişletir) ve kontrol panelinde oturum açma devre dışı bırakılmadığı sürece arayan kişinin bir kontrol paneli oturumuna veya yönetim kapsamı API anahtarına ihtiyacı vardır.
 
 **Güvenlik:** Gömülü proxy yolları `LOCAL_ONLY_API_PREFIXES` altında sınıflandırılır ve yalnızca geridöngüden erişilebilir. Cloudflare/Ngrok tüneli aracılığıyla JWT elde eden bir saldırgan, yerleşik hizmetlere proxy olarak erişemez.
 

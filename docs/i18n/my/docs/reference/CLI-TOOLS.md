@@ -6,11 +6,11 @@
 
 OmniRoute သီးခြား ဒိုင်ခွက်စာမျက်နှာ သုံးခုတွင် ပျံ့နှံ့နေသော CLI ကိရိယာ အမျိုးအစားသုံးမျိုးဖြင့် ပေါင်းစပ်သည်-
 
-| စာမျက်နှာ         | လမ်းကြောင်း             | အယူအဆ                                                                                                            | ရေတွက်ပါ။            |
-| ----------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------- | -------------------- |
-| **CLI ကုဒ်**      | `/dashboard/cli-code`   | သင် OmniRoute တွင်ညွှန်ပြသော ကုဒ်ရေးကိရိယာများ (Client → CLI → OmniRoute → ပံ့ပိုးသူ)                            | 26                   |
-| **CLI ဂျင့်များ** | `/dashboard/cli-agents` | OmniRoute တွင် သင်ညွှန်ပြသော ကိုယ်ပိုင်အုပ်ချုပ်ခွင့်ရအေးဂျင့်များ (တူညီသောစီးဆင်းမှု၊ ပိုမိုကျယ်ပြန့်သောနယ်ပယ်) | 11                   |
-| **ACP ဂျင့်များ** | `/dashboard/acp-agents` | stdio/ACP (ပြောင်းပြန်စီးဆင်းမှု) မှတဆင့် backend အဖြစ် OmniRoute ပေါက်သောCLIs                                   | registry ကိုကြည့်ပါ။ |
+| စာမျက်နှာ         | လမ်းကြောင်း               | အယူအဆ                                                                         | ရေတွက်ပါ။          |
+| --------------- | ----------------------- | ---------------------------------------------------------------------------- | ---------------- |
+| **CLI ကုဒ်**      | `/dashboard/cli-code`   | သင် OmniRoute တွင်ညွှန်ပြသော ကုဒ်ရေးကိရိယာများ (Client → CLI → OmniRoute → ပံ့ပိုးသူ)       | 26               |
+| **CLI ဂျင့်များ** | `/dashboard/cli-agents` | OmniRoute တွင် သင်ညွှန်ပြသော ကိုယ်ပိုင်အုပ်ချုပ်ခွင့်ရအေးဂျင့်များ (တူညီသောစီးဆင်းမှု၊ ပိုမိုကျယ်ပြန့်သောနယ်ပယ်) | 11               |
+| **ACP ဂျင့်များ** | `/dashboard/acp-agents` | stdio/ACP (ပြောင်းပြန်စီးဆင်းမှု) မှတဆင့် backend အဖြစ် OmniRoute ပေါက်သောCLIs          | registry ကိုကြည့်ပါ။ |
 
 အမွေအနှစ်လမ်းကြောင်းများ 308 မှတဆင့် ပြန်ညွှန်းသည်- `/dashboard/cli-tools` → `/dashboard/cli-code`, `/dashboard/agents` → `/dashboard/acp-agents`.
 
@@ -72,14 +72,14 @@ OmniRoute ကွန်တိန်နာအတွင်း လုပ်ဆော
 
 Entry တစ်ခုစီတွင် အောက်ပါ field များ ပါဝင်သည် (`src/shared/schemas/cliCatalog.ts` တွင် သတ်မှတ်ထားသည်)-
 
-| Field                                           | Type                                                         | Description                                                  |
-| ----------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------ |
-| `category`                                      | `"code" \| "agent"`                                          | Tool ပေါ်လာမည့် page                                         |
-| `vendor`                                        | `string`                                                     | Tool ၏ မူလရင်းမြစ် ("Anthropic", "OSS (P. Gauthier)")        |
+| Field                                           | Type                                                         | Description                                        |
+| ----------------------------------------------- | ------------------------------------------------------------ | -------------------------------------------------- |
+| `category`                                      | `"code" \| "agent"`                                          | Tool ပေါ်လာမည့် page                                  |
+| `vendor`                                        | `string`                                                     | Tool ၏ မူလရင်းမြစ် ("Anthropic", "OSS (P. Gauthier)") |
 | `acpSpawnable`                                  | `boolean`                                                    | ACP Agent အဖြစ်လည်း အသုံးပြုနိုင်ခြင်း (badge ပြသသည်)        |
-| `baseUrlSupport`                                | `"full" \| "partial" \| "none"`                              | စိတ်ကြိုက် endpoint ပံ့ပိုးမှုအဆင့်။ `"none"` = MITM backlog |
-| `configType`                                    | `"env" \| "custom" \| "guide" \| "custom-builder" \| "mitm"` | Configuration ပြုလုပ်သည့် ယန္တရား                            |
-| `id`, `name`, `color`, `description`, `docsUrl` | standard                                                     | အဓိကပြသမှု field များ                                        |
+| `baseUrlSupport`                                | `"full" \| "partial" \| "none"`                              | စိတ်ကြိုက် endpoint ပံ့ပိုးမှုအဆင့်။ `"none"` = MITM backlog    |
+| `configType`                                    | `"env" \| "custom" \| "guide" \| "custom-builder" \| "mitm"` | Configuration ပြုလုပ်သည့် ယန္တရား                        |
+| `id`, `name`, `color`, `description`, `docsUrl` | standard                                                     | အဓိကပြသမှု field များ                                 |
 
 `baseUrlSupport: "none"` ပါသော entry များကို dashboard page များတွင် **မပြသပါ** — ၎င်းတို့ကို plan 11 အတွက် MITM backlog တွင် စာရင်းသွင်းထားသည် (`_tasks/features-v3.8.6/refactorpages/_orchestration/_plan11-mitm-backlog.md` ကို ကြည့်ပါ)။
 
@@ -88,12 +88,12 @@ Entry တစ်ခုစီတွင် အောက်ပါ field များ
 Catalog တွင် စာရင်းသွင်းထားသော tool တိုင်းကို ရှာဖွေသိရှိနိုင်ခြင်း၊ ပြင်ဆင်သတ်မှတ်နိုင်ခြင်း သို့မဟုတ် စတင်အသုံးပြုနိုင်ခြင်း မရှိပါ။ အဆင့်တစ်ခုစီတွင်
 ကြေညာသတ်မှတ်သည့် အရင်းအမြစ်တစ်ခုစီရှိပြီး drift test က ၎င်းတို့ကို တစ်ပြေးညီဖြစ်နေစေသည်-
 
-| Tier                       | Meaning                                                                     | Declared in                                                       |
-| -------------------------- | --------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| **စာရင်းသွင်းထားမှု**      | Dashboard catalog တွင် ပေါ်လာသည် (အမည်၊ vendor၊ docs၊ config type)          | `src/shared/constants/cliTools.ts` (`CLI_TOOLS`)                  |
-| **ရှာဖွေသိရှိနိုင်မှု**    | Binary/config ရှာဖွေသိရှိခြင်း၊ health check များ၊ config path များ         | `src/shared/services/cliRuntime.ts` (`CLI_TOOLS` runtime catalog) |
-| **ပြင်ဆင်သတ်မှတ်နိုင်မှု** | `omniroute configure <cli>` က ပံ့ပိုးသည် (setup recipe ရှိသည်)              | `bin/cli/cli-manifest.mjs` (`configure: true`)                    |
-| **စတင်အသုံးပြုနိုင်မှု**   | `omniroute run <target>` က ပံ့ပိုးသည် (env/args ထည့်သွင်းမှု သတ်မှတ်ထားသည်) | `bin/cli/cli-manifest.mjs` (`run: true`)                          |
+| Tier             | Meaning                                                       | Declared in                                                       |
+| ---------------- | ------------------------------------------------------------- | ----------------------------------------------------------------- |
+| **စာရင်းသွင်းထားမှု** | Dashboard catalog တွင် ပေါ်လာသည် (အမည်၊ vendor၊ docs၊ config type) | `src/shared/constants/cliTools.ts` (`CLI_TOOLS`)                  |
+| **ရှာဖွေသိရှိနိုင်မှု**    | Binary/config ရှာဖွေသိရှိခြင်း၊ health check များ၊ config path များ | `src/shared/services/cliRuntime.ts` (`CLI_TOOLS` runtime catalog) |
+| **ပြင်ဆင်သတ်မှတ်နိုင်မှု** | `omniroute configure <cli>` က ပံ့ပိုးသည် (setup recipe ရှိသည်)        | `bin/cli/cli-manifest.mjs` (`configure: true`)                    |
+| **စတင်အသုံးပြုနိုင်မှု**  | `omniroute run <target>` က ပံ့ပိုးသည် (env/args ထည့်သွင်းမှု သတ်မှတ်ထားသည်)  | `bin/cli/cli-manifest.mjs` (`run: true`)                          |
 
 `bin/cli/cli-manifest.mjs` သည် CLI command
 မျက်နှာပြင်များအတွက် တရားဝင် executable manifest ဖြစ်သည်- `run`၊ `configure` နှင့် shell-completion generator များအားလုံးသည် ၎င်းတို့၏
@@ -109,36 +109,36 @@ catalog၊ UI catalog နှင့် consumer မျက်နှာပြင်
 
 `/dashboard/cli-code` တွင်ပေါ်လာသည့်ကိရိယာအားလုံး။ `baseUrlSupport: none` ရှိသောသူများကို MITM သို့မဟုတ် စိတ်ကြိုက်အခြေခံ URL အစား လက်စွဲလမ်းညွှန်ဖြင့် ကြိုးဖြင့် သွယ်ထားသည်
 
-| id              | နာမည်                   | ရောင်းချသူ                | baseUrlSupport | configType           | acpSpawnable |
-| --------------- | ----------------------- | ------------------------- | -------------- | -------------------- | ------------ |
-| လော့ဒ်          | Claude ကုဒ်             | Anthropic                 | အပြည့်         | env                  | အမှန်        |
-| codex           | OpenAI Codex CLI        | OpenAI                    | အပြည့်         | စိတ်ကြိုက်           | အမှန်        |
-| zcode           | ZCode (GLM Coding Plan) | Z.ai                      | မရှိ           | စိတ်ကြိုက်           | အတုအယောင်    |
-| ဆေးခန်း         | Cline                   | OSS (ကလော့ဒ် ဒက်ဗ်ဟောင်း) | အပြည့်         | စိတ်ကြိုက်           | အမှန်        |
-| ကီလို           | ကီလိုကုဒ်               | Kilo-Org                  | အပြည့်         | စိတ်ကြိုက်           | အတုအယောင်    |
-| ရို             | Roo Code                | ရို (OSS)                 | အပြည့်         | လမ်းညွှန်            | အတုအယောင်    |
-| ဆက်ရန်          | ဆက်ရန်                  | ဆက်ရန်။dev                | အပြည့်         | လမ်းညွှန်            | အတုအယောင်    |
-| ကူညီသူ          | အကူအညီပေးသူ             | OSS (P. Gauthier)         | အပြည့်         | လမ်းညွှန်            | အမှန်        |
-| ဖောက်လုပ်ခြင်း။ | ForgeCode               | ခန္တီအမည် HQ              | အပြည့်         | စိတ်ကြိုက်           | အမှန်        |
-| jcode           | jcode                   | 1jehuang (OSS)            | အပြည့်         | စိတ်ကြိုက်           | အတုအယောင်    |
-| deepseek-tui    | DeepSeek TUI            | Hunter Bown (OSS)         | အပြည့်         | စိတ်ကြိုက်           | အတုအယောင်    |
-| codewhale       | CodeWhale               | Hmbown (OSS)              | အပြည့်         | စိတ်ကြိုက်           | အတုအယောင်    |
-| opencode        | OpenCode                | ကွဲလွဲမှု (SST ဟောင်း)    | အပြည့်         | လမ်းညွှန်            | အမှန်        |
-| droid           | စက်ရုံ Droid            | စက်ရုံ AI                 | တစိတ်တပိုင်း   | လမ်းညွှန်            | အတုအယောင်    |
-| ကော်ပီလော့      | GitHub Copilot CLI      | GitHub/MS                 | အပြည့်         | စိတ်ကြိုက်           | အတုအယောင်    |
-| cursor-cli      | Cursor CLI              | ဘယ်နေရာမဆို               | တစိတ်တပိုင်း   | လမ်းညွှန်            | အမှန်        |
-| အနံ့            | အနံ့                    | leonardcser (OSS)         | အပြည့်         | စိတ်ကြိုက်           | အတုအယောင်    |
-| pi              | Pi (pi-coding-agent)    | M. Zechner (OSS)          | အပြည့်         | စိတ်ကြိုက်           | အတုအယောင်    |
-| Grok-Build      | Grok တည်ဆောက်ခြင်း။     | xAI                       | အပြည့်         | စိတ်ကြိုက်           | အတုအယောင်    |
-| နှိပ်စက်ခြင်း။  | နှိပ်စက်သည်။            | OSS (ကျက်သရေ)             | အပြည့်         | စိတ်ကြိုက်           | အတုအယောင်    |
-| qwen            | Qwen ကုဒ်               | Alibaba                   | အပြည့်         | လမ်းညွှန်            | အမှန်        |
-| openclaude      | OpenClaude              | Gitlawb (OSS)             | အပြည့်         | လမ်းညွှန်            | အတုအယောင်    |
-| zed             | Zed                     | Zed စက်မှုလုပ်ငန်း        | အပြည့်         | လမ်းညွှန်            | အတုအယောင်    |
-| cursor          | Cursor                  | ဘယ်နေရာမဆို               | မရှိ           | လမ်းညွှန်            | အတုအယောင်    |
-| ဒြပ်ဆွဲအား      | Antigravity             | Google                    | မရှိ           | mitm                 | အတုအယောင်    |
-| Hermes          | Hermes                  | Nous သုတေသန               | မရှိ           | လမ်းညွှန်            | အတုအယောင်    |
-| ကီရို           | Kiro AI                 | Amazon                    | မရှိ           | mitm                 | အတုအယောင်    |
-| စိတ်ကြိုက်      | စိတ်ကြိုက် CLI          | —                         | အပြည့်         | စိတ်ကြိုက်တည်ဆောက်သူ | အတုအယောင်    |
+| id           | နာမည်                    | ရောင်းချသူ             | baseUrlSupport | configType   | acpSpawnable |
+| ------------ | ----------------------- | -------------------- | -------------- | ------------ | ------------ |
+| လော့ဒ်         | Claude ကုဒ်               | Anthropic            | အပြည့်           | env          | အမှန်          |
+| codex        | OpenAI Codex CLI        | OpenAI               | အပြည့်           | စိတ်ကြိုက်        | အမှန်          |
+| zcode        | ZCode (GLM Coding Plan) | Z.ai                 | မရှိ             | စိတ်ကြိုက်        | အတုအယောင်      |
+| ဆေးခန်း       | Cline                   | OSS (ကလော့ဒ် ဒက်ဗ်ဟောင်း) | အပြည့်           | စိတ်ကြိုက်        | အမှန်          |
+| ကီလို           | ကီလိုကုဒ်                    | Kilo-Org             | အပြည့်           | စိတ်ကြိုက်        | အတုအယောင်      |
+| ရို            | Roo Code                | ရို (OSS)              | အပြည့်           | လမ်းညွှန်        | အတုအယောင်      |
+| ဆက်ရန်         | ဆက်ရန်                    | ဆက်ရန်။dev             | အပြည့်           | လမ်းညွှန်        | အတုအယောင်      |
+| ကူညီသူ          | အကူအညီပေးသူ                | OSS (P. Gauthier)    | အပြည့်           | လမ်းညွှန်        | အမှန်          |
+| ဖောက်လုပ်ခြင်း။  | ForgeCode               | ခန္တီအမည် HQ            | အပြည့်           | စိတ်ကြိုက်        | အမှန်          |
+| jcode        | jcode                   | 1jehuang (OSS)       | အပြည့်           | စိတ်ကြိုက်        | အတုအယောင်      |
+| deepseek-tui | DeepSeek TUI            | Hunter Bown (OSS)    | အပြည့်           | စိတ်ကြိုက်        | အတုအယောင်      |
+| codewhale    | CodeWhale               | Hmbown (OSS)         | အပြည့်           | စိတ်ကြိုက်        | အတုအယောင်      |
+| opencode     | OpenCode                | ကွဲလွဲမှု (SST ဟောင်း)      | အပြည့်           | လမ်းညွှန်        | အမှန်          |
+| droid        | စက်ရုံ Droid               | စက်ရုံ AI               | တစိတ်တပိုင်း        | လမ်းညွှန်        | အတုအယောင်      |
+| ကော်ပီလော့      | GitHub Copilot CLI      | GitHub/MS            | အပြည့်           | စိတ်ကြိုက်        | အတုအယောင်      |
+| cursor-cli   | Cursor CLI              | ဘယ်နေရာမဆို             | တစိတ်တပိုင်း        | လမ်းညွှန်        | အမှန်          |
+| အနံ့           | အနံ့                      | leonardcser (OSS)    | အပြည့်           | စိတ်ကြိုက်        | အတုအယောင်      |
+| pi           | Pi (pi-coding-agent)    | M. Zechner (OSS)     | အပြည့်           | စိတ်ကြိုက်        | အတုအယောင်      |
+| Grok-Build   | Grok တည်ဆောက်ခြင်း။        | xAI                  | အပြည့်           | စိတ်ကြိုက်        | အတုအယောင်      |
+| နှိပ်စက်ခြင်း။    | နှိပ်စက်သည်။                 | OSS (ကျက်သရေ)         | အပြည့်           | စိတ်ကြိုက်        | အတုအယောင်      |
+| qwen         | Qwen ကုဒ်                 | Alibaba              | အပြည့်           | လမ်းညွှန်        | အမှန်          |
+| openclaude   | OpenClaude              | Gitlawb (OSS)        | အပြည့်           | လမ်းညွှန်        | အတုအယောင်      |
+| zed          | Zed                     | Zed စက်မှုလုပ်ငန်း         | အပြည့်           | လမ်းညွှန်        | အတုအယောင်      |
+| cursor       | Cursor                  | ဘယ်နေရာမဆို             | မရှိ             | လမ်းညွှန်        | အတုအယောင်      |
+| ဒြပ်ဆွဲအား      | Antigravity             | Google               | မရှိ             | mitm         | အတုအယောင်      |
+| Hermes       | Hermes                  | Nous သုတေသန           | မရှိ             | လမ်းညွှန်        | အတုအယောင်      |
+| ကီရို           | Kiro AI                 | Amazon               | မရှိ             | mitm         | အတုအယောင်      |
+| စိတ်ကြိုက်        | စိတ်ကြိုက် CLI               | —                    | အပြည့်           | စိတ်ကြိုက်တည်ဆောက်သူ | အတုအယောင်      |
 
 `baseUrlSupport: "partial"` ပါသော ကိရိယာများသည် ဒက်ရှ်ဘုတ်ကတ်တွင် "⚠ Base URL parcial" တံဆိပ်ကို ပြသသည်။
 ---
@@ -147,19 +147,19 @@ catalog၊ UI catalog နှင့် consumer မျက်နှာပြင်
 
 `/dashboard/cli-agents` တွင်ပေါ်လာသောကိုယ်ပိုင်အုပ်ချုပ်ခွင့်ရအေးဂျင့်များ
 
-| id                  | နာမည်            | ရောင်းချသူ                   | baseUrl ပံ့ပိုးမှု | acp ပေါက်နိုင်သော |
-| ------------------- | ---------------- | ---------------------------- | ------------------ | ----------------- |
-| hermes-အေးဂျင့်     | Hermes အေးဂျင့်  | Nous သုတေသန                  | အပြည့်             | အတုအယောင်         |
-| openclaw            | OpenClaw         | OSS (P. Steinberger)         | အပြည့်             | မှန်ပါတယ်။        |
-| ဘဲငန်း              | ဘဲငန်း           | ဘလောက်/ Linux ဖောင်ဒေးရှင်း  | အပြည့်             | မှန်ပါတယ်။        |
-| စကားပြန်            | စကားပြန်ဖွင့်ပါ။ | OSS                          | အပြည့်             | မှန်ပါတယ်။        |
-| ရုန်းသည်။           | Warp AI          | Warp Inc.                    | တစိတ်တပိုင်း       | မှန်ပါတယ်။        |
-| အေးဂျင့်-ကုန်းပတ်   | အေးဂျင့် Deck    | Asheshgoplani (OSS)          | အပြည့်             | အတုအယောင်         |
-| omp                 | အို ငါ့ပီ        | OSS                          | အပြည့်             | မှန်ပါတယ်။        |
-| လတ္တာ               | Letta CLI        | Letta                        | အပြည့်             | အတုအယောင်         |
-| အဓိက-အေးဂျင့်       | Prime Agent      | Prime Intellect (OSS)        | အပြည့်             | အတုအယောင်         |
-| 5 ငုပ်              | 5 ငုပ်           | OSS (5dive-ai)               | အပြည့်             | အတုအယောင်         |
-| အဘယ်ကြောင့်ကုဒ်များ | WhyCodes         | ဘာကြောင့် ကော်ပိုရေးရှင်းလဲ။ | အပြည့်             | အတုအယောင်         |
+| id             | နာမည်          | ရောင်းချသူ                | baseUrl ပံ့ပိုးမှု | acp ပေါက်နိုင်သော |
+| -------------- | ------------- | ----------------------- | ------------ | ------------- |
+| hermes-အေးဂျင့်  | Hermes အေးဂျင့် | Nous သုတေသန              | အပြည့်         | အတုအယောင်       |
+| openclaw       | OpenClaw      | OSS (P. Steinberger)    | အပြည့်         | မှန်ပါတယ်။       |
+| ဘဲငန်း           | ဘဲငန်း          | ဘလောက်/ Linux ဖောင်ဒေးရှင်း | အပြည့်         | မှန်ပါတယ်။       |
+| စကားပြန်        | စကားပြန်ဖွင့်ပါ။  | OSS                     | အပြည့်         | မှန်ပါတယ်။       |
+| ရုန်းသည်။         | Warp AI       | Warp Inc.               | တစိတ်တပိုင်း      | မှန်ပါတယ်။       |
+| အေးဂျင့်-ကုန်းပတ်   | အေးဂျင့် Deck   | Asheshgoplani (OSS)     | အပြည့်         | အတုအယောင်       |
+| omp            | အို ငါ့ပီ         | OSS                     | အပြည့်         | မှန်ပါတယ်။       |
+| လတ္တာ           | Letta CLI     | Letta                   | အပြည့်         | အတုအယောင်       |
+| အဓိက-အေးဂျင့်     | Prime Agent   | Prime Intellect (OSS)   | အပြည့်         | အတုအယောင်       |
+| 5 ငုပ်           | 5 ငုပ်          | OSS (5dive-ai)          | အပြည့်         | အတုအယောင်       |
+| အဘယ်ကြောင့်ကုဒ်များ | WhyCodes      | ဘာကြောင့် ကော်ပိုရေးရှင်းလဲ။    | အပြည့်         | အတုအယောင်       |
 
 ---
 
@@ -173,12 +173,12 @@ catalog၊ UI catalog နှင့် consumer မျက်နှာပြင်
 
 အောက်ပါ CLI များသည် စိတ်ကြိုက် base URL ကို မူလပုံစံအတိုင်း ပံ့ပိုးမထားသည့်အပြင် CLI Code သို့မဟုတ် CLI Agents စာမျက်နှာများတွင်လည်း **စာရင်းသွင်းမထားပါ**။ ၎င်းတို့သည် အစီအစဉ် 11 ရှိ MITM ကြားဖြတ်ဖမ်းယူမှုအတွက် ထည့်သွင်းစဉ်းစားမည့်အရာများဖြစ်သည်-
 
-| CLI                 | အကြောင်းရင်း                                                                        |
-| ------------------- | ----------------------------------------------------------------------------------- |
+| CLI                 | အကြောင်းရင်း                                                             |
+| ------------------- | ---------------------------------------------------------------------- |
 | windsurf            | BYOK ကို ရွေးချယ်ထားသော Claude model များ + ကုမ္ပဏီ URL/token အတွက်သာ ကန့်သတ်ထားသည် |
-| amp                 | ပိတ်ထားသော ecosystem (Sourcegraph)                                                  |
-| amazon-q / kiro-cli | AWS SSO auth ကိုသုံးပြီး စိတ်ကြိုက် URL မရှိပါ                                      |
-| cowork              | Anthropic Desktop ဖြစ်ပြီး ပြင်ဆင်သတ်မှတ်နိုင်သော endpoint မရှိပါ                   |
+| amp                 | ပိတ်ထားသော ecosystem (Sourcegraph)                                       |
+| amazon-q / kiro-cli | AWS SSO auth ကိုသုံးပြီး စိတ်ကြိုက် URL မရှိပါ                                     |
+| cowork              | Anthropic Desktop ဖြစ်ပြီး ပြင်ဆင်သတ်မှတ်နိုင်သော endpoint မရှိပါ                  |
 
 အပြည့်အစုံ အပြန်အလှန်ကိုးကားချက်အတွက် `_tasks/features-v3.8.6/refactorpages/_orchestration/_plan11-mitm-backlog.md` ကို ကြည့်ပါ။
 
@@ -222,16 +222,16 @@ interface ToolBatchStatus {
 
 `configType: "custom"` ပါသော ကိရိယာအသစ်များတွင် သီးခြားဆက်တင် API လမ်းကြောင်းများ ရှိသည်-
 
-| လမ်းကြောင်း                                 | ကိရိယာ                                                                     |
-| ------------------------------------------- | -------------------------------------------------------------------------- |
-| `POST /api/cli-tools/forge-settings`        | ForgeCode (.forge.toml)                                                    |
-| `POST /api/cli-tools/jcode-settings`        | jcode (--base-url အလံ)                                                     |
-| `POST /api/cli-tools/deepseek-tui-settings` | DeepSeek TUI (OPENAI_BASE_URL၊ အမွေအနှစ်)                                  |
-| `POST /api/cli-tools/codewhale-settings`    | CodeWhale (OPENAI_BASE_URL၊ မူလ + အမွေအနှစ် `~/.deepseek` စင့်ခ်လုပ်ခြင်း) |
-| `POST /api/cli-tools/smelt-settings`        | အနံ့                                                                       |
-| `POST /api/cli-tools/pi-settings`           | Pi coding အေးဂျင့် (`~/.pi/agent/models.json`၊ `providers.omniroute`)      |
-| `POST /api/cli-tools/grok-build-settings`   | Grok တည်ဆောက်ခြင်း (~/.grok/config.toml, `[model.omniroute]`)              |
-| `POST /api/cli-tools/qwen-settings`         | Qwen ကုဒ် (`~/.qwen/settings.json` + သီးသန့် `.env` သော့)                  |
+| လမ်းကြောင်း                                   | ကိရိယာ                                                                |
+| ------------------------------------------- | ------------------------------------------------------------------- |
+| `POST /api/cli-tools/forge-settings`        | ForgeCode (.forge.toml)                                             |
+| `POST /api/cli-tools/jcode-settings`        | jcode (--base-url အလံ)                                               |
+| `POST /api/cli-tools/deepseek-tui-settings` | DeepSeek TUI (OPENAI_BASE_URL၊ အမွေအနှစ်)                              |
+| `POST /api/cli-tools/codewhale-settings`    | CodeWhale (OPENAI_BASE_URL၊ မူလ + အမွေအနှစ် `~/.deepseek` စင့်ခ်လုပ်ခြင်း)    |
+| `POST /api/cli-tools/smelt-settings`        | အနံ့                                                                  |
+| `POST /api/cli-tools/pi-settings`           | Pi coding အေးဂျင့် (`~/.pi/agent/models.json`၊ `providers.omniroute`) |
+| `POST /api/cli-tools/grok-build-settings`   | Grok တည်ဆောက်ခြင်း (~/.grok/config.toml, `[model.omniroute]`)          |
+| `POST /api/cli-tools/qwen-settings`         | Qwen ကုဒ် (`~/.qwen/settings.json` + သီးသန့် `.env` သော့)                 |
 
 လမ်းကြောင်းများအားလုံးသည် အမှားအယွင်းတုံ့ပြန်မှုအတွက် `sanitizeErrorMessage()` အသုံးပြုသည် (Hard Rule #12)။
 
@@ -258,19 +258,19 @@ interface ToolBatchStatus {
 
 ### မျှဝေအသုံးပြုသော UI Component များ (`src/shared/components/cli/`)
 
-| File                    | ရည်ရွယ်ချက်                                                        |
-| ----------------------- | ------------------------------------------------------------------ |
+| File                    | ရည်ရွယ်ချက်                                                  |
+| ----------------------- | -------------------------------------------------------- |
 | `CliToolCard.tsx`       | အသိဉာဏ်ရှိသော status card (ရှာဖွေသတ်မှတ်ခြင်း + config + endpoint) |
-| `CliConceptCard.tsx`    | Page တစ်ခုချင်းစီအလိုက် concept ရှင်းလင်းချက် card                 |
-| `CliComparisonCard.tsx` | CLI အမျိုးအစားများအကြား ကော်လံသုံးခုဖြင့် နှိုင်းယှဉ်မှု           |
-| `BaseUrlSelect.tsx`     | Endpoint dropdown (Local/Cloud/Custom)                             |
-| `ApiKeySelect.tsx`      | API key ရွေးချယ်ကိရိယာ                                             |
-| `ManualConfigModal.tsx` | ကူးယူနိုင်သော config snippet modal                                 |
+| `CliConceptCard.tsx`    | Page တစ်ခုချင်းစီအလိုက် concept ရှင်းလင်းချက် card                  |
+| `CliComparisonCard.tsx` | CLI အမျိုးအစားများအကြား ကော်လံသုံးခုဖြင့် နှိုင်းယှဉ်မှု                  |
+| `BaseUrlSelect.tsx`     | Endpoint dropdown (Local/Cloud/Custom)                   |
+| `ApiKeySelect.tsx`      | API key ရွေးချယ်ကိရိယာ                                       |
+| `ManualConfigModal.tsx` | ကူးယူနိုင်သော config snippet modal                            |
 
 ### မျှဝေအသုံးပြုသော Hook (`src/shared/hooks/cli/`)
 
-| File                      | ရည်ရွယ်ချက်                                                                        |
-| ------------------------- | ---------------------------------------------------------------------------------- |
+| File                      | ရည်ရွယ်ချက်                                                               |
+| ------------------------- | --------------------------------------------------------------------- |
 | `useToolBatchStatuses.ts` | `/api/cli-tools/all-statuses` ကို ရယူပြီး loading/refresh state ကို စီမံခန့်ခွဲသည် |
 
 ---
@@ -279,12 +279,12 @@ interface ToolBatchStatus {
 
 အစီအစဉ် 14 F9 တွင် namespace အသစ်များကို ထည့်သွင်းထားသည်-
 
-| Namespace   | ရည်ရွယ်ချက်                                                                                                 |
-| ----------- | ----------------------------------------------------------------------------------------------------------- |
+| Namespace   | ရည်ရွယ်ချက်                                                                           |
+| ----------- | --------------------------------------------------------------------------------- |
 | `cliCommon` | မျှဝေသုံးစွဲသည့် စာသားများ (ကတ်အညွှန်းများ၊ အယူအဆ/နှိုင်းယှဉ်ချက် စာသားများ၊ အသေးစိတ်စာမျက်နှာ အညွှန်းများ) |
-| `cliCode`   | CLI Code စာမျက်နှာ၏ စာသားများ                                                                               |
-| `cliAgents` | CLI Agents စာမျက်နှာ၏ စာသားများ                                                                             |
-| `acpAgents` | ACP Agents စာမျက်နှာ၏ စာသားများ                                                                             |
+| `cliCode`   | CLI Code စာမျက်နှာ၏ စာသားများ                                                       |
+| `cliAgents` | CLI Agents စာမျက်နှာ၏ စာသားများ                                                     |
+| `acpAgents` | ACP Agents စာမျက်နှာ၏ စာသားများ                                                     |
 
 PT-BR နှင့် EN ဘာသာပြန်ဆိုချက် အပြည့်အစုံကို ပံ့ပိုးထားသည်။ အခြား locale 39 ခုသည် `src/i18n/request.ts` ရှိ namespace အဆင့် ပေါင်းစည်းမှုမှတစ်ဆင့် EN ကို အလိုအလျောက် အရန်အဖြစ် အသုံးပြုသည်။
 
@@ -475,18 +475,18 @@ irm https://omp.sh/install.ps1 | iex
 
 အခန်းကဏ္ဍ ဆယ်ခုနှင့် တစ်ခုစီကို ပင်ထိုးနည်း (တန်ဖိုးများသည် စိတ်ကြိုက် `:thinking` နောက်ဆက်တွဲပါရှိသော `omniroute/<id>` ဖြစ်သည်၊ `@alias` ကိုးကားချက်များကို လက်ခံပြီး YAML တွင် ကိုးကားထားသည်):
 
-| အခန်းကဏ္ဍ | ဖြင့် ချိတ်ပါ။                                |
-| --------- | --------------------------------------------- |
+| အခန်းကဏ္ဍ   | ဖြင့် ချိတ်ပါ။                               |
+| --------- | ---------------------------------------- |
 | `default` | `--model <id>` (သို့မဟုတ် `--role default=…`) |
-| `smol`    | `--role smol=<id>`                            |
-| `slow`    | `--role slow=<id>`                            |
-| `vision`  | `--role vision=<id>`                          |
-| `plan`    | `--role plan=<id>`                            |
-| `memory`  | `--role memory=<id>`                          |
-| `commit`  | `--role commit=<id>`                          |
-| `tiny`    | `--role tiny=<id>`                            |
-| `task`    | `--role task=<id>`                            |
-| `advisor` | `--role advisor=<id>`                         |
+| `smol`    | `--role smol=<id>`                       |
+| `slow`    | `--role slow=<id>`                       |
+| `vision`  | `--role vision=<id>`                     |
+| `plan`    | `--role plan=<id>`                       |
+| `memory`  | `--role memory=<id>`                     |
+| `commit`  | `--role commit=<id>`                     |
+| `tiny`    | `--role tiny=<id>`                       |
+| `task`    | `--role task=<id>`                       |
+| `advisor` | `--role advisor=<id>`                    |
 
 `--roles-all` pass တစ်ခုတည်းတွင် အခန်းကဏ္ဍတိုင်းအတွက် `--model` ရွေးချယ်မှုကို သတ်မှတ်ပေးသည်။ `--dry-run` စာမရေးဘဲ ဖိုင်နှစ်ခုလုံးကို အစမ်းကြည့်ရှုသည်။ `models.yml` ၏ အချိန်တံဆိပ်ရိုက်ထားသော အရန်ကူးတစ်ခု (နှင့် အခန်းကဏ္ဍများ ပေါင်းစည်းလိုက်သောအခါ `config.yml` ၏) ကို ထပ်ရေးတိုင်း (`--no-backup` ဖယ်ထားမည်) ကို ရေးထားသည်။
 
@@ -684,10 +684,10 @@ omniroute setup --add-provider \
 
 အပြန်အလှန်အကျိုးသက်ရောက်မှုမရှိသော စနစ်ထည့်သွင်းခြင်းအတွက် အသိအမှတ်ပြုထားသော ပတ်ဝန်းကျင် ကိန်းရှင်များ
 
-| var                 | ရည်ရွယ်ချက်                                                                         |
-| ------------------- | ----------------------------------------------------------------------------------- |
+| var                 | ရည်ရွယ်ချက်                                                             |
+| ------------------- | ------------------------------------------------------------------- |
 | `OMNIROUTE_API_KEY` | ပံ့ပိုးသူ API သော့ ( Commander `.env()` မှတဆင့် `--api-key` သို့ ချည်နှောင်ထားသည် ) |
-| `DATA_DIR`          | OmniRoute ဒေတာလမ်းညွှန်ကို အစားထိုးပါ။                                              |
+| `DATA_DIR`          | OmniRoute ဒေတာလမ်းညွှန်ကို အစားထိုးပါ။                                      |
 
 အခြားသော အပြန်အလှန်အကျိုးသက်ရောက်မှုမရှိသော ထည့်သွင်းမှုများအားလုံးကို အလံများအဖြစ် ဖြတ်သွားသည်၊၊ ပတ်ဝန်းကျင်ပြောင်းလဲမှုများမဟုတ်ပါ- `--password`, `--provider`, `--provider-name`, `--provider-base-url`, `--default-model` (အထက် `omniroute setup` ရွေးချယ်မှုများကို ကြည့်ပါ)။
 
@@ -724,9 +724,9 @@ omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` သည် API ၏ပထမဆုံးဖြစ်ပြီး ထို့ကြောင့်တက်ကြွသောဒေသခံ သို့မဟုတ် အဝေးထိန်းအကြောင်းအရာကိုဆန့်ကျင်သည်။ အထောက်အထားထည့်သွင်းမှုသည် `--credential-stdin` သို့မဟုတ် `--credential-env` ကို အသုံးပြုသင့်သည်။ `--dry-run --json` အစီရင်ခံစာများသည် ပြန်လည်ပြင်ဆင်ထားသော presence/shape. `providers available` သာလျှင် OmniRoute ကတ်တလောက်ကို ဖတ်သည်။ `providers list/test/test-all/validate` ၎င်းတို့၏ local SQLite အပြုအမူကို ထိန်းသိမ်းထားပြီး ဆာဗာကို လုပ်ဆောင်ရန် မလိုအပ်ပါ။
+`providers add/import/auth/edit/remove` သည် API ၏ပထမဆုံးဖြစ်ပြီး ထို့ကြောင့်တက်ကြွသောဒေသခံ သို့မဟုတ် အဝေးထိန်းအကြောင်းအရာကိုဆန့်ကျင်သည်။ အထောက်အထားထည့်သွင်းမှုသည် `--credential-stdin` သို့မဟုတ် `--credential-env` ကို အသုံးပြုသင့်သည်။ `--dry-run --json` အစီရင်ခံစာများသည် ပြန်လည်ပြင်ဆင်ထားသော presence/shape. `providers available` သာလျှင် OmniRoute ကတ်တလောက်ကို ဖတ်သည်။ `providers list/test/test-all/validate` ဤစက်၏ဒေတာဘေ့စ်ကိုဖတ်ပြီးဆာဗာကိုလည်ပတ်ရန်မလိုအပ်ပါ။ အဝေးထိန်းဆာဗာအတွက်၊ [သင့်စက်ပေါ်တွင်ရှိနေသော Commands များကို](../guides/REMOTE-MODE.md#commands-that-stay-on-your-machine) ကြည့်ပါ။
 
-စိတ်ကြိုက် OpenAI-compatible သို့မဟုတ် Anthropic-compatible node အတွက် `omniroute nodes add` မှ ပြန်ပေးသော ID အထောက်အထားများကို `omniroute keys add "$NODE_ID" --stdin` အသုံးပြု၍ ပူးတွဲပါ။ ၎င်းသည် လက်ရှိအခြေအနေအတွက် လုပ်ဆောင်နေသည့် ဆာဗာနှင့် စီမံခန့်ခွဲမှု စစ်မှန်ကြောင်းအထောက်အထား လိုအပ်သည်။ CLI node ကိုတရားဝင်စေပြီး ၎င်း၏အဆုံးမှတ်ဆက်တင်များကို ချိတ်ဆက်မှုသို့ကူးယူပေးသည့် `POST /api/providers` အသုံးပြုသည်။ ပျောက်ဆုံးနေသော node၊ ခွင့်ပြုချက်ပျက်ကွက်ခြင်း သို့မဟုတ် မရရှိနိုင်သောဆာဗာသည် ဒေသန္တရ အထောက်အထားကို မဖန်တီးဘဲ အမှားတစ်ခုကို ပြန်ပေးသည်။
+စိတ်ကြိုက် OpenAI-သဟဇာတဖြစ်သော သို့မဟုတ် Anthropic-compatible node အတွက် `omniroute nodes add` မှပြန်ပေးသော ID မှ အထောက်အထားများကို `omniroute keys add "$NODE_ID" --stdin` အသုံးပြု၍ ပူးတွဲပါ။ ၎င်းသည် လက်ရှိအခြေအနေအတွက် လုပ်ဆောင်နေသည့် ဆာဗာနှင့် စီမံခန့်ခွဲမှု စစ်မှန်ကြောင်းအထောက်အထား လိုအပ်သည်။ CLI node ကိုတရားဝင်စေပြီး ၎င်း၏အဆုံးမှတ်ဆက်တင်များကို ချိတ်ဆက်မှုသို့ကူးယူပေးသည့် `POST /api/providers` အသုံးပြုသည်။ ပျောက်ဆုံးနေသော node၊ ခွင့်ပြုချက်ပျက်ကွက်ခြင်း သို့မဟုတ် မရရှိနိုင်သောဆာဗာသည် ဒေသန္တရပြန်လည်သုံးသပ်မှုအထောက်အထားကို မဖန်တီးဘဲ အမှားတစ်ခုကို ပြန်ပေးသည်။
 
 `nodes add --base-url` သည် node အဆုံးမှတ်ကို သတ်မှတ်သည်။ ၎င်းသည် `OMNIROUTE_BASE_URL` ရှိ ဆာဗာလိပ်စာနှင့် ကွဲပြားသည်။ OpenAPI ဖိုင်များအတွက် `omniroute openapi dump --format json --out ./openapi.json` သုံးပါ။ ကမ္ဘာလုံးဆိုင်ရာ `--output` CLI display formatting ကို ဦးတည်ရာ ဖိုင်အမည်မဟုတ်ဘဲ ရွေးချယ်သည်။
 
@@ -790,29 +790,29 @@ omniroute completion                   # Generate shell completion
 
 ### ဘုံအလံများ
 
-| အလံ                 | ဖော်ပြချက်                                                      |
-| ------------------- | --------------------------------------------------------------- |
-| `--no-open`         | စတင်ချိန်တွင် ဘရောက်ဆာကို အလိုအလျောက်မဖွင့်ပါနှင့်              |
-| `--port <n>`        | API ဆိပ်ကမ်းကို အစားထိုးပါ (မူလ 20128)                          |
-| `--mcp`             | stdio ( IDEs အတွက်) အပေါ် MCP ဆာဗာအဖြစ် လုပ်ဆောင်ပါ             |
-| `--non-interactive` | CI မုဒ် (သတိပေးချက်များမရှိပါ၊ env/flags မှဖတ်သည်)              |
+| အလံ                  | ဖော်ပြချက်                                        |
+| ------------------- | ----------------------------------------------- |
+| `--no-open`         | စတင်ချိန်တွင် ဘရောက်ဆာကို အလိုအလျောက်မဖွင့်ပါနှင့်               |
+| `--port <n>`        | API ဆိပ်ကမ်းကို အစားထိုးပါ (မူလ 20128)                  |
+| `--mcp`             | stdio ( IDEs အတွက်) အပေါ် MCP ဆာဗာအဖြစ် လုပ်ဆောင်ပါ    |
+| `--non-interactive` | CI မုဒ် (သတိပေးချက်များမရှိပါ၊ env/flags မှဖတ်သည်)       |
 | `--json`            | စက်ဖြင့်ဖတ်နိုင်သော JSON အထွက် (ဆရာဝန်၊ ပံ့ပိုးပေးသူများ၊ စသည်) |
-| `--help`, `-h`      | ညွှန်ကြားချက်ဆိုင်ရာ အကူအညီကို ပြသပါ။                           |
-| `--version`, `-v`   | ထည့်သွင်းထားသောဗားရှင်းကို ပရင့်ထုတ်ပါ။                         |
+| `--help`, `-h`      | ညွှန်ကြားချက်ဆိုင်ရာ အကူအညီကို ပြသပါ။                      |
+| `--version`, `-v`   | ထည့်သွင်းထားသောဗားရှင်းကို ပရင့်ထုတ်ပါ။                     |
 
 ---
 
 ## ရနိုင်သော API အဆုံးမှတ်များ
 
-| အဆုံးမှတ်                  | ဖော်ပြချက်                       | For သုံးပါ။                                |
-| -------------------------- | -------------------------------- | ------------------------------------------ |
-| `/v1/chat/completions`     | စံချတ် (ဝန်ဆောင်မှုပေးသူအားလုံး) | ခေတ်မီကိရိယာအားလုံး                        |
-| `/v1/responses`            | API (OpenAI ဖော်မတ်) တုံ့ပြန်သည် | Codex၊ အေးဂျင့်အလုပ်အသွားအလာ               |
-| `/v1/completions`          | အမွေအနှစ် စာသား ဖြည့်စွက်မှုများ | `prompt:` အသုံးပြုထားသော ကိရိယာအဟောင်းများ |
-| `/v1/embeddings`           | စာသားထည့်သွင်းမှုများ            | RAG၊ ရှာဖွေပါ။                             |
-| `/v1/images/generations`   | ပုံရိပ်မျိုးဆက်                  | GPT-Image၊ Flux စသဖြင့်                    |
-| `/v1/audio/speech`         | စာသားမှစကားပြော                  | ElevenLabs, OpenAI TTS                     |
-| `/v1/audio/transcriptions` | စကားမှ စာသား                     | Deepgram၊ AssemblyAI                       |
+| အဆုံးမှတ်                      | ဖော်ပြချက်                  | For သုံးပါ။                            |
+| -------------------------- | ------------------------- | ------------------------------------ |
+| `/v1/chat/completions`     | စံချတ် (ဝန်ဆောင်မှုပေးသူအားလုံး)   | ခေတ်မီကိရိယာအားလုံး                        |
+| `/v1/responses`            | API (OpenAI ဖော်မတ်) တုံ့ပြန်သည် | Codex၊ အေးဂျင့်အလုပ်အသွားအလာ              |
+| `/v1/completions`          | အမွေအနှစ် စာသား ဖြည့်စွက်မှုများ   | `prompt:` အသုံးပြုထားသော ကိရိယာအဟောင်းများ |
+| `/v1/embeddings`           | စာသားထည့်သွင်းမှုများ           | RAG၊ ရှာဖွေပါ။                         |
+| `/v1/images/generations`   | ပုံရိပ်မျိုးဆက်                  | GPT-Image၊ Flux စသဖြင့်                |
+| `/v1/audio/speech`         | စာသားမှစကားပြော            | ElevenLabs, OpenAI TTS               |
+| `/v1/audio/transcriptions` | စကားမှ စာသား               | Deepgram၊ AssemblyAI                 |
 
 Ready-to-paste examples with a tokenized OmniRoute URL:
 
@@ -831,15 +831,15 @@ Ollama chat: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/api/
 
 ## ပြဿနာဖြေရှင်းခြင်း
 
-| Error                                                     | အကြောင်းရင်း                             | ဖြေရှင်းနည်း                                                    |
-| --------------------------------------------------------- | ---------------------------------------- | --------------------------------------------------------------- |
-| `Connection refused`                                      | OmniRoute အလုပ်မလုပ်နေပါ                 | `omniroute serve`                                               |
-| `401 Unauthorized`                                        | API key မှားနေသည်                        | `/dashboard/api-manager` တွင် စစ်ဆေးပါ                          |
-| `No combo configured`                                     | လက်ရှိအသုံးပြုနေသော routing combo မရှိပါ | `/dashboard/combos` တွင် သတ်မှတ်ပါ                              |
-| CLI တွင် "not installed" ဟု ပြသည်                         | Binary သည် PATH ထဲတွင် မရှိပါ            | `which <command>` ဖြင့် စစ်ဆေးပါ                                |
-| ထည့်သွင်းပြီးနောက် dashboard တွင် "not detected" ဟု ပြသည် | Cache အဟောင်းဖြစ်နေသည်                   | dashboard ရှိ "⟳ Refresh detection" ကို နှိပ်ပါ                 |
-| Link အဟောင်း `/dashboard/cli-tools`                       | v3.8.6 မတိုင်မီ bookmark                 | `/dashboard/cli-code` သို့ အလိုအလျောက် redirect လုပ်သည် (308)   |
-| Link အဟောင်း `/dashboard/agents`                          | v3.8.6 မတိုင်မီ bookmark                 | `/dashboard/acp-agents` သို့ အလိုအလျောက် redirect လုပ်သည် (308) |
+| Error                                           | အကြောင်းရင်း                       | ဖြေရှင်းနည်း                                              |
+| ----------------------------------------------- | -------------------------------- | ------------------------------------------------------ |
+| `Connection refused`                            | OmniRoute အလုပ်မလုပ်နေပါ             | `omniroute serve`                                      |
+| `401 Unauthorized`                              | API key မှားနေသည်                  | `/dashboard/api-manager` တွင် စစ်ဆေးပါ                    |
+| `No combo configured`                           | လက်ရှိအသုံးပြုနေသော routing combo မရှိပါ | `/dashboard/combos` တွင် သတ်မှတ်ပါ                          |
+| CLI တွင် "not installed" ဟု ပြသည်                   | Binary သည် PATH ထဲတွင် မရှိပါ          | `which <command>` ဖြင့် စစ်ဆေးပါ                          |
+| ထည့်သွင်းပြီးနောက် dashboard တွင် "not detected" ဟု ပြသည် | Cache အဟောင်းဖြစ်နေသည်              | dashboard ရှိ "⟳ Refresh detection" ကို နှိပ်ပါ               |
+| Link အဟောင်း `/dashboard/cli-tools`              | v3.8.6 မတိုင်မီ bookmark             | `/dashboard/cli-code` သို့ အလိုအလျောက် redirect လုပ်သည် (308)   |
+| Link အဟောင်း `/dashboard/agents`                 | v3.8.6 မတိုင်မီ bookmark             | `/dashboard/acp-agents` သို့ အလိုအလျောက် redirect လုပ်သည် (308) |
 
 ## OmniRoute CLI ဖြင့် inference-key policy ကို စီမံရန်
 

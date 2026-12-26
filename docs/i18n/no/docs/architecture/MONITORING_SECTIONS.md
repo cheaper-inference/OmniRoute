@@ -30,15 +30,14 @@ Overvåking     ← OMORGANISERT (Gruppe B, plan 16)
 
 Baneprefiks: `/dashboard/costs/`
 
-| Punkt       | URL                                  | Beskrivelse                                               |
-| ----------- | ------------------------------------ | --------------------------------------------------------- |
-| Oversikt    | `/dashboard/costs`                   | Oversikt for aggregerte kostnader (flyttet fra Analytics) |
-| Prissetting | `/dashboard/costs/pricing`           | Pristabell per modell                                     |
-| Budsjett    | `/dashboard/costs/budget`            | Budsjettterskler + varsler                                |
-| Kvotedeling | `/dashboard/costs/quota-share`       | Quota Share pools + bruk                                  |
-| Plankonfig  | `/dashboard/costs/quota-share/plans` | Overstyrer planen per leverandør                          |
+| Punkt       | URL                            | Beskrivelse                                               |
+| ----------- | ------------------------------ | --------------------------------------------------------- |
+| Oversikt    | `/dashboard/costs`             | Oversikt for aggregerte kostnader (flyttet fra Analytics) |
+| Prissetting | `/dashboard/costs/pricing`     | Pristabell per modell                                     |
+| Budsjett    | `/dashboard/costs/budget`      | Budsjettterskler + varsler                                |
+| Kvotedeling | `/dashboard/costs/quota-share` | Kvoteandelspooler, plangrenser og bruk                    |
 
-**Begrunnelse** : Priser, budsjett og kvotedeling var tidligere under `Monitoring > Costs Parameters`. Hvis du flytter dem til en dedikert seksjon på toppnivå, blir de oppdaget uten å navigere gjennom observasjonsverktøy.
+**Begrunnelse** : Priser, budsjett og kvotedeling var tidligere under `Monitoring > Costs Parameters`. Hvis du flytter dem til en dedikert seksjon på toppnivå, kan de oppdages uten å navigere gjennom observasjonsverktøy.
 
 ---
 

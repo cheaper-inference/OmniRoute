@@ -538,28 +538,28 @@ Faili mbili tekelezi zinafichuliwa katika `package.json` → `bin`:
 
 ## 7. `tests/`
 
-| Saraka                                               | Aina                                                                                                                               |
-| ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `tests/unit/`                                        | Majaribio ya kitengo kupitia kiendesha majaribio asilia cha Node (faili 1821, pamoja na saraka ndogo za `api/`, `auth/`, `authz/`) |
-| `tests/integration/`                                 | Majaribio yanayohusisha moduli mbalimbali pamoja na hali ya DB                                                                     |
-| `tests/e2e/`                                         | Majaribio ya UI ya Playwright                                                                                                      |
-| `tests/e2e/protocol-clients.test.ts`                 | Majaribio ya e2e ya itifaki za MCP/A2A                                                                                             |
-| `tests/translator/`                                  | Majaribio mahususi ya kitafsiri                                                                                                    |
-| `tests/security/`                                    | Majaribio ya kurudi nyuma kwa usalama                                                                                              |
-| `tests/load/`                                        | Majaribio ya mzigo / msongo                                                                                                        |
-| `tests/golden-set/`                                  | Matokeo ya marejeleo kwa ajili ya majaribio ya kurudi nyuma ya kitafsiri                                                           |
-| `tests/helpers/`, `tests/fixtures/`, `tests/manual/` | Usaidizi                                                                                                                           |
+| Orodha                                               | Aina                                                                                                                    |
+| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `tests/unit/`                                        | Majaribio ya kitengo kupitia kiendesha jaribio asili cha Node (faili 1821, pamoja na `api/`, `auth/`, `authz/` subdirs) |
+| `tests/integration/`                                 | Vipimo vya hali ya DB-moduli- +                                                                                         |
+| `tests/e2e/`                                         | vipimo vya Playwright UI                                                                                                |
+| `tests/e2e/protocol-clients.test.ts`                 | MCP/A2A itifaki e2e                                                                                                     |
+| `tests/translator/`                                  | Majaribio mahususi ya mtafsiri                                                                                          |
+| `tests/security/`                                    | Rejea za usalama                                                                                                        |
+| `tests/load/`                                        | Vipimo vya mzigo / mkazo                                                                                                |
+| `tests/golden-set/`                                  | Matokeo ya marejeleo ya urejeshaji wa mtafsiri                                                                          |
+| `tests/helpers/`, `tests/fixtures/`, `tests/manual/` | Msaada                                                                                                                  |
 
 Amri za kawaida:
 
-| Amri                                                     | Kinachoendeshwa                                                                                         |
-| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `npm run test:unit`                                      | Majaribio yote ya `tests/unit/*.test.ts` kupitia kiendesha majaribio cha Node (utekelezaji sambamba 10) |
-| `npm run test:vitest`                                    | Kifurushi cha majaribio cha Vitest (MCP, autoCombo, cache)                                              |
-| `npm run test:e2e`                                       | Kifurushi cha majaribio ya UI cha Playwright                                                            |
-| `npm run test:protocols:e2e`                             | Majaribio ya e2e ya itifaki za MCP + A2A                                                                |
-| `npm run test:coverage`                                  | Kizingiti cha ufunikaji (≥60% ya mistari/kauli/vitendakazi/matawi)                                      |
-| `node --import tsx/esm --test tests/unit/<file>.test.ts` | Uendeshaji wa faili moja                                                                                |
+| Amri                                                                                                                                          | Inaendesha nini                                                                |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `npm run test:unit`                                                                                                                           | `tests/unit/*.test.ts` zote kupitia kiendesha jaribio la Node (concurrency 10) |
+| `npm run test:vitest`                                                                                                                         | Vitest suite (MCP, autoCombo, kache)                                           |
+| `npm run test:e2e`                                                                                                                            | Playwright UI Suite                                                            |
+| `npm run test:protocols:e2e`                                                                                                                  | MCP + A2A e2e                                                                  |
+| `npm run test:coverage`                                                                                                                       | Lango la kufunika (≥ 60% lines/statements/functions/branches)                  |
+| `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts` | Faili moja kukimbia                                                            |
 
 ---
 

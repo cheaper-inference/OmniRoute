@@ -106,11 +106,11 @@ activedefrag yes                     # auto‑defragment when fragmentation >10%
 
 ### 3. Docker Compose-instellingen
 
-De prod compose (`docker-compose.prod.yml`) gebruikt `redis:8.8.5-alpine`. Toevoegen:
+De prod compose (`docker-compose.prod.yml`) gebruikt `redis:8.8.6-alpine`. Toevoegen:
 
 ```yaml
 redis:
-  image: redis:8.8.5-alpine
+  image: redis:8.8.6-alpine
   command:
     [
       "redis-server",
@@ -133,7 +133,7 @@ redis:
 
 ### 4. Overwegingen bij meerdere exemplaren/schalen
 
-**Enkele Redis voor alle replica's** — Het Lua-script met snelheidsbegrenzer is afhankelijk van een enkele gezaghebbende sleutelruimte. Meerdere Redis instanties achter replica's zouden de atomiciteit verliezen en het budget verdubbelen. Gebruik één Redis (of Redis Sentinel-cluster met failover) voor alle toepassingsreplica's.
+**Enkele Redis voor alle replica's** — Het Lua-script met snelheidsbegrenzer is afhankelijk van een enkele gezaghebbende sleutelruimte. Meerdere Redis instanties achter replica's zouden de atomiciteit verliezen en het budget verdubbelen. Gebruik één Redis (of Redis Sentinel-cluster met failover) voor alle applicatiereplica's.
 
 **Aantal verbindingen:** Elke toepassingsreplica wordt geopend** 2 TCP -aansluitingen** naar Redis (rate limiter-client + quota-opslagclient). Bij 10 replica's → 20 verbindingen, ruim binnen het 10k-verbindingsplafond van een standaard Redis instantie.
 
@@ -158,7 +158,7 @@ Belangrijke statistieken om in de gaten te houden:
 
 ### 6. Redis-compatibele servers
 
-Elke server die hier wordt gebruikt, moet Lua-scripts uitvoeren: de snelheidsbegrenzer is één `EVAL`. Op een server zonder Lua logt `checkRateLimit()` `[RATE_LIMITER] Redis eval failed, falling back to in-memory rate limiting` en telt het per proces, zodat elke replica de limiet op zichzelf afdwingt. De opt-in gedeelde sessie-affiniteitswinkel (`OMNIROUTE_SESSION_AFFINITY_STORE=redis`) leest en werkt ook pinnen bij met `EVAL`; zonder Lua logt het `[SESSION_AFFINITY] Redis error; falling back to SQLite.` en behoudt elke replica zijn eigen pinnen. De andere werkbelastingen gebruiken gewone opdrachten (`SET ... EX`, `GET`, `DEL`, `MGET`, `EXPIRE`, `INCRBYFLOAT`, hashes en sets), en de Redis -backend van de semantische cache verzendt geen `FT.*` -opdrachten.
+Elke server die hier wordt gebruikt, moet Lua-scripts uitvoeren: de snelheidsbegrenzer is één `EVAL`. Op een server zonder Lua logt `checkRateLimit()` `[RATE_LIMITER] Redis eval failed, falling back to in-memory rate limiting` en telt het per proces, zodat elke replica de limiet op zichzelf afdwingt. De opt-in gedeelde sessie-affiniteitswinkel (`OMNIROUTE_SESSION_AFFINITY_STORE=redis`) leest ook pinnen met `EVAL` en werkt deze bij; zonder Lua logt het `[SESSION_AFFINITY] Redis error; falling back to SQLite.` en behoudt elke replica zijn eigen pinnen. De andere werkbelastingen gebruiken gewone opdrachten (`SET ... EX`, `GET`, `DEL`, `MGET`, `EXPIRE`, `INCRBYFLOAT`, hashes en sets), en de Redis -backend van de semantische cache verzendt geen `FT.*` -opdrachten.
 
 Getest met OmniRoute 3.8.52: KiviDB 1.2.0 met zijn Lua-image (`kividb/kividb:v1.2.0-lua`). De snelheidsbegrenzer (inclusief een tweede proces dat de tellers deelt), auth-cache, quota-opslag, opwarmstroomonderbreker, semantische cache-opslag en een `/v1/chat/completions` verzoek via de chat-handler heeft 18 van de 19 controles doorstaan die Redis 8.10.3 doorgeven. Degene die verschilt: `INCRBYFLOAT` slaat `0.1 + 0.2` op als `0.30000000000000004` waarbij Redis `0.3` opslaat ( [kividbio/kividb#387](https://github.com/kividbio/kividb/issues/387) ). Het quotaarchief parseert beide met `parseFloat`, maar de twee getallen verschillen in de laatste cijfers, dus een vergelijking die precies op een quotumgrens valt, kan er anders uit komen. De sessie-affiniteitswinkel maakte geen deel uit van die run. ( [opstelling](https://github.com/kividbio/kividb/blob/master/docs/integrations/omniroute.md), [resultaten](https://github.com/kividbio/kividb/tree/master/benchmarks/omniroute-compat) )
 
@@ -189,7 +189,7 @@ flowchart LR
 | `src/lib/db/apiKeys.ts`            | Auth-cache — Redis→SQLite terugval                                         |
 | `src/lib/quota/redisQuotaStore.ts` | Aparte Redis client voor optionele quota-opslag                            |
 | `src/lib/quota/storeFactory.ts`    | Schakelt tussen `sqlite` en `redis` -quotumstuurprogramma's                |
-| `docker-compose.prod.yml`          | Prod Redis container (afbeelding `redis:8.8.5-alpine`)                     |
+| `docker-compose.prod.yml`          | Prod Redis container (afbeelding `redis:8.8.6-alpine`)                     |
 | `.env.example`                     | Redis env vars-documentatie                                                |
 | `src/app/api/local/redis/`         | API routes voor dev-containerorkestratie                                   |
 | `bin/cli/commands/redis.mjs`       | CLI -opdrachten voor dev-containerorkestratie                              |

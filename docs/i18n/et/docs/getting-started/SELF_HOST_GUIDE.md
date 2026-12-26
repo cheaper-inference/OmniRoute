@@ -10,7 +10,7 @@
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env      # then edit the 2 lines marked "EDIT ME"
@@ -47,11 +47,11 @@ Pole vaja koostada tööriistaahelat, sõlme ega git-klooni: laadite alla kaks f
 
 ## 1. samm — seadistamine (1 min)
 
-Laadige kaks isehosti faili alla tühja kataloogi, mis on kinnitatud väljalaskesildi külge, ja looge mallist oma `.env` :
+Laadige kaks isehosti faili tühja kataloogi ja looge mallist oma `.env`. `main` harus on uusim versioon:
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env
@@ -84,7 +84,7 @@ Teistel muutujatel (`DASHBOARD_PORT`, `API_PORT`, `LIVE_WS_PORT`, `OMNIROUTE_MEM
 docker compose -f docker-compose.selfhost.yml up -d
 ```
 
-Tõmbab `cheaperinference/omniroute:latest` (mitme kaarega AMD64 + ARM64, ~ 530 MB tihendatud) ja `redis:8.8.5-alpine`, käivitab mõlemad ja ootab, kuni Redis on terve, enne kui rakendus käivitub.
+Tõmbab `cheaperinference/omniroute:latest` (mitme kaarega AMD64 + ARM64, ~ 530 MB tihendatud) ja `redis:8.8.6-alpine`, käivitab mõlemad ja ootab, kuni Redis on terve, enne kui rakendus käivitub.
 
 ### 3. samm — kinnitamine (30 s)
 
@@ -204,7 +204,7 @@ TLS / domeeni jaoks käivitage ees Caddy või Traefik ja jätke `APP_BIND_HOST` 
 <details>
 <summary><code>cp: cannot stat '.env.selfhost.example': No such file or directory</code></summary>
 
-Isehosti failid pole teie praeguses kataloogis. Laadige need esmalt alla (vt [1. sammu](#step-1--configure-1-min) ); need tarnitakse alates versioonist 3.8.51, seega pole sildiga kinnitatud URLs versiooni v3.8.50 või varasema jaoks olemas. V3.8.50 puhul kasutage [`docker run` voogu](../guides/DOCKER_GUIDE.md#quick-run).
+Isehosti failid pole teie praeguses kataloogis. Laadige need esmalt alla (vt [1. sammu](#step-1--configure-1-min) ). Need on mõeldud versioonile 3.8.51 ja uuematele versioonidele. V3.8.50 puhul kasutage [`docker run` voogu](../guides/DOCKER_GUIDE.md#quick-run).
 </details>
 
 <details>
@@ -249,7 +249,7 @@ Selle parandamiseks on kaks võimalust dokumenteeritud vaikeseadet muutmata:
 
 - **`chown` saatejuht rež** konteineri kasutajale, nii et sidumiskinnitus on kirjutatav. Pilt töötab `node` kasutajana (UID/GID 1000): `sudo chown -R 1000:1000 ./data`.
 - **Valige Dockeri hallatav nimeline köide** bind mount asemel: `docker-compose.selfhost.yml`, kommenteerige `- ./data:/app/data` rida ja tühjendage selle all olev `- omniroute-data:/app/data` alternatiiv, millele lisandub `omniroute-data:` kirje tipptaseme `volumes:` all. Pange tähele, et see muudab teie andmete asukohta:
-  - algab uue nimega köide** tühi** — olemasoleval installil, kopeerige kõigepealt `./data` sellesse või OmniRoute käivitub uue eksemplarina;
+  - algab uue nimega köide** tühi** — olemasoleval installil, kopeerige kõigepealt `./data` sellesse või OmniRoute käivitub värske eksemplarina;
   - `bin/snapshot-data.sh` ja `bin/restore-data.sh` read/write `./data` otse hostis, nii et nad ei näe nimega köite sisu, kui te seda eraldi ei varunda, näiteks:
 
     ```bash
@@ -263,7 +263,7 @@ Selle parandamiseks on kaks võimalust dokumenteeritud vaikeseadet muutmata:
 <summary>Veebiküpsiste pakkujad (Gemini Web, Claude Turnstile) ebaõnnestuvad
 <code>Executable doesn't exist at .../ms-playwright/chromium</code></summary>
 
-`base` pilt tarnitakse ilma Chromiumita. Isehosti koostamine kasutab avaldatud `base` pilti. Veebiküpsiste pakkujate puhul lülituge `web` profiiliga (mis koondab Playwright/Chromium) täielikule koostamisele:
+`base` pilt tarnitakse ilma Chromiumita. Iseseisev hosti koostamine kasutab avaldatud `base` pilti. Veebiküpsiste pakkujate puhul lülituge `web` profiiliga (mis koondab Playwright/Chromium) täielikule koostamisele:
 
 ```bash
 docker compose --profile web up -d

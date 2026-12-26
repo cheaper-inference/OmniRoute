@@ -382,7 +382,7 @@ Việc lưu giữ lịch sử sử dụng được định cấu hình thông qu
 
 Theo mặc định, lịch sử sử dụng được giữ lại cho** 90 ngày** .
 
-Ảnh chụp nhanh hạn ngạch của nhà cung cấp được quét riêng biệt, với thời hạn tích hợp là 90 ngày. Một giá trị đã lưu sẽ thay thế nó:** Ảnh chụp nhanh hạn ngạch (ngày)** trong Cài đặt cơ sở dữ liệu chấp nhận 1 đến 365 và `retention.quotaSnapshots` trong API chấp nhận 1 đến 3650. Bất kỳ lần lưu nào trên trang bảng thông tin đó cũng lưu trữ giá trị được hiển thị trong trường.
+Ảnh chụp nhanh hạn ngạch nhà cung cấp được quét riêng biệt, với thời hạn tích hợp là 90 ngày. Một giá trị đã lưu sẽ thay thế nó:** Ảnh chụp nhanh hạn ngạch (ngày)** trong Cài đặt cơ sở dữ liệu chấp nhận 1 đến 365 và `retention.quotaSnapshots` trong API chấp nhận 1 đến 3650. Việc lưu Cài đặt cơ sở dữ liệu trong bảng thông tin cũng lưu trữ giá trị được hiển thị trong trường đó.
 
 ### Dọn dẹp
 

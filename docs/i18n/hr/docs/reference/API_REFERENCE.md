@@ -1592,7 +1592,7 @@ Model kanala (`latest` = v3 do 4.0 GA, `next` = rc, `nightly` = `develop` nadogr
 
 ---
 
-## Transkripcija zvuka
+## Audio transkripcija
 
 ```bash
 POST /v1/audio/transcriptions
@@ -1600,27 +1600,13 @@ Authorization: Bearer your-api-key
 Content-Type: multipart/form-data
 ```
 
-Transkribirajte audiozapise pomoću bilo kojeg konfiguriranog STT pružatelja. Prvi segment
-puta odabire izvorno pružatelja (`openai/…`, `deepgram/…`). Pristupnici koji
-ponovno izlažu model drugog dobavljača koriste kvalificirani ID
-(`openrouter/deepgram/nova-3`).
+Prijepis audio datoteka pomoću bilo kojeg konfiguriranog STT pružatelja usluga. Prvi segment staze odabire izvornog pružatelja usluga (`openai/…`, `deepgram/…`). Pristupnici koji ponovno izvoze model drugog dobavljača koriste kvalificirani ID (`openrouter/deepgram/nova-3`).
 
-Odaberite **Codex Transcribe (OAuth)** na kartici **Pretvaranje govora u tekst** ili pošaljite
-`model=cx/transcribe` (`codex/transcribe` također funkcionira). OmniRoute ponovno upotrebljava
-postojeću Codex OAuth vezu i šalje snimku na interni ChatGPT krajnji punkt za transkripciju.
+Odaberite**Codex transkribirati (OAuth)** u** Govor u tekst** ili pošaljite `model=cx/transcribe` (`codex/transcribe` također radi). OmniRoute ponovno koristi postojeću Codex OAuth vezu i šalje snimku ChatGPT-ovoj internoj krajnjoj točki transkripcije.
 
-> **Neslužbeni krajnji punkt.** Ovo nije dokumentirani OpenAI API. Audiozapis se šalje
-> OpenAI-ju putem Codex OAuth računa (kroz proxy konfiguriran za vezu), a krajnji se punkt
-> može promijeniti ili prestati raditi bez prethodne obavijesti. Odabir je moguć samo
-> eksplicitnim odabirom modela: `cx/transcribe` nikad se ne odabire automatski. Koristite ga
-> samo za audiozapise za koje ste ovlašteni slati ih OpenAI-ju.
+> **Neslužbena krajnja točka.** Ovo nije dokumentirani OpenAI API. Zvuk se šalje OpenAI u pod Codex OAuth računom (putem proxyja konfiguriranog veze), a krajnja točka se može promijeniti ili prestati raditi bez prethodne najave. Opt-in je samo prema modelu: `cx/transcribe` se nikada ne odabire automatski. Koristite ga samo za zvuk koji ste ovlašteni poslati na OpenAI.
 
-Ovaj model prihvaća multipart `file` veličine do 25 MiB i trajanja do 120 sekundi. Neobavezni
-`response_format` može biti `json` (zadano, s poljem `text`) ili `text`. Jezik,
-upute, vremenske oznake i formati titlova nisu podržani. FFmpeg lokalno pretvara
-audiozapis u mono PCM16 WAV frekvencije 16 kHz. FFmpeg mora biti na `PATH`-u: zadana Docker
-slika ga ne uključuje, stoga izgradite sliku s pomoću `--build-arg OMNIROUTE_INSTALL_FFMPEG=1`.
-Bez FFmpeg-a zahtjev ne uspijeva uz status 503.
+Ovaj model prihvaća višedijelni `file` do 25 MiB i 120 sekundi. Izborni `response_format` je `json` (zadano, s poljem `text` ) ili `text`. Jezik, upute, vremenske oznake i formati titlova nisu podržani. FFmpeg pretvara audio lokalno u mono 16 kHz PCM16 WAV. FFmpeg mora biti na `PATH`: zadana slika Docker ga ne uključuje, stoga gradite sa `--build-arg OMNIROUTE_INSTALL_FFMPEG=1`. Bez FFmpeg zahtjev ne uspijeva s 503.
 
 **Zahtjev:**
 
@@ -1628,7 +1614,7 @@ Bez FFmpeg-a zahtjev ne uspijeva uz status 503.
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@recording.mp3" \
-  -F "model=openai/whisper-1"
+  -F "model=openai/gpt-transcribe"
 ```
 
 **Odgovor:**
@@ -1636,26 +1622,17 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 ```json
 {
   "text": "Hello, this is the transcribed audio content.",
-  "task": "transcribe",
-  "language": "en",
-  "duration": 12.5
+  "languages": [{ "code": "en" }]
 }
 ```
 
-**Primjeri ID-ova modela:** `openai/whisper-1` (zahtijeva OpenAI ključ),
-`openrouter/deepgram/nova-3` (zahtijeva OpenRouter ključ),
-`deepgram/nova-3` (zahtijeva izvorni Deepgram ključ). Samostalni
-zahtjev `deepgram/nova-3` **ne** koristi OpenRouter.
+**ID-ovi primjera modela:** `openai/gpt-transcribe`, `deepgram/nova-3`, `openrouter/deepgram/nova-3`. Prefiks odabire pružatelja usluga. Kada taj pružatelj nema ključ, zahtjev ide prvom spojenom pružatelju koji navodi isti model i koji vaš API ključ ne blokira, tako da `deepgram/nova-3` prolazi kroz OpenRouter ako samo OpenRouter ima ključ. Audio za prilagođenog pružatelja ostaje kod tog pružatelja.
 
 **Podržani formati:** `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`.
 
-**Gemini Live (`gemini/gemini-3.5-transcribe-live`):** transkripcija u načinu rada s datotekom putem Gemini Live
-WebSocketa (zahtijeva Gemini API ključ). Prenesena se datoteka pretvara u mono PCM frekvencije 16 kHz pomoću `ffmpeg`
-(mora biti na `PATH`-u, osim ako je datoteka već mono PCM WAV frekvencije 16 kHz), struji u sesiju, a
-finalizirani se tekst vraća kao `{ "text": "..." }`. Neobavezna polja obrasca `language` i `prompt`
-prosljeđuju se dalje. Ograničenja: za prijenose veće od 25 MiB ili dekodirani audiozapis dulji od 10 minuta
-vraća se `413`; konverzija koja traje dulje od 60 s prekida se i vraća `504`. API ključ šalje se
-samo u zaglavlju `x-goog-api-key`, nikad u URL-u WebSocketa.
+**OpenAI (`openai/gpt-transcribe`, `openai/whisper-1`):** koristite `json` format sa `gpt-transcribe`. Potrebna su ponovljena polja obrasca `languages[]` i `keywords[]` ; jedan `language` se prosljeđuje kao `languages[]`. Za vremenske oznake, `verbose_json`, `srt` ili `vtt`, koristite `whisper-1`, koji se OpenAI gasi 26. veljače 2027. zajedno sa `/v1/audio/translations`.
+
+**Gemini uživo (`gemini/gemini-3.5-transcribe-live`):** transkripcija u načinu rada datoteke preko Gemini Live WebSocket (zahtijeva Gemini API ključ). Prijenos se pretvara u 16 kHz mono PCM sa `ffmpeg` (mora biti na `PATH`, osim ako je datoteka već 16 kHz mono PCM WAV), struji se u sesiju i finalizirani tekst se vraća kao `{ "text": "..." }`. Prosljeđuju se neobavezna polja obrasca `language` i `prompt`. Ograničenja: uploadi iznad 25 MiB ili dekodirani zvuk dulji od 10 minuta odgovor `413`; pretvorba koja traje duže od 60 s se ubija i odgovara `504`. Ključ API šalje se samo u zaglavlju `x-goog-api-key`, nikada u WebSocket URL.
 
 ---
 
