@@ -237,6 +237,11 @@ Files: `open-sse/services/routing/otel.ts`
   `gen_ai.request.model`, `gen_ai.usage.input_tokens/output_tokens`,
   `gen_ai.completion.finish_reason`, `gen_ai.system`) plus OmniRoute routing
   attributes (outcome, status, ttft, retries, fallback).
+- `gen_ai.usage.cache_read.input_tokens` and `gen_ai.usage.cache_write.input_tokens` are part of
+  `gen_ai.usage.input_tokens`. `gen_ai.usage.reasoning.output_tokens` is part of
+  `gen_ai.usage.output_tokens`. A span has them only when the provider reports them.
+- `omniroute.combo` is the combo that routed the request. `omniroute.requested_model` is the
+  model name that the client sent.
 - `record()` only enqueues into a bounded buffer (O(1)); a background timer
   flushes via `POST {endpoint}/v1/traces` asynchronously. Under overload the
   oldest events are dropped (`dropped` counter) — never backpressure the data

@@ -254,6 +254,15 @@ function toSpan(event: RoutingEventLike): OtelSpan {
   ];
   if (event.connectionId) attributes.push(attr("omniroute.connection_id", event.connectionId));
 
+  const optional: Array<[string, string | number | null | undefined]> = [
+    ["gen_ai.usage.cache_read.input_tokens", event.cacheReadTokens],
+    ["gen_ai.usage.cache_write.input_tokens", event.cacheWriteTokens],
+    ["gen_ai.usage.reasoning.output_tokens", event.reasoningTokens],
+    ["omniroute.combo", event.comboName],
+    ["omniroute.requested_model", event.requestedModel],
+  ];
+  for (const [key, value] of optional) if (value != null) attributes.push(attr(key, value));
+
   const costUsd = typeof event.cost === "number" && Number.isFinite(event.cost) ? event.cost : null;
   if (costUsd !== null && costUsd > 0) {
     attributes.push(attr("gen_ai.usage.cost", costUsd));
