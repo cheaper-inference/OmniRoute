@@ -194,6 +194,15 @@ function maskChatToolCalls(record: JsonRecord, mask: (text: string) => string): 
   }
 }
 
+const REQUEST_TEXT_FIELDS = ["system", "instructions", "messages", "input", "prompt"];
+
+/** How the mask reads one of those fields, or null when it leaves the value as it came. */
+function requestFieldReader(key: string, value: unknown): "text" | "content" | null {
+  if (typeof value === "string") return key === "messages" ? null : "text";
+  if (Array.isArray(value)) return key === "instructions" ? null : "content";
+  return key === "input" && isPlainJsonRecord(value) ? "content" : null;
+}
+
 function cloneAndMaskRequestPayload(payload: unknown, tokenize?: Tokenize, recordStats = true) {
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
     return { detections: [] as PiiDetection[], modified: false, payload };
@@ -223,16 +232,11 @@ function cloneAndMaskRequestPayload(payload: unknown, tokenize?: Tokenize, recor
     return result.value;
   };
 
-  for (const key of ["system", "instructions", "messages", "input", "prompt"]) {
+  for (const key of REQUEST_TEXT_FIELDS) {
     const value = clonedPayload[key];
-    if (typeof value === "string" && key !== "messages") {
-      clonedPayload[key] = sanitizeText(value);
-    } else if (
-      (Array.isArray(value) && key !== "instructions") ||
-      (key === "input" && isPlainJsonRecord(value))
-    ) {
-      clonedPayload[key] = sanitizeContent(value);
-    }
+    const reader = requestFieldReader(key, value);
+    if (reader === "text") clonedPayload[key] = sanitizeText(value as string);
+    else if (reader === "content") clonedPayload[key] = sanitizeContent(value);
   }
 
   if (recordStats) recordPiiDetections("request", detections);
@@ -244,8 +248,23 @@ function cloneAndMaskRequestPayload(payload: unknown, tokenize?: Tokenize, recor
   };
 }
 
-/** The same mask for the copy a log keeps. Its findings do not count in the statistics again. */
+/** True when the request may hold text in a shape the mask does not read, like `messages: "hi"`. */
+function hasUnreadText(payload: unknown): boolean {
+  if (!payload || typeof payload !== "object") return typeof payload === "string";
+  if (Array.isArray(payload)) return true;
+  return REQUEST_TEXT_FIELDS.some((key) => {
+    const value = (payload as JsonRecord)[key];
+    const mayHoldText = typeof value === "string" || (value !== null && typeof value === "object");
+    return mayHoldText && !requestFieldReader(key, value);
+  });
+}
+
+/**
+ * The same mask for the copy a log keeps, or null when the mask is on and cannot read the request.
+ * Its findings do not count in the statistics again.
+ */
 export function maskRequestPiiForLog(payload: unknown): unknown {
+  if (isRequestPiiMaskingEnabled() && hasUnreadText(payload)) return null;
   return cloneAndMaskRequestPayload(payload, undefined, false).payload;
 }
 

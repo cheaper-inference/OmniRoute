@@ -145,6 +145,28 @@ test("a request too deep to check for credentials is left out of the log", async
   assert.equal(body, "null");
 });
 
+for (const [field, value] of [
+  ["messages", PROMPT],
+  ["messages", { role: "user", content: PROMPT }],
+  ["system", { type: "text", text: PROMPT }],
+  ["prompt", { text: PROMPT }],
+  ["instructions", [{ type: "text", text: PROMPT }]],
+] as const) {
+  const shape = typeof value === "string" ? "text" : Array.isArray(value) ? "a list" : "an object";
+
+  test(`a request whose ${field} is ${shape} is left out of the log with the personal data mask on`, async () => {
+    const refusal = { ...REFUSALS[0], body: { tools: [null], [field]: value } };
+    const { body: unmasked } = await refuse(refusal);
+    assert.ok(unmasked.includes(PERSON), unmasked);
+
+    await h.resetStorage();
+    setFeatureFlagOverride("PII_REDACTION_ENABLED", "true");
+    const { body } = await refuse(refusal);
+
+    assert.equal(body, "null");
+  });
+}
+
 for (const [mask, turnOn] of [
   ["personal data", () => setFeatureFlagOverride("PII_REDACTION_ENABLED", "true")],
   ["credential", () => h.settingsDb.updateSettings({ credentialRedactionEnabled: true })],
