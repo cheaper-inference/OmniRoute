@@ -57,25 +57,70 @@ function mergeNamespaceTools(first: unknown, second: unknown): unknown[] {
  * configuration. This keeps the established request contract stable and prevents duplicate
  * function names from reaching strict upstreams.
  */
-export function collectResponsesTools(rootTools: unknown, inputItems: unknown[]): unknown[] {
-  const rootToolList = Array.isArray(rootTools) ? rootTools : [];
-  const sources: unknown[][] = [rootToolList];
-
+function collectInputToolSources(rootTools: unknown, inputItems: unknown[]): unknown[][] {
+  const sources: unknown[][] = [Array.isArray(rootTools) ? rootTools : []];
   for (const itemValue of inputItems) {
     const item = toRecord(itemValue);
-    if (item.type === "additional_tools" && Array.isArray(item.tools)) {
+    const isToolCarrier =
+      item.type === "additional_tools" ||
+      item.type === "tool_search_output" ||
+      item.type === "tool_search_result";
+    if (isToolCarrier && Array.isArray(item.tools)) {
       sources.push(item.tools);
     }
   }
-  const explicitNames = new Set(
-    sources
-      .flat()
-      .map((tool) => {
-        const record = toRecord(tool);
-        return record.type === "namespace" ? "" : toolName(tool);
-      })
-      .filter(Boolean)
-  );
+  return sources;
+}
+
+function collectExplicitToolNames(sources: unknown[][]): Set<string> {
+  const explicitNames = new Set<string>();
+  for (const source of sources) {
+    for (const tool of source) {
+      const record = toRecord(tool);
+      const name = record.type === "namespace" ? "" : toolName(tool);
+      if (name) explicitNames.add(name);
+    }
+  }
+  return explicitNames;
+}
+
+function filterNamespaceTools(
+  namespaceName: string,
+  tools: unknown,
+  explicitNames: Set<string>
+): unknown {
+  if (!Array.isArray(tools)) return tools;
+  return tools.filter((member) => {
+    const leaf = toolName(member);
+    return !(leaf && explicitNames.has(flattenNamespaceToolName(namespaceName, leaf)));
+  });
+}
+
+function addNamespaceToolEntry(
+  merged: unknown[],
+  namespaceIndexes: Map<string, number>,
+  toolRecord: Record<string, unknown>,
+  namespaceName: string,
+  explicitNames: Set<string>
+): void {
+  const namespaceTools = filterNamespaceTools(namespaceName, toolRecord.tools, explicitNames);
+  const existingIndex = namespaceName ? namespaceIndexes.get(namespaceName) : undefined;
+  if (existingIndex !== undefined) {
+    const existing = toRecord(merged[existingIndex]);
+    merged[existingIndex] = {
+      ...toolRecord,
+      ...existing,
+      tools: mergeNamespaceTools(existing.tools, namespaceTools),
+    };
+    return;
+  }
+  if (namespaceName) namespaceIndexes.set(namespaceName, merged.length);
+  merged.push({ ...toolRecord, tools: namespaceTools });
+}
+
+export function collectResponsesTools(rootTools: unknown, inputItems: unknown[]): unknown[] {
+  const sources = collectInputToolSources(rootTools, inputItems);
+  const explicitNames = collectExplicitToolNames(sources);
 
   const merged: unknown[] = [];
   const seen = new Set<string>();
@@ -84,28 +129,10 @@ export function collectResponsesTools(rootTools: unknown, inputItems: unknown[])
     for (const tool of source) {
       const toolRecord = toRecord(tool);
       if (toolRecord.type === "namespace") {
-        const namespaceName = toolName(tool);
-        const existingIndex = namespaceName ? namespaceIndexes.get(namespaceName) : undefined;
         // A member yields to an explicit tool only when both get the same Chat wire name: the
         // Chat conversion qualifies a member as `<namespace>__<leaf>` (the default `functions`
         // namespace keeps the bare leaf), so a flat `search` does not shadow `mcp__x.search`.
-        const namespaceTools = Array.isArray(toolRecord.tools)
-          ? toolRecord.tools.filter((member) => {
-              const leaf = toolName(member);
-              return !(leaf && explicitNames.has(flattenNamespaceToolName(namespaceName, leaf)));
-            })
-          : toolRecord.tools;
-        if (existingIndex !== undefined) {
-          const existing = toRecord(merged[existingIndex]);
-          merged[existingIndex] = {
-            ...toolRecord,
-            ...existing,
-            tools: mergeNamespaceTools(existing.tools, namespaceTools),
-          };
-          continue;
-        }
-        if (namespaceName) namespaceIndexes.set(namespaceName, merged.length);
-        merged.push({ ...toolRecord, tools: namespaceTools });
+        addNamespaceToolEntry(merged, namespaceIndexes, toolRecord, toolName(tool), explicitNames);
         continue;
       }
 
@@ -181,4 +208,40 @@ export function collectToolSearchToolNamesForSourceFormat(
   return sourceFormat === responsesFormat
     ? collectResponsesToolSearchToolNames(rootTools, inputItems)
     : new Set<string>();
+}
+
+/** Resolve stream-level client `tool_search` declarations without pulling helper logic into stream.ts. */
+export function resolveStreamToolSearchToolNames(
+  body: unknown,
+  explicit?: ReadonlySet<string>
+): ReadonlySet<string> | undefined {
+  if (explicit !== undefined) return explicit;
+  const rawBody = body as { tools?: unknown; input?: unknown } | null | undefined;
+  if (!Array.isArray(rawBody?.tools)) return undefined;
+  const hasNativeToolSearch = rawBody.tools.some((entry) => {
+    const tool = toRecord(entry);
+    return !tool.function && typeof tool.type === "string" && /^tool_search/.test(tool.type);
+  });
+  if (!hasNativeToolSearch) return undefined;
+  return collectResponsesToolSearchToolNames(
+    rawBody.tools,
+    Array.isArray(rawBody.input) ? rawBody.input : []
+  );
+}
+
+/** Collect discovered tool specs carried inside `tool_search_output` / `tool_search_result` items. */
+export function collectToolSearchLoadedTools(inputItems: unknown[]): unknown[] {
+  const loaded: unknown[] = [];
+  for (const itemValue of inputItems) {
+    const item = toRecord(itemValue);
+    if (
+      (item.type === "tool_search_output" || item.type === "tool_search_result") &&
+      typeof item.call_id === "string" &&
+      item.call_id.trim() &&
+      Array.isArray(item.tools)
+    ) {
+      loaded.push(...item.tools);
+    }
+  }
+  return loaded;
 }

@@ -16,6 +16,8 @@ import {
   RESPONSES_ITEM_TYPES_DROPPED_FOR_CHAT,
   responsesInputItemType,
 } from "../../translator/request/openai-responses/chatDroppedItems.ts";
+import { collectToolSearchLoadedTools } from "../../translator/request/openai-responses/additionalTools.ts";
+import { formatToolSearchOutputContent } from "../../translator/request/openai-responses/toolSearchReplay.ts";
 import { isAgentMessageDroppedForChat } from "../../utils/responsesInputNormalization.ts";
 
 type JsonRecord = Record<string, unknown>;
@@ -69,14 +71,35 @@ export type FinalInputTokenBreakdown = {
  * RESPONSES_ITEM_TYPES_DROPPED_FOR_CHAT sends nothing, except an additional_tools item, whose
  * tools join the Chat tool list. An encrypted or malformed agent_message sends nothing.
  */
+function hasNonEmptyCallId(record: JsonRecord): boolean {
+  return typeof record.call_id === "string" && record.call_id.trim().length > 0;
+}
+
 function countedChatInputItem(item: unknown): unknown[] {
   const record = asJsonRecord(item);
   if (!record) return [item];
   if (isAgentMessageDroppedForChat(record)) return [];
   const itemType = responsesInputItemType(record);
   if (itemType === "reasoning") return [extractReplayableResponsesReasoningText(item)];
+  if (itemType === "tool_search_call") return hasNonEmptyCallId(record) ? [record] : [];
+  if (itemType === "tool_search_output" || itemType === "tool_search_result") {
+    return hasNonEmptyCallId(record) ? [formatToolSearchOutputContent(record)] : [];
+  }
   if (!RESPONSES_ITEM_TYPES_DROPPED_FOR_CHAT.has(itemType)) return [item];
   return itemType === "additional_tools" && Array.isArray(record.tools) ? [record.tools] : [];
+}
+
+function countedChatTools(
+  rawTools: unknown,
+  requestBody: JsonRecord | null | undefined,
+  targetFormat?: string | null
+): unknown {
+  if (!targetFormat || targetFormat === FORMATS.OPENAI_RESPONSES || !Array.isArray(requestBody?.input)) {
+    return rawTools;
+  }
+  const discovered = collectToolSearchLoadedTools(requestBody.input);
+  if (discovered.length === 0) return rawTools;
+  return [...(Array.isArray(rawTools) ? rawTools : []), ...discovered];
 }
 
 /**
@@ -119,7 +142,11 @@ export function estimateFinalInputTokenBreakdown(
       : requestBody?.input && typeof requestBody.input === "object"
         ? requestBody.input
         : []);
-  const tools = requestBody?.tools ?? nestedRequest?.tools;
+  const tools = countedChatTools(
+    requestBody?.tools ?? nestedRequest?.tools,
+    requestBody,
+    targetFormat
+  );
   const breakdown = {
     messages: estimateTokens(messages),
     tools: Array.isArray(tools) ? estimateTokens(tools) : 0,
@@ -170,7 +197,11 @@ function estimateSafeFallbackInputBreakdown(
     Array.isArray(payload) && payload === requestBody.input
       ? countedResponsesInput(payload, targetFormat)
       : payload;
-  const tools = requestBody.tools ?? nestedRequest?.tools;
+  const tools = countedChatTools(
+    requestBody.tools ?? nestedRequest?.tools,
+    requestBody,
+    targetFormat
+  );
   const systemInstruction =
     requestBody.systemInstruction ??
     requestBody.system_instruction ??

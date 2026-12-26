@@ -46,8 +46,8 @@ import {
 } from "./openai-responses/pureHelpers.ts";
 import { createEventEmitter } from "./openai-responses/eventEmitter.ts";
 import {
-  buildCompletedResponsesToolSearchCallItem,
   buildResponsesToolCallItem,
+  tryParseToolSearchArgumentsObject,
 } from "./responsesToolItem.ts";
 import { resolveRequestToolIdentity } from "./openai-responses/requestToolIdentity.ts";
 import {
@@ -816,18 +816,20 @@ function appendToolCallArgumentsDelta(state, emit, tcIdx, outputIndex, delta) {
 // A shimmed call buffered its arguments; repair them and release the single delta the
 // client never received, so the delta stream and the completed item carry the same text.
 function emitShimmedToolArguments(state, emit, idx, rawArgs, selection): string {
-  if (selection.custom || selection.toolSearch) return rawArgs;
+  if (selection.custom) return rawArgs;
   const toolSchema = findToolCallSchemaFor(selection, state.toolSchemas);
   // The Responses path applies the schema repair only: registered Claude Code shims
   // (`Read` clamps, `submit_pr_review` arrays) are keyed by leaf name and stay Claude-only.
   if (!hasToolCallSchemaRepair(toolSchema)) return rawArgs;
   const args = repairToolCallJson(rawArgs, toolSchema);
-  emit("response.function_call_arguments.delta", {
-    type: "response.function_call_arguments.delta",
-    item_id: `fc_${state.funcCallIds[idx]}`,
-    output_index: announcedToolOutputIndex(state, idx),
-    delta: args,
-  });
+  if (!selection.toolSearch) {
+    emit("response.function_call_arguments.delta", {
+      type: "response.function_call_arguments.delta",
+      item_id: `fc_${state.funcCallIds[idx]}`,
+      output_index: announcedToolOutputIndex(state, idx),
+      delta: args,
+    });
+  }
   return args;
 }
 
@@ -1062,6 +1064,36 @@ function recordToolCallSummary(state, index, callId, isCustomTool, funcItem, arg
   });
 }
 
+function closeToolSearchCall(state, emit, idx, normalizedIndex, callId, args): boolean {
+  const parsed = tryParseToolSearchArgumentsObject(args);
+  if (!parsed.ok) {
+    state.upstreamError = {
+      status: 502,
+      type: "server_error",
+      code: "invalid_tool_search_arguments",
+      message: `Invalid tool_search arguments JSON: ${parsed.error}`,
+    };
+    state.funcItemDone[idx] = true;
+    state.funcArgsDone[idx] = true;
+    return false;
+  }
+  const funcItem = {
+    id: `tsc_${callId}`,
+    type: "tool_search_call",
+    call_id: callId,
+    execution: "client",
+    arguments: parsed.arguments,
+    status: "completed",
+  };
+  emit("response.output_item.done", {
+    type: "response.output_item.done",
+    output_index: normalizedIndex,
+    item: funcItem,
+  });
+  recordCompletedItem(state, normalizedIndex, funcItem);
+  return true;
+}
+
 function closeToolCall(state, emit, idx) {
   // Wait until close to generate a missing id: an upstream may send its real id late.
   if (!state.funcCallIds[idx] && state.funcNames[idx])
@@ -1073,19 +1105,19 @@ function closeToolCall(state, emit, idx) {
     emitToolCallAdded(state, emit, idx, normalizedIndex, true);
     const selection = translatorToolCallLifecycle(state).get(idx)!;
     const isCustomTool = selection.custom;
-    const isToolSearch = selection.toolSearch;
     const args = emitShimmedToolArguments(state, emit, idx, rawArgs, selection);
 
-    let funcItem;
-    if (isToolSearch) {
-      funcItem = buildCompletedResponsesToolSearchCallItem({ callId, rawArgs: args });
+    if (selection.toolSearch) {
+      if (closeToolSearchCall(state, emit, idx, normalizedIndex, callId, args)) {
+        recordToolCallSummary(state, normalizedIndex, callId, false, { name: selection.name }, args);
+        state.funcItemDone[idx] = true;
+        state.funcArgsDone[idx] = true;
+      }
+      return;
+    }
 
-      emit("response.output_item.done", {
-        type: "response.output_item.done",
-        output_index: normalizedIndex,
-        item: funcItem,
-      });
-    } else if (isCustomTool) {
+    let funcItem;
+    if (isCustomTool) {
       // The model produced JSON {"input":"..."} against the normalized custom-tool schema.
       // Unwrap it back to the raw patch string the Codex runtime expects. (#1007)
       let rawInput = args;

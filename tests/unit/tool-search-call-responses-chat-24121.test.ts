@@ -401,6 +401,10 @@ test("#24121: replayed tool_search_call and tool_search_output/result preserve a
   };
 
   const out = openaiResponsesToOpenAIRequest("claude/claude-opus-4-6", body, false, {}) as {
+    tools: Array<{
+      type?: string;
+      function?: { name: string; description?: string; parameters?: unknown };
+    }>;
     messages: Array<{
       role: string;
       tool_calls?: Array<{ id: string; type: string; function: { name: string; arguments: string } }>;
@@ -408,6 +412,12 @@ test("#24121: replayed tool_search_call and tool_search_output/result preserve a
       content: unknown;
     }>;
   };
+
+  // Discovered tools from tool_search_output.tools are also added to the upstream Chat tools[].
+  const toolNames = out.tools.map((t) => t.function?.name);
+  assert.ok(toolNames.includes("tool_search"));
+  assert.ok(toolNames.includes("mcp__codex_apps__whatsapp__send_message"));
+  assert.ok(toolNames.includes("whatsapp_list_chats"));
 
   assert.equal(out.messages.length, 5);
   assert.deepEqual(out.messages[1], {
@@ -436,4 +446,234 @@ test("#24121: replayed tool_search_call and tool_search_output/result preserve a
     tool_call_id: "call_ts_2",
     content: "Found calendar_create_event",
   });
+});
+
+test("#24121: createDisconnectAwareStream accepts a tool_search_call-only stream without empty-content error", async () => {
+  const { createDisconnectAwareStream, createStreamController } = await import(
+    "../../open-sse/utils/streamHandler.ts"
+  );
+  const clientBody = {
+    model: "claude/claude-opus-4-6",
+    input: [{ type: "message", role: "user", content: [{ type: "input_text", text: "search tools" }] }],
+    tools: [{ type: "tool_search", execution: "client" }],
+    stream: true,
+  };
+  const chatBody = openaiResponsesToOpenAIRequest(
+    "claude/claude-opus-4-6",
+    clientBody,
+    true,
+    {}
+  ) as Record<string, unknown>;
+  const toolSearchToolNames = collectResponsesToolSearchToolNames(
+    clientBody.tools,
+    clientBody.input
+  );
+  const transform = createSSETransformStreamWithLogger(
+    FORMATS.OPENAI,
+    FORMATS.OPENAI_RESPONSES,
+    "claude",
+    null,
+    null,
+    "claude/claude-opus-4-6",
+    null,
+    chatBody,
+    null,
+    null,
+    null,
+    false,
+    false,
+    undefined,
+    new Set<string>(),
+    null,
+    null,
+    undefined,
+    null,
+    toolSearchToolNames
+  );
+
+  const encoder = new TextEncoder();
+  const upstream = new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(
+        encoder.encode(
+          `data: ${JSON.stringify({
+            id: "chatcmpl_da_1",
+            choices: [
+              {
+                index: 0,
+                delta: {
+                  role: "assistant",
+                  tool_calls: [
+                    {
+                      index: 0,
+                      id: "call_da_1",
+                      type: "function",
+                      function: { name: "tool_search", arguments: '{"query":"slack"}' },
+                    },
+                  ],
+                },
+                finish_reason: "tool_calls",
+              },
+            ],
+          })}\n\n`
+        )
+      );
+      controller.enqueue(encoder.encode("data: [DONE]\n\n"));
+      controller.close();
+    },
+  });
+
+  const sc = createStreamController({
+    provider: "claude",
+    model: "claude/claude-opus-4-6",
+    clientResponseFormat: FORMATS.OPENAI_RESPONSES,
+  });
+  const clientStream = createDisconnectAwareStream(
+    { readable: upstream.pipeThrough(transform), writable: { getWriter: () => ({ abort: async () => {} }) } },
+    sc
+  );
+  const reader = clientStream.getReader();
+  const decoder = new TextDecoder();
+  let raw = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    raw += decoder.decode(value, { stream: true });
+  }
+  raw += decoder.decode();
+  const events = parseSseEvents(raw);
+
+  assert.equal(
+    events.some((e) => e.data.type === "response.failed"),
+    false,
+    `unexpected response.failed in ${raw}`
+  );
+  const completed = events.find((e) => e.data.type === "response.completed");
+  assert.ok(completed, "expected response.completed through createDisconnectAwareStream");
+  assert.deepEqual((completed.data.response as { output: unknown[] }).output, [
+    {
+      id: "tsc_call_da_1",
+      type: "tool_search_call",
+      call_id: "call_da_1",
+      execution: "client",
+      arguments: { query: "slack" },
+      status: "completed",
+    },
+  ]);
+});
+
+test("#24121: ID-less tool_search_output/result never steals an unrelated pending function_call ID", () => {
+  const body = {
+    input: [
+      { type: "message", role: "user", content: [{ type: "input_text", text: "run tool" }] },
+      { type: "function_call", call_id: "call_fn_1", name: "bash", arguments: '{"command":"ls"}' },
+      { type: "tool_search_result", matched: ["unused_tool"] },
+      { type: "function_call_output", output: "file.txt" },
+    ],
+  };
+
+  const out = openaiResponsesToOpenAIRequest("gpt-4o", body, false, {}) as {
+    messages: Array<{ role: string; tool_call_id?: string; content: unknown }>;
+  };
+
+  assert.equal(out.messages.length, 3);
+  assert.deepEqual(out.messages[2], {
+    role: "tool",
+    tool_call_id: "call_fn_1",
+    content: "file.txt",
+  });
+});
+
+test("#24121: malformed tool_search arguments emit response.failed instead of completing with empty {}", async () => {
+  const clientBody = {
+    model: "claude/claude-opus-4-6",
+    input: [{ type: "message", role: "user", content: [{ type: "input_text", text: "find slack" }] }],
+    tools: [{ type: "tool_search", execution: "client" }],
+    stream: true,
+  };
+  const chatBody = openaiResponsesToOpenAIRequest(
+    "claude/claude-opus-4-6",
+    clientBody,
+    true,
+    {}
+  ) as Record<string, unknown>;
+  const transform = createSSETransformStreamWithLogger(
+    FORMATS.OPENAI,
+    FORMATS.OPENAI_RESPONSES,
+    "claude",
+    null,
+    null,
+    "claude/claude-opus-4-6",
+    null,
+    chatBody,
+    null,
+    null,
+    null,
+    false,
+    false,
+    undefined,
+    new Set<string>(),
+    null,
+    null,
+    undefined,
+    null,
+    collectResponsesToolSearchToolNames(clientBody.tools, clientBody.input)
+  );
+
+  const events = await runTransformStream(transform, [
+    {
+      id: "chatcmpl_bad_1",
+      choices: [
+        {
+          index: 0,
+          delta: {
+            tool_calls: [
+              {
+                index: 0,
+                id: "call_bad_1",
+                type: "function",
+                function: { name: "tool_search", arguments: '{"query":"slack' },
+              },
+            ],
+          },
+          finish_reason: "tool_calls",
+        },
+      ],
+    },
+  ]);
+
+  const failed = events.find((e) => e.data.type === "response.failed");
+  assert.ok(failed, "expected response.failed when tool_search arguments fail JSON parsing");
+  const err = (failed.data.response as { error?: { code?: string; message?: string } }).error;
+  assert.equal(err?.code, "502");
+  assert.match(String(err?.message || ""), /Invalid tool_search arguments JSON/i);
+  assert.equal(
+    events.some((e) => e.data.type === "response.output_item.done"),
+    false,
+    "must not publish a completed empty tool_search_call on malformed JSON"
+  );
+});
+
+test("#24121: semantic cache and response validation recognize native tool_search_call items", async () => {
+  const { responseCarriesToolCalls } = await import("../../src/lib/semanticCache.ts");
+  const { evaluateResponseValidation } = await import(
+    "../../open-sse/services/combo/responseValidation.ts"
+  );
+  const sample = {
+    object: "response",
+    status: "completed",
+    output: [
+      {
+        id: "tsc_call_1",
+        type: "tool_search_call",
+        call_id: "call_1",
+        execution: "client",
+        arguments: { query: "slack" },
+        status: "completed",
+      },
+    ],
+  };
+
+  assert.equal(responseCarriesToolCalls(sample), true);
+  assert.deepEqual(evaluateResponseValidation(sample, { minLength: 100 }), { valid: true });
 });

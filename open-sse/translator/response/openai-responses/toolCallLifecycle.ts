@@ -15,6 +15,15 @@ type SelectedTool = {
   wireName?: string;
 };
 
+function readLedgerEntries(ledger: unknown): Array<[unknown, unknown]> {
+  if (ledger instanceof Map) return [...ledger];
+  return ledger && typeof ledger === "object" ? Object.entries(ledger) : [];
+}
+
+function toStringKeys(entries: Array<[unknown, unknown]>): string[] {
+  return entries.map(([key]) => (typeof key === "string" ? key : "")).filter(Boolean);
+}
+
 /** Per-response decisions: defer partial/unknown names, then freeze the published
  * identity and type. The caller buffers arguments and resets a replaced call ID. */
 export class ToolCallLifecycle {
@@ -33,30 +42,28 @@ export class ToolCallLifecycle {
     this.metadata = { ...metadata, customToolNames: new Set(metadata.customToolNames || []) };
     this.toolSearchNames =
       metadata.toolSearchToolNames != null ? new Set(metadata.toolSearchToolNames) : null;
-    const ledger = this.metadata.requestToolIdentityMap;
-    const identities =
-      ledger instanceof Map
-        ? [...ledger.keys()]
-        : ledger && typeof ledger === "object"
-          ? Object.keys(ledger)
-          : [];
+    const entries = readLedgerEntries(this.metadata.requestToolIdentityMap);
     this.declaredNames = new Set([
-      ...(this.metadata.customToolNames || []),
+      ...this.metadata.customToolNames,
       ...(this.toolSearchNames || []),
       ...(metadata.toolSchemas?.keys() || []),
-      ...identities,
+      ...toStringKeys(entries),
     ]);
-    const entries = ledger instanceof Map ? [...ledger] : Object.entries(ledger || {});
     for (const [wireName, value] of entries) this.addIdentity(wireName, value);
-    this.wireSpellings = new Set([...this.declaredNames, ...this.aliases.keys()]);
+    this.wireSpellings = this.buildWireSpellings();
+  }
+
+  private buildWireSpellings(): Set<string> {
+    const spellings = new Set([...this.declaredNames, ...this.aliases.keys()]);
     for (const name of this.declaredNames) {
       if (this.identities.has(name)) continue;
       const separator = name.lastIndexOf("__");
       if (separator > 0) {
-        this.wireSpellings.add(name.slice(separator + 2));
-        this.wireSpellings.add(`${name.slice(0, separator)}.${name.slice(separator + 2)}`);
+        spellings.add(name.slice(separator + 2));
+        spellings.add(`${name.slice(0, separator)}.${name.slice(separator + 2)}`);
       }
     }
+    return spellings;
   }
 
   private addIdentity(wireName: unknown, value: unknown): void {
@@ -84,6 +91,26 @@ export class ToolCallLifecycle {
     const aliases = this.aliases.get(name);
     if (aliases) return aliases.size === 1 ? [...aliases][0] : null;
     return resolveDeclaredToolName(this.declaredNames, name, this.metadata.toolSchemas?.keys());
+  }
+
+  private isToolSearchCall(name: string, declared: string | null): boolean {
+    if (this.toolSearchNames === null) return name === "tool_search";
+    return Boolean((declared && this.toolSearchNames.has(declared)) || this.toolSearchNames.has(name));
+  }
+
+  private isCustomCall(declared: string | null, nativePatch: boolean): boolean {
+    return nativePatch || Boolean(declared && this.metadata.customToolNames.has(declared));
+  }
+
+  private lookupIdentity(name: string, declared: string | null) {
+    const literalFlat = this.metadata.toolSchemas?.has(name) && !this.identities.has(name);
+    if (literalFlat || (!declared && this.declaredNames.size > 0)) return null;
+    return (
+      (declared ? this.identities.get(declared) : undefined) ??
+      resolveRequestToolIdentity(this.metadata.requestToolIdentityMap, name, {
+        explicitNames: this.metadata.toolSchemas?.keys(),
+      })
+    );
   }
 
   appendName(index: string | number, previous: string, incoming: unknown): string {
@@ -119,27 +146,15 @@ export class ToolCallLifecycle {
     this.selected.set(String(index), selection);
     return selection;
   }
+
   private resolveSelection(
     name: string,
     declared: string | null,
     nativePatch: boolean
   ): SelectedTool {
-    const toolSearch =
-      this.toolSearchNames !== null
-        ? Boolean((declared && this.toolSearchNames.has(declared)) || this.toolSearchNames.has(name))
-        : name === "tool_search";
-    const custom =
-      !toolSearch && (nativePatch || Boolean(declared && this.metadata.customToolNames.has(declared)));
-    // Read original identities from ledger values: a >64-character wire key is
-    // hash-truncated and cannot be split to recover its namespace or leaf.
-    const literalFlat = this.metadata.toolSchemas?.has(name) && !this.identities.has(name);
-    const identity =
-      !literalFlat && (declared || this.declaredNames.size === 0)
-        ? (this.identities.get(declared) ??
-          resolveRequestToolIdentity(this.metadata.requestToolIdentityMap, name, {
-            explicitNames: this.metadata.toolSchemas?.keys(),
-          }))
-        : null;
+    const toolSearch = this.isToolSearchCall(name, declared);
+    const custom = !toolSearch && this.isCustomCall(declared, nativePatch);
+    const identity = this.lookupIdentity(name, declared);
     const wireName = identity ? this.wireNameFor(identity, declared, name) : undefined;
     return {
       name: identity?.name ?? name,

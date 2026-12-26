@@ -106,7 +106,11 @@ type ToolCallCarrier = {
 };
 
 function isToolItem(item: { type?: unknown } | null | undefined): boolean {
-  return item?.type === "function_call" || item?.type === "custom_tool_call";
+  return (
+    item?.type === "function_call" ||
+    item?.type === "custom_tool_call" ||
+    item?.type === "tool_search_call"
+  );
 }
 
 /** Gemini `functionCall` parts, Claude `tool_use` start event, Responses item events. */

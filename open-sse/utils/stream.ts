@@ -96,7 +96,7 @@ import {
   collectClientToolChoiceToolNames,
   collectDeclaredToolNames,
 } from "../translator/response/openai-responses/declaredToolName.ts";
-import { collectResponsesToolSearchToolNames } from "../translator/request/openai-responses/additionalTools.ts";
+import { resolveStreamToolSearchToolNames } from "../translator/request/openai-responses/additionalTools.ts";
 import { findDeclaredToolName } from "../services/declaredToolCasing.ts";
 import { appendToolCallNameDelta } from "./toolCallName.ts";
 import {
@@ -1190,25 +1190,6 @@ export function createSSEStream(options: StreamOptions = {}) {
   let skipPassthroughEvent = false;
   const thinkState = initThinkState(mode === STREAM_MODE.PASSTHROUGH, provider, model);
 
-  const resolvedToolSearchToolNames = (() => {
-    if (toolSearchToolNames !== undefined) return toolSearchToolNames;
-    const rawBody = body as { tools?: unknown; input?: unknown } | null | undefined;
-    if (!Array.isArray(rawBody?.tools)) return undefined;
-    const hasNativeToolSearch = rawBody.tools.some(
-      (t) =>
-        t &&
-        typeof t === "object" &&
-        !Array.isArray(t) &&
-        typeof (t as { type?: unknown }).type === "string" &&
-        /^tool_search/.test((t as { type: string }).type)
-    );
-    if (!hasNativeToolSearch) return undefined;
-    return collectResponsesToolSearchToolNames(
-      rawBody.tools,
-      Array.isArray(rawBody.input) ? rawBody.input : []
-    );
-  })();
-
   // State for translate mode (accumulatedContent for call log response body)
   const state: TranslateState | null =
     mode === STREAM_MODE.TRANSLATE
@@ -1234,7 +1215,7 @@ export function createSSEStream(options: StreamOptions = {}) {
           toolChoiceToolNames: collectClientToolChoiceToolNames(clientToolChoice, body),
           clientTools,
           customToolNames,
-          toolSearchToolNames: resolvedToolSearchToolNames,
+          toolSearchToolNames: resolveStreamToolSearchToolNames(body, toolSearchToolNames),
           requestToolIdentityMap,
         }
       : null;
@@ -4552,25 +4533,9 @@ export function createSSETransformStreamWithLogger(
 ) {
   return createSSEStream({
     mode: STREAM_MODE.TRANSLATE,
-    targetFormat,
-    sourceFormat,
-    provider,
-    reqLogger,
-    toolNameMap,
-    model,
-    connectionId,
-    apiKeyInfo,
-    body,
-    onComplete,
-    onFailure,
-    copilotCompatibleReasoning,
-    suppressThinkClose,
-    requestedThinking,
-    customToolNames,
-    toolSearchToolNames,
-    requestToolIdentityMap,
-    streamBufferBytes,
-    clientTools,
+    targetFormat, sourceFormat, provider, reqLogger, toolNameMap, model, connectionId, apiKeyInfo,
+    body, onComplete, onFailure, copilotCompatibleReasoning, suppressThinkClose, requestedThinking,
+    customToolNames, toolSearchToolNames, requestToolIdentityMap, streamBufferBytes, clientTools,
     pendingRequestId,
   });
 }
