@@ -40,7 +40,7 @@ export default async function HomePage() {
           showStats={settings.showUsageStatsOnHome !== false}
           showHeatmap={settings.showActivityHeatmapOnHome !== false}
           aside={
-            settings.showProviderQuotaOnHome !== false ? (
+            settings.pinProviderQuotaToHome !== false ? (
               <LazyProviderQuotaWidget showAllQuotas fillHeight />
             ) : undefined
           }

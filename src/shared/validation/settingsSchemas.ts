@@ -345,7 +345,6 @@ export const updateSettingsSchema = z.object({
   showProviderTopologyOnHome: z.boolean().optional(),
   showUsageStatsOnHome: z.boolean().optional(),
   showActivityHeatmapOnHome: z.boolean().optional(),
-  showProviderQuotaOnHome: z.boolean().optional(),
   localOnlyManageScopeBypassEnabled: z.boolean().optional(),
   // Layer 1 of the spawn-capable guard (Hard Rules #15/#17): reject any bypass
   // prefix that overlaps a SPAWN_CAPABLE_PREFIXES path or a

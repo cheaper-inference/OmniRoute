@@ -4,7 +4,7 @@ export type HomeSettings = {
   setupComplete?: unknown;
   showUsageStatsOnHome?: unknown;
   showActivityHeatmapOnHome?: unknown;
-  showProviderQuotaOnHome?: unknown;
+  pinProviderQuotaToHome?: unknown;
 };
 
 /**

@@ -83,7 +83,7 @@ function deriveUsageView(analytics: Analytics | null): UsageView {
 function toComboRows(combos: ComboUsage[]): TopRow[] {
   return combos.slice(0, TOP_ROWS).map((combo) => ({
     key: combo.comboName,
-    label: combo.comboName.charAt(0).toUpperCase() + combo.comboName.slice(1),
+    label: combo.comboName,
     value: `${fmtCompact(combo.requests)} · ${fmtCompact(combo.inputTokens + combo.outputTokens)}`,
   }));
 }
@@ -279,6 +279,13 @@ function trendLabel(current: number, previous: number | undefined, text: string)
   return change === null ? undefined : `${formatPercentChange(change)} ${text}`;
 }
 
+function fmtCostFull(cost: number): string {
+  return `$${cost.toLocaleString(undefined, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 6,
+  })}`;
+}
+
 function UsageStats({
   view,
   previousView,
@@ -296,10 +303,6 @@ function UsageStats({
   const tAnalytics = useTranslations("analytics");
   const vsPrevious = t("usageVsPrevious");
   const vsPreviousShort = t("usageVsPreviousShort");
-  const costTooltip = `$${view.totalCost.toLocaleString(undefined, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 6,
-  })}`;
 
   return (
     <div className="grid grid-cols-1 content-start gap-3 sm:grid-cols-2 lg:col-start-1 lg:row-start-2">
@@ -336,7 +339,7 @@ function UsageStats({
           icon="payments"
           label={tAnalytics("estCost")}
           value={fmtCost(view.totalCost)}
-          tooltip={costTooltip}
+          tooltip={fmtCostFull(view.totalCost)}
           subValue={trendLabel(view.totalCost, previousView?.totalCost, vsPrevious)}
           color="text-warning"
         />

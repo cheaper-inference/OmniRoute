@@ -831,7 +831,7 @@ export default function HomePageClient({ machineId, children }: HomePageClientPr
 
   if (loading) {
     return (
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-8">
         <CardSkeleton />
         <CardSkeleton />
       </div>
@@ -841,7 +841,7 @@ export default function HomePageClient({ machineId, children }: HomePageClientPr
   const currentEndpoint = baseUrl;
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-8">
       {/* Update progress: a kit dialog that cannot be dismissed while the update runs */}
       <UpdateProgressDialog
         phase={updatePhase}
@@ -1101,7 +1101,7 @@ export default function HomePageClient({ machineId, children }: HomePageClientPr
       {children}
 
       {showProviderTopologyOnHome && (
-        <div className="grid grid-cols-1 items-stretch lg:grid-cols-[2fr_1fr] gap-3">
+        <div className="grid grid-cols-1 lg:grid-cols-[2fr_1fr] gap-3">
           <HomeProviderTopologySection
             providers={topologyProviders}
             lastProvider={lastProvider}
