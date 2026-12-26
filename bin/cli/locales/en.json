@@ -16,9 +16,28 @@
     "positiveIntegerRequired": "Limit must be a positive integer.",
     "starHint": "★ OmniRoute is free. If it helped, a star helps others find it: {url}"
   },
+  "localOnly": {
+    "refused": "omniroute {command} works only on this machine, but the target is {server}. Nothing was changed.",
+    "useThere": "  For that server, run: omniroute {alternative}",
+    "runOnThatMachine": "  For that server, run it on that machine.",
+    "runHere": "  For this machine, use: --base-url {url}",
+    "actsHere": "omniroute {command} acts on this machine, not on {server}.",
+    "needsValue": "--base-url and --context need a value. Nothing was changed."
+  },
   "setup": {
     "title": "OmniRoute Setup",
+    "database": "Database: {path}",
+    "askPassword": "Set an admin password now?",
     "passwordPrompt": "Admin password",
+    "confirmPassword": "Confirm password",
+    "passwordMismatch": "Passwords do not match.",
+    "passwordTooShort": "Password must be at least 8 characters.",
+    "passwordSkipped": "Password setup skipped. Dashboard login remains disabled.",
+    "askProvider": "Add your first provider now?",
+    "chooseProvider": "Choose a provider:",
+    "provider": "Provider",
+    "providerApiKey": "{name} API key",
+    "providerApiKeyRequired": "Provider API key is required. Pass --api-key or OMNIROUTE_API_KEY.",
     "providerPrompt": "Default provider (leave blank to skip)",
     "done": "Setup complete",
     "passwordSet": "Admin password configured",
@@ -27,8 +46,10 @@
     "testPassed": "Provider test passed",
     "testFailed": "Provider test failed: {error}",
     "loginEnabled": "Login: enabled (password updated)",
+    "loginUnchanged": "Login: enabled",
     "loginDisabled": "Login: disabled",
     "providerInfo": "Provider: {info}",
+    "providerSkipped": "Provider: skipped",
     "opencode": "Install and configure the bundled @omniroute/opencode-plugin for OpenCode"
   },
   "doctor": {
@@ -184,7 +205,9 @@
     "quota": {
       "description": "Show provider quota usage",
       "provider": "Filter by provider ID",
-      "check": "Show whether quota is available for a new request"
+      "check": "Show whether quota is available for a new request",
+      "subscriptionWindows": "Cached Subscription Windows",
+      "subscriptionWindowReset": "{window}: {percentRemaining}% (reset {resetAt})"
     },
     "agy": {
       "description": "Show quota for the locally signed-in Antigravity CLI account",
@@ -293,7 +316,6 @@
     "confirmRestore": "Overwrite current data with backup from {ts}?",
     "createDescription": "Create a backup of OmniRoute data",
     "nameOpt": "Custom backup name",
-    "cloudOpt": "Upload backup to cloud storage",
     "encryptOpt": "Encrypt backup with AES-256-GCM",
     "keyFileOpt": "Path to file containing encryption passphrase",
     "excludeOpt": "Exclude file matching pattern (repeatable)",
@@ -301,8 +323,7 @@
     "passphrasePrompt": "Encryption passphrase: ",
     "noPassphrase": "Passphrase is required for encrypted backup.",
     "restoreDecryptFailed": "Backup {name} could not be decrypted (wrong passphrase or damaged file); nothing was changed.",
-    "cloudFailed": "Warning: cloud upload failed. Local backup was saved.",
-    "cloudUploaded": "Cloud backup uploaded: {url}",
+    "cloudRefused": "--cloud does not work and is now refused. Nothing was done. Without it, the backup is kept on this machine.",
     "auto": {
       "title": "Backup Schedule",
       "enableDescription": "Enable scheduled automatic backups",
@@ -352,9 +373,18 @@
     "saved": "Results saved to {path}",
     "compareTitle": "Model Comparison",
     "compareMinTwo": "At least two models required for --compare (comma-separated)",
-    "noProviders": "No providers configured. Add one with: omniroute keys add"
+    "noProviders": "No providers configured. Add one with: omniroute providers add <provider>"
   },
   "update": {
+    "description": "Check for or apply OmniRoute updates",
+    "title": "OmniRoute Update",
+    "current": "Current version: {version}",
+    "latest": "Latest version:  {version}",
+    "currentUnknown": "Could not determine current version",
+    "latestUnknown": "Could not check latest version. Is npm available?",
+    "applyHint": "Run `omniroute update --apply` to install automatically.",
+    "confirm": "Proceed with update to {latest}?",
+    "backupFailed": "Failed to create backup. Aborting update.",
     "checking": "Checking for updates...",
     "upToDate": "Already up to date ({version}).",
     "available": "Update available: {current} → {latest}",
@@ -1237,8 +1267,22 @@
     }
   },
   "config": {
+    "connection": {
+      "allowContainerWriteOpt": "Write the config even when OmniRoute runs in a container and the target is not mounted from the host",
+      "unknownTool": "Unknown tool: {tool}. Supported: {tools}.",
+      "unreadable": "Could not read {path}: {reason}. Nothing was changed. Fix the file or edit it by hand.",
+      "failed": "Could not update the client configuration: {reason}"
+    },
     "contexts": {
       "description": "Manage server contexts/profiles (add, use, list, show, remove, rename, export, import)"
+    },
+    "disconnect": {
+      "description": "Point a client back to its own provider without OmniRoute running (Claude Code, Codex)",
+      "alreadyDisconnected": "{tool} is not connected to OmniRoute. Nothing to change.",
+      "done": "Disconnected {tool} from OmniRoute. Updated: {files}",
+      "noBaseline": "No backup from before OmniRoute was found, so the OmniRoute settings were removed rather than restored.",
+      "direct": "{tool} now uses your own sign-in or provider key directly. Its requests skip OmniRoute's budgets, key policies and request logs, and are billed to your provider account.",
+      "reconnectHint": "To switch back, run: omniroute config reconnect {tool}"
     },
     "lang": {
       "description": "Manage CLI display language",
@@ -1252,6 +1296,14 @@
       "unknown": "Unknown language code: {code}. Run 'omniroute config lang list' to see available codes.",
       "alreadySet": "Language is already set to {code}.",
       "envHint": "Tip: you can also set OMNIROUTE_LANG={code} in your environment."
+    },
+    "reconnect": {
+      "description": "Point a client back to OmniRoute with the settings saved while it was connected (works with OmniRoute stopped)",
+      "alreadyConnected": "{tool} is already connected to OmniRoute. Nothing to change.",
+      "noSnapshot": "No backup of {tool} connected to OmniRoute was found. Connect it again from the dashboard (CLI Code) or with: omniroute config set {toolId}",
+      "done": "Reconnected {tool} to OmniRoute with the settings saved on {createdAt}. Updated: {files}",
+      "missingKey": "No saved OmniRoute key was found for {tool}. Set OPENAI_API_KEY to your OmniRoute API key before using it.",
+      "startHint": "Start OmniRoute before using the client: its requests fail until the gateway is reachable."
     }
   },
   "completion": {
@@ -1372,5 +1424,14 @@
     "verifyOk": "all installed packs verified",
     "verifyFailed": "{count} pack(s) failed verification",
     "noneInstalled": "no optional packs installed"
+  },
+  "uninstall": {
+    "description": "Uninstall OmniRoute: stop the PM2 process and remove the global npm package",
+    "full": "Also erase the data directory, after copying the client configuration backups out of it",
+    "yes": "Erase the data directory with --full without asking",
+    "needsYes": "--full erases {dataDir}. Run the command again with --yes to confirm.",
+    "confirmFull": "Erase the data directory {dataDir}? The client configuration backups are copied out first.",
+    "cancelled": "Uninstall cancelled. Nothing was changed.",
+    "failed": "Could not run the uninstaller: {reason}"
   }
 }

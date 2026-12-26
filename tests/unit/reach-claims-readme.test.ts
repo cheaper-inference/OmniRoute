@@ -31,7 +31,8 @@ test("the real README matches every claim in the reach snapshot with no planned 
   const reach = readReachFacts(fileURLToPath(root));
   assert.ok(reach);
   const checks = reachChecks({ reach });
-  assert.equal(checks.length, 19);
+  // The three community rows are included in the snapshot checks.
+  assert.equal(checks.length, 22);
   for (const check of checks) {
     const verdict = check.validate(readme);
     assert.ok(verdict.ok, verdict.detail);
@@ -45,9 +46,10 @@ test("the reach snapshot is in the generated file family", () => {
   assert.equal(categoryOf(snapshotPath, family)?.id, "reach-facts");
 });
 
-test("PR facts include all 19 README reach checks and the PR gate rejects malformed dates", () => {
+test("PR facts include all 22 README reach checks and the PR gate rejects malformed dates", () => {
   const checks = reachChecks(PR_MODE_FACTS);
-  assert.equal(checks.length, 19);
+  // PR checks also include the three community rows.
+  assert.equal(checks.length, 22);
   for (const check of checks) {
     assert.deepEqual(check.files, ["README.md"]);
     assert.ok(check.validate(readme).ok, check.label);

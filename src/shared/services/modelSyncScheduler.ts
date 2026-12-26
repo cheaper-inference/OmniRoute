@@ -11,7 +11,9 @@
 import { randomUUID } from "node:crypto";
 import { Agent, buildConnector, fetch as undiciFetch, type Dispatcher } from "undici";
 import { getSettings, updateSettings } from "@/lib/db/settings";
+import { getCodexSchedule, registerModelSyncBridge } from "./modelSyncBridge";
 import { isConnectionUnavailableToAuxiliaryActivity } from "@/lib/exclusiveLeaseIsolation";
+import { runConnectionFollowUp } from "@/lib/providers/connectionFollowUps";
 import { getRuntimePorts } from "@/lib/runtime/ports";
 import { timingSafeCompare } from "@/shared/utils/timingSafeCompare";
 import { getProcessStore } from "@/shared/utils/processSingleton";
@@ -220,8 +222,12 @@ export function isModelSyncLocalSpawnDenied(request: { headers: Headers }): bool
   );
 }
 
-/** Providers whose connections are created with `autoSync: true` (#488). */
-const AUTO_SYNC_DEFAULT_PROVIDERS = new Set(["antigravity", "agy"]);
+/**
+ * Providers whose connections are created with `autoSync: true` (#488).
+ * Kiro: routing picks an account for a paid model from its synced catalog, and a Free and a Pro
+ * account list different models, so an account without a catalog of its own never gets one.
+ */
+const AUTO_SYNC_DEFAULT_PROVIDERS = new Set(["antigravity", "agy", "kiro"]);
 
 /**
  * Whether a connection takes part in the sync cycle.
@@ -329,6 +335,38 @@ export async function syncConnectionModels(
     );
     return false;
   }
+}
+
+/**
+ * Run the first model sync for a connection a credential import just created or replaced.
+ *
+ * The sync cycle only reaches a connection on its next tick (up to the configured interval
+ * after the import), and until then the account has no synced inventory, so routing treats
+ * it as advertising nothing. This starts the same per-connection sync now, as a tracked
+ * follow-up: the import response does not wait for it, and a failure never fails the import.
+ * The outcome lands where every other sync writes it (the model-sync call log and the
+ * connection's discovery state). Connections the cycle would skip are skipped here too.
+ */
+export function startConnectionModelSync(connection: {
+  id?: unknown;
+  provider?: unknown;
+  name?: unknown;
+  isActive?: unknown;
+  providerSpecificData?: unknown;
+}): void {
+  const { id, provider } = connection;
+  if (typeof id !== "string" || !id || typeof provider !== "string") return;
+  if (connection.isActive === false) return;
+  const psd =
+    connection.providerSpecificData && typeof connection.providerSpecificData === "object"
+      ? (connection.providerSpecificData as Record<string, unknown>)
+      : {};
+  if (!isAutoSyncEnabled(provider, psd)) return;
+  const label = typeof connection.name === "string" && connection.name ? connection.name : provider;
+  runConnectionFollowUp(`Initial model sync error for ${id}`, async () => {
+    if (await isConnectionUnavailableToAuxiliaryActivity(id)) return;
+    await syncConnectionModels(id, label, getModelSyncInternalBaseUrl());
+  });
 }
 
 async function mapWithConcurrencySettled<T, R>(
@@ -474,13 +512,16 @@ export function startModelSyncScheduler(
   timers.startup.unref?.();
 
   // Codex-only: revalidate catalog only on first-start or app upgrade (not every boot).
-  void import("./codexCatalogRevalidation")
-    .then(({ scheduleCodexCatalogRevalidation }) => {
-      scheduleCodexCatalogRevalidation({ apiBaseUrl: trustedApiBaseUrl });
-    })
-    .catch(() => {
-      // silent
-    });
+  void (async () => {
+    let schedule = getCodexSchedule();
+    if (!schedule) {
+      const loaded = await import("./codexCatalogRevalidation");
+      schedule = loaded.scheduleCodexCatalogRevalidation;
+    }
+    schedule({ apiBaseUrl: trustedApiBaseUrl });
+  })().catch(() => {
+    // silent
+  });
 
   // Then run on the regular interval, phase-shifted against cleanup.ts's
   // own 6h scheduler (#13973). The period stays `effectiveIntervalMs`; only
@@ -540,3 +581,8 @@ export async function getLastModelSyncTime(): Promise<string | null> {
     return null;
   }
 }
+
+registerModelSyncBridge({
+  fetchModelSyncInternal,
+  resolveModelSyncInternalBaseUrl,
+});

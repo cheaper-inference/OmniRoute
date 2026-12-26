@@ -12,6 +12,7 @@ import {
   getCliRuntimeStatus,
 } from "@/shared/services/cliRuntime";
 import { createMultiBackup } from "@/shared/services/backupService";
+import { writeOwnerOnlyFile } from "@/lib/cli-helper/writeOwnerOnlyFile";
 import { saveCliToolLastConfigured, deleteCliToolLastConfigured } from "@/lib/db/cliToolState";
 import { codexSettingsConfigSchema } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
@@ -41,6 +42,7 @@ import {
   parseJsonObject,
   readExistingConfig,
 } from "../_lib/readExistingConfig";
+import { maskCliConfigSecrets, maskCliConfigText } from "../_lib/maskCliConfig";
 
 const getCodexConfigPath = () => getCliConfigPaths("codex").config;
 const getCodexAuthPath = () => getCliConfigPaths("codex").auth;
@@ -105,7 +107,7 @@ async function registerDesktopProvider(baseUrl: string) {
       model_catalog_url: getCodexDesktopCatalogUrl(normalizedBaseUrl),
     },
   };
-  await fs.writeFile(configPath, stringifyCodexConfig(doc));
+  await writeOwnerOnlyFile(configPath, stringifyCodexConfig(doc));
   recordCodexConfigured();
   return NextResponse.json({ success: true, configPath });
 }
@@ -160,15 +162,10 @@ async function applyCatalogSettings(
 
 type CodexCliSettings = Extract<z.infer<typeof codexSettingsConfigSchema>, { mode: "cli" }>;
 
-function mergeModelSettings(doc: TomlDoc, settings: CodexCliSettings) {
-  const {
-    baseUrl,
-    model,
-    reasoningEffort,
-    wireApi = "responses",
-    modelMappings,
-    contextWindow,
-  } = settings;
+function mergeModelSettings(doc: TomlDoc, settings: CodexCliSettings, apiKey: string) {
+  // Codex CLI refuses wire_api = "chat" at config load. Older callers still send wireApi "chat",
+  // so the schema accepts it, but the file always gets "responses".
+  const { baseUrl, model, reasoningEffort, modelMappings, contextWindow } = settings;
   const contextChanged = updateContextWindow(doc, model, contextWindow);
   delete doc.model_max_output_tokens;
   doc.model = model;
@@ -179,7 +176,7 @@ function mergeModelSettings(doc: TomlDoc, settings: CodexCliSettings) {
     delete doc.model_reasoning_effort;
   }
 
-  const normalizedBaseUrl = normalizeCodexBaseUrl(baseUrl, wireApi);
+  const normalizedBaseUrl = normalizeCodexBaseUrl(baseUrl, "responses");
   deleteOwnedRootUrl(doc, normalizedBaseUrl);
   doc.model_provider = "omniroute";
   doc.model_providers = {
@@ -187,8 +184,10 @@ function mergeModelSettings(doc: TomlDoc, settings: CodexCliSettings) {
     omniroute: {
       name: "OmniRoute",
       base_url: normalizedBaseUrl,
-      wire_api: wireApi,
-      env_key: "OPENAI_API_KEY",
+      wire_api: "responses",
+      // Codex reads env_key from the environment only, never from auth.json, and stops when the
+      // variable is missing. Apply cannot set a shell variable, so the key goes in the entry.
+      experimental_bearer_token: apiKey,
     },
   };
 
@@ -213,7 +212,7 @@ async function removeCodexAuthKey(authPath: string) {
     if (Object.keys(authData).length === 0) {
       await fs.unlink(authPath);
     } else {
-      await fs.writeFile(authPath, JSON.stringify(authData, null, 2));
+      await writeOwnerOnlyFile(authPath, JSON.stringify(authData, null, 2));
     }
   } catch {
     /* No auth file */
@@ -231,6 +230,16 @@ const readConfig = async () => {
     throw error;
   }
 };
+
+/**
+ * The config text for the dashboard, with every stored key masked. The parsed document is masked,
+ * because TOML can also hold a key in an inline table, a quoted name or a multi-line string. Text
+ * that does not parse is masked line by line.
+ */
+function maskedConfigText(config: string | null) {
+  const doc = tryParseCodexConfig(config);
+  return doc ? stringifyCodexConfig(maskCliConfigSecrets(doc)) : maskCliConfigText(config);
+}
 
 // Check if config has OmniRoute settings
 const hasOmniRouteConfig = (config: string | null) => {
@@ -275,7 +284,7 @@ export async function GET(request: Request) {
       commandPath: runtime.commandPath,
       runtimeMode: runtime.runtimeMode,
       reason: runtime.reason,
-      config,
+      config: maskedConfigText(config),
       contextWindow: readCodexContextWindow(tryParseCodexConfig(config)),
       hasOmniRoute: hasOmniRouteConfig(config),
       configPath: getCodexConfigPath(),
@@ -352,7 +361,7 @@ async function applySettings(request: Request) {
     // Carry the user's intent forward off the deprecated Codex feature flag (#1327).
     migrateFeatureFlags(doc);
 
-    const { contextChanged, normalizedBaseUrl } = mergeModelSettings(doc, validation.data);
+    const { contextChanged, normalizedBaseUrl } = mergeModelSettings(doc, validation.data, apiKey);
     const catalog = await applyCatalogSettings(
       request,
       codexDir,
@@ -370,11 +379,11 @@ async function applySettings(request: Request) {
 
     // Write merged config
     const configContent = stringifyCodexConfig(doc);
-    await fs.writeFile(configPath, configContent);
+    await writeOwnerOnlyFile(configPath, configContent);
 
-    // Update auth.json with OPENAI_API_KEY (Codex reads this first)
+    // The status check and `omniroute config disconnect` look for the key in auth.json
     authData.OPENAI_API_KEY = apiKey;
-    await fs.writeFile(authPath, JSON.stringify(authData, null, 2));
+    await writeOwnerOnlyFile(authPath, JSON.stringify(authData, null, 2));
 
     const daemonReload = contextChanged
       ? { daemonRestarted: await restartRunningCodexDaemon(codexDir) }
@@ -468,7 +477,7 @@ async function resetSettings() {
 
     // Write updated config
     const configContent = stringifyCodexConfig(doc);
-    await fs.writeFile(configPath, configContent);
+    await writeOwnerOnlyFile(configPath, configContent);
 
     if (legacyAuth) await removeCodexAuthKey(getCodexAuthPath());
     await removeCodexModelCatalog(codexDir);

@@ -18,7 +18,7 @@ lastUpdated: 2026-11-24
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.51
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env      # then edit the 2 lines marked "EDIT ME"
@@ -56,7 +56,7 @@ When you outgrow it, graduate to the full
 - Docker Engine 24+ (or Docker Desktop 4.30+) with the Compose v2 plugin.
 - ~2 GB RAM free (see [Sizing](#sizing-the-container)).
 - A provider API key from any supported provider (OpenAI, Anthropic, Google,
-  or one of the [66 providers with free access](./FREE-TIERS-GUIDE.md)).
+  or one of the [78 providers with free access](./FREE-TIERS-GUIDE.md)).
 
 No build toolchain, no Node, no git clone required: you download two files
 (the compose file and the env template, Step 1) and the image is pulled.
@@ -65,12 +65,12 @@ No build toolchain, no Node, no git clone required: you download two files
 
 ## Step 1 — Configure (1 min)
 
-Download the two self-host files into an empty directory, pinned to the
-release tag, and create your `.env` from the template:
+Download the two self-host files into an empty directory and create your
+`.env` from the template. The `main` branch holds the latest release:
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.51
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env
@@ -117,8 +117,8 @@ you need to change them.
 docker compose -f docker-compose.selfhost.yml up -d
 ```
 
-Pulls `cheaperinference/omniroute:latest` (multi-arch AMD64 + ARM64, ~250 MB) and
-`redis:8.6.5-alpine`, starts both, and waits for Redis to be healthy before
+Pulls `cheaperinference/omniroute:latest` (multi-arch AMD64 + ARM64, ~530 MB compressed) and
+`redis:8.8.6-alpine`, starts both, and waits for Redis to be healthy before
 the app boots.
 
 ### Step 3 — Verify (30 s)
@@ -168,7 +168,7 @@ http://127.0.0.1:20128/v1
 ```
 
 For provider choice, see the
-[Free Tiers Guide](./FREE-TIERS-GUIDE.md) — OmniRoute puts 66 providers with free access
+[Free Tiers Guide](./FREE-TIERS-GUIDE.md) — OmniRoute puts 78 providers with free access
 behind one endpoint, so you can run `model: "auto"` to pick the best free
 option per request.
 
@@ -271,9 +271,8 @@ sections for copy-paste reverse-proxy configs.
 <summary><code>cp: cannot stat '.env.selfhost.example': No such file or directory</code></summary>
 
 The self-host files are not in your current directory. Download them first
-(see [Step 1](#step-1--configure-1-min)); they ship from v3.8.51 on, so the
-tag-pinned URLs do not exist for v3.8.50 or earlier. On v3.8.50 use the
-[`docker run` flow](../guides/DOCKER_GUIDE.md#quick-run).
+(see [Step 1](#step-1--configure-1-min)). They are for v3.8.51 and later. On
+v3.8.50 use the [`docker run` flow](../guides/DOCKER_GUIDE.md#quick-run).
 </details>
 
 <details>
@@ -408,6 +407,6 @@ For the full supply-chain / image / dependency audit dimension, see
 
 - [Docker Guide](../guides/DOCKER_GUIDE.md) — profiles, Caddy HTTPS, tunnels, image tags
 - [Quick Start](./QUICK-START.md) — 3-minute path for first-time users
-- [Free Tiers Guide](./FREE-TIERS-GUIDE.md) — 66 providers with free access
+- [Free Tiers Guide](./FREE-TIERS-GUIDE.md) — 78 providers with free access
 - [Providers Guide](./PROVIDERS-GUIDE.md) — connecting and configuring providers
 - [Troubleshooting](../guides/TROUBLESHOOTING.md) — deeper issue resolution

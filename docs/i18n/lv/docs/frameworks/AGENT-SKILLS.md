@@ -143,66 +143,66 @@ Protokola informāciju skatiet [A2A-SERVER.md](./A2A-SERVER.md).
 
 ---
 
-## Katalogs — 45 prasmju ID
+## Katalogs — 45 Skill IDs
 
 ### API prasmes (23)
 
-| ID                     | Joma            | Ieejas punkts                                |
-| :--------------------- | :-------------- | :------------------------------------------- |
-| `omni-auth`            | auth            | Autentifikācijas un sesiju pārvaldība        |
-| `omni-providers`       | providers       | Pakalpojumu sniedzēju savienojumu pārvaldība |
-| `omni-models`          | models          | Modeļu katalogs un iespējas                  |
-| `omni-combos-routing`  | combos-routing  | Kombinētās maršrutēšanas stratēģijas         |
-| `omni-api-keys`        | api-keys        | API atslēgu pārvaldība                       |
-| `omni-usage-logs`      | usage-logs      | Lietojuma un izmaksu žurnāli                 |
-| `omni-budget`          | budget          | Budžeta ierobežojumi                         |
-| `omni-settings`        | settings        | Globālie iestatījumi                         |
-| `omni-proxies`         | proxies         | Starpniekserveru pūla pārvaldība             |
-| `omni-cache`           | cache           | Semantiskā un uzvedņu kešatmiņa              |
-| `omni-compression`     | compression     | Konteksta saspiešanas dzinēji                |
-| `omni-context-rtk`     | context-rtk     | RTK saspiešana                               |
-| `omni-resilience`      | resilience      | Ķēdes pārtraucēji un atdzišanas periodi      |
-| `omni-cli-tools`       | cli-tools       | CLI rīku REST starpniekserveris              |
-| `omni-tunnels`         | tunnels         | Tuneļu pārvaldība                            |
-| `omni-sync-cloud`      | sync-cloud      | Mākoņa sinhronizācija                        |
-| `omni-db-backups`      | db-backups      | Datubāzes dublējumkopijas                    |
-| `omni-webhooks`        | webhooks        | Tīmekļa aizķeru notikumu dispečers           |
-| `omni-mcp`             | mcp             | MCP serveris (110 rīki, 3 transporti)        |
-| `omni-agents-a2a`      | agents-a2a      | A2A aģentu protokols                         |
-| `omni-version-manager` | version-manager | Versiju un atjauninājumu pārvaldība          |
-| `omni-inference`       | inference       | Tiešā inferēšana / pabeigšana                |
+| ID                     | Apgabals                  | Ieejas punkts                                |
+| :--------------------- | :------------------------ | :------------------------------------------- |
+| `omni-auth`            | aut                       | Auth + sesijas pārvaldība                    |
+| `omni-providers`       | pakalpojumu sniedzēji     | Pakalpojumu sniedzēja savienojumu pārvaldība |
+| `omni-models`          | modeļiem                  | Modeļu katalogs un iespējas                  |
+| `omni-combos-routing`  | kombinācijas maršrutēšana | Kombinētās maršrutēšanas stratēģijas         |
+| `omni-api-keys`        | api atslēgas              | API atslēgu pārvaldība                       |
+| `omni-usage-logs`      | lietošanas žurnāli        | Lietošanas un izmaksu žurnāli                |
+| `omni-budget`          | budžetu                   | Budžeta sargi                                |
+| `omni-settings`        | iestatījumus              | Globālie iestatījumi                         |
+| `omni-proxies`         | starpniekserveri          | Starpniekserveru pūla pārvaldība             |
+| `omni-cache`           | kešatmiņa                 | Semantiskā + uzvednes kešatmiņa              |
+| `omni-compression`     | saspiešana                | Konteksta kompresijas dzinēji                |
+| `omni-context-rtk`     | konteksts-rtk             | RTK kompresija                               |
+| `omni-resilience`      | noturība                  | Strāvas slēdži + dzesēšanas                  |
+| `omni-cli-tools`       | kli-instrumenti           | CLI instrumenti REST starpniekserveris       |
+| `omni-tunnels`         | tuneļi                    | Tuneļa vadība                                |
+| `omni-sync-cloud`      | sinhronizācijas mākonis   | Mākoņu sinhronizācija                        |
+| `omni-db-backups`      | db-dublējumi              | Datu bāzes dublējumkopijas                   |
+| `omni-webhooks`        | tīmekļa aizķeres          | Webhook notikumu dispečers                   |
+| `omni-mcp`             | mcp                       | MCP serveris (110 rīki, 3 transporti)        |
+| `omni-agents-a2a`      | agents-a2a                | A2A aģenta protokols                         |
+| `omni-version-manager` | versiju pārvaldnieks      | Versiju un atjauninājumu pārvaldība          |
+| `omni-inference`       | secinājums                | Tiešie secinājumi/pabeigumi                  |
 
 ### CLI prasmes (21)
 
-| ID                    | Joma               | CLI komandas sakne      |
-| :-------------------- | :----------------- | :---------------------- |
-| `cli-serve`           | cli-serve          | `omniroute serve`       |
-| `cli-health`          | cli-health         | `omniroute health`      |
-| `cli-providers`       | cli-providers      | `omniroute providers`   |
-| `cli-keys`            | cli-keys           | `omniroute keys`        |
-| `cli-models`          | cli-models         | `omniroute models`      |
-| `cli-chat`            | cli-chat           | `omniroute chat`        |
-| `cli-routing`         | cli-routing        | `omniroute routing`     |
-| `cli-resilience`      | cli-resilience     | `omniroute resilience`  |
-| `cli-compression`     | cli-compression    | `omniroute compression` |
-| `cli-contexts`        | cli-contexts       | `omniroute contexts`    |
-| `cli-cost-usage`      | cli-cost-usage     | `omniroute cost`        |
-| `cli-mcp`             | cli-mcp            | `omniroute mcp`         |
-| `cli-a2a`             | cli-a2a            | `omniroute a2a`         |
-| `cli-tunnel`          | cli-tunnel         | `omniroute tunnel`      |
-| `cli-backup-sync`     | cli-backup-sync    | `omniroute backup`      |
-| `cli-policy-audit`    | cli-policy-audit   | `omniroute policy`      |
-| `cli-batches`         | cli-batches        | `omniroute batch`       |
-| `cli-eval`            | cli-eval           | `omniroute eval`        |
-| `cli-plugins-skills`  | cli-plugins-skills | `omniroute plugins`     |
-| `cli-setup`           | cli-setup          | `omniroute setup`       |
-| `cli-skill-collector` | cli-setup          | `omniroute skills`      |
+| ID                    | Apgabals                | CLI komandas sakne      |
+| :-------------------- | :---------------------- | :---------------------- |
+| `cli-serve`           | cli-serve               | `omniroute serve`       |
+| `cli-health`          | kli-veselība            | `omniroute health`      |
+| `cli-providers`       | klip nodrošinātājiem    | `omniroute providers`   |
+| `cli-keys`            | klikšķu atslēgas        | `omniroute keys`        |
+| `cli-models`          | kli-modeļi              | `omniroute models`      |
+| `cli-chat`            | klikšķa tērzēšana       | `omniroute chat`        |
+| `cli-routing`         | cli-routing             | `omniroute combo`       |
+| `cli-resilience`      | klints noturība         | `omniroute resilience`  |
+| `cli-compression`     | kli-kompresija          | `omniroute compression` |
+| `cli-contexts`        | kli-konteksti           | `omniroute contexts`    |
+| `cli-cost-usage`      | cli-izmaksu-izlietojums | `omniroute cost`        |
+| `cli-mcp`             | cli-mcp                 | `omniroute mcp`         |
+| `cli-a2a`             | cli-a2a                 | `omniroute a2a`         |
+| `cli-tunnel`          | kli-tunelis             | `omniroute tunnel`      |
+| `cli-backup-sync`     | cli-backup-Sync         | `omniroute backup`      |
+| `cli-policy-audit`    | cli-policy-audit        | `omniroute policy`      |
+| `cli-batches`         | klippartijas            | `omniroute batches`     |
+| `cli-eval`            | cli-eval                | `omniroute eval`        |
+| `cli-plugins-skills`  | cli-plugins-skills      | `omniroute plugin`      |
+| `cli-setup`           | klikšķa iestatīšana     | `omniroute setup`       |
+| `cli-skill-collector` | klikšķa iestatīšana     | `omniroute skills`      |
 
 ### Konfigurācijas darbplūsma (1)
 
 | ID                 | Apgabals         | Ieejas punkts                       |
 | :----------------- | :--------------- | :---------------------------------- |
-| `config-codex-cli` | config-codex-cli | Codex CLI konfigurēšanas darbplūsma |
+| `config-codex-cli` | config-codex-cli | Codex CLI konfigurācijas darbplūsma |
 
 ---
 

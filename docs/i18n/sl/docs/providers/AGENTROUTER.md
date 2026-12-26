@@ -120,25 +120,23 @@ nadomestno preklapljanje in upravljanje kvot.
 
 ---
 
-## Podrobnosti omrežne podobe
+## Podrobnosti slike žice
 
-Za referenco: most, združljiv s cc, pri vsaki zahtevi navzgor pošlje naslednje
-(glejte `open-sse/services/claudeCodeCompatible.ts`):
+Za referenco most, združljiv s cc, ob vsaki zahtevi navzgor pošlje naslednje (glejte `open-sse/services/claudeCodeCompatible.ts`):
 
-| Glava                                                | Vrednost                                                                                                        |
-| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `Authorization`                                      | `Bearer <api-key>`                                                                                              |
-| `User-Agent`                                         | `claude-cli/2.1.280 (external, sdk-cli)`                                                                        |
-| `anthropic-version`                                  | `2023-06-01`                                                                                                    |
-| `anthropic-beta`                                     | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                                        |
-| Preklop beta za prikrivanje razmišljanja na povezavo | Doda `redact-thinking-2026-02-12` za strežnike navzgor, ki izrecno zahtevajo prikrite tokove razmišljanja       |
-| Preklop povzetega razmišljanja na povezavo           | Zahtevam CC Compatible za razmišljanje, ki še nimajo nastavljenega načina prikaza, doda `display: "summarized"` |
-| `anthropic-dangerous-direct-browser-access`          | `true`                                                                                                          |
-| `x-app`                                              | `cli`                                                                                                           |
-| `X-Stainless-*`                                      | Različne glave SDK-ja Stainless (jezik, različica paketa, operacijski sistem, arhitektura itd.)                 |
+| Glava                                                          | Vrednost                                                                                                  |
+| -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `Authorization`                                                | `Bearer <api-key>`                                                                                        |
+| `User-Agent`                                                   | `claude-cli/2.1.347 (external, sdk-cli)`                                                                  |
+| `anthropic-version`                                            | `2023-06-01`                                                                                              |
+| `anthropic-beta`                                               | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                                  |
+| Preklop med beta različico razmišljanja o urejanju na povezavo | Doda `redact-thinking-2026-02-12` za navzgornje tokove, ki posebej zahtevajo redigirane miselne tokove    |
+| Preklop povzetka razmišljanja na povezavo                      | Doda `display: "summarized"` združljivim zahtevam za razmišljanje CC, ki še niso nastavile načina prikaza |
+| `anthropic-dangerous-direct-browser-access`                    | `true`                                                                                                    |
+| `x-app`                                                        | `cli`                                                                                                     |
+| `X-Stainless-*`                                                | Različne glave SDK iz nerjavečega jekla (lang, različica paketa, OS, arch itd.)                           |
 
-To zahtevam omogoča prehod skozi WAF oziroma seznam dovoljenih odjemalcev strežnika
-navzgor.
+To je tisto, kar omogoča, da zahteve preidejo na zgornji seznam dovoljenih WAF /odjemalcev.
 
 ---
 

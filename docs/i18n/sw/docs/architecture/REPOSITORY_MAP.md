@@ -269,7 +269,7 @@ Moduli za kiwango cha juu zinazostahili kujua:
 | `db/migrationRunner/` | Mkimbiaji wa uhamiaji                                                                                                                |
 | `db/adapters/`        | adapta za viendesha SQLite (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                         |
 | `db/repositories/`    | Utekelezaji wa hazina SQLite (combos, usanidi wa uwanja wa michezo, usanidi wa njia)                                                 |
-| `db/<domain>.ts`      | Takriban moduli 175 za kikoa (watoa huduma, mchanganyiko, apiKeys, mipangilio, matumizi, ...) — huagiza hizi moja kwa moja kila mara |
+| `db/<domain>.ts`      | Takriban moduli 213 za kikoa (watoa huduma, mchanganyiko, apiKeys, mipangilio, matumizi, ...) — huagiza hizi moja kwa moja kila mara |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 
@@ -478,22 +478,21 @@ Malipo ya lango na sera: [QUALITY_GATES.md](QUALITY_GATES.md).
 
 ## usanidi wa toleo la `config/` — na hali ya lango
 
-| Njia                                     | Kusudi                                                                                                                             |
-| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `i18n.json` / `i18n-schema.json`         | Lugha zinazotumika (chanzo cha hesabu ya lugha) na taratibu zao                                                                    |
-| `payloadRules.json`                      | Sheria za upakiaji wa mkondo wa juu (`open-sse/services/payloadRules.ts`)                                                          |
-| `cli-tools-manifest.json`                | Dhihirisho la zana zinazoweza kuunganishwa CLI (`bin/cli/cli-manifest.mjs`)                                                        |
-| `alibaba-free-tier-allowlist.json`       | Alibaba orodha ya ruhusa ya muundo wa daraja la bure                                                                               |
-| `ci/toolchain.json`                      | matoleo CI toolchain                                                                                                               |
-| `quality/quality-baseline.json`          | Msingi wa ratchet ya multi-metric (ufunikaji, maonyo, kurudia, ...)                                                                |
-| `quality/*-baseline.json`                | Misingi ya msingi iliyogandishwa kwa lango mahususi (utata, unakili, saizi ya faili, vipande vya tiki, ugunduzi wa majaribio, ...) |
-| `quality/*-allowlist.json`               | Orodha za ruhusa za lango (vitegemezi, leseni, maelezo AI, majaribio ya ndugu waliosahaulika, ...)                                 |
-| `quality/eslint-suppressions.json`       | Ukandamizaji ESLint uliogandishwa unaotumiwa na `npm run lint`                                                                     |
-| `quality/gate-manifest.json`             | Faili ya lango imeangaliwa na `scripts/quality/gate-manifest.mjs`                                                                  |
-| `quality/vitest-exclusions.json`         | Orodha ya karantini kwa `vitest.quarantine.config.ts`                                                                              |
-| `quality/skill-templates/`               | Violezo vya Canonical SKILL.md vilivyoangaliwa na `scripts/quality/check-skill-contract.mjs`                                       |
-| `quality/release-acceptance.schema.json` | Ratiba ya ushahidi wa kukubali kutolewa — [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                             |
-| `release/`                               | Upatanisho wa Changelog na faili ya maelezo asilia ya wreq-js, orodha ya leseni na arifa                                           |
+| Njia                                     | Kusudi                                                                                                                            |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `i18n.json` / `i18n-schema.json`         | Lugha zinazotumika (chanzo cha hesabu ya lugha) na taratibu zao                                                                   |
+| `payloadRules.json`                      | Sheria za upakiaji wa mkondo wa juu (`open-sse/services/payloadRules.ts`)                                                         |
+| `cli-tools-manifest.json`                | Dhihirisho la zana zinazoweza kuunganishwa CLI (`bin/cli/cli-manifest.mjs`)                                                       |
+| `alibaba-free-tier-allowlist.json`       | Alibaba orodha ya ruhusa ya muundo wa daraja la bure                                                                              |
+| `ci/toolchain.json`                      | matoleo CI toolchain                                                                                                              |
+| `quality/quality-baseline.json`          | Msingi wa ratchet ya multi-metric (ufunikaji, maonyo, kurudia, ...)                                                               |
+| `quality/*-baseline.json`                | Misingi ya msingi iliyogandishwa ya lango mahususi (utata, unakili, saizi ya faili, vipande vya tiki, ugunduzi wa majaribio, ...) |
+| `quality/*-allowlist.json`               | Orodha za ruhusa za lango (vitegemezi, leseni, maelezo AI, majaribio ya ndugu waliosahaulika, ...)                                |
+| `quality/eslint-suppressions.json`       | Ukandamizaji wa ESLint uliogandishwa unaotumiwa na `npm run lint`                                                                 |
+| `quality/gate-manifest.json`             | Faili ya wazi ya lango imekaguliwa na `scripts/quality/gate-manifest.mjs`                                                         |
+| `quality/vitest-exclusions.json`         | Orodha ya karantini kwa `vitest.quarantine.config.ts`                                                                             |
+| `quality/release-acceptance.schema.json` | Ratiba ya ushahidi wa kukubalika — tazama [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                            |
+| `release/`                               | Upatanisho wa mabadiliko na faili ya maelezo asilia ya wreq-js, orodha ya leseni na arifa                                         |
 
 ## `changelog.d/` — vipande vya mabadiliko ya logi
 

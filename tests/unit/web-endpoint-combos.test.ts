@@ -103,6 +103,48 @@ test("fetch filters chat and search-only targets before selecting credentials", 
   assert.equal((await response.json()).content, "Extracted page");
 });
 
+for (const [endpoint, handler, payload, models] of [
+  ["search", search, { query: "jev combo" }, ["tavily-search/web", "serper-search/web"]],
+  ["web/fetch", fetchRoute, { url: "https://example.com" }, ["tavily-search/web", "firecrawl/web"]],
+] as const) {
+  test(`${endpoint} on a jev combo keeps the operator's order without asking TypeSafe`, async (t) => {
+    const previousFlag = process.env.COMBO_JEV_STRATEGY_ENABLED;
+    process.env.COMBO_JEV_STRATEGY_ENABLED = "true";
+    t.after(() => {
+      if (previousFlag === undefined) delete process.env.COMBO_JEV_STRATEGY_ENABLED;
+      else process.env.COMBO_JEV_STRATEGY_ENABLED = previousFlag;
+    });
+    for (const provider of ["tavily-search", "serper-search", "firecrawl", "typesafe"])
+      await connection(provider);
+    await combos.createCombo({ name: "jev-web", strategy: "jev", models: [...models] });
+    const calls: string[] = [];
+    globalThis.fetch = async (url) => {
+      const host = new URL(String(url)).hostname;
+      calls.push(host);
+      if (host === "api.tavily.com")
+        return Response.json({
+          results: [
+            { title: "Hit", url: "https://example.com", content: "Text", raw_content: "Page" },
+          ],
+        });
+      // The blind pick: the last target, with the first one held.
+      return Response.json({
+        answers: {
+          route: {
+            type: "choice",
+            choice: "jev-option-2",
+            probabilities: { "jev-option-1": 0.05, "jev-option-2": 0.95 },
+            confidence: 0.95,
+          },
+        },
+      });
+    };
+    const response = await handler.POST(request(endpoint, { ...payload, model: "jev-web" }));
+    assert.equal(response.status, 200, await response.clone().text());
+    assert.deepEqual(calls, ["api.tavily.com"]);
+  });
+}
+
 test("direct search-only chat requests return actionable JSON rather than an empty 500", async () => {
   await connection("tavily-search");
   const chat = await import("../../src/app/api/v1/chat/completions/route.ts");

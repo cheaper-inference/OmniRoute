@@ -204,14 +204,19 @@ function maxLevel(current: RawLevel, candidate: RawLevel | null): RawLevel {
   return candidate;
 }
 
+function pressureRatio(used: number | null, limit: number | null): number | null {
+  if (used == null || limit == null || used < 0 || limit <= 0) return null;
+  return used / limit;
+}
+
 function ratioLevel(
   used: number | null,
   limit: number | null,
   thresholds: ResourcePressureThresholds,
   reason: PressureReason
 ): RawLevel | null {
-  if (used == null || limit == null || used < 0 || limit <= 0) return null;
-  const ratio = used / limit;
+  const ratio = pressureRatio(used, limit);
+  if (ratio === null) return null;
   if (ratio >= thresholds.criticalRatio) return { severity: "critical", reason };
   if (ratio >= thresholds.highRatio) return { severity: "high", reason };
   return null;
@@ -404,6 +409,18 @@ function workingSetBytes(cgroup: ResourceSignals["cgroup"]): number | null {
   // read as zero pressure and could force a premature recovery.
   if (cgroup.fileBytes > cgroup.currentBytes) return cgroup.currentBytes;
   return cgroup.currentBytes - cgroup.fileBytes;
+}
+
+/** Sampled usage relative to the V8 heap limit, memory.max and memory.high, respectively. */
+export function getResourcePressureMemoryRatios(signals: ResourceSignals | null) {
+  if (!signals) return { v8Heap: null, cgroupWorkingSet: null, cgroupHigh: null };
+
+  const { v8, cgroup } = signals;
+  return {
+    v8Heap: pressureRatio(v8.heapUsedBytes, v8.heapLimitBytes),
+    cgroupWorkingSet: pressureRatio(workingSetBytes(cgroup), cgroup.maxBytes),
+    cgroupHigh: pressureRatio(cgroup.currentBytes, cgroup.highBytes),
+  };
 }
 
 type UsableCacheCgroup = ResourceSignals["cgroup"] & {

@@ -89,7 +89,8 @@ import { preflightStanding } from "./preflight.mjs";
  *                                     (currentBatchWindow); config.batch.maxSize when absent
  * @property {boolean} [noWait]        selectBatch only: never wait for batch.maxWaitMinutes, take
  *                                     the eligible PRs up to the batch size at once (a link of a
- *                                     stacked chain); batch.minSize still applies
+ *                                     stacked chain or an idle queue with one eligible FIFO PR);
+ *                                     batch.minSize still applies
  * @property {(line: string) => void} [note]  where the pre-admission rule logs that it failed
  *                                     for a PR (preflightReasonOrNone); absent: not logged
  * @property {string} [repoWeb]        the repository's web address ("https://github.com/o/r"):
@@ -1140,9 +1141,9 @@ const GREEN_RANK = { success: 0, pending: 1, failure: 2 };
  * null/pending, then "failure" (FIFO inside each group). The batch size is ctx.batchSize (the
  * adaptive window, currentBatchWindow) or config.batch.maxSize when the context has none: it
  * takes at most that many, and waits (waiting=true, batch=[]) while fewer than that many are
- * eligible AND the oldest approval is younger than batch.maxWaitMinutes (unless ctx.noWait: a link
- * of a stacked chain takes them at once); never returns fewer than batch.minSize.
- * @param {{pr: PrSnapshot, eligibility: Eligibility}[]} candidates   eligible ones only
+ * eligible AND the oldest approval is younger than batch.maxWaitMinutes (unless ctx.noWait);
+ * never returns fewer than batch.minSize.
+ * @param {{pr: PrSnapshot, eligibility: Eligibility}[]} candidates   FIFO candidates
  * @param {EligibilityContext} ctx
  * @returns {{batch: PrRef[], waiting: boolean, reason: string}}
  */

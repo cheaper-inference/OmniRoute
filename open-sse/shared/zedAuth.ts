@@ -42,6 +42,9 @@ export const ZED_HEADERS = {
 } as const;
 
 const PRIVATE_KEY_PREFIX = "zed-rsa-pkcs1:";
+// OpenSSL 3 returns pseudo-random bytes, instead of throwing, when a PKCS#1 v1.5 decrypt gets a
+// ciphertext made for another key. Accept that result only if it is 16+ printable ASCII characters.
+const ZED_TOKEN_SHAPE = /^[\x20-\x7e]{16,}$/;
 const LLM_TOKEN_TTL_MS = 50 * 60 * 1000;
 const MODEL_CACHE_TTL_MS = 60 * 60 * 1000;
 
@@ -193,7 +196,7 @@ export function parseZedCallbackPayload(input: unknown): ZedCallbackPayload {
 
   let data: Record<string, unknown> = {};
   try {
-    data = JSON.parse(raw);
+    data = JSON.parse(raw) ?? {};
   } catch {
     let url: URL;
     try {
@@ -222,7 +225,10 @@ export function parseZedCallbackPayload(input: unknown): ZedCallbackPayload {
 }
 
 /** Decrypt the RSA-encrypted access token Zed returned, using our stored private key. */
-export function decryptZedAccessToken(encryptedAccessToken: unknown, privateKeyVerifier: unknown): string {
+export function decryptZedAccessToken(
+  encryptedAccessToken: unknown,
+  privateKeyVerifier: unknown
+): string {
   const privateKey = decodeZedPrivateKeyVerifier(privateKeyVerifier);
   const encrypted = Buffer.from(String(encryptedAccessToken), "base64url");
   try {
@@ -234,13 +240,15 @@ export function decryptZedAccessToken(encryptedAccessToken: unknown, privateKeyV
       .toString("utf8");
   } catch (oaepError) {
     try {
-      return crypto
+      const token = crypto
         .privateDecrypt({ key: privateKey, padding: crypto.constants.RSA_PKCS1_PADDING }, encrypted)
         .toString("utf8");
+      if (ZED_TOKEN_SHAPE.test(token)) return token;
     } catch {
-      const message = oaepError instanceof Error ? oaepError.message : String(oaepError);
-      throw new Error(`Failed to decrypt Zed access token: ${message}`);
+      // fall through to the error below
     }
+    const message = oaepError instanceof Error ? oaepError.message : String(oaepError);
+    throw new Error(`Failed to decrypt Zed access token: ${message}`);
   }
 }
 
@@ -274,7 +282,8 @@ async function fetchJson(url: string, options: RequestInit) {
     }
   }
   if (!res.ok) {
-    const message = data?.message || data?.error?.message || data?.error || text || `HTTP ${res.status}`;
+    const message =
+      data?.message || data?.error?.message || data?.error || text || `HTTP ${res.status}`;
     const err = new Error(String(message)) as Error & { status?: number; body?: unknown };
     err.status = res.status;
     err.body = data;
@@ -313,10 +322,7 @@ function normalizeOrganizationId(value: unknown): string {
   return String(value);
 }
 
-export function resolveZedOrganizationId(
-  credentials: ZedCredentials,
-  userInfo = null
-): string {
+export function resolveZedOrganizationId(credentials: ZedCredentials, userInfo = null): string {
   const psd = credentials?.providerSpecificData || {};
   const explicit = normalizeOrganizationId(psd.organizationId || psd.defaultOrganizationId);
   if (explicit) return explicit;
@@ -373,12 +379,15 @@ export async function fetchZedLlmToken(
   const systemId = getSystemId(credentials);
   if (systemId) headers[ZED_HEADERS.systemId] = systemId;
 
-  const data = await fetchJson(zedUrl(config, "cloudBaseUrl", "/client/llm_tokens", ZED_CLOUD_BASE_URL), {
-    method: "POST",
-    headers,
-    body: JSON.stringify({ organization_id: organizationId }),
-    signal: options.signal ?? undefined,
-  });
+  const data = await fetchJson(
+    zedUrl(config, "cloudBaseUrl", "/client/llm_tokens", ZED_CLOUD_BASE_URL),
+    {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ organization_id: organizationId }),
+      signal: options.signal ?? undefined,
+    }
+  );
   const token =
     typeof data?.token === "string" ? data.token : data?.token?.[0] || data?.token?.value;
   if (!token) throw new Error("Zed did not return an LLM token");
@@ -387,10 +396,11 @@ export async function fetchZedLlmToken(
 }
 
 export function shouldRefreshZedLlmToken(response: Response | null | undefined): boolean {
+  if (!response || response.ok) return false;
   return (
-    response?.status === 401 ||
-    !!response?.headers?.has?.(ZED_HEADERS.expiredToken) ||
-    !!response?.headers?.has?.(ZED_HEADERS.outdatedToken)
+    response.status === 401 ||
+    !!response.headers?.has?.(ZED_HEADERS.expiredToken) ||
+    !!response.headers?.has?.(ZED_HEADERS.outdatedToken)
   );
 }
 
@@ -421,6 +431,7 @@ export async function zedLlmFetch(
 
   let response = await buildRequest(false);
   if (shouldRefreshZedLlmToken(response)) {
+    await response.body?.cancel().catch(() => {});
     response = await buildRequest(true);
   }
   return response;

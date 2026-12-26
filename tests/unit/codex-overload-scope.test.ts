@@ -223,7 +223,10 @@ test("Codex capacity 429 briefly cools only the exact model when cooling is enab
 });
 
 test("mixed capacity wording and exhausted Codex quota headers still enforce scoped quota", async () => {
-  const conn = await seed("codex", true);
+  // #2997 follow-up: disableCooling now opts out of child cooldowns entirely
+  // (tests/unit/disable-cooling-full-optout-2997.test.ts); quota protection
+  // stays the default for every connection that did not opt out.
+  const conn = await seed("codex", false);
   const resetAt = new Date(Date.now() + 60_000).toISOString();
   const result = await auth.markAccountUnavailable(
     conn.id,
@@ -312,7 +315,10 @@ test("Codex capacity classifier requires explicit transient evidence and preserv
 test("transient Codex capacity cannot clear an earlier genuine scoped quota cooldown", async () => {
   const { persistCodexChildCooldown } =
     await import("../../open-sse/services/codexAccount/index.ts");
-  const conn = await seed("codex", true);
+  // #2997 follow-up: disableCooling now opts out of child cooldowns entirely
+  // (tests/unit/disable-cooling-full-optout-2997.test.ts); quota protection
+  // stays the default for every connection that did not opt out.
+  const conn = await seed("codex", false);
   const previousUntil = new Date(Date.now() + 120_000).toISOString();
   await persistCodexChildCooldown({
     connectionId: conn.id,

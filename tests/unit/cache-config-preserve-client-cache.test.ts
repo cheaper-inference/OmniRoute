@@ -75,6 +75,24 @@ test("alwaysPreserveClientCache set via cache-config reaches the runtime read pa
     async () => {
       const settingsRoute = await import("../../src/app/api/settings/route.ts");
       const { getSettings } = await import("../../src/lib/db/settings.ts");
+      const { detectCachingContext } =
+        await import("../../open-sse/services/compression/cachingAware.ts");
+      const checkGeminiProtection = (
+        geminiPromptCacheMode: "implicit" | "off",
+        expected: boolean
+      ) => {
+        for (const provider of ["gemini", "vertex", "vertex-partner"]) {
+          const ctx = detectCachingContext(
+            { model: "gemini-4-neon" },
+            {
+              provider,
+              targetFormat: "gemini",
+              geminiPromptCacheMode,
+            }
+          );
+          assert.equal(ctx.usesAutomaticPrefixCaching, expected, provider);
+        }
+      };
       const patch = (value: unknown) =>
         settingsRoute.PATCH(
           new Request("http://localhost/api/settings", {
@@ -84,15 +102,20 @@ test("alwaysPreserveClientCache set via cache-config reaches the runtime read pa
           })
         );
       // Off by default: implicit Gemini caching is an operator opt-in.
-      const initial = await getSettings();
-      assert.equal(initial.geminiPromptCacheMode, "off");
+      const initialMode = (await getSettings()).geminiPromptCacheMode;
+      assert.equal(initialMode, "off");
+      checkGeminiProtection(initialMode, false);
       const valid = await patch("implicit");
       assert.notEqual(valid.status, 400);
       core.resetDbInstance();
-      assert.equal((await getSettings()).geminiPromptCacheMode, "implicit");
+      const persistedMode = (await getSettings()).geminiPromptCacheMode;
+      assert.equal(persistedMode, "implicit");
+      checkGeminiProtection(persistedMode, true);
       const optedOut = await patch("off");
       assert.equal(optedOut.status, 200);
-      assert.equal((await getSettings()).geminiPromptCacheMode, "off");
+      const revertedMode = (await getSettings()).geminiPromptCacheMode;
+      assert.equal(revertedMode, "off");
+      checkGeminiProtection(revertedMode, false);
       assert.equal((await patch("invalid")).status, 400);
     }
   );

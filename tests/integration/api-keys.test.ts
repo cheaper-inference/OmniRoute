@@ -230,13 +230,16 @@ test("POST /api/keys preserves creation-time ACL and enforces it (#12275)", asyn
     makeRequest("http://localhost/api/v1/chat/completions", { token: body.key }),
     "anthropic/claude-sonnet-4-5"
   );
+  // Chat routes combos and passes comboRouting "full" (src/sse/handlers/chat.ts).
   const allowedCombo = await apiKeyPolicy.enforceApiKeyPolicy(
     makeRequest("http://localhost/api/v1/chat/completions", { token: body.key }),
-    "focused-chat"
+    "focused-chat",
+    { comboRouting: "full" }
   );
   const deniedCombo = await apiKeyPolicy.enforceApiKeyPolicy(
     makeRequest("http://localhost/api/v1/chat/completions", { token: body.key }),
-    "blocked-chat"
+    "blocked-chat",
+    { comboRouting: "full" }
   );
 
   assert.equal(allowed.rejection, null);

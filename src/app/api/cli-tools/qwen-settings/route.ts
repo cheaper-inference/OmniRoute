@@ -8,6 +8,7 @@ import { NextResponse } from "next/server";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
 
 import { requireCliToolsAuth } from "@/lib/api/requireCliToolsAuth";
+import { getResolvedModelCapabilities } from "@/lib/modelCapabilities";
 import { getApiKeyById } from "@/lib/db/apiKeys";
 import { deleteCliToolLastConfigured, saveCliToolLastConfigured } from "@/lib/db/cliToolState";
 import { createMultiBackup } from "@/shared/services/backupService";
@@ -147,6 +148,7 @@ export async function POST(request: Request): Promise<Response> {
     const nextSettings = mergeQwenCodeSettings(existingSettings, {
       baseUrl: validation.data.baseUrl,
       model: validation.data.model,
+      contextWindow: getResolvedModelCapabilities(validation.data.model).contextWindow,
     });
     const nextEnv = mergeQwenCodeEnv(existingEnv, apiKey);
 

@@ -324,14 +324,14 @@ CREATE INDEX IF NOT EXISTS idx_combos_priority ON combos(priority);
 
 ---
 
-## Crittografia dei dati inattivi
+## Crittografia a riposo
 
-I campi sensibili (chiavi API, token OAuth, stringhe di connessione) vengono crittografati quando sono inattivi utilizzando **AES-256-GCM**.
+I campi sensibili (chiavi API, token OAuth, stringhe di connessione) vengono crittografati a riposo utilizzando**AES-256-GCM** .
 
 ### Come funziona
 
 ```ts
-// src/lib/db/encryption.ts (semplificato)
+// src/lib/db/encryption.ts (simplified)
 const key = deriveKeyFromPassphrase(passphrase, salt);
 const iv = randomBytes(12);
 const cipher = createCipheriv("aes-256-gcm", key, iv);
@@ -340,35 +340,38 @@ const authTag = cipher.getAuthTag();
 return { encrypted, iv, authTag };
 ```
 
-### Dove viene utilizzata
+### Dove viene utilizzato
 
-- `provider_connections.api_key` — crittografato a livello applicativo
-- `provider_connections.access_token`, `refresh_token`, `id_token` — crittografati a livello applicativo
-- Voci `key_value` con `namespace = "secrets"` — crittografate a livello applicativo
-- `proxy_registry.auth` — crittografato a livello applicativo (se presente)
+- `provider_connections.api_key` — crittografato a livello di applicazione
+- `provider_connections.access_token`, `refresh_token`, `id_token` — crittografati a livello di applicazione
+- voci `key_value` con `namespace = "secrets"` — crittografate a livello di applicazione
+- `proxy_registry.password` — crittografato a livello di applicazione
+- `webhooks.secret` — crittografato a livello di applicazione (la chiave con cui viene creata la firma del webhook)
+
+Le password proxy e i segreti del webhook vengono crittografati quando vengono salvati con `STORAGE_ENCRYPTION_KEY` set. Le righe salvate prima che la chiave fosse impostata non vengono riscritte all'avvio: rimangono in chiaro finché non vengono modificate e salvate nuovamente, e continuano a funzionare nel frattempo. Per crittografare una vecchia riga, apri il proxy o il webhook nella dashboard e salvala di nuovo.
 
 ### Chiave di crittografia
 
-La chiave di crittografia deriva da una **passphrase** (impostata tramite la variabile di ambiente `STORAGE_ENCRYPTION_KEY`) e da un **salt** (memorizzato nel DB). Entrambi sono necessari per decrittografare i dati.
+La chiave di crittografia deriva da a** passphrase** (impostato tramite `STORAGE_ENCRYPTION_KEY` env var) e a** sale** (memorizzato nel DB). Entrambi sono necessari per decrittografare i dati.
 
 ```bash
-# Genera una passphrase sicura
+# Generate a secure passphrase
 openssl rand -hex 32
 
-# Imposta in .env
+# Set in .env
 STORAGE_ENCRYPTION_KEY=<your-key>
 ```
 
-> **Importante**: la perdita della chiave di crittografia comporta la perdita dell'accesso a tutti i dati crittografati. **Esegui il backup della chiave separatamente dal database**.
+> **Critico** : Perdere la chiave di crittografia significa perdere l'accesso a tutti i dati crittografati.** Eseguire il backup della chiave separatamente dal database** .
 
-### Dati NON crittografati
+### Cos'è NOT crittografato
 
-Per motivi di prestazioni, i seguenti dati vengono memorizzati in testo non crittografato:
+Per motivi di prestazioni, quanto segue viene memorizzato in testo non crittografato:
 
-- Nomi visualizzati dei provider
-- Definizioni dei modelli (già pubbliche)
-- Regole di instradamento
-- Registri di utilizzo (nessun dato personale identificabile)
+- Nomi visualizzati dei fornitori
+- Definizioni del modello (già pubbliche)
+- Regole di percorso
+- Record di utilizzo (no PII)
 
 ---
 

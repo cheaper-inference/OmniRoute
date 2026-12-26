@@ -40,6 +40,10 @@ type GeminiStreamPart = Record<string, unknown> & {
 type SSEDataLineNormalizer = {
   hasPending: () => boolean;
   normalize: (lines: string[], final?: boolean) => string[];
+  invalid: () => boolean;
+  stopped: () => boolean;
+  /** A Claude `message_stop` frame is held back until a clean EOF releases it. */
+  hasHeldStop: () => boolean;
 };
 
 type SSEEventPrefixBuffer = {
@@ -137,67 +141,160 @@ function extractSseDataLine(line: string): string | null {
   return trimmed.slice(5).trimStart();
 }
 
+const MAX_FRAME_BYTES = 64 * 1024 * 1024;
+
+type ClaudeFrameVerdict =
+  { kind: "invalid" } | { kind: "ignore" } | { kind: "stop"; payload: SSEJsonPayload } | null;
+
+/**
+ * Validate one native Claude frame against the shared SSE framing rules.
+ * A named `event:` must agree with the payload `type`; an event with no data is
+ * only legal when it is not a phantom `message_stop`. A lone `[DONE]` is the OpenAI
+ * sentinel some gateways append: ignored after a valid `message_stop` (#24005),
+ * invalid before one so a cut stream cannot pass as complete. A frame that also
+ * carries an `event:` or a loose line (a bare error, #23768) is not a lone sentinel.
+ */
+function claudeFrameVerdict(
+  passthroughLines: string[],
+  dataLines: string[],
+  stopped: boolean
+): ClaudeFrameVerdict {
+  const named = passthroughLines.filter((line) => line.startsWith("event:"));
+  const event = named.length ? named[named.length - 1].slice(6).trim() : "";
+  const onlyControlLines = passthroughLines.every((line) => SSE_ID_RETRY_RE.test(line));
+  if (stopped && onlyControlLines && dataLines.join("\n").trim() === "[DONE]") {
+    return { kind: "ignore" };
+  }
+  const parsed = dataLines.length ? parseSSEDataLines(dataLines, { logWarning: false }) : null;
+  const badPayload =
+    dataLines.length > 0 &&
+    (!isRecord(parsed) ||
+      typeof parsed.type !== "string" ||
+      (event !== "" && event !== parsed.type));
+  const payloadlessStop = dataLines.length === 0 && event === "message_stop";
+  if (badPayload || payloadlessStop) return { kind: "invalid" };
+  return parsed?.type === "message_stop" ? { kind: "stop", payload: parsed } : null;
+}
+
+function partitionEventLines(eventLines: string[]) {
+  const dataLines: string[] = [];
+  const passthroughLines: string[] = [];
+  for (const line of eventLines) {
+    const dataLine = extractSseDataLine(line);
+    if (dataLine !== null) dataLines.push(dataLine);
+    else passthroughLines.push(line);
+  }
+  return { dataLines, passthroughLines };
+}
+
+function emitNormalizedFrame(
+  output: string[],
+  eventLines: string[],
+  passthroughLines: string[],
+  dataLines: string[],
+  normalizePayload: ((payload: SSEJsonPayload | null) => SSEJsonPayload[]) | undefined,
+  encode: (payload: SSEJsonPayload) => string
+) {
+  output.push(...passthroughLines);
+  const parsed = dataLines.length ? parseSSEDataLines(dataLines, { logWarning: false }) : null;
+  if (parsed) {
+    output.push(...(normalizePayload ? normalizePayload(parsed).map(encode) : [encode(parsed)]));
+    return;
+  }
+  output.push(...eventLines.filter((line) => extractSseDataLine(line) !== null));
+}
+
+function pendingDataLines(pendingEventLines: string[]): string[] {
+  return pendingEventLines
+    .map((line) => extractSseDataLine(line))
+    .filter((line): line is string => line !== null);
+}
+
+function hasSelfDescribingDataPayload(dataLines: string[]): boolean {
+  const parsed = dataLines.length > 0 ? parseSSEDataLines(dataLines, { logWarning: false }) : null;
+  if (!parsed) return false;
+  return (
+    parsed.done === true ||
+    typeof parsed.type === "string" ||
+    typeof parsed.object === "string" ||
+    Array.isArray(parsed.choices) ||
+    Array.isArray(parsed.candidates) ||
+    isRecord(parsed.response)
+  );
+}
+
+/** Early flush for a new field line whose pending payload is self-describing. */
+function shouldFlushBeforeFieldLine(
+  pendingEventLines: string[],
+  trimmed: string,
+  guardClaude: boolean
+): boolean {
+  if (guardClaude || trimmed === "" || !SSE_FIELD_RE.test(trimmed)) return false;
+  return hasSelfDescribingDataPayload(pendingDataLines(pendingEventLines));
+}
+
 export function createSSEDataLineNormalizer(
-  normalizePayload?: (payload: SSEJsonPayload | null) => SSEJsonPayload[]
+  normalizePayload?: (payload: SSEJsonPayload | null) => SSEJsonPayload[],
+  options: { guardClaude?: boolean; holdClaudeStop?: boolean } = {}
 ): SSEDataLineNormalizer {
   let pendingEventLines: string[] = [];
+  let pendingBytes = 0;
+  let invalid = false;
+  let stopped = false;
+  let heldStop: string[] | null = null;
   const encode = (payload: SSEJsonPayload) =>
     payload.done === true ? "data: [DONE]" : `data: ${JSON.stringify(payload)}`;
+  const resetPending = () => {
+    pendingEventLines = [];
+    pendingBytes = 0;
+  };
 
-  const getPendingDataLines = () =>
-    pendingEventLines
-      .map((line) => extractSseDataLine(line))
-      .filter((line): line is string => line !== null);
-
-  const hasSelfDescribingPendingDataPayload = () => {
-    const dataLines = getPendingDataLines();
-    const parsed =
-      dataLines.length > 0 ? parseSSEDataLines(dataLines, { logWarning: false }) : null;
-    if (!parsed) return false;
-    return (
-      parsed.done === true ||
-      typeof parsed.type === "string" ||
-      typeof parsed.object === "string" ||
-      Array.isArray(parsed.choices) ||
-      Array.isArray(parsed.candidates) ||
-      isRecord(parsed.response)
-    );
+  const accumulateLine = (normalizedLine: string): boolean => {
+    pendingBytes +=
+      Buffer.byteLength(normalizedLine, "utf8") + (normalizedLine && pendingBytes ? 1 : 0);
+    if (options.guardClaude && pendingBytes > MAX_FRAME_BYTES) {
+      invalid = true;
+      return true;
+    }
+    pendingEventLines.push(normalizedLine);
+    return false;
   };
 
   const flush = (output: string[]) => {
     if (pendingEventLines.length === 0) return;
-
     const eventLines = pendingEventLines.filter((line) => line.trim().length > 0);
-    const dataLines: string[] = [];
-    const passthroughLines: string[] = [];
+    const { dataLines, passthroughLines } = partitionEventLines(eventLines);
 
-    for (const line of eventLines) {
-      const dataLine = extractSseDataLine(line);
-      if (dataLine !== null) {
-        dataLines.push(dataLine);
-      } else {
-        passthroughLines.push(line);
+    if (options.guardClaude) {
+      const verdict = claudeFrameVerdict(passthroughLines, dataLines, stopped);
+      if (verdict?.kind === "invalid" || verdict?.kind === "ignore") {
+        invalid ||= verdict.kind === "invalid";
+        resetPending();
+        return;
+      }
+      if (verdict?.kind === "stop") {
+        stopped = true;
+        // Claude-format clients require a clean EOF before the success terminal
+        // is released; translated clients keep the provider's original timing.
+        if (options.holdClaudeStop) {
+          heldStop = [...passthroughLines, encode(verdict.payload), ""];
+          resetPending();
+          return;
+        }
       }
     }
-
-    output.push(...passthroughLines);
-    if (dataLines.length > 0) {
-      const parsed = parseSSEDataLines(dataLines, { logWarning: false });
-      if (parsed) {
-        if (normalizePayload) output.push(...normalizePayload(parsed).map(encode));
-        else output.push(encode(parsed));
-      } else {
-        output.push(...eventLines.filter((line) => extractSseDataLine(line) !== null));
-      }
-    } else {
-      output.push(...eventLines.filter((line) => extractSseDataLine(line) !== null));
-    }
-
+    emitNormalizedFrame(output, eventLines, passthroughLines, dataLines, normalizePayload, encode);
     output.push("");
-    pendingEventLines = [];
+    resetPending();
   };
 
+  const shouldFlushBeforeField = (trimmed: string) =>
+    shouldFlushBeforeFieldLine(pendingEventLines, trimmed, Boolean(options.guardClaude));
+
   return {
+    invalid: () => invalid,
+    stopped: () => stopped,
+    hasHeldStop: () => heldStop !== null,
     hasPending() {
       return pendingEventLines.length > 0;
     },
@@ -205,16 +302,21 @@ export function createSSEDataLineNormalizer(
       const output: string[] = [];
       for (const line of lines) {
         const normalizedLine = line.replace(CR_STRIP_RE, "");
-        const trimmed = normalizedLine.trim();
-
-        if (trimmed && SSE_FIELD_RE.test(trimmed) && hasSelfDescribingPendingDataPayload()) {
+        if (shouldFlushBeforeField(normalizedLine.trim())) flush(output);
+        if (accumulateLine(normalizedLine)) break;
+        // Only a truly empty line delimits an SSE event. A whitespace-only line
+        // is an unknown field inside the same event (WHATWG SSE §9.2.6);
+        // treating it as a delimiter lets `event: ping\n \ndata: message_stop`
+        // split into two frames and smuggle a success terminator past the
+        // named-event/type check.
+        if (normalizedLine === "") {
           flush(output);
+          if (invalid) break;
         }
-
-        pendingEventLines.push(normalizedLine);
-        if (!trimmed) {
-          flush(output);
-        }
+      }
+      if (final && options.guardClaude && heldStop && !invalid && !pendingEventLines.length) {
+        output.push(...heldStop);
+        heldStop = null;
       }
       if (final && normalizePayload) output.push(...normalizePayload(null).map(encode), "");
       return output;
@@ -380,6 +482,38 @@ export function isKnownNonClaudeStreamPayload(
   return isRecord(response) && Array.isArray(response.candidates)
     ? hasGeminiCandidateStreamValue(parsed)
     : false;
+}
+
+/** True when a content part holds a non-empty string besides its `type`, at any depth. */
+function hasPartValue(value: unknown): boolean {
+  if (typeof value !== "object" || value === null) return typeof value === "string" && value !== "";
+  return Object.entries(value).some(([key, entry]) => key !== "type" && hasPartValue(entry));
+}
+
+/**
+ * True when a parsed payload delivers more of the answer: text, reasoning, a refusal, a tool
+ * call or an image (#23768). Narrower than `isKnownNonClaudeStreamPayload`: Responses item,
+ * part and `.done` events frame or repeat content that was already sent, except a generated
+ * image, which only its own events carry. Claude text and thinking blocks open empty; any other
+ * block starts with its content. An audio part of a chat chunk is not recognized: the
+ * passthrough does not relay it.
+ */
+export function carriesStreamContent(payload: unknown): boolean {
+  if (!isRecord(payload)) return false;
+  const type = typeof payload.type === "string" ? payload.type : "";
+  if (type === "content_block_delta") return hasValuableContent(payload, FORMATS.CLAUDE);
+  if (type === "content_block_start") {
+    const block = isRecord(payload.content_block) ? payload.content_block.type : "text";
+    return block !== "text" && block !== "thinking";
+  }
+  if (type.startsWith("response.")) {
+    const item = isRecord(payload.item) ? payload.item : {};
+    const image = item.type === "image_generation_call" ? item.result : payload.partial_image_b64;
+    return hasPartValue(type.endsWith(".delta") ? payload.delta : image);
+  }
+  const choices = Array.isArray(payload.choices) ? payload.choices : [];
+  const parts = choices.map((choice) => [choice?.delta?.images, choice?.delta?.content]);
+  return isKnownNonClaudeStreamPayload(payload) || hasPartValue(parts);
 }
 
 // Check if chunk has valuable content (not empty)

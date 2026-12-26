@@ -151,101 +151,132 @@ Malleille, joille ei ole saatavilla hinnoittelutietoja, OmniRoute **arvioi kusta
 
 ---
 
-## Päivämäärävälin koostaminen
+## Ajanjakson koonti
 
-`usageAnalytics.ts`-moduuli laskee hallintapaneelin pienoisohjelmien tiedot raakamuotoisista käyttötiedoista. Se tukee 7 aikaväliä:
+`usageAnalytics.ts` moduuli laskee kojelaudan widgetit raa'ista käyttötiedoista. Se tukee 7 aikajaksoa:
 
-| Aikaväli | Tarkastelujakso                     | Käyttötarkoitus                                 |
-| -------- | ----------------------------------- | ----------------------------------------------- |
-| `1d`     | Viimeiset 24 tuntia                 | Tuntikohtaisten kustannuspiikkien havaitseminen |
-| `7d`     | Viimeiset 7 päivää                  | Viikkokatsaus                                   |
-| `30d`    | Viimeiset 30 päivää                 | Kuukausilaskutus                                |
-| `90d`    | Viimeiset 90 päivää                 | Neljännesvuosianalyysi                          |
-| `ytd`    | Kuluvan vuoden 1. tammikuuta alkaen | Vuosibudjetin seuranta                          |
-| `all`    | Koko ajanjakso                      | Koko käyttöajan tilastot                        |
-| `custom` | Käyttäjän määrittämä alku ja loppu  | Auditoinnit, ad hoc -kyselyt                    |
+| Alue     | Ikkuna                                      | Käyttötapaus                       |
+| -------- | ------------------------------------------- | ---------------------------------- |
+| `1d`     | Viimeiset 24 tuntia                         | Tuntikustannuspiikin havaitseminen |
+| `7d`     | Viimeiset 7 päivää                          | Viikkokatsaus                      |
+| `30d`    | Viimeiset 30 päivää                         | Kuukausittainen laskutus           |
+| `90d`    | Viimeiset 90 päivää                         | Neljännesvuosittainen analyysi     |
+| `ytd`    | Kuluvan vuoden tammikuun 1 päivästä lähtien | Vuosibudjetin seuranta             |
+| `all`    | Koko ajan                                   | Elinikäiset tilastot               |
+| `custom` | Käyttäjän määrittämä start/end              | Tarkastukset, ad-hoc-kyselyt       |
 
-### Laskettavat hallintapaneelin pienoisohjelmat
+### Kojelaudan widgetit laskettu
 
-Analytiikkakerros laskee mille tahansa päivämäärävälille seuraavat tiedot:
+Analytiikkataso laskee mille tahansa ajanjaksolle:
 
-| Pienoisohjelma                         | Kuvaus                                                                                |
-| -------------------------------------- | ------------------------------------------------------------------------------------- |
-| **Yhteenvetokortit**                   | Pyyntöjen kokonaismäärä, kokonaiskustannukset, tokenien kokonaismäärä, onnistumisaste |
-| **Päivittäinen trendikaavio**          | Kustannukset + tokenit päivittäin, pinottuna malleittain                              |
-| **Aktiivisuuden lämpökartta**          | Vuorokauden tunti × viikonpäivä -ruudukko, väri = pyyntöjen määrä                     |
-| **Mallikohtainen erittely**            | Ympyräkaavio kustannuksista malleittain                                               |
-| **Palveluntarjoajakohtainen erittely** | Pylväskaavio pyynnöistä palveluntarjoajittain                                         |
-| **Eniten käytetyt API-avaimet**        | Taulukko 10 suurimmat kustannukset aiheuttaneesta avaimesta                           |
-| **Virheanalyysi**                      | Virheaste ajan kuluessa, yleisimmät virheluokat                                       |
+| Widget                         | Kuvaus                                                                                 |
+| ------------------------------ | -------------------------------------------------------------------------------------- |
+| **Yhteenveto kortit**          | Pyyntöjen kokonaismäärä, kokonaiskustannukset, tunnukset yhteensä, onnistumisprosentti |
+| **Päivittäinen trendikaavio**  | Hinta + rahakkeita päivässä, pinottu mallin mukaan                                     |
+| **Toiminnan lämpökartta**      | Päivätuntien × viikonpäivän ruudukko, väri = -pyyntöjen määrä                          |
+| **Mallin erittely**            | Ympyräkaavio kustannuksista malleittain                                                |
+| **Palveluntarjoajan erittely** | Pylväskaavio pyynnöistä palveluntarjoajan mukaan                                       |
+| **Parhaat API avaimet**        | Taulukko 10 suosituimmista avaimista hinnan mukaan                                     |
+| **Virheanalyysi**              | Virheprosentti ajan mittaan, parhaat virheluokat                                       |
 
-### Ohjelmallinen käyttö
+### Ohjelmallinen pääsy
 
 ````ts
 import { computeAnalytics } from "@/lib/usageAnalytics";
 
 const analytics = await computeAnalytics(
-  history,              // käyttöhistorian tietueet
-  "7d",                 // aikaväli: "1d" | "7d" | "30d" | "90d" | "ytd" | "all" | "custom"
-  connectionMap,        // palveluntarjoajan yhteyskartta (connectionId → tilin nimi)
+  history,              // usage history records
+  "7d",                 // time range: "1d" | "7d" | "30d" | "90d" | "ytd" | "all" | "custom"
+  connectionMap,        // provider connection map (connectionId → account name)
   {
-    startDate: "2025-01-01",  // valinnainen: "custom"-aikavälille
-    endDate: "2025-06-01",   // valinnainen: "custom"-aikavälille
+    startDate: "2025-01-01",  // optional: for "custom" range
+    endDate: "2025-06-01",   // optional: for "custom" range
   }
 );
 
-console.log(analytics.summary.totalCost);   // 12.34 (senttiä)
+console.log(analytics.summary.totalCost);   // 12.34 (cents)
 console.log(analytics.byModel[0]);           // { model, cost, requests, promptTokens, completionTokens }
 
 ---
 
-## Kiintiöiden valvonta
+## Quota Enforcement
 
-API-avainkohtaista kiintiötä valvotaan kahdessa kohdassa:
+Per-API-key quota is enforced in two places:
 
-1. **Pehmeä raja** (`quotaWarnAt`): varoitus hallintapaneelissa, kun käyttö ylittää kynnysarvon
-2. **Kova raja** (`quotaLimit`): pyyntö hylätään HTTP 429 -vastauksella, kun raja ylittyy
+1. **Soft limit** (`quotaWarnAt`): dashboard warning when usage exceeds threshold
+2. **Hard limit** (`quotaLimit`): request rejected with HTTP 429 when exceeded
 
-### Määritys
+### Configuration
 
 ```ts
-// API-avainkohtaisesti
+// Per API key
 await updateApiKey(keyId, {
-  quotaWarnAt: 5_00,    // $5.00 — näytä varoitus
-  quotaLimit: 10_00,    // $10.00 — ehdoton pysäytys
+  quotaWarnAt: 5_00,    // $5.00 — show warning
+  quotaLimit: 10_00,    // $10.00 — hard stop
   quotaWindow: "month", // "day" | "week" | "month" | "all"
 });
 ````
 
-### Valvonnan kulku
+### Täytäntöönpanovirta
 
 ```
-Pyyntö ──▶ quotaCheck()
+Request ──▶ quotaCheck()
               │
-              ├── Rajan sisällä?  ──▶ salli
+              ├── Within limit?  ──▶ allow
               │
-              └── Raja ylitetty?  ──▶ 429 Too Many Requests
-                                   Retry-After-otsakkeella
+              └── Over limit?  ──▶ 429 Too Many Requests
+                                   with Retry-After header
 ```
 
-### Kiintiön tilannevedokset
+### Kiintiön tilannekuvat
 
-`quotaSnapshots`-taulukko tallentaa **kiintiön historiallisen tilan** trendianalyysiä varten:
+`quotaSnapshots` pöytäliikkeet** historiallinen kiintiötila** trendianalyysiä varten:
 
-| Kenttä | Kuvaus |
+| Ala | Kuvaus |
 | ----------- | -------------------------------- | ------ | ------- |
-| `apiKeyId` | Seurattava avain |
-| `window` | "day" | "week" | "month" |
-| `used` | Tällä jaksolla kertyneet kustannukset (sentteinä) |
-| `limit` | Raja (sentteinä) |
-| `resetAt` | Jakson nollautumisajankohta |
-| `createdAt` | Tilannevedoksen tallennusajankohta |
+| `apiKeyId` | Avainta seurataan |
+| `window` | "päivä" | "viikko" | "kuukausi" |
+| `used` | Tässä ikkunassa käytetty hinta (senttiä) |
+| `limit` | Raja (senttiä) |
+| `resetAt` | Kun ikkuna nollautuu |
+| `createdAt` | Kun tilannekuva on otettu |
 
-Tilannevedos tallennetaan **jokaisesta pyynnöstä**, jonka kustannukset ovat > 0, ja niitä käytetään seuraaviin tarkoituksiin:
+Otetaan tilannekuvia** jokaisesta pyynnöstä** joka käyttää > 0 -hintaa ja käytti:
 
-- Kiintiön edistymispalkin esittäminen hallintapaneelissa
-- Kiintiön 30 päivän trendikaavioiden näyttäminen
-- Hälytysten käynnistäminen, kun käyttö lähestyy rajaa
+- Piirrä kiintiön etenemispalkki kojelaudassa
+- Näytä 30 päivän kiintiötrendikaaviot
+- Laukaise hälytykset, kun käyttö lähestyy rajaa
+
+---
+
+## SenseNova Token Plan -kiintiö
+
+SenseNova Token Plan -saldo näkyy vain SenseNova konsolissa, joka hylkää päättelynäppäimen API. Lukeakseen sen OmniRoute tarvitsee yhteyteen tallennetun konsolin kirjautumistunnuksen (`signin.sensecore.cn`) päivitystunnuksen. Ilman sitä yhteydelle ei näytetä kiintiötä.
+
+**Mitkä liitännät:** sisäänrakennettu `sensenova` palveluntarjoaja ja OpenAI- tai Anthropic-yhteensopivat mukautetut yhteydet, joiden `providerSpecificData.baseUrl` isäntä on `token.sensenova.cn` (`open-sse/services/usage/sensenovaTokenPlan.ts`).
+
+**Tokenin tallentaminen:** sille ei ole kojelautakenttää. Kirjoita se palveluntarjoajan yhteyden API kautta, joka vaatii hallintatodennuksen ( [MANAGEMENT-AUTH.md](./MANAGEMENT-AUTH.md) ) ja yhdistää `providerSpecificData` jo tallennettuihin avaimiin:
+
+```bash
+curl -X PUT http://localhost:20128/api/providers/<connection-id> \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer oma_live_<write-or-admin-token>" \
+  -d '{"providerSpecificData": {"sensenovaRefreshToken": "<console refresh token>"}}'
+```
+
+`sensenovaRefreshToken` ja `sensenovaAccessToken` on lueteltu `PROVIDER_SPECIFIC_SECRET_FIELDS` :ssä (`src/lib/db/providers/providerSpecificDataSecrets.ts`), joten ne salataan lepotilassa ja poistetaan palveluntarjoajan API -vastauksista.
+
+**Mitä tapahtuu seuraavaksi** (`open-sse/services/sensenovaQuotaFetcher.ts`):
+
+- Kiintiönlukija vaihtaa virkistystunnuksen kohdassa `https://signin.sensecore.cn/oauth2/token` konsolin käyttöoikeustunnukseksi (noin 3 tuntia tai `expires_in`, jonka konsoli palauttaa) ja kirjoittaa kierretyt `sensenovaRefreshToken`, `sensenovaAccessToken` ja `sensenovaAccessTokenExpiresAt` takaisin yhteyteen.
+- Konsoli kiertää päivitystunnusta jokaisessa vaihdossa ja mitätöi edellisen, joten älä tallenna samaa merkkiä kahteen yhteyteen tai kahteen OmniRoute instanssiin.
+- Tasapaino tulee `https://platform.sensenova.cn/lite/console/v1/tokenplan/pool-usage`; tilin oletusvarasto raportoidaan kahtena ikkunana, `5h` ja `7d`.
+
+---
+
+## OpenAdapter suunnitelman kiintiö
+
+OpenAdapter -yhteydet näyttävät suunnitelman kiintiönsä** Käyttö → Provider Limits** , lue `https://api.openadapter.in/v1/usage` stä samalla API näppäimellä kuin chatissa (`open-sse/services/usage/openadapter.ts`). OpenAdapter raportoi prosentit, ei pyyntöjen määrää, neljälle ikkunalle: 5 tunnin, päivittäin, viikoittain ja kuukausittain. Päivittäinen ikkuna on vain näyttö, eikä se koskaan ota huomioon reititystä. Yhteys mukautetun URL -pohjan kanssa toisessa isännässä ei näytä kiintiötä, koska sen avainta ei koskaan lähetetä OpenAdapter lle.
 
 ---
 
@@ -283,7 +314,7 @@ Vastaus:
 }
 ```
 
-### Hae analytiikan yhteenveto
+### Hanki Analyticsin yhteenveto
 
 ```bash
 GET /api/usage/analytics?range=7d&groupBy=model
@@ -311,26 +342,26 @@ Vastaus:
 }
 ```
 
-### Tee käyttöanalytiikan kyselyjä
+### Kyselyn käyttöanalyysi
 
-Käyttötietoja tarkastellaan hallintapaneelin tai MCP-työkalujen kautta, ei suoraan REST-vientipäätepisteiden kautta. Saatavilla oleva analytiikka:
+Käyttötietoja käytetään kojelaudan tai MCP työkalujen kautta, ei suorien REST vientipäätepisteiden kautta. Käytettävissä oleva analytiikka:
 
-- **`/api/usage/analytics`** — koostetut käyttömittarit (ryhmittely mallin, palveluntarjoajan tai avaimen mukaan)
-- **`/api/usage/quota`** — kunkin API-avaimen nykyinen kiintiötilanne
+- **`/api/usage/analytics`** — kootut käyttötiedot (ryhmittele mallin, palveluntarjoajan, avaimen mukaan)
+- **`/api/usage/quota`** — nykyinen kiintiön tila API avainta kohti
 - **`/api/usage/history`** — pyyntöhistorian lokit
 
 ---
 
-## MCP-työkalut
+## MCP työkalut
 
-Kaksi MCP-työkalua tarjoaa käyttötiedot agenttien saataville (katso `open-sse/mcp-server/tools/`):
+Kaksi MCP -työkalua paljastaa käyttötiedot agenteille (katso `open-sse/mcp-server/tools/`):
 
-| Työkalu                 | Kuvaus                                                      |
-| ----------------------- | ----------------------------------------------------------- |
-| `omniroute_cost_report` | Luo avainkohtaisen kustannusraportin annetulta ajanjaksolta |
-| `omniroute_check_quota` | Palauttaa API-avaimen nykyisen kiintiötilanteen             |
+| Työkalu                 | Kuvaus                                                     |
+| ----------------------- | ---------------------------------------------------------- |
+| `omniroute_cost_report` | Luo avainkohtaisen kustannusraportin tietyltä ajanjaksolta |
+| `omniroute_check_quota` | Palauttaa API avaimen nykyisen kiintiön tilan              |
 
-Esimerkki agentin tekemästä kutsusta:
+Esimerkki agentin kutsusta:
 
 ```json
 {
@@ -341,67 +372,70 @@ Esimerkki agentin tekemästä kutsusta:
 
 ---
 
-## Säilytys ja siivous
+## Säilytys ja puhdistus
 
-Käyttötietojen määrä kasvaa noin 1–10 kt pyyntöä kohden. Suuressa mittakaavassa tämä voi olla merkittävä määrä.
+Käyttötiedot kasvavat 1–10 ~ pyyntöä kohden. Mittakaavassa tämä voi olla merkittävää.
 
 ### Säilytysasetukset
 
-Käyttöhistorian säilytys määritetään käyttöliittymän tietokanta-asetuksissa tai päätepisteen `/api/settings/database` kautta.
+Käyttöhistorian säilyttäminen konfiguroidaan UI tai `/api/settings/database` tietokanta-asetuksista.
 
-Oletusarvoisesti käyttöhistoriaa säilytetään **90 päivää**.
+Oletusarvoisesti käyttöhistoria säilytetään** 90 päivää** .
 
-### Siivous
+Palveluntarjoajan kiintiön tilannevedokset pyyhkäistään erikseen, ja sisäänrakennettu 90 päivän katkaisuaika. Tallennettu arvo korvaa sen:** Kiintiön tilannekuvat (päiviä)** Tietokanta-asetuksissa hyväksyy arvot 1 - 365 ja `retention.quotaSnapshots` API ssä 1 - 3650. Kaikki kyseisellä kojelautasivulla tehdyt tallennukset tallentavat myös kentässä näkyvän arvon.
 
-Vanhat tietueet siivotaan tiedoston `src/lib/db/cleanup.ts` avulla:
+### Puhdistus
 
-- Taustalla toimiva cron-prosessi käynnistää siivouksen
-- Poistaa taulusta `usage_history` tietueet, jotka ovat vanhempia kuin määritetyn `usageHistory`-säilytysasetuksen sallima aika
+`src/lib/db/cleanup.ts` puhdistaa vanhat levyt:
 
-### Tallennustilan arviointi
+- Tausta cron -prosessin käynnistämä
+- Poistaa tietueet `usage_history` sta, jotka ovat vanhempia kuin määritetty `usageHistory` säilytysasetus
+- Pitää rivit käynnissä avainkohtaisena viikoittaisen USD rajan tai input/output -tunnuksen rajana, vaikka säilytysasetus on lyhyempi kuin kyseisen rajan ikkuna
 
-| Pyyntömäärä           | Tallennustila 30 päivälle | Tallennustila 90 päivälle |
-| --------------------- | ------------------------- | ------------------------- |
-| 100 pyyntöä/päivä     | ~3 Mt                     | ~9 Mt                     |
-| 1 000 pyyntöä/päivä   | ~30 Mt                    | ~90 Mt                    |
-| 10 000 pyyntöä/päivä  | ~300 Mt                   | ~900 Mt                   |
-| 100 000 pyyntöä/päivä | ~3 Gt                     | ~9 Gt                     |
+### Varastoinnin arvio
 
-Jos liikennemäärä on erittäin suuri, harkitse seuraavia:
+| Pyyntökorko     | 30 päivän säilytys | 90 päivän säilytys |
+| --------------- | ------------------ | ------------------ |
+| 100 req/day     | ~ 3MB              | ~ 9MB              |
+| 1,000 req/day   | ~ 30MB             | ~ 90MB             |
+| 10,000 req/day  | ~ 300MB            | ~ 900MB            |
+| 100,000 req/day | ~ 3GB              | ~ 9GB              |
 
-- Säilytysajan lyhentäminen tietokanta-asetuksissa
-- Taulun `aggregated_metrics` käyttäminen raakatietueiden sijaan (vain analytiikkaan)
+Jos liikennettä on paljon, harkitse:
+
+- Säilytysajan lyhentäminen Tietokanta-asetusten kautta
+- `aggregated_metrics` käyttäminen raakatietueiden sijaan (vain analytiikkaan)
 
 ---
 
-## Vinkkejä kustannusten optimointiin
+## Kustannusoptimointivinkkejä
 
-### 1. Käytä sopivaa mallia
+### 1. Käytä oikeaa mallia
 
 ```bash
-# Nopea vastaus — käytä halpaa ja nopeaa mallia
+# Quick answer — use cheap + fast
 curl -d '{"model":"auto/fast","messages":[...]}'
 
-# Monimutkainen tehtävä — panosta laatuun
+# Complex task — use quality
 curl -d '{"model":"auto/smart","messages":[...]}'
 ```
 
 ### 2. Ota välimuisti käyttöön
 
-Anthropicin kehotteiden välimuisti säästää **90% toistuvan kontekstin kustannuksista**:
+Anthropic nopea välimuisti tallentaa** 90 % toistuvasta kontekstista** :
 
 ```ts
-// Välimuisti toimii automaattisesti — sisällytä vain sama laaja järjestelmäkehote
+// The caching is automatic — just include the same large system prompt
 const response = await openai.chat({
   model: "claude-sonnet-4-5",
-  system: longSystemPrompt, // Tallennetaan välimuistiin automaattisesti
+  system: longSystemPrompt, // Will be cached automatically
   messages: [{ role: "user", content: "..." }],
 });
 ```
 
 ### 3. Käytä pakkausta
 
-RTK + Caveman -pakkaus säästää **15-95% kustannuksista istunnoissa, joissa käytetään paljon työkaluja**:
+RTK + Caveman-pakkaus säästää** 15-95 % raskaassa työssä** :
 
 ```ts
 const config = {
@@ -414,15 +448,15 @@ const config = {
 
 ### 4. Aseta avainkohtaiset kiintiöt
 
-Aseta aina `quotaLimit`, jotta kustannukset eivät karkaa käsistä:
+Aseta aina `quotaLimit` välttääksesi karkaavia kustannuksia:
 
 ```ts
-await updateApiKey(keyId, { quotaLimit: 10_00 }); // Enimmäiskustannus 10 dollaria kuukaudessa
+await updateApiKey(keyId, { quotaLimit: 10_00 }); // $10/month cap
 ```
 
-### 5. Tarkista suurimmat kuluttajat
+### 5. Tarkasta huippukuluttajat
 
-Ryhmittele API-avaimen mukaan ja lajittele kustannusten perusteella hallintapaneelissa tai käyttämällä päätepistettä **`/api/usage/analytics`**:
+Käytä kojelautaa tai**`/api/usage/analytics`** ryhmitellä API -avaimen mukaan ja lajitella hinnan mukaan:
 
 ```bash
 GET /api/usage/analytics?groupBy=apiKey
@@ -430,32 +464,32 @@ GET /api/usage/analytics?groupBy=apiKey
 
 ---
 
-## Vianmääritys
+## Vianetsintä
 
-### "Kustannukset ovat odotettua suuremmat"
+### "Hinta on odotettua korkeampi"
 
-1. Tarkista **`/api/usage/analytics?groupBy=model`** — etsi kallis malli
-2. Tarkista **`/api/usage/analytics?groupBy=apiKey`** — etsi suurkuluttaja
+1. Tarkista**`/api/usage/analytics?groupBy=model`** — löytää kallis malli
+2. Tarkista**`/api/usage/analytics?groupBy=apiKey`** — löytää raskaan kuluttajan
 3. Varmista, että hintatiedot ovat ajan tasalla: `POST /api/pricing/sync`
 
-### "Tietueita puuttuu"
+### "Tietoja puuttuu"
 
-- Tarkista tietokannan säilytysasetukset kohdasta Hallintapaneeli → Tietokanta → Siivous — ajoittainen siivoustehtävä poistaa vanhat tietueet (`src/lib/db/cleanup.ts`)
-- Tarkista virheet tiedostoista `src/lib/db/usage*.ts` — tietokantaan kirjoittamisen virheet kirjataan lokiin, mutta niitä ei näytetä
-- Varmista, että pyyntö todella saavutti `chatCore`-toiminnon — tarkista yhdistelmäreititys
+- Tarkista DB säilytysasetukset kohdasta Dashboard → Database → Cleanup — vanhat tietueet poistetaan säännöllisen puhdistustehtävän (`src/lib/db/cleanup.ts`) toimesta.
+- Tarkista `src/lib/db/usage*.ts` — -virheiden varalta DB -kirjoitusvirheet kirjataan lokiin, mutta niitä ei näytetä
+- Varmista, että pyyntö todella saavutti `chatCore` — check -yhdistelmäreitityksen
 
-### "Kiintiötä ei noudateta"
+### "Kiintiötä ei panna täytäntöön"
 
-- Tarkista avaimen `quotaLimit`-asetus
-- Varmista, että `quotaWindow` on asetettu oikein
-- Etsi `quotaSnapshots`-tietueita — niitä pitäisi syntyä jokaisesta pyynnöstä
+- Tarkista avaimen `quotaLimit` asetus
+- Tarkista, että `quotaWindow` on asetettu oikein
+- Etsi `quotaSnapshots` -tietueita — ne tulisi luoda jokaisesta pyynnöstä
 
 ---
 
 ## Katso myös
 
-- [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md) — Käyttötaulujen skeema
-- [ENVIRONMENT.md](../reference/ENVIRONMENT.md#18-pricing-sync) — Hintojen synkronoinnin ympäristömuuttujat
-- [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — Miten `auto/fast` ja `auto/cheap` vähentävät kustannuksia
-- [API_REFERENCE.md](../reference/API_REFERENCE.md) — Täydellinen `/api/usage/*`-viite
+- [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md) — Kaavio käyttötaulukoille
+- [ENVIRONMENT.md](../reference/ENVIRONMENT.md#18-pricing-sync) — pricing sync env vars
+- [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — Kuinka `auto/fast`, `auto/cheap` vähentää kustannuksia
+- [API_REFERENCE.md](../reference/API_REFERENCE.md) — Täysi `/api/usage/*` -viite
 - Lähde: `open-sse/services/usage.ts`, `src/lib/usageAnalytics.ts`, `src/lib/db/usage*.ts`

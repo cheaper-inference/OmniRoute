@@ -4,14 +4,9 @@
 
 ---
 
-> **Jediný zdroj pravdy:** všetky projektové pravidlá pre asistentov AI sa nachádzajú v
-> [`AGENTS.md`](AGENTS.md). Pred vykonaním akejkoľvek zmeny si ho prečítajte celý — obsahuje 23 záväzných pravidiel,
-> kontroly kvality, konvencie kódu, pravidlá umiestňovania súborov/hygieny koreňového adresára repozitára, mapu repozitára
-> a poznámky k prístupu do lokálneho vývojového prostredia, ktoré sa predtým nachádzali v tomto súbore.
+> Pred vykonaním zmien si prečítajte [AGENTS.md](../../../AGENTS.md). Obsahuje pravidlá zdieľané všetkými prispievateľmi: 23 pevných pravidiel, brány kvality, kódové konvencie, kam každý súbor smeruje, mapu úložiska a spôsob prístupu k miestnemu vývojovému prostrediu.
 
-Poznámky špecifické pre Gemini:
+Poznámky, ktoré sa vzťahujú len na Gemini:
 
-- Zručnosti sa aktivujú pomocou nástroja `activate_skill` (metadáta zručností sa načítajú pri spustení relácie
-  a ich úplný obsah sa aktivuje podľa potreby).
-- V súčasnosti neexistujú žiadne ďalšie pravidlá určené výhradne pre Gemini. Nepridávajte sem projektové pravidlá znova — namiesto toho upravte
-  `AGENTS.md`, aby každý asistent používal rovnaké pokyny.
+- Zručnosti sa aktivujú pomocou nástroja `activate_skill` (metadáta zručností sa načítajú pri spustení relácie a celý obsah sa aktivuje na požiadanie).
+- Dnes neexistujú žiadne iné pravidlá, ktoré by sa vzťahovali len na Gemini. Do tohto súboru už nepridávajte pravidlá projektu. Namiesto toho upravte súbor `AGENTS.md`, aby každý asistent videl rovnaké pokyny.

@@ -34,7 +34,7 @@ npm run test:e2e           # fakultattiv iżda rakkomandat
 
 ## npm Trusted Publishing (default mill-v3.8.51) — mtella fuq talba, dirett bħala fallback
 
-`npm-publish.yml` tippubblika permezz** npm Trusted Publishing (OIDC)** awtomatikament: ix-xogħol `stage-npm` (ospitat minn github) jiskambja l-id-token ta ' GitHub għal kredenzjali npm ta' ħajja qasira għal dik il-ġirja — ebda token npm ta 'ħajja twila fis-sigrieti tar-repożitorju, l-ebda pront 2FA, provenjenza mehmuża. Dan huwa s-sanzjonijiet tal-bypass npm issa li tokens li jaqbżu 2FA qed jiġu rtirati; jirrestawra l-fluss kompletament awtomatiku li l-proġett kellu sa v3.8.48 filwaqt li jżomm il-garanzija WS1.3 (token leaked ma jistax jippubblika waħdu — m'hemm l-ebda token).
+`npm-publish.yml` tippubblika permezz** npm Trusted Publishing (OIDC)** awtomatikament: ix-xogħol `stage-npm` (ospitat minn github) jiskambja l-id-token ta ' GitHub għal kredenzjali npm ta' ħajja qasira għal dik il-ġirja — ebda token npm ta 'ħajja twila fis-sigrieti tar-repożitorju, l-ebda pront 2FA, provenjenza mehmuża. Dan huwa l-bypass npm sanzjonijiet issa li tokens li skip 2FA qed jiġu rtirati; jirrestawra l-fluss kompletament awtomatiku li l-proġett kellu sa v3.8.48 filwaqt li jżomm il-garanzija WS1.3 (token leaked ma jistax jippubblika waħdu — m'hemm l-ebda token).
 
 **Setup ta' darba (sid):** npmjs.com → package `omniroute` → Settings → _Trusted Publisher_ → GitHub: sid `diegosouzapw`, repo `OmniRoute`, workflow `npm-publish.yml` (ambjent: xejn). Sakemm dan jeżisti, il-pass awtomatiku jfalli `ENEEDAUTH`: dispaċċ mill-ġdid `publish_mode=staged` (hawn taħt) jew `direct`.
 
@@ -57,11 +57,21 @@ Il-fluss tax-xogħol npm-publish m'għadux jippubblika direttament: ibott it-tar
 
 **Ktieb tal-logħob tal-artifact miksur (mhux mibdul):** `npm deprecate omniroute@<bad> "<reason> — use <fixed>"` bħala r-rifless default (minuti, riversibbli); `npm unpublish` biss ġewwa t-tieqa 72h/no-dependents u qatt bħala l-ewwel mossa. Docker: qatt ma terġa' tikteb tikketta tal-verżjoni — rollback qed jirripunta `latest` għall-aħħar diġest tajjeb.
 
-**Docker Hub `latest` (meħtieġa fuq kull pubblikazzjoni stabbli SemVer ):** il-fluss tax-xogħol `docker-publish` għandu jittikketta** it-tnejn** `X.Y.Z` u, meta `should-promote-latest.sh` jaqbel dan huwa l-ogħla SemVer stabbli, `:latest` mal-** istess diġestiva** . Wara l-impjieg: Hub `latest` digest huwa ugwali għall-ġdid SemVer digest u `last_updated` mċaqalqa. Tħallix `:latest` fuq build eqdem filwaqt li n-noti ta' rilaxx jitkellmu dwar soluzzjonijiet li jeżistu biss fuq git. Compose quickstarts uża `:latest`; GitOps ghandek ikomplu pinning `X.Y.Z`. Ara [Docker release channels](../guides/DOCKER_GUIDE.md#release-channels) u #10317.
+**Docker Hub `latest` (meħtieġa fuq kull pubblikazzjoni stabbli SemVer ):** il-fluss tax-xogħol `docker-publish` għandu jittikketta** it-tnejn** `X.Y.Z` u, meta `should-promote-latest.sh` jaqbel dan huwa l-ogħla SemVer stabbli, `:latest` mal-** istess diġestiva** . Wara l-impjieg: Hub `latest` digest huwa ugwali għall-ġdid SemVer digest u `last_updated` imċaqlaq. Tħallix `:latest` fuq build eqdem filwaqt li n-noti tar-rilaxx jitkellmu dwar soluzzjonijiet li jeżistu biss fuq git. Compose quickstarts uża `:latest`; GitOps ghandek ikomplu pinning `X.Y.Z`. Ara [Docker release channels](../guides/DOCKER_GUIDE.md#release-channels) u #10317.
 
-**Repożitorju tal-organizzazzjoni Docker Hub (`cheaperinference/omniroute`):** Docker Hub ma jistax imexxi repożitorju bejn namespaces, għalhekk `diegosouzapw/omniroute` iżomm l-istorja tal-ġibda tiegħu u kull rilaxx, u l-biċċa xogħol `mirror-org-dockerhub` ta ' `docker-publish` tikkopja kull verżjoni rilaxxata (u `:latest` meta promossa) minn `ghcr.io/cheaper-inference/omniroute` għar-repożitorju tal-organizzazzjoni. Jeħtieġ is-sigrieti `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ; mingħajrhom ix-xogħol jibqa' aħdar bi twissija "Docker Hub org mirror skipped" u r-reġistri l-oħra jippubblikaw b'mod normali. Biex tippubblika verżjoni rilaxxata hemm aktar tard, run** Azzjonijiet → Mirror Docker image lill- Docker Hub org → Run workflow** `version=X.Y.Z` (u `promote_latest` għall-ogħla verżjoni stabbli): tikkopja l-immaġini eżistenti, l-ebda rebuild. Il-ħarsa ġenerali Docker Hub ta' dak ir-repożitorju hija stabbilita bl-idejn: iż- API li jeditjaha tirrifjuta t-Tokens tal-Aċċess tal-Organizzazzjoni.
+**Repożitorju tal-organizzazzjoni Docker Hub (`cheaperinference/omniroute`):** Docker Hub ma jistax imexxi repożitorju bejn namespaces, għalhekk `diegosouzapw/omniroute` iżomm l-istorja tal-ġibda tiegħu u kull rilaxx, u l-biċċa xogħol `mirror-org-dockerhub` ta ' `docker-publish` tikkopja kull verżjoni rilaxxata (u `:latest` meta promossa) minn `ghcr.io/cheaper-inference/omniroute` għar-repożitorju tal-organizzazzjoni. Jeħtieġ is-sigrieti `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ; mingħajrhom ix-xogħol jibqa' aħdar bi twissija "Docker Hub org mirror skipped" u r-reġistri l-oħra jippubblikaw b'mod normali. Biex tippubblika verżjoni rilaxxata hemm aktar tard, run** Azzjonijiet → Mirror Docker image lill- Docker Hub org → Run workflow** `version=X.Y.Z` (u `promote_latest` għall-ogħla verżjoni stabbli): tikkopja l-immaġini eżistenti, l-ebda rebuild. Il-ħarsa ġenerali Docker Hub ta' dak ir-repożitorju hija stabbilita bl-idejn: iż- API li jeditjaha tirrifjuta t-Tokens tal-Aċċess tal-Organizzazzjoni. Paste l-kontenut ta' `deploy/dockerhub/README.md`, l-istess fajl li l-fluss tax-xogħol tal-pubblikazzjoni jibgħat lil `diegosouzapw/omniroute`.
 
 L-istess fluss tax-xogħol tikkopja wkoll kull rilaxx fil-pakkett GHCR `ghcr.io/diegosouzapw/omniroute` -legat sal-2027-06-30, għalhekk l-installazzjonijiet għadhom ippinjati miegħu jibqgħu jaġġornaw; l-indiċi tiegħu jġorr deskrizzjoni "mċaqlaq għal `ghcr.io/cheaper-inference/omniroute`". Jeħtieġ is-sigriet `GHCR_LEGACY_TOKEN` (token ta 'aċċess personali klassiku ta' `diegosouzapw` `write:packages`); mingħajrha dak ix-xogħol skips bi twissija "Legacy GHCR mirror skipped".
+
+### Immaġini kandidat għal rilaxx iffriżat
+
+`docker-publish` skips pushes għal fergħa tar-rilaxx ladarba tieqaf tkun il-fergħa default. Qabel it-tikkettar, mexxi manwalment** immaġni kandidat Docker** bi `ref` issettjat fuq il-fergħa ta' rilaxx iffriżat jew l-impenn sħiħ SHA. Il-fluss tax-xogħol jibni l-immaġni, il-login u l-passkeys tat-test tad-duħħan, u b'mod awtomatiku jżomm l-immaġni bħala artifact ta' tmexxija ta' 3 ijiem mingħajr ma tippubblikaha.
+
+### DigitalOcean immaġni tas-suq
+
+Ladarba l-fluss tax-xogħol jilħaq il-fergħa default, il [-fluss tax-xogħol tal-immaġni DigitalOcean Marketplace](../../.github/workflows/digitalocean-marketplace.yml) jista 'jsegwi suċċess** Ippubblika fuq Docker Hub** run għal tag stabbli. Il-varjabbli tar-repożitorju `DO_MARKETPLACE_AUTO` tiddepatta manwali biss meta ma tkunx issettjata jew `off`. Uża `build` għall-istampa u t-test tad-duħħan HTTPS jew `submit` biex tibgħat ukoll l-istampa ttestjata għal reviżjoni. Il-ġirjiet awtomatiċi skip verżjonijiet b'istampa eżistenti.
+
+Ibgħat manwalment bil-verżjoni tar-rilaxx biex tibni mill-ġdid. Il `submit=false` default builds u smoke-tests; `submit=true` jissottometti wkoll. Iż-żewġ triggers jeħtieġu diġesti tqabbil għat-tikketta tar-rilaxx u `cheaperinference/omniroute:latest`. Ara l- [kit tal-immaġni](../../deploy/digitalocean/README.md) għall-kredenzjali u l-verifika tal-elenkar.
 
 ## Korsija Rapida għall-Hotfix (tikketta `hotfix`)
 
@@ -93,7 +103,7 @@ awtomatikament, mingħajr ebda tikketta.
 - [ ] L-oġġetti kollha Linear/issue miftuħa għal din il-verżjoni huma magħluqa jew imbuttati għall-tragward li jmiss
 - [ ] CI aħdar fuq fergħa `release/vX.Y.0`
 - [ ] L-ebda markaturi `TODO(release)` fil-kodiċi: `grep -r "TODO(release)" src/ open-sse/`
-- [ ] immaġni bażi Docker aġġornata (bħalissa `node:24.15.0-trixie-slim`)
+- [ ] immaġni bażi Docker `runtime-os` aġġornata (bħalissa `cgr.dev/chainguard/wolfi-base:latest@sha256:cc7d4006ee760d035bbfb8475cabbed324d2ee400bfce8972742a318608d31fd`)
 
 ### Verżjoni & Changelog
 
@@ -226,7 +236,7 @@ npm run build:release
 
 Do NOT run `npm run build` segwit minn `npm run build:cli` separat għal deploy — use `npm run build:release` li jagħmel nadif rebuild + sentinel fi kmand wieħed.
 
-### Validazzjoni tal-Artifatt
+### Validazzjoni tal-Artefatt
 
 - [ ] `npm run build:release` jirnexxi u `dist/BUILD_SHA` == `git rev-parse --short HEAD`
 - [ ] `npm run check:pack-artifact` clean — no `app.__qa_backup`, `scripts/scratch`, `package-lock.json`, jew residwu lokali ieħor

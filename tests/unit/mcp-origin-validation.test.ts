@@ -104,6 +104,13 @@ async function mcpConnectKeyHeader(): Promise<Record<string, string>> {
   return { authorization: `Bearer ${created.key}` };
 }
 
+async function manageKeyHeader(): Promise<Record<string, string>> {
+  const created = await apiKeysDb.createApiKey("mcp-origin-manage", "machine-mcp-origin-manage", [
+    "manage",
+  ]);
+  return { authorization: `Bearer ${created.key}` };
+}
+
 async function dashboardCookie(): Promise<string> {
   const secret = new TextEncoder().encode(process.env.JWT_SECRET);
   const token = await new SignJWT({ authenticated: true })
@@ -249,13 +256,15 @@ test("`null`, opaque and non-http(s) Origins are rejected", async () => {
 
 test("the guard covers every /api/mcp/* route, not only the transports", async () => {
   await requireLogin(true);
-  const auth = await mcpConnectKeyHeader();
+  const connect = await mcpConnectKeyHeader();
+  const manage = await manageKeyHeader();
 
-  for (const [method, pathname] of [
-    ["GET", "/api/mcp/status"],
-    ["GET", "/api/mcp/tools"],
-    ["GET", "/api/mcp/audit"],
-    ["POST", "/api/mcp/restart"],
+  // audit and restart are manage-only: an mcp:connect key is refused before the Origin guard.
+  for (const [method, pathname, auth] of [
+    ["GET", "/api/mcp/status", connect],
+    ["GET", "/api/mcp/tools", connect],
+    ["GET", "/api/mcp/audit", manage],
+    ["POST", "/api/mcp/restart", manage],
   ] as const) {
     await assertInvalidOrigin(
       await run(pathname, method, { ...auth, origin: "https://evil.example" }),

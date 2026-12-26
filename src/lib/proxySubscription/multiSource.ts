@@ -13,7 +13,7 @@
  */
 import { isUsableSubscriptionContent, parseSubscription, type ParsedSubscription } from "./parse";
 import { subscriptionFeedUrls } from "./mirrorUrls";
-import type { ProxySubscriptionRecord } from "./subscriptionService";
+import type { ProxySubscriptionRecord } from "./subscriptionTypes";
 
 /** One fetched feed: the URL, its raw body when fetched, and parsed content. */
 export interface SubscriptionFeed {

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: OmniRoute API
-  version: 3.8.56
+  version: 3.8.57
   description: |
     OmniRoute is a local-first AI API proxy router. It provides an OpenAI-compatible
     endpoint that routes requests to multiple AI providers with load balancing,
@@ -62,6 +62,8 @@ tags:
     description: API key management
   - name: Teams
     description: Billing cost-center, temporal assignment, soft-budget, and usage management
+  - name: Budget Rules
+    description: Per-person USD budget rules, personal overrides and effective budget lookup
   - name: Session Leases
     description: Client-neutral exclusive managed session connection leases
   - name: Combos
@@ -1444,6 +1446,11 @@ paths:
                   type: integer
                   minimum: 0
                   default: 0
+                  description: >-
+                    Number of results to skip. `serpsearch-search` and `serpbase-search` have
+                    fixed pages of ten results, and each request reads one page. To read them
+                    without gaps, raise `offset` by `max_results` and keep `max_results` at 1, 2,
+                    5 (the default) or 10.
                 country:
                   type: string
                   maxLength: 2
@@ -1625,7 +1632,8 @@ paths:
               description: >-
                 Routing decision trace: `strategy=<name>; provider=<alias>; latency_ms=<n>`.
                 `<name>` is the combo strategy (e.g. `priority`, `weighted`, `fusion`) or
-                `single` for a non-combo request. Emitted on every completion response.
+                `single` for a non-combo request. Sent on completion responses, unless the
+                response opens before the upstream answers.
             X-OmniRoute-Request-Id:
               schema:
                 type: string
@@ -2729,6 +2737,13 @@ paths:
     post:
       tags: [Providers]
       summary: Extract `.json` token files from an uploaded ZIP for agy bulk import
+      requestBody:
+        required: true
+        content:
+          application/zip:
+            schema:
+              type: string
+              format: binary
       responses:
         "200":
           description: Extracted token-file entries
@@ -2739,6 +2754,13 @@ paths:
       summary: Auto-detect and import the local Antigravity CLI (agy) login from disk
       x-loopback-only: true
       x-always-protected: true
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
       responses:
         "200":
           description: Created or updated provider connection
@@ -4149,9 +4171,41 @@ paths:
     post:
       tags: [Settings]
       summary: Test proxy connection
+      description: >-
+        Tests connectivity for a proxy or relay. When `proxyId` is provided,
+        resolves the saved host, type, and credentials from the registry instead
+        of letting caller fields override the persisted destination. For relays,
+        rejects unusable local tokens early and runs a direct target-free
+        challenge check (`x-omniroute-relay-check`) on Cloudflare 401/403
+        responses to surface `authStatus`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [proxy]
+              properties:
+                proxyId:
+                  type: string
+                  description: Saved proxy registry ID to pin host, type, and credentials
+                proxy:
+                  type: object
+                  required: [host, port]
+                  properties:
+                    type:
+                      type: string
+                    host:
+                      type: string
+                    port:
+                      oneOf:
+                        - type: string
+                        - type: integer
       responses:
         "200":
-          description: Test result
+          description: Test result (includes `authStatus` on relay credential/access failures)
+        "404":
+          description: Saved proxyId not found
 
   /api/settings/require-login:
     post:
@@ -4481,11 +4535,29 @@ paths:
   /api/tags:
     get:
       tags: [System]
-      summary: List Ollama-compatible model tags
-      description: Returns models in Ollama /api/tags format for Ollama client compatibility
+      summary: List Ollama-compatible model tags (legacy)
+      description: >-
+        Legacy. Returns a fixed sample list in Ollama /api/tags format
+        (open-sse/config/ollamaModels.ts), not the model catalog. The route is in the
+        management tier, so an inference API key does not authorize it. Use
+        /v1/api/tags instead.
+      deprecated: true
       responses:
         "200":
           description: Ollama model tags
+
+  /v1/api/tags:
+    get:
+      tags: [Models]
+      summary: List Ollama-compatible model tags with an API key
+      description: Returns tags in Ollama format from the same model catalog as /v1/models.
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Ollama model tags
+        "401":
+          $ref: "#/components/responses/Unauthorized"
 
   # ─── Proxy Subscriptions ───────────────────────────────────────
 
@@ -4816,7 +4888,12 @@ paths:
             enum: [apiKeys]
       responses:
         "200":
-          description: Usage analytics data
+          description: >-
+            Usage analytics data. `summary.totalCost` is split by provenance into
+            `summary.costReported` (provider-reported `provider_cost_usd`),
+            `summary.costEstimated` (catalog-priced, including stored `calculated_cost_usd`
+            snapshots) and `summary.costUnknown` (archived daily rollups, which keep no
+            provenance); the three parts add up to `totalCost`.
 
   /api/usage/call-logs:
     get:
@@ -5500,6 +5577,7 @@ paths:
     get:
       tags: [CLI Tools]
       summary: Get runtime status for a CLI tool
+      x-loopback-only: true
       parameters:
         - name: toolId
           in: path
@@ -5528,12 +5606,14 @@ paths:
     get:
       tags: [CLI Tools]
       summary: Get Antigravity MITM proxy settings
+      x-loopback-only: true
       responses:
         "200":
           description: MITM proxy configuration
     post:
       tags: [CLI Tools]
       summary: Update Antigravity MITM proxy settings
+      x-loopback-only: true
       requestBody:
         required: true
         content:
@@ -5546,6 +5626,7 @@ paths:
     delete:
       tags: [CLI Tools]
       summary: Reset Antigravity MITM proxy settings
+      x-loopback-only: true
       responses:
         "200":
           description: MITM proxy settings reset
@@ -5554,12 +5635,14 @@ paths:
     get:
       tags: [CLI Tools]
       summary: Get Antigravity MITM alias configuration
+      x-loopback-only: true
       responses:
         "200":
           description: Alias configuration
     put:
       tags: [CLI Tools]
       summary: Update Antigravity MITM alias configuration
+      x-loopback-only: true
       requestBody:
         required: true
         content:
@@ -5794,6 +5877,7 @@ paths:
     post:
       tags: [Embedded Services]
       summary: Install 9Router from npm
+      x-loopback-only: true
       description: >-
         Installs the `9router` npm package under DATA_DIR/services/9router/.
         Uses execFile (no shell interpolation — hard rule #13).
@@ -5832,6 +5916,7 @@ paths:
     post:
       tags: [Embedded Services]
       summary: Start 9Router
+      x-loopback-only: true
       description: >-
         Spawns the 9Router process. Idempotent if already running.
         **LOCAL_ONLY** — loopback only.
@@ -5851,6 +5936,7 @@ paths:
     post:
       tags: [Embedded Services]
       summary: Stop 9Router
+      x-loopback-only: true
       description: >-
         Gracefully stops 9Router (SIGTERM → 15 s → SIGKILL). Idempotent.
         **LOCAL_ONLY** — loopback only.
@@ -5868,6 +5954,7 @@ paths:
     post:
       tags: [Embedded Services]
       summary: Restart 9Router
+      x-loopback-only: true
       description: >-
         Equivalent to stop() then start() under the operation lock.
         **LOCAL_ONLY** — loopback only.
@@ -5883,6 +5970,7 @@ paths:
     post:
       tags: [Embedded Services]
       summary: Update 9Router to a newer npm version
+      x-loopback-only: true
       description: >-
         Stops the service (if running), installs the newer npm version, then restarts.
         **LOCAL_ONLY** — loopback only.
@@ -5919,6 +6007,7 @@ paths:
     post:
       tags: [Embedded Services]
       summary: Rotate the 9Router API key
+      x-loopback-only: true
       description: >-
         Generates a new API key, encrypts it at-rest, and restarts the service to
         apply it. The plaintext key is never returned.
@@ -5942,6 +6031,7 @@ paths:
     get:
       tags: [Embedded Services]
       summary: Get 9Router status
+      x-loopback-only: true
       description: >-
         Returns combined live supervisor state and DB metadata.
         **LOCAL_ONLY** — loopback only.
@@ -5959,6 +6049,7 @@ paths:
     post:
       tags: [Embedded Services]
       summary: Toggle 9Router auto-start
+      x-loopback-only: true
       description: >-
         When enabled, 9Router starts automatically on the next OmniRoute boot.
         **LOCAL_ONLY** — loopback only.
@@ -5989,6 +6080,7 @@ paths:
     post:
       tags: [Embedded Services]
       summary: Toggle 9Router auto-restart-when-adopted
+      x-loopback-only: true
       description: >-
         When enabled, an externally-adopted (not OmniRoute-spawned) 9Router
         process is restarted under OmniRoute's own supervisor on the next
@@ -6016,6 +6108,7 @@ paths:
     post:
       tags: [Embedded Services]
       summary: Install CLIProxyAPI from npm
+      x-loopback-only: true
       description: >-
         Installs the CLIProxyAPI package under DATA_DIR/services/cliproxy/.
         **LOCAL_ONLY** — loopback only.
@@ -6050,6 +6143,7 @@ paths:
     post:
       tags: [Embedded Services]
       summary: Start CLIProxyAPI
+      x-loopback-only: true
       description: >-
         Spawns the CLIProxyAPI process. Idempotent if already running.
         **LOCAL_ONLY** — loopback only.
@@ -6069,6 +6163,7 @@ paths:
     post:
       tags: [Embedded Services]
       summary: Stop CLIProxyAPI
+      x-loopback-only: true
       description: >-
         Gracefully stops CLIProxyAPI. Idempotent.
         **LOCAL_ONLY** — loopback only.
@@ -6084,6 +6179,7 @@ paths:
     post:
       tags: [Embedded Services]
       summary: Restart CLIProxyAPI
+      x-loopback-only: true
       description: >-
         stop() then start() under the operation lock.
         **LOCAL_ONLY** — loopback only.
@@ -6099,6 +6195,7 @@ paths:
     post:
       tags: [Embedded Services]
       summary: Update CLIProxyAPI to a newer npm version
+      x-loopback-only: true
       description: >-
         Stops, installs newer version, restarts.
         **LOCAL_ONLY** — loopback only.
@@ -6134,7 +6231,6 @@ paths:
       description: >-
         Returns live supervisor state and DB metadata (no apiKeyMasked — CLIProxyAPI
         does not use an injected API key).
-        **LOCAL_ONLY** — loopback only.
       responses:
         "200":
           description: Status response
@@ -6147,6 +6243,7 @@ paths:
     post:
       tags: [Embedded Services]
       summary: Toggle CLIProxyAPI auto-start
+      x-loopback-only: true
       description: >-
         When enabled, CLIProxyAPI starts automatically on the next OmniRoute boot.
         **LOCAL_ONLY** — loopback only.
@@ -6177,6 +6274,7 @@ paths:
     post:
       tags: [Embedded Services]
       summary: Toggle CLIProxyAPI auto-restart-when-adopted
+      x-loopback-only: true
       description: >-
         When enabled, an externally-adopted (not OmniRoute-spawned) CLIProxyAPI
         process is restarted under OmniRoute's own supervisor on the next
@@ -6204,6 +6302,7 @@ paths:
     post:
       tags: [Embedded Services]
       summary: Install Mux from npm
+      x-loopback-only: true
       description: >-
         Installs the `mux` npm package (coder/mux — local agent-orchestration
         daemon) under DATA_DIR/services/mux/. **LOCAL_ONLY** — loopback only.
@@ -6238,6 +6337,7 @@ paths:
     post:
       tags: [Embedded Services]
       summary: Start Mux
+      x-loopback-only: true
       description: >-
         Spawns `mux server --host 127.0.0.1 --port <port>`. Idempotent if
         already running. **LOCAL_ONLY** — loopback only.
@@ -6257,6 +6357,7 @@ paths:
     post:
       tags: [Embedded Services]
       summary: Stop Mux
+      x-loopback-only: true
       description: >-
         Gracefully stops Mux. Idempotent.
         **LOCAL_ONLY** — loopback only.
@@ -6272,6 +6373,7 @@ paths:
     post:
       tags: [Embedded Services]
       summary: Restart Mux
+      x-loopback-only: true
       description: >-
         stop() then start() under the operation lock.
         **LOCAL_ONLY** — loopback only.
@@ -6287,6 +6389,7 @@ paths:
     post:
       tags: [Embedded Services]
       summary: Update Mux to a newer npm version
+      x-loopback-only: true
       description: >-
         Stops, installs newer version, restarts.
         **LOCAL_ONLY** — loopback only.
@@ -6319,6 +6422,7 @@ paths:
     get:
       tags: [Embedded Services]
       summary: Get Mux status
+      x-loopback-only: true
       description: >-
         Returns live supervisor state and DB metadata.
         **LOCAL_ONLY** — loopback only.
@@ -6334,6 +6438,7 @@ paths:
     post:
       tags: [Embedded Services]
       summary: Toggle Mux auto-start
+      x-loopback-only: true
       description: >-
         When enabled, Mux starts automatically on the next OmniRoute boot.
         **LOCAL_ONLY** — loopback only.
@@ -6364,6 +6469,7 @@ paths:
     post:
       tags: [Embedded Services]
       summary: Toggle Mux auto-restart-when-adopted
+      x-loopback-only: true
       description: >-
         When enabled, an externally-adopted (not OmniRoute-spawned) Mux
         process is restarted under OmniRoute's own supervisor on the next
@@ -6391,6 +6497,7 @@ paths:
     post:
       tags: [Embedded Services]
       summary: Install open-wa from npm
+      x-loopback-only: true
       description: >-
         Installs the `@open-wa/wa-automate` npm package (WhatsApp Web
         automation via headless Chromium/Puppeteer) under
@@ -6428,6 +6535,7 @@ paths:
     post:
       tags: [Embedded Services]
       summary: Start open-wa
+      x-loopback-only: true
       description: >-
         Spawns `wa-automate --port <port> --host 127.0.0.1
         --session-data-path data`. The HTTP API does not start listening
@@ -6452,6 +6560,7 @@ paths:
     post:
       tags: [Embedded Services]
       summary: Stop open-wa
+      x-loopback-only: true
       description: >-
         Gracefully stops open-wa. Idempotent.
         **LOCAL_ONLY** — loopback only.
@@ -6467,6 +6576,7 @@ paths:
     post:
       tags: [Embedded Services]
       summary: Restart open-wa
+      x-loopback-only: true
       description: >-
         stop() then start() under the operation lock.
         **LOCAL_ONLY** — loopback only.
@@ -6482,6 +6592,7 @@ paths:
     post:
       tags: [Embedded Services]
       summary: Update open-wa to a newer npm version
+      x-loopback-only: true
       description: >-
         Stops, installs newer version, restarts.
         **LOCAL_ONLY** — loopback only.
@@ -6514,6 +6625,7 @@ paths:
     get:
       tags: [Embedded Services]
       summary: Get open-wa status
+      x-loopback-only: true
       description: >-
         Returns live supervisor state and DB metadata. `health` only reflects
         whether `/api-docs/` answered — it does not indicate whether a
@@ -6531,6 +6643,7 @@ paths:
     post:
       tags: [Embedded Services]
       summary: Toggle open-wa auto-start
+      x-loopback-only: true
       description: >-
         When enabled, open-wa starts automatically on the next OmniRoute boot.
         **LOCAL_ONLY** — loopback only.
@@ -6561,6 +6674,7 @@ paths:
     post:
       tags: [Embedded Services]
       summary: Toggle open-wa auto-restart-when-adopted
+      x-loopback-only: true
       description: >-
         When enabled, an externally-adopted (not OmniRoute-spawned) open-wa
         process is restarted under OmniRoute's own supervisor on the next
@@ -6588,6 +6702,7 @@ paths:
     post:
       tags: [Embedded Services]
       summary: Install Bifrost
+      x-loopback-only: true
       description: >-
         Installs the `@maximhq/bifrost` npm package under DATA_DIR/services/bifrost/.
         The package downloads the Go binary on first run. Accepts an optional `version`
@@ -6623,6 +6738,7 @@ paths:
     post:
       tags: [Embedded Services]
       summary: Start Bifrost
+      x-loopback-only: true
       description: Starts the supervised Bifrost process. **LOCAL_ONLY** — loopback only.
       responses:
         "200":
@@ -6634,6 +6750,7 @@ paths:
     post:
       tags: [Embedded Services]
       summary: Stop Bifrost
+      x-loopback-only: true
       description: Stops the supervised Bifrost process. **LOCAL_ONLY** — loopback only.
       responses:
         "200":
@@ -6643,6 +6760,7 @@ paths:
     post:
       tags: [Embedded Services]
       summary: Restart Bifrost
+      x-loopback-only: true
       description: Restarts the supervised Bifrost process. **LOCAL_ONLY** — loopback only.
       responses:
         "200":
@@ -6654,6 +6772,7 @@ paths:
     post:
       tags: [Embedded Services]
       summary: Update Bifrost
+      x-loopback-only: true
       description: >-
         Updates Bifrost to the latest npm version. Stops the running process,
         installs the new version, and restarts if it was previously running.
@@ -6666,6 +6785,7 @@ paths:
     get:
       tags: [Embedded Services]
       summary: Get Bifrost status
+      x-loopback-only: true
       description: Returns live and DB status for the supervised Bifrost service. **LOCAL_ONLY** — loopback only.
       responses:
         "200":
@@ -6675,6 +6795,7 @@ paths:
     post:
       tags: [Embedded Services]
       summary: Toggle Bifrost auto-start
+      x-loopback-only: true
       description: >-
         When enabled, Bifrost starts automatically on the next OmniRoute boot.
         **LOCAL_ONLY** — loopback only.
@@ -6698,6 +6819,7 @@ paths:
     post:
       tags: [Embedded Services]
       summary: Toggle Bifrost auto-restart-when-adopted
+      x-loopback-only: true
       description: >-
         When enabled, an externally-adopted (not OmniRoute-spawned) Bifrost
         process is restarted under OmniRoute's own supervisor on the next
@@ -6725,6 +6847,7 @@ paths:
     post:
       tags: [Embedded Services]
       summary: Install Dario from npm
+      x-loopback-only: true
       description: >-
         Installs the `@askalf/dario` npm package (Claude-account-pool proxy) under
         DATA_DIR/services/dario/. Uses execFile (no shell interpolation — hard rule
@@ -6763,6 +6886,7 @@ paths:
     post:
       tags: [Embedded Services]
       summary: Start Dario
+      x-loopback-only: true
       description: >-
         Spawns the Dario process. Idempotent if already running.
         **LOCAL_ONLY** — loopback only.
@@ -6782,6 +6906,7 @@ paths:
     post:
       tags: [Embedded Services]
       summary: Stop Dario
+      x-loopback-only: true
       description: >-
         Gracefully stops Dario. Idempotent — returns a stopped status even if no
         supervisor is currently tracking the process.
@@ -6800,6 +6925,7 @@ paths:
     post:
       tags: [Embedded Services]
       summary: Restart Dario
+      x-loopback-only: true
       description: >-
         Equivalent to stop() then start() under the operation lock.
         **LOCAL_ONLY** — loopback only.
@@ -6819,6 +6945,7 @@ paths:
     post:
       tags: [Embedded Services]
       summary: Update Dario to a newer npm version
+      x-loopback-only: true
       description: >-
         Stops the service (if running), installs the newer npm version, then
         restarts it if it was running before the update. **LOCAL_ONLY** — loopback
@@ -6849,6 +6976,7 @@ paths:
     get:
       tags: [Embedded Services]
       summary: Get Dario status
+      x-loopback-only: true
       description: >-
         Returns combined live supervisor state and DB metadata, including the
         auto-start / auto-restart-adopted flags and whether an update is available.
@@ -6867,6 +6995,7 @@ paths:
     post:
       tags: [Embedded Services]
       summary: Toggle Dario auto-start
+      x-loopback-only: true
       description: >-
         When enabled, Dario starts automatically on the next OmniRoute boot.
         **LOCAL_ONLY** — loopback only.
@@ -6892,6 +7021,7 @@ paths:
     post:
       tags: [Embedded Services]
       summary: Toggle Dario auto-restart-when-adopted
+      x-loopback-only: true
       description: >-
         When enabled, an externally-adopted (not OmniRoute-spawned) Dario process
         is restarted under OmniRoute's own supervisor on the next health-check
@@ -6919,6 +7049,7 @@ paths:
     post:
       tags: [Embedded Services]
       summary: Start a Dario account-pool login (device-code style)
+      x-loopback-only: true
       description: >-
         Forwards to the running Dario instance's `POST /admin/login/start` using
         the stored admin token. The operator opens the returned `authorize_url`,
@@ -6961,6 +7092,7 @@ paths:
     post:
       tags: [Embedded Services]
       summary: Complete a Dario account-pool login
+      x-loopback-only: true
       description: >-
         Forwards to the running Dario instance's `POST /admin/login/complete`.
         On success the account becomes routable immediately (Dario hot-reloads
@@ -7002,6 +7134,7 @@ paths:
     get:
       tags: [Embedded Services]
       summary: List Dario account-pool accounts
+      x-loopback-only: true
       description: >-
         Forwards to the running Dario instance's `GET /admin/accounts`.
         **LOCAL_ONLY** — loopback only.
@@ -7026,6 +7159,7 @@ paths:
     delete:
       tags: [Embedded Services]
       summary: Remove a Dario account-pool account
+      x-loopback-only: true
       description: >-
         Forwards to the running Dario instance's `DELETE /admin/accounts/<alias>`.
         The alias is taken from a `?alias=` query param or a `{ alias }` JSON body.
@@ -7068,6 +7202,7 @@ paths:
     get:
       tags: [Embedded Services]
       summary: List OmniRoute claude connections eligible for Dario import
+      x-loopback-only: true
       description: >-
         Returns eligible OmniRoute `claude` OAuth provider connections (metadata
         only — id/name/email/org tier, never tokens) so the UI can offer a picker
@@ -7103,6 +7238,7 @@ paths:
     post:
       tags: [Embedded Services]
       summary: Import an OmniRoute claude connection's OAuth tokens into Dario
+      x-loopback-only: true
       description: >-
         Writes the source connection's access/refresh token pair directly into
         Dario's own account-file store (`~/.dario/accounts/<alias>.json`), reusing
@@ -7151,6 +7287,7 @@ paths:
     post:
       tags: [Embedded Services]
       summary: Install LLMLingua
+      x-loopback-only: true
       description: >-
         Installs `@atjsh/llmlingua-2` (real LLMLingua-2 ONNX prompt-compression
         package) plus its `@huggingface/transformers`/`js-tiktoken` peers under
@@ -7188,6 +7325,7 @@ paths:
     post:
       tags: [Embedded Services]
       summary: Start LLMLingua
+      x-loopback-only: true
       description: Starts the supervised LLMLingua sidecar process. **LOCAL_ONLY** — loopback only.
       responses:
         "200":
@@ -7199,6 +7337,7 @@ paths:
     post:
       tags: [Embedded Services]
       summary: Stop LLMLingua
+      x-loopback-only: true
       description: Stops the supervised LLMLingua sidecar process. **LOCAL_ONLY** — loopback only.
       responses:
         "200":
@@ -7208,6 +7347,7 @@ paths:
     post:
       tags: [Embedded Services]
       summary: Restart LLMLingua
+      x-loopback-only: true
       description: Restarts the supervised LLMLingua sidecar process. **LOCAL_ONLY** — loopback only.
       responses:
         "200":
@@ -7219,6 +7359,7 @@ paths:
     post:
       tags: [Embedded Services]
       summary: Update LLMLingua
+      x-loopback-only: true
       description: >-
         Updates LLMLingua to the latest npm version. Stops the running process,
         installs the new version, and restarts if it was previously running.
@@ -7231,6 +7372,7 @@ paths:
     get:
       tags: [Embedded Services]
       summary: Get LLMLingua status
+      x-loopback-only: true
       description: Returns live and DB status for the supervised LLMLingua service. **LOCAL_ONLY** — loopback only.
       responses:
         "200":
@@ -7240,6 +7382,7 @@ paths:
     post:
       tags: [Embedded Services]
       summary: Toggle LLMLingua auto-start
+      x-loopback-only: true
       description: >-
         When enabled, LLMLingua starts automatically on the next OmniRoute boot.
         **LOCAL_ONLY** — loopback only.
@@ -7263,6 +7406,7 @@ paths:
     post:
       tags: [Embedded Services]
       summary: Toggle LLMLingua auto-restart-when-adopted
+      x-loopback-only: true
       description: >-
         When enabled, an externally-adopted (not OmniRoute-spawned) LLMLingua
         process is restarted under OmniRoute's own supervisor on the next
@@ -7290,6 +7434,7 @@ paths:
     post:
       tags: [Embedded Services]
       summary: Install sing-box
+      x-loopback-only: true
       description: >-
         Downloads the pinned sing-box release binary from GitHub
         (SagerNet/sing-box) and verifies its SHA256 against a checksum baked
@@ -7327,6 +7472,7 @@ paths:
     post:
       tags: [Embedded Services]
       summary: Start sing-box
+      x-loopback-only: true
       description: >-
         Spawns `sing-box run -c config.json`. Idempotent if already running.
         **LOCAL_ONLY** — loopback only.
@@ -7346,6 +7492,7 @@ paths:
     post:
       tags: [Embedded Services]
       summary: Stop sing-box
+      x-loopback-only: true
       description: >-
         Gracefully stops sing-box. Idempotent.
         **LOCAL_ONLY** — loopback only.
@@ -7361,6 +7508,7 @@ paths:
     post:
       tags: [Embedded Services]
       summary: Restart sing-box
+      x-loopback-only: true
       description: >-
         stop() then start() under the operation lock.
         **LOCAL_ONLY** — loopback only.
@@ -7376,6 +7524,7 @@ paths:
     post:
       tags: [Embedded Services]
       summary: Re-verify/reinstall the pinned sing-box release
+      x-loopback-only: true
       description: >-
         Stops, re-downloads and checksum-verifies the pinned release, restarts.
         **LOCAL_ONLY** — loopback only.
@@ -7398,6 +7547,7 @@ paths:
     get:
       tags: [Embedded Services]
       summary: Get sing-box status
+      x-loopback-only: true
       description: >-
         Returns live supervisor state and DB metadata.
         **LOCAL_ONLY** — loopback only.
@@ -7413,6 +7563,7 @@ paths:
     post:
       tags: [Embedded Services]
       summary: Toggle sing-box auto-start
+      x-loopback-only: true
       description: >-
         When enabled, sing-box starts automatically on the next OmniRoute boot.
         **LOCAL_ONLY** — loopback only.
@@ -7443,6 +7594,7 @@ paths:
     post:
       tags: [Embedded Services]
       summary: Toggle sing-box auto-restart-when-adopted
+      x-loopback-only: true
       description: >-
         When enabled, an externally-adopted (not OmniRoute-spawned) sing-box
         process is restarted under OmniRoute's own supervisor on the next
@@ -7470,6 +7622,7 @@ paths:
     get:
       tags: [Embedded Services]
       summary: Stream service logs via SSE
+      x-loopback-only: true
       description: >-
         Returns a Server-Sent Events stream from the service's in-memory ring buffer
         (5 MB, circular). Sends a `snapshot` event with historical lines first, then
@@ -7540,6 +7693,7 @@ paths:
     get:
       tags: [OAuth]
       summary: Auto-import Cursor OAuth credentials
+      x-loopback-only: true
       description: Automatically detects and imports Cursor credentials from local config.
       responses:
         "200":
@@ -7569,6 +7723,7 @@ paths:
     get:
       tags: [OAuth]
       summary: Auto-import Kiro OAuth credentials
+      x-loopback-only: true
       description: Automatically detects and imports Kiro credentials from local config.
       responses:
         "200":
@@ -7626,7 +7781,7 @@ paths:
       summary: Authenticate with cloud worker
       description: Authenticates with the OmniRoute cloud worker for remote access.
       requestBody:
-        required: true
+        required: false
         content:
           application/json:
             schema:
@@ -7779,6 +7934,13 @@ paths:
         Login step 2 (public). Trades the MFA-pending cookie set by `/api/auth/login`
         plus a TOTP or recovery code for the dashboard session cookie. Shares the
         login brute-force lockout; a TOTP step and a recovery code are each accepted once.
+      parameters:
+        - name: Cookie
+          in: header
+          required: false
+          description: Session cookies. Forward the pending-login cookie set by /api/auth/login (for example omniroute_mfa_pending=...).
+          schema:
+            type: string
       requestBody:
         required: true
         content:
@@ -7905,6 +8067,9 @@ paths:
 
   /api/auth/oidc/login:
     get:
+      # Browser OIDC flow: sets an oidc_state cookie and redirects to the identity provider.
+      # It cannot complete as a stateless generated CLI request, so skip CLI codegen.
+      x-cli-skip: true
       tags: [System]
       summary: Start OIDC login for the dashboard admin gate
       description: |
@@ -7920,6 +8085,8 @@ paths:
 
   /api/auth/oidc/callback:
     get:
+      # Requires the browser-held oidc_state cookie; skipped for CLI codegen (see oidc/login).
+      x-cli-skip: true
       tags: [System]
       summary: Complete OIDC login for the dashboard admin gate
       description: |
@@ -7931,6 +8098,9 @@ paths:
         both must match. Without either policy the callback returns `not_configured`.
         On success it mints the same 30-day `auth_token` dashboard-session JWT
         used by password login and redirects to `/dashboard`.
+        With `oidcSessionRevalidationMinutes` above 0, the provider must also return a
+        refresh token (`no_refresh_token` otherwise). It is stored encrypted on the server
+        and used to check the session again.
       parameters:
         - name: code
           in: query
@@ -7946,7 +8116,7 @@ paths:
         "302":
           description: >-
             Redirect to `/dashboard` on success, or to
-            `/login?oidc_error={missing_code|invalid_state|not_configured|token_exchange|token_response|no_id_token|subject_not_allowed|role_not_allowed|id_token_invalid|server_misconfigured}`
+            `/login?oidc_error={missing_code|invalid_state|not_configured|token_exchange|token_response|no_id_token|no_refresh_token|subject_not_allowed|role_not_allowed|id_token_invalid|server_misconfigured}`
             on failure.
 
   /api/init:
@@ -8056,7 +8226,11 @@ paths:
     get:
       tags: [System]
       summary: List registered background jobs
-      description: Local-only runtime administration. Returns each registered job and its latest run.
+      x-loopback-only: true
+      description: >-
+        Local-only runtime administration. Returns each registered job and its latest run.
+        The LOCAL_ONLY tier admits loopback and private-LAN peers; public clients are
+        rejected with 403 LOCAL_ONLY.
       x-internal: true
       responses:
         "200":
@@ -8068,6 +8242,7 @@ paths:
     post:
       tags: [System]
       summary: Enable a background job
+      x-loopback-only: true
       description: Local-only runtime administration. Enables the job and restarts its timer.
       x-internal: true
       parameters:
@@ -8088,6 +8263,7 @@ paths:
     post:
       tags: [System]
       summary: Disable a background job
+      x-loopback-only: true
       description: Local-only runtime administration. Disables the job and stops its timer.
       x-internal: true
       parameters:
@@ -8108,6 +8284,7 @@ paths:
     post:
       tags: [System]
       summary: Trigger a background job
+      x-loopback-only: true
       description: >-
         Local-only runtime administration. Starts the job, or waits for an in-flight
         run before queueing the next one, subject to OMNIROUTE_RUNNOW_TIMEOUT_MS.
@@ -8130,6 +8307,7 @@ paths:
     get:
       tags: [System]
       summary: Read background-job run history
+      x-loopback-only: true
       description: Local-only runtime administration. Returns newest-first run history for one job.
       x-internal: true
       parameters:
@@ -8357,6 +8535,7 @@ paths:
     get:
       tags: [System]
       summary: Inspect connection resilience state
+      x-loopback-only: true
       description: >-
         Operational view of per-connection cooldowns, provider circuit breakers,
         model lockouts, and recent breaker transitions. Local-only for anonymous
@@ -8395,6 +8574,13 @@ paths:
         reply dispatch is queued. Mini App requests must include Telegram-signed
         initData, which is verified with TELEGRAM_BOT_TOKEN before chat proxying.
       security: []
+      parameters:
+        - name: x-telegram-bot-api-secret-token
+          in: header
+          required: false
+          description: Telegram webhook secret header. Required when the server has a Telegram webhook secret configured.
+          schema:
+            type: string
       requestBody:
         required: true
         content:
@@ -9345,6 +9531,7 @@ paths:
     get:
       tags: [AgentBridge]
       summary: List all 9 IDE agents with current state
+      x-loopback-only: true
       description: >-
         Returns the state (dns_enabled, cert_trusted, setup_completed, last_started_at,
         last_error) for all 9 configured IDE agents. LOCAL_ONLY.
@@ -9364,6 +9551,7 @@ paths:
     get:
       tags: [AgentBridge]
       summary: Get global AgentBridge server state
+      x-loopback-only: true
       description: Returns running status, port, cert info, and intercepted request count.
       responses:
         "200":
@@ -9377,6 +9565,7 @@ paths:
     post:
       tags: [AgentBridge]
       summary: Control AgentBridge MITM server
+      x-loopback-only: true
       description: Start, stop, restart, trust-cert, or regenerate-cert. SPAWN_CAPABLE.
       requestBody:
         required: true
@@ -9396,6 +9585,7 @@ paths:
     post:
       tags: [AgentBridge]
       summary: Enable or disable DNS for one agent
+      x-loopback-only: true
       description: Adds or removes /etc/hosts entries for the agent's host list. SPAWN_CAPABLE.
       parameters:
         - name: agentId
@@ -9419,6 +9609,7 @@ paths:
     get:
       tags: [AgentBridge]
       summary: Get model mappings for one agent
+      x-loopback-only: true
       parameters:
         - name: agentId
           in: path
@@ -9437,6 +9628,7 @@ paths:
     put:
       tags: [AgentBridge]
       summary: Update model mappings for one agent
+      x-loopback-only: true
       parameters:
         - name: agentId
           in: path
@@ -9457,6 +9649,7 @@ paths:
     get:
       tags: [AgentBridge]
       summary: List bypass patterns (hosts never decrypted)
+      x-loopback-only: true
       responses:
         "200":
           description: Bypass patterns
@@ -9469,6 +9662,7 @@ paths:
     put:
       tags: [AgentBridge]
       summary: Update user bypass patterns
+      x-loopback-only: true
       requestBody:
         required: true
         content:
@@ -9482,26 +9676,34 @@ paths:
   /api/tools/agent-bridge/cert:
     post:
       tags: [AgentBridge]
-      summary: Download or regenerate the AgentBridge CA certificate
+      summary: Trust the active AgentBridge CA certificate
+      x-loopback-only: true
       requestBody:
-        required: true
+        required: false
         content:
           application/json:
             schema:
               type: object
-              required: [action]
               properties:
+                sudoPassword:
+                  type: string
                 action:
                   type: string
-                  enum: [download, regenerate]
+                  deprecated: true
+                  description: >-
+                    Ignored legacy field kept for contract compatibility. POST trusts the
+                    active AgentBridge CA certificate; no action selection is accepted.
       responses:
         "200":
-          description: CA certificate PEM (download) or regeneration confirmation
+          description: >-
+            Trust result for the active AgentBridge CA certificate (`{ ok, trusted }`
+            on success, or a skippable failure payload with manual-install guidance)
 
   /api/tools/agent-bridge/upstream-ca:
     get:
       tags: [AgentBridge]
       summary: Get configured upstream CA cert path
+      x-loopback-only: true
       responses:
         "200":
           description: Upstream CA configuration
@@ -9516,6 +9718,7 @@ paths:
     post:
       tags: [AgentBridge]
       summary: Set upstream CA cert path for corporate TLS environments
+      x-loopback-only: true
       requestBody:
         required: true
         content:
@@ -9534,6 +9737,7 @@ paths:
     get:
       tags: [Traffic Inspector]
       summary: List intercepted requests (filterable)
+      x-loopback-only: true
       parameters:
         - name: profile
           in: query
@@ -9574,6 +9778,7 @@ paths:
     delete:
       tags: [Traffic Inspector]
       summary: Clear the in-memory traffic buffer
+      x-loopback-only: true
       responses:
         "204":
           description: Buffer cleared
@@ -9582,6 +9787,7 @@ paths:
     get:
       tags: [Traffic Inspector]
       summary: Get a single intercepted request by ID
+      x-loopback-only: true
       parameters:
         - name: id
           in: path
@@ -9603,6 +9809,7 @@ paths:
     post:
       tags: [Traffic Inspector]
       summary: Replay a captured request through OmniRoute router
+      x-loopback-only: true
       description: Re-executes the original request body against /v1/chat/completions. Consumes quota.
       parameters:
         - name: id
@@ -9621,6 +9828,7 @@ paths:
     put:
       tags: [Traffic Inspector]
       summary: Save or update annotation on a request
+      x-loopback-only: true
       parameters:
         - name: id
           in: path
@@ -9642,10 +9850,12 @@ paths:
     get:
       tags: [Traffic Inspector]
       summary: Live WebSocket stream of intercepted requests
+      x-loopback-only: true
       description: >-
         Upgrade to WebSocket. On connect, server sends `{type:"snapshot", data:[...]}`.
         Subsequent events: `{type:"new", data:{...}}`, `{type:"update", data:{...}}`,
-        `{type:"clear"}`. LOCAL_ONLY.
+        `{type:"clear"}`. LOCAL_ONLY: loopback and private-LAN peers only; public
+        clients are rejected with 403 LOCAL_ONLY.
       responses:
         "101":
           description: WebSocket upgrade successful
@@ -9656,6 +9866,7 @@ paths:
     get:
       tags: [Traffic Inspector]
       summary: Export current filtered request list as HAR 1.2
+      x-loopback-only: true
       parameters:
         - name: profile
           in: query
@@ -9680,6 +9891,7 @@ paths:
     get:
       tags: [Traffic Inspector]
       summary: List custom capture hosts
+      x-loopback-only: true
       responses:
         "200":
           description: Custom hosts list
@@ -9692,6 +9904,7 @@ paths:
     post:
       tags: [Traffic Inspector]
       summary: Add a custom capture host (edits /etc/hosts)
+      x-loopback-only: true
       requestBody:
         required: true
         content:
@@ -9708,6 +9921,7 @@ paths:
     delete:
       tags: [Traffic Inspector]
       summary: Remove a custom capture host
+      x-loopback-only: true
       parameters:
         - name: host
           in: path
@@ -9720,6 +9934,7 @@ paths:
     patch:
       tags: [Traffic Inspector]
       summary: Toggle enabled state of a custom host
+      x-loopback-only: true
       parameters:
         - name: host
           in: path
@@ -9744,6 +9959,7 @@ paths:
     get:
       tags: [Traffic Inspector]
       summary: Get state of all 4 capture modes
+      x-loopback-only: true
       responses:
         "200":
           description: Capture modes state
@@ -9756,6 +9972,7 @@ paths:
     post:
       tags: [Traffic Inspector]
       summary: Start or stop the HTTP_PROXY listener (port 8080)
+      x-loopback-only: true
       description: SPAWN_CAPABLE — spawns a net.Server listener.
       requestBody:
         required: true
@@ -9773,6 +9990,7 @@ paths:
     post:
       tags: [Traffic Inspector]
       summary: Apply or revert system-wide proxy settings
+      x-loopback-only: true
       description: SPAWN_CAPABLE — executes networksetup/gsettings/netsh. Requires admin.
       requestBody:
         required: true
@@ -9790,6 +10008,7 @@ paths:
     get:
       tags: [Traffic Inspector]
       summary: List all saved recording sessions
+      x-loopback-only: true
       responses:
         "200":
           description: Sessions list
@@ -9802,6 +10021,7 @@ paths:
     post:
       tags: [Traffic Inspector]
       summary: Start a new recording session
+      x-loopback-only: true
       requestBody:
         required: false
         content:
@@ -9820,6 +10040,7 @@ paths:
     get:
       tags: [Traffic Inspector]
       summary: Get session snapshot (all captured requests)
+      x-loopback-only: true
       parameters:
         - name: id
           in: path
@@ -9835,6 +10056,7 @@ paths:
     patch:
       tags: [Traffic Inspector]
       summary: Stop or rename a recording session
+      x-loopback-only: true
       parameters:
         - name: id
           in: path
@@ -9854,6 +10076,7 @@ paths:
     delete:
       tags: [Traffic Inspector]
       summary: Delete a recording session
+      x-loopback-only: true
       parameters:
         - name: id
           in: path
@@ -9869,6 +10092,7 @@ paths:
     get:
       tags: [Traffic Inspector]
       summary: Export a recorded session as HAR 1.2
+      x-loopback-only: true
       parameters:
         - name: id
           in: path
@@ -9891,10 +10115,12 @@ paths:
     post:
       tags: [Traffic Inspector]
       summary: Internal ingest endpoint for server.cjs passthrough path
+      x-loopback-only: true
       description: >-
         Accepts a serialized InterceptedRequest from the CJS MITM server for requests
         that do not go through TypeScript handlers (e.g., passthrough hosts). Requires
-        INSPECTOR_INTERNAL_INGEST_TOKEN header. LOCAL_ONLY.
+        INSPECTOR_INTERNAL_INGEST_TOKEN header. LOCAL_ONLY: loopback and private-LAN
+        peers only; public clients are rejected with 403 LOCAL_ONLY.
       security: []
       requestBody:
         required: true
@@ -10414,7 +10640,9 @@ paths:
       description: >-
         Streams the request body to `POST https://api.elevenlabs.io/v1/speech-to-text`
         using the stored `elevenlabs` provider credentials. `content-type` and
-        `accept` are forwarded; the upstream body is relayed unchanged.
+        `accept` are forwarded; the upstream body is relayed unchanged. The audio
+        comes from either the uploaded `file` or a `source_url`; only `model_id`
+        is required.
       security:
         - BearerAuth: []
       requestBody:
@@ -10423,10 +10651,21 @@ paths:
           multipart/form-data:
             schema:
               type: object
+              required:
+                - model_id
               properties:
                 file:
                   type: string
                   format: binary
+                  description: Audio file to transcribe; alternative to `source_url`
+                source_url:
+                  type: string
+                  description: >-
+                    URL of the audio to transcribe; an alternative to uploading
+                    `file`. Provide one of `file` or `source_url`.
+                model_id:
+                  type: string
+                  description: Transcription model ID
       responses:
         "200":
           description: Transcription payload, relayed verbatim from ElevenLabs.
@@ -10846,6 +11085,9 @@ paths:
         Routing metadata only — never prompts, bodies, headers or credentials.
         Auth mirrors `/api/v1/combos`: a valid Bearer API key or a dashboard
         session; with `REQUIRE_API_KEY=false` anonymous reads are allowed.
+        An ordinary API key gets only the events of its own requests. A
+        `manage`-scope key and a dashboard session without a key get all events.
+        An unknown or revoked key gets 401.
       security:
         - BearerAuth: []
       parameters:
@@ -11214,6 +11456,8 @@ paths:
       responses:
         "200":
           description: OK
+        "401":
+          $ref: "#/components/responses/ManagementAuthenticationRequired"
   /api/auth/status:
     get:
       tags:
@@ -11319,6 +11563,11 @@ paths:
         dryRun in the JSON body. Returned content is a redacted, non-cacheable
         preview, not an importable configuration. A non-dry-run request writes
         the original generated configuration; the container write guard remains active.
+        A dry run also returns planFingerprint. Send it back as planFingerprint on the
+        non-dry-run request to apply only if the target file and the generated config
+        are unchanged since the preview; otherwise the route answers 409 with the
+        current preview and planFingerprint and writes nothing. Omitting it keeps the
+        old behaviour.
       responses:
         "200":
           description: OK
@@ -11689,13 +11938,30 @@ paths:
         "200":
           description: OK
   /api/combos/reorder:
+    get:
+      tags:
+        - Combos
+      summary: "GET combos › reorder"
+      description: >-
+        Returns the revision of the stored combo order. Send it back as revision
+        on the POST request that saves a new order.
+      responses:
+        "200":
+          description: OK
     post:
       tags:
         - Combos
       summary: "POST combos › reorder"
+      description: >-
+        Saves a new combo order and returns it with its revision. When the request
+        carries the revision it last read and the stored order has changed since,
+        the route answers 409 with the current revision and saves nothing. Omitting
+        the revision keeps the old behaviour.
       responses:
         "200":
           description: OK
+        "409":
+          description: The combo order changed since the revision the client sent
   /api/compression/compare:
     post:
       tags:
@@ -11966,6 +12232,21 @@ paths:
             Machine credential refused. Exports carry every stored credential, so they require
             the dashboard session or the local CLI (or login disabled); API keys of any scope
             and `oma_` access tokens get 403.
+        "429":
+          description: >-
+            Another database export is being prepared. The server prepares one copy at a time,
+            shared by `/api/db-backups/export` and `/api/db-backups/exportAll`.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying (always 60)
+              schema: { type: integer, enum: [60] }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error]
+                properties:
+                  error: { type: string }
   /api/db-backups/exportAll:
     get:
       tags:
@@ -11980,6 +12261,21 @@ paths:
             Machine credential refused. Exports carry every stored credential, so they require
             the dashboard session or the local CLI (or login disabled); API keys of any scope
             and `oma_` access tokens get 403.
+        "429":
+          description: >-
+            Another database export is being prepared. The server prepares one copy at a time,
+            shared by `/api/db-backups/export` and `/api/db-backups/exportAll`.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying (always 60)
+              schema: { type: integer, enum: [60] }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error]
+                properties:
+                  error: { type: string }
   /api/db-backups/import:
     post:
       x-agent-skill-excluded: true
@@ -12028,6 +12324,7 @@ paths:
       tags:
         - Db
       summary: "GET db › health"
+      x-loopback-only: true
       responses:
         "200":
           description: OK
@@ -12035,6 +12332,7 @@ paths:
       tags:
         - Db
       summary: "POST db › health"
+      x-loopback-only: true
       responses:
         "200":
           description: OK
@@ -12918,7 +13216,6 @@ paths:
       tags:
         - Mcp
       summary: "GET mcp › audit"
-      x-loopback-only: true
       responses:
         "200":
           description: OK
@@ -12927,7 +13224,6 @@ paths:
       tags:
         - Mcp
       summary: "GET mcp › audit › stats"
-      x-loopback-only: true
       responses:
         "200":
           description: OK
@@ -13268,6 +13564,7 @@ paths:
       tags:
         - Oauth
       summary: "GET oauth › cliproxy import"
+      x-loopback-only: true
       responses:
         "200":
           description: OK
@@ -13275,6 +13572,7 @@ paths:
       tags:
         - Oauth
       summary: "POST oauth › cliproxy import"
+      x-loopback-only: true
       responses:
         "200":
           description: OK
@@ -13501,6 +13799,7 @@ paths:
         "200":
           description: OK
     post:
+      x-cli-default-body: "{}"
       tags:
         - Pricing
       summary: "POST pricing › sync"
@@ -13733,6 +14032,13 @@ paths:
       tags:
         - Providers
       summary: "POST providers › claude auth › zip extract"
+      requestBody:
+        required: true
+        content:
+          application/zip:
+            schema:
+              type: string
+              format: binary
       responses:
         "200":
           description: OK
@@ -13757,6 +14063,13 @@ paths:
       tags:
         - Providers
       summary: "POST providers › codex auth › zip extract"
+      requestBody:
+        required: true
+        content:
+          application/zip:
+            schema:
+              type: string
+              format: binary
       responses:
         "200":
           description: OK
@@ -13773,6 +14086,13 @@ paths:
       tags:
         - Providers
       summary: "POST providers › command code › auth › callback"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
       responses:
         "200":
           description: OK
@@ -13789,6 +14109,13 @@ paths:
       tags:
         - Providers
       summary: "GET providers › command code › auth › status"
+      parameters:
+        - name: state
+          in: query
+          required: true
+          description: Auth flow state token
+          schema:
+            type: string
       responses:
         "200":
           description: OK
@@ -13796,6 +14123,24 @@ paths:
       tags:
         - Providers
       summary: "POST providers › command code › auth › status"
+      parameters:
+        - name: state
+          in: query
+          required: false
+          description: Auth flow state token (or supply it in the JSON body)
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              properties:
+                state:
+                  type: string
+                  description: Auth flow state token
       responses:
         "200":
           description: OK
@@ -13977,6 +14322,13 @@ paths:
       tags:
         - Providers
       summary: "POST providers › zed › import"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
       responses:
         "200":
           description: OK
@@ -14640,6 +14992,13 @@ paths:
         - Settings
       summary: "PATCH settings › database"
       x-always-protected: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
       responses:
         "200":
           description: OK
@@ -14648,6 +15007,13 @@ paths:
         - Settings
       summary: "PUT settings › database"
       x-always-protected: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
       responses:
         "200":
           description: OK
@@ -14745,12 +15111,31 @@ paths:
       summary: "PUT settings › feature flags"
       responses:
         "200":
-          description: OK
+          description: >-
+            OK. When an update leaves `REQUIRE_API_KEY` disabled (for example via a
+            database override while `REQUIRE_API_KEY=true` is set in the environment,
+            or by clearing an active override back to an unkeyed default), the JSON
+            response includes a `securityWarning` string alongside `key`,
+            `effectiveValue`, `source`, `previousValue`, `previousSource`, and
+            `requiresRestart`.
   /api/settings/free-proxies:
     delete:
       tags:
         - Settings
       summary: "DELETE settings › free proxies"
+      parameters:
+        - name: id
+          in: query
+          required: false
+          description: Free proxy id to delete
+          schema:
+            type: string
+        - name: source
+          in: query
+          required: false
+          description: Delete all free proxies from this source
+          schema:
+            type: string
       responses:
         "200":
           description: OK
@@ -14801,6 +15186,13 @@ paths:
         - Settings
       summary: "POST settings › import json"
       x-always-protected: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
       responses:
         "200":
           description: OK
@@ -14985,6 +15377,20 @@ paths:
       tags:
         - Settings
       summary: "DELETE settings › oneproxy"
+      x-cli-target-path: /api/settings/free-proxies
+      parameters:
+        - name: id
+          in: query
+          required: false
+          description: Free proxy id to delete
+          schema:
+            type: string
+        - name: source
+          in: query
+          required: false
+          description: Delete all free proxies from this source
+          schema:
+            type: string
       responses:
         "200":
           description: OK
@@ -14992,6 +15398,7 @@ paths:
       tags:
         - Settings
       summary: "GET settings › oneproxy"
+      x-cli-target-path: /api/settings/free-proxies
       responses:
         "200":
           description: OK
@@ -14999,6 +15406,7 @@ paths:
       tags:
         - Settings
       summary: "POST settings › oneproxy"
+      x-cli-target-path: /api/settings/free-proxies/sync
       responses:
         "200":
           description: OK
@@ -15007,6 +15415,7 @@ paths:
       tags:
         - Settings
       summary: "POST settings › oneproxy › rotate"
+      x-cli-target-path: /api/settings/free-proxies/sync
       responses:
         "200":
           description: OK
@@ -15015,6 +15424,19 @@ paths:
       tags:
         - Settings
       summary: "DELETE settings › proxies"
+      parameters:
+        - name: id
+          in: query
+          required: true
+          description: Proxy id to delete
+          schema:
+            type: string
+        - name: force
+          in: query
+          required: false
+          description: Set to 1 to delete even when the proxy is in use
+          schema:
+            type: string
       responses:
         "200":
           description: OK
@@ -15029,6 +15451,13 @@ paths:
       tags:
         - Settings
       summary: "PATCH settings › proxies"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
       responses:
         "200":
           description: OK
@@ -15036,6 +15465,13 @@ paths:
       tags:
         - Settings
       summary: "POST settings › proxies"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
       responses:
         "200":
           description: OK
@@ -15050,10 +15486,16 @@ paths:
     post:
       tags:
         - Settings
-      summary: "POST settings › proxies › <id> › repair relay"
+      summary: Check the selected relay's local credential without changing storage
       responses:
         "200":
-          description: OK
+          description: Credential readable locally. Returns repaired false and mode noop.
+        "400":
+          description: Invalid ID or ordinary proxy
+        "404":
+          description: Proxy not found
+        "409":
+          description: Recovery required. See error.details.authState and error.details.mode.
   /api/settings/proxies/assignments:
     get:
       tags:
@@ -15066,6 +15508,13 @@ paths:
       tags:
         - Settings
       summary: "PUT settings › proxies › assignments"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
       responses:
         "200":
           description: OK
@@ -15098,6 +15547,13 @@ paths:
       tags:
         - Settings
       summary: "PUT settings › proxies › bulk assign"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
       responses:
         "200":
           description: OK
@@ -15152,6 +15608,19 @@ paths:
       tags:
         - Settings
       summary: "GET settings › proxies › pool"
+      parameters:
+        - name: scope
+          in: query
+          required: true
+          description: Proxy pool scope (global, provider, account, combo, key)
+          schema:
+            type: string
+        - name: scopeId
+          in: query
+          required: false
+          description: Scope identifier (required for non-global scopes)
+          schema:
+            type: string
       responses:
         "200":
           description: OK
@@ -15575,7 +16044,6 @@ paths:
       tags:
         - Skills
       summary: "GET skills › executions"
-      x-loopback-only: true
       responses:
         "200":
           description: OK
@@ -15763,7 +16231,6 @@ paths:
         Running version, latest published version, auto-update status and npm release channel.
         `releaseChannel` and `channels` are additive (rail 3.8.54); `channel` keeps meaning the
         deployment mode used by the dashboard updater.
-      x-loopback-only: true
       parameters:
         - name: operationId
           in: query
@@ -16009,7 +16476,6 @@ paths:
       tags:
         - Tunnels
       summary: "GET tunnels › cloudflared"
-      x-loopback-only: true
       responses:
         "200":
           description: OK
@@ -16138,6 +16604,13 @@ paths:
       tags:
         - Usage
       summary: "GET usage › codex reset credit"
+      parameters:
+        - name: connectionId
+          in: query
+          required: true
+          description: Codex connection id
+          schema:
+            type: string
       responses:
         "200":
           description: OK
@@ -16161,6 +16634,20 @@ paths:
       tags:
         - Usage
       summary: "GET usage › combo health"
+      parameters:
+        - name: range
+          in: query
+          required: true
+          description: Time range for combo health
+          schema:
+            type: string
+            enum: [1h, 24h, 7d, 30d]
+        - name: comboId
+          in: query
+          required: false
+          description: Optional combo id to filter to one combo
+          schema:
+            type: string
       responses:
         "200":
           description: OK
@@ -16218,7 +16705,10 @@ paths:
       summary: "GET usage › provider limits"
       responses:
         "200":
-          description: OK
+          description: >-
+            Codex cache entries can include optional `bankedResetExpirations` as ISO 8601 strings,
+            earliest first, populated only during an on-demand per-connection refresh when
+            `bankedResetCredits` is greater than zero.
     post:
       tags:
         - Usage
@@ -16231,6 +16721,19 @@ paths:
       tags:
         - Usage
       summary: "GET usage › provider window costs"
+      parameters:
+        - name: provider
+          in: query
+          required: true
+          description: Provider id
+          schema:
+            type: string
+        - name: connectionId
+          in: query
+          required: false
+          description: Optional connection id
+          schema:
+            type: string
       responses:
         "200":
           description: OK
@@ -16265,6 +16768,13 @@ paths:
       tags:
         - Usage
       summary: "DELETE usage › token limits"
+      parameters:
+        - name: id
+          in: query
+          required: true
+          description: Token limit id
+          schema:
+            type: string
       responses:
         "200":
           description: OK
@@ -16272,6 +16782,13 @@ paths:
       tags:
         - Usage
       summary: "GET usage › token limits"
+      parameters:
+        - name: apiKeyId
+          in: query
+          required: true
+          description: API key id whose token limits are listed
+          schema:
+            type: string
       responses:
         "200":
           description: OK
@@ -16295,6 +16812,27 @@ paths:
       tags:
         - Usage
       summary: "GET usage › utilization"
+      parameters:
+        - name: range
+          in: query
+          required: true
+          description: Time range for utilization buckets
+          schema:
+            type: string
+            enum: [1h, 24h, 7d, 30d]
+        - name: provider
+          in: query
+          required: false
+          description: Optional provider id filter
+          schema:
+            type: string
+        - name: aggregateBy
+          in: query
+          required: false
+          description: Bucket aggregation dimension (defaults to provider)
+          schema:
+            type: string
+            enum: [provider, connection]
       responses:
         "200":
           description: OK
@@ -16646,6 +17184,8 @@ paths:
       description: >
         Management-only, like `/api/v1/registered-keys`: a dashboard session, the local CLI
         token, or an API key with `manage`/`admin` scope. Inference-only API keys get 403.
+        The credential is required even with login disabled (`requireLogin=false`), because
+        the route files the issue with the operator's GitHub token.
       security:
         - BearerAuth: []
         - ManagementSessionAuth: []
@@ -16723,8 +17263,11 @@ paths:
       summary: "GET me › status"
       description: >-
         Self-service usage status for the calling API key (also served at /v1/me/status).
-        Authenticate with `Authorization: Bearer <key>` or `x-api-key: <key>`. Requires scope
-        `self:usage`. `accountQuotas` / `accountQuota` are included only with scope
+        Authenticate with `Authorization: Bearer <key>` or `x-api-key: <key>`, or, when Entra ID
+        SSO is configured, with the Entra access token as `Authorization: Bearer <token>`: the
+        status is then that user's own key. Requires scope `self:usage`. `limits` lists every
+        enabled limit of the key, including its budget rule allowances and group pools (source
+        `budget_rule`). `accountQuotas` / `accountQuota` are included only with scope
         `self:account-quota` and are filtered by the key's `sharedQuotaProviders` setting.
         `listPriceUsd` / `unpricedRequests` in `usage.cost`, `usage.daily` and `usage.weekly`
         are cached per key for 60 s, so they may lag by up to 60 s.
@@ -16754,7 +17297,7 @@ paths:
         the key's position in the Quota Share pools of one provider, plus the schedule windows
         and per-model caps it is under. Off unless the `QUOTA_SELF_PANEL` feature flag is on
         (a request that reaches the route gets 404 otherwise). Authenticate with `Authorization: Bearer <key>` or `x-api-key: <key>`;
-        the key is never read from the query string or a cookie. Requires scope `self:usage`.
+        an Entra bearer token is also accepted for SSO users. The key is never read from the query string or a cookie. Requires scope `self:usage`.
         Account-level readings (`total`, `accounts[].dimensions[].account`, `modelWindows`) are
         included only with scope `self:account-quota` and only for providers in the key's
         `sharedQuotaProviders` setting. Member usage slices (`members`) also need the pool's
@@ -17083,8 +17626,9 @@ paths:
         provider. Rows are selected by the calling key's id. The key name is never matched and
         rows without a key id are never counted. Off unless the `QUOTA_SELF_PANEL` feature flag
         is on (a request that reaches the route gets 404 otherwise). Authenticate with
-        `Authorization: Bearer <key>` or `x-api-key: <key>`; the key is never read from the query
-        string or a cookie. Requires scope `self:usage`. The key is checked before `range`.
+        `Authorization: Bearer <key>` or `x-api-key: <key>`; an Entra bearer token is also accepted
+        for SSO users. The key is never read from the query string or a cookie. Requires scope
+        `self:usage`. The key is checked before `range`.
         Provider is returned as recorded. Model is the recorded name after its last `/`, and
         rows are grouped by it. A combo request whose every target was
         refused is recorded with the routing label as provider (the combo name, `auto` or
@@ -17491,6 +18035,23 @@ paths:
       responses:
         "200":
           description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [freeTier]
+                properties:
+                  freeTier:
+                    type: object
+                    required: [list, total]
+                    properties:
+                      list:
+                        type: string
+                        description: Formatted provider names and their recurring monthly search quotas.
+                      total:
+                        type: integer
+                        minimum: 0
+                        description: Combined recurring monthly search quota, excluding unmetered providers.
   /api/v1/segment:
     post:
       tags:
@@ -18297,6 +18858,243 @@ paths:
 
   # --- Team billing cost centers ---------------------------------------------
 
+  /api/budget-rules/rules:
+    get:
+      tags: [Budget Rules]
+      summary: List group budget rules and groups with member counts
+      security:
+        - ManagementSessionAuth: []
+      responses:
+        "200":
+          description: Group rules and groups
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  rules: { type: array, items: { $ref: "#/components/schemas/BudgetRule" } }
+                  groups: { type: array, items: { type: object } }
+        "401": { description: Unauthorized }
+    post:
+      tags: [Budget Rules]
+      summary: Create a group budget rule
+      security:
+        - ManagementSessionAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [groupId, kind, period, amountUsd]
+              properties:
+                groupId: { type: string }
+                kind: { type: string, enum: [per_member, pooled] }
+                period: { $ref: "#/components/schemas/BudgetPeriod" }
+                amountUsd: { type: number, exclusiveMinimum: 0 }
+      responses:
+        "201":
+          description: Rule created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  rule: { $ref: "#/components/schemas/BudgetRule" }
+        "400": { description: Invalid request }
+        "401": { description: Unauthorized }
+        "404": { description: Group not found }
+        "409": { description: A rule for this group, kind and period already exists }
+
+  /api/budget-rules/rules/{id}:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: { type: string }
+    patch:
+      tags: [Budget Rules]
+      summary: Change the amount or period of a group budget rule
+      security:
+        - ManagementSessionAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                amountUsd: { type: number, exclusiveMinimum: 0 }
+                period: { $ref: "#/components/schemas/BudgetPeriod" }
+      responses:
+        "200":
+          description: Rule updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  rule: { $ref: "#/components/schemas/BudgetRule" }
+        "400": { description: Invalid request }
+        "401": { description: Unauthorized }
+        "404": { description: Rule not found }
+        "409": { description: A rule for this period already exists }
+    delete:
+      tags: [Budget Rules]
+      summary: Delete a group budget rule
+      security:
+        - ManagementSessionAuth: []
+      responses:
+        "200":
+          description: Rule deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  deleted: { type: integer }
+        "401": { description: Unauthorized }
+        "404": { description: Rule not found }
+
+  /api/budget-rules/overrides:
+    post:
+      tags: [Budget Rules]
+      summary: Set, add to, or exempt personal budget overrides for many keys
+      description: >-
+        `set` replaces the key's allowance for the period, `add` raises the current allowance by
+        `amountUsd`, `exempt` removes the limit (pools still apply). A personal override replaces
+        every group allowance of the key. Unknown key ids are skipped, not failed.
+      security:
+        - ManagementSessionAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [keyIds, op, period]
+              properties:
+                keyIds: { type: array, minItems: 1, maxItems: 500, items: { type: string } }
+                op: { type: string, enum: [set, add, exempt] }
+                period: { $ref: "#/components/schemas/BudgetPeriod" }
+                amountUsd: { type: number, minimum: 0, description: Required for set and add }
+                endsAt:
+                  type: string
+                  format: date-time
+                  nullable: true
+                  description: Future date after which the key falls back to its group rule
+      responses:
+        "200":
+          description: Overrides applied
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  updated: { type: integer }
+                  skipped:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        keyId: { type: string }
+                        reason: { type: string }
+        "400": { description: Invalid request }
+        "401": { description: Unauthorized }
+    delete:
+      tags: [Budget Rules]
+      summary: Remove personal budget overrides by rule id
+      security:
+        - ManagementSessionAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ruleIds]
+              properties:
+                ruleIds: { type: array, minItems: 1, maxItems: 500, items: { type: string } }
+      responses:
+        "200":
+          description: Overrides removed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  deleted: { type: integer }
+        "400": { description: Invalid request }
+        "401": { description: Unauthorized }
+
+  /api/budget-rules/people:
+    get:
+      tags: [Budget Rules]
+      summary: List people with their budget status
+      security:
+        - ManagementSessionAuth: []
+      parameters:
+        - in: query
+          name: search
+          schema: { type: string, maxLength: 200 }
+        - in: query
+          name: status
+          schema: { type: string, enum: [all, override, expiring, near, blocked], default: all }
+        - in: query
+          name: page
+          schema: { type: integer, minimum: 1, default: 1 }
+        - in: query
+          name: pageSize
+          schema: { type: integer, minimum: 1, maximum: 100, default: 25 }
+      responses:
+        "200":
+          description: One page of people
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  rows: { type: array, items: { type: object } }
+                  total: { type: integer }
+        "400": { description: Invalid query }
+        "401": { description: Unauthorized }
+
+  /api/budget-rules/effective/{keyId}:
+    get:
+      tags: [Budget Rules]
+      summary: Effective budget of one key
+      description: >-
+        The allowances and pools that apply to the key now, with spend, remaining amount and
+        reset time, the group allowances replaced by a personal override, and other limits that
+        also apply (`team_budget`, `key_usage_limit`, `key_quota`, `dollar_budget`).
+      security:
+        - ManagementSessionAuth: []
+      parameters:
+        - in: path
+          name: keyId
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Effective budget
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  keyId: { type: string }
+                  allowances: { type: array, items: { type: object } }
+                  pools: { type: array, items: { type: object } }
+                  exempt: { type: boolean }
+                  replaced: { type: array, items: { type: object } }
+                  otherLimits:
+                    type: array
+                    items:
+                      type: string
+                      enum: [team_budget, key_usage_limit, key_quota, dollar_budget]
+        "401": { description: Unauthorized }
+        "404": { description: Key not found }
+
   /api/teams:
     get:
       tags: [Teams]
@@ -18549,6 +19347,7 @@ paths:
       - { in: path, name: id, required: true, schema: { type: string } }
     get:
       x-agent-skill-excluded: true
+      x-cli-binary-response-query: artifact
       tags: [Providers]
       summary: Poll a saved Fal job or retrieve its result without resubmission
       security:
@@ -18610,6 +19409,9 @@ paths:
       x-agent-skill-excluded: true
       tags: [Providers]
       summary: Search Fal models or load a schema for a managed connection
+      parameters:
+        - { in: query, name: endpoint_id, required: false, schema: { type: string } }
+        - { in: query, name: refresh, required: false, schema: { type: string } }
       responses:
         "200": { description: Catalog page or validated endpoint schema }
     put:
@@ -18773,6 +19575,22 @@ components:
             requestId: 0a1b2c3d-4e5f-6a7b-8c9d-0e1f2a3b4c5d
 
   schemas:
+    BudgetPeriod:
+      type: string
+      enum: [daily, weekly, monthly, total]
+    BudgetRule:
+      type: object
+      properties:
+        id: { type: string }
+        scopeType: { type: string, enum: [group, key] }
+        scopeId: { type: string }
+        kind: { type: string, enum: [per_member, pooled] }
+        period: { $ref: "#/components/schemas/BudgetPeriod" }
+        amountUsd: { type: number, nullable: true }
+        endsAt: { type: string, nullable: true }
+        createdAt: { type: string }
+        updatedAt: { type: string }
+        createdBy: { type: string, nullable: true }
     RadarStarCheck:
       type: object
       required: [state]
@@ -20208,6 +21026,9 @@ components:
         path:
           type: string
           minLength: 1
+          description: |
+            Dot path into the request body; a numeric segment indexes an array. A condition reads a
+            single value, so a `*` segment is not expanded here.
         op:
           type: string
           enum: [eq, neq, in, exists, missing]
@@ -20227,6 +21048,11 @@ components:
           type: object
           minProperties: 1
           additionalProperties: true
+          description: |
+            Map of dot path to value. A numeric segment indexes an array (`input.0.role`). A segment
+            that is exactly `*` addresses every element of the array at that point
+            (`tools.*.strict`); it never creates the array, skips elements that are not objects when
+            more segments follow, and on a plain object it is an ordinary key named `*`.
         when:
           type: array
           minItems: 1
@@ -20247,6 +21073,10 @@ components:
         params:
           type: array
           minItems: 1
+          description: |
+            Dot paths to remove. A numeric segment indexes an array. A segment that is exactly `*`
+            addresses every element of the array at that point, so `input.*.encrypted_content`
+            removes that field from every `input` item; on a plain object `*` is an ordinary key.
           items:
             type: string
             minLength: 1
@@ -20844,13 +21674,29 @@ components:
           example: usage_limit:daily
         source:
           type: string
-          enum: [usage_limit, budget, token_limit, key_quota]
+          enum: [usage_limit, budget, token_limit, key_quota, budget_rule]
+          description: >-
+            `budget_rule` entries come from the operator's budget rules: one per personal
+            allowance (`budget_rule:allowance:<period>`) and one per shared group pool
+            (`budget_rule:pool:<groupId>:<period>`). A pool entry reports the group's total spend
+            and remaining headroom only, never what each member spent. Requests are refused once
+            `used` reaches `limit` when budget rules are enforced (`BUDGET_RULES_MODE=enforce`; in
+            `shadow` mode they are only logged). Not reported while budget rules are turned off.
         metric:
           type: string
           enum: [usd, tokens, requests]
         window:
           type: string
-          enum: [minute, daily, weekly, monthly]
+          enum: [minute, daily, weekly, monthly, total]
+          description: >-
+            `total` never resets: `periodStartAt` and `resetAt` are null. For a `budget_rule`
+            entry `used` is the key's whole recorded spend, including spend from before the
+            limit was set.
+        label:
+          type: string
+          description: >-
+            Name of the limit, sent on `budget_rule` entries: `personal allowance` for a personal
+            override, otherwise the key group's name.
         scope:
           type: object
           properties:

@@ -4,7 +4,9 @@ import { buildErrorBody } from "./error.ts";
 import { BACKGROUND_SHED_REASON, type RequestPriorityClass } from "./requestPriority.ts";
 import {
   createResourcePressureTracker,
+  getResourcePressureMemoryRatios,
   readResourcePressureThresholdsFromEnv,
+  resolveResourcePressureThresholds,
   type PressureReason,
   type PressureSeverity,
   type ResourcePressureState,
@@ -142,9 +144,47 @@ function logCriticalTransitionDiagnostics(
 export type ResourcePressureRuntime = {
   check: (priority?: RequestPriorityClass) => ResourcePressureGuardResult | null;
   getObservation: () => ResourcePressureObservation;
+  getSignalsSnapshot: () => ResourcePressureSignalsSnapshot;
   whenRefreshSettled: () => Promise<void>;
   dispose: () => void;
 };
+
+export type ResourcePressureSignalsSnapshot = ReturnType<typeof snapshotResourcePressure>;
+
+function snapshotResourcePressure(
+  state: ResourcePressureState,
+  signals: ResourceSignals | null,
+  thresholds: ResourcePressureThresholds,
+  immediateHeapThresholdMb: number | null,
+  immediateRssThresholdMb: number | null
+) {
+  const psi = signals?.psi;
+  return {
+    severity: state.severity,
+    reason: state.reason,
+    sampledAtMs: signals?.observedAtMs ?? null,
+    memoryRatios: getResourcePressureMemoryRatios(signals),
+    psiSomeAvg10: psi?.someAvg10 ?? null,
+    psiFullAvg10: psi?.fullAvg10 ?? null,
+    psiSource: psi?.psiSource ?? null,
+    elevatedStreak: state.elevatedStreak,
+    recoveryStreak: state.recoveryStreak,
+    thresholds: {
+      highRatio: thresholds.highRatio,
+      criticalRatio: thresholds.criticalRatio,
+      recoveryRatio: thresholds.recoveryRatio,
+      highPsiAvg10: thresholds.highPsiAvg10,
+      criticalPsiAvg10: thresholds.criticalPsiAvg10,
+      recoveryPsiAvg10: thresholds.recoveryPsiAvg10,
+      sustainedSamplesHigh: thresholds.sustainedSamplesHigh,
+      sustainedSamplesCritical: thresholds.sustainedSamplesCritical,
+      sustainedSamplesRecovery: thresholds.sustainedSamplesRecovery,
+      heapAbsoluteThresholdMb: thresholds.heapAbsoluteThresholdMb,
+      immediateHeapThresholdMb,
+      immediateRssThresholdMb,
+    },
+  };
+}
 
 function emptyState(): ResourcePressureState {
   return {
@@ -275,18 +315,20 @@ function createRuntimeTracker(thresholds?: Partial<ResourcePressureThresholds>) 
     heapAbsoluteThresholdMb: thresholds?.heapAbsoluteThresholdMb ?? null,
   };
   try {
-    return createResourcePressureTracker({
+    const resolved = resolveResourcePressureThresholds({
       ...readResourcePressureThresholdsFromEnv(process.env),
       ...overrides,
     });
+    return { tracker: createResourcePressureTracker(resolved), thresholds: resolved };
   } catch (error) {
     if (!(error instanceof RangeError)) throw error;
-    const tracker = createResourcePressureTracker(overrides);
+    const resolved = resolveResourcePressureThresholds(overrides);
+    const tracker = createResourcePressureTracker(resolved);
     // The threshold validators report names and constraints without including raw values.
     console.warn(
       `[resourcePressure] Ignoring invalid resource pressure environment thresholds and using defaults: ${error.message}`
     );
-    return tracker;
+    return { tracker, thresholds: resolved };
   }
 }
 
@@ -303,7 +345,7 @@ export function createResourcePressureRuntime(
   if (rssThresholdMb !== null && (!Number.isFinite(rssThresholdMb) || rssThresholdMb <= 0)) {
     throw new RangeError("rssThresholdMb must be positive and finite or null");
   }
-  const tracker = createRuntimeTracker(options.thresholds);
+  const { tracker, thresholds } = createRuntimeTracker(options.thresholds);
   const staleAfterMs = requireDuration("staleAfterMs", options.staleAfterMs ?? 1_000);
   const maxStaleMs = requireDuration("maxStaleMs", options.maxStaleMs ?? 30_000);
   const retryAfterMs = requireDuration("retryAfterMs", options.retryAfterMs ?? 1_000);
@@ -333,6 +375,37 @@ export function createResourcePressureRuntime(
   let disposed = false;
   let criticalSinceMs: number | null = null;
   let selfRestartFired = false;
+
+  // check() trips the absolute heap/RSS fuses and marks the runtime critical,
+  // but the sampled tracker does not classify those fuses (RSS never; the heap
+  // fuse only when explicitly configured). Without this hold, every background
+  // refresh replaced the fuse's critical state with the tracker's verdict and
+  // reset criticalSinceMs, so a process pinned above OMNIROUTE_RSS_PRESSURE_MB
+  // returned 503 for hours and the self-restart circuit never fired. Keep the
+  // fuse's critical state while the sampled value is still over its threshold.
+  const holdImmediateFuse = (
+    observed: ResourcePressureState,
+    signals: ResourceSignals,
+    atMs: number
+  ): ResourcePressureState => {
+    if (observed.severity === "critical") return observed;
+    let reason: PressureReason | null = null;
+    if (heapThresholdMb != null && signals.v8.heapUsedBytes / MB > heapThresholdMb) {
+      reason = "v8_heap_absolute";
+    } else if (rssThresholdMb != null && signals.process.rssBytes / MB > rssThresholdMb) {
+      reason = "rss_absolute";
+    }
+    if (reason === null) return observed;
+    const keepSince =
+      state.severity === "critical" && state.reason === reason ? state.lastTransitionAtMs : atMs;
+    return {
+      ...observed,
+      severity: "critical",
+      reason,
+      lastTransitionAtMs: keepSince,
+      observedAtMs: atMs,
+    };
+  };
 
   const observeSelfRestart = (settledAtMs: number): void => {
     if (state.severity !== "critical") {
@@ -383,7 +456,7 @@ export function createResourcePressureRuntime(
         if (disposed) return;
         const settledAtMs = nowMs();
         lastSignals = signals;
-        state = tracker.observe(signals);
+        state = holdImmediateFuse(tracker.observe(signals), signals, settledAtMs);
         observeSelfRestart(settledAtMs);
         if (state.severity !== "normal") {
           ensureDriver();
@@ -485,6 +558,8 @@ export function createResourcePressureRuntime(
       );
     },
     getObservation: () => ({ signals: lastSignals, state }),
+    getSignalsSnapshot: () =>
+      snapshotResourcePressure(state, lastSignals, thresholds, heapThresholdMb, rssThresholdMb),
     whenRefreshSettled: async () => {
       if (scheduled) await new Promise<void>((resolve) => setImmediate(resolve));
       if (inFlight) await inFlight;
@@ -553,6 +628,11 @@ export function recordBackgroundPressureShed(): void {
 
 export function getResourcePressureObservation(): ResourcePressureObservation {
   return activeRuntime().getObservation();
+}
+
+/** Reads the guard state and its last completed sample without scheduling a refresh. */
+export function getResourcePressureSignalsSnapshot(): ResourcePressureSignalsSnapshot {
+  return activeRuntime().getSignalsSnapshot();
 }
 
 /**
