@@ -75,6 +75,8 @@ Pour augmenter la limite, enregistrez une valeur plus élevée dans `/dashboard/
 
 ---
 
+<a id="npm-install-warnings-eresolve--peer--deprecated"></a>
+
 ## Avertissements de npm install (ERESOLVE / dépendance homologue / obsolète)
 
 Lorsque vous exécutez `npm install -g omniroute`, vous pouvez voir apparaître de nombreux avertissements tels que `npm warn ERESOLVE`, des notifications concernant les dépendances homologues et des messages `deprecated`. **Ces avertissements sont attendus et sans danger.** L'installation a réussi si la sortie contient `added <N> packages`.
@@ -141,6 +143,8 @@ npm run setup:dev
 La caisse bloque les hooks de cycle de vie par défaut. `setup:dev` prépare les outils de développement examinés, valide les dépendances natives, synchronise `.env` à partir de `.env.example` et installe les hooks Git.
 
 ---
+
+<a id="gemini-web-and-playwright-chromium"></a>
 
 ## Gemini Web et Playwright Chromium
 

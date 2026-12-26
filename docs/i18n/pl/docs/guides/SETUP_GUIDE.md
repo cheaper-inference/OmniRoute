@@ -25,6 +25,8 @@ lastUpdated: 2026-06-28
 
 ---
 
+<a id="install-methods"></a>
+
 ## Metody instalacji
 
 ### npm (zalecane)

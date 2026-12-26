@@ -42,6 +42,8 @@ Queste cifre descrivono account di terze parti separati e condizioni di idoneit�
 
 Il più grande** documentato** contributori alla cifra reale oggi: `groq` 24 milioni (4 cap per modello), `cloudflare-ai` 23 milioni, `xkiro` 15 milioni, `plugsky` 7,5 milioni. `api-airforce` non conta più: i suoi modelli gratuiti elencati sono stati ritirati dal catalogo. Anche `longcat` non conta più: la sua offerta LongCat-2.0 è contrassegnata come interrotta.
 
+<a id="correction-november-2026"></a>
+
 ## Correzione, novembre 2026
 
 Fino a questo rilascio, questa pagina e la README dichiaravano 1,62 miliardi di token gratuiti al mese. Era sbagliato. Quattro pool ne trasportavano il 93% e tutti e quattro avevano cambiato fornitore mentre il nostro catalogo era rimasto lo stesso. La cifra reale oggi è ~ 135 milioni di token gratuiti al mese. La tabella mette ciò che è cambiato per ciascun fornitore accanto a ciò che abbiamo sbagliato.
@@ -80,6 +82,8 @@ Cosa significa ogni conteggio pubblico:
 - **Contrassegnato con un'offerta libera** (140 + oggi): ogni fornitore la cui voce di registro contiene `hasFree`, inclusi fornitori di ricerca, voce e media, prove e crediti di iscrizione.
 
 Ogni conteggio è catalogato, non testato per chiamata: dice quello che elenca il catalogo, non che ogni percorso risponda in questo momento.
+
+<a id="how-we-count"></a>
 
 ## Come contiamo
 

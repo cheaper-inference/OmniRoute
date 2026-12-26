@@ -10,19 +10,18 @@ vi.unmock("next-intl");
 afterEach(cleanup);
 const t = (key: string) =>
   ({
-    reported: "reported",
     estimated: "estimated",
     unknownSource: "source unknown",
     unknown: "N/A",
   })[key] ?? key;
 describe("truthful usage displays", () => {
-  it("keeps each counter's evidence separate, including reported zero and unknown placeholders", () => {
-    expect(formatUsageCounter(20, { source: "reported" }, t)).toBe("20 (reported)");
+  it("labels every counter the provider did not report and leaves reported ones bare", () => {
+    expect(formatUsageCounter(20, { source: "reported" }, t)).toBe("20");
     expect(formatUsageCounter(5, { source: "estimated", method: "chars/4" }, t)).toBe(
       "5 (estimated: chars/4)"
     );
     expect(formatUsageCounter(0, { source: "unknown" }, t)).toBe("N/A");
-    expect(formatUsageCounter(0, { source: "reported" }, t)).toBe("0 (reported)");
+    expect(formatUsageCounter(0, { source: "reported" }, t)).toBe("0");
     expect(formatUsageCounter(0, null, t)).toBe("0 (source unknown)");
     expect(formatUsageCounter(null, null, t)).toBe("N/A");
   });

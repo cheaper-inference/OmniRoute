@@ -72,14 +72,14 @@ Search Tools Studio `/dashboard/search-tools` ਨੂੰ ਇੱਕ ਬੁਨਿ�
 
 `SearchToolsConfigPane.tsx` — ਹਮੇਸ਼ਾ ਦਿਖਾਈ ਦਿੰਦਾ ਹੈ, ਸਮੇਟਣਯੋਗ।
 
-| ਖੇਤਰ        | ਨੋਟਸ                                                                        |
-| ----------- | --------------------------------------------------------------------------- |
-| ਪ੍ਰਦਾਤਾ     | ਸਥਿਤੀ ਬੈਜ ਵਾਲਾ ਡ੍ਰੌਪਡਾਊਨ (ਸੰਰਚਿਤ / ਗੁੰਮ / ਦਰ ਸੀਮਿਤ)                         |
-| ਕਿਸਮ        | `web` ਜਾਂ `news` (ਕੇਵਲ ਖੋਜ)                                                 |
+| ਖੇਤਰ       | ਨੋਟਸ                                                               |
+| --------- | ----------------------------------------------------------------- |
+| ਪ੍ਰਦਾਤਾ    | ਸਥਿਤੀ ਬੈਜ ਵਾਲਾ ਡ੍ਰੌਪਡਾਊਨ (ਸੰਰਚਿਤ / ਗੁੰਮ / ਦਰ ਸੀਮਿਤ)                     |
+| ਕਿਸਮ      | `web` ਜਾਂ `news` (ਕੇਵਲ ਖੋਜ)                                          |
 | ਪੂਰਾ ਪੰਨਾ   | ਸਕ੍ਰੈਪ ਲਈ ਟੌਗਲ — ਪਹਿਲੀ ਦਿਖਾਈ ਦੇਣ ਵਾਲੀ ਸਮੱਗਰੀ ਦੀ ਬਜਾਏ ਪੂਰਾ ਪੰਨਾ ਫੈੱਚ ਕਰਦਾ ਹੈ |
-| ਫਾਰਮੈਟ      | `markdown`, `text`, ਜਾਂ `html` (ਕੇਵਲ ਸਕ੍ਰੈਪ)                                |
-| ਰੀਰੈਂਕ ਮਾਡਲ | ਖੋਜ ਤੋਂ ਬਾਅਦ ਮੁੜ-ਰੈਂਕਿੰਗ ਲਈ ਵਿਕਲਪਿਕ ਮਾਡਲ                                    |
-| ਇਤਿਹਾਸ      | ਸਮੇਟਣਯੋਗ ਖੋਜ ਇਤਿਹਾਸ ਸੈਕਸ਼ਨ                                                  |
+| ਫਾਰਮੈਟ     | `markdown`, `text`, ਜਾਂ `html` (ਕੇਵਲ ਸਕ੍ਰੈਪ)                          |
+| ਰੀਰੈਂਕ ਮਾਡਲ | ਖੋਜ ਤੋਂ ਬਾਅਦ ਮੁੜ-ਰੈਂਕਿੰਗ ਲਈ ਵਿਕਲਪਿਕ ਮਾਡਲ                                 |
+| ਇਤਿਹਾਸ    | ਸਮੇਟਣਯੋਗ ਖੋਜ ਇਤਿਹਾਸ ਸੈਕਸ਼ਨ                                             |
 
 ---
 
@@ -87,17 +87,19 @@ Search Tools Studio `/dashboard/search-tools` ਨੂੰ ਇੱਕ ਬੁਨਿ�
 
 `SearchConceptCard.tsx` — ਹਮੇਸ਼ਾ ਦਿਖਾਈ ਦੇਣ ਵਾਲਾ, ਸਮੇਟਿਆ ਜਾ ਸਕਣ ਵਾਲਾ ਅਕਾਰਡੀਅਨ। ਇਹ ਸਮਝਾਉਂਦਾ ਹੈ:
 
-| ਧਾਰਨਾ                 | ਇੱਕ-ਲਾਈਨ ਵੇਰਵਾ                                                             |
-| --------------------- | -------------------------------------------------------------------------- |
-| **ਖੋਜ**               | ਵੈੱਬ ਨਤੀਜਿਆਂ ਦੀ ਸੂਚੀ ਪ੍ਰਾਪਤ ਕਰਦਾ ਹੈ (ਸਿਰਲੇਖ, URL, ਸਨਿੱਪਟ, ਪ੍ਰਸੰਗਿਕਤਾ ਸਕੋਰ) |
-| **ਸਕ੍ਰੇਪ**            | ਕਿਸੇ URL ਦੀ ਪੂਰੀ ਸਮੱਗਰੀ ਕੱਢਦਾ ਹੈ (markdown, ਟੈਕਸਟ ਜਾਂ HTML)                |
-| **ਤੁਲਨਾ**             | ਇੱਕੋ ਕੁਐਰੀ ਨੂੰ N ਪ੍ਰਦਾਤਾਵਾਂ ਵਿੱਚ ਨਾਲ-ਨਾਲ ਚਲਾਉਂਦਾ ਹੈ                        |
-| **ਮੁੜ-ਰੈਂਕਿੰਗ**       | ਕੁਐਰੀ ਦੀ ਪ੍ਰਸੰਗਿਕਤਾ ਸੁਧਾਰਨ ਲਈ LLM ਰਾਹੀਂ ਨਤੀਜਿਆਂ ਨੂੰ ਮੁੜ ਕ੍ਰਮਬੱਧ ਕਰਦਾ ਹੈ    |
-| **ਆਟੋ (ਸਭ ਤੋਂ ਸਸਤਾ)** | ਸਭ ਤੋਂ ਸਸਤਾ ਉਪਲਬਧ ਪ੍ਰਦਾਤਾ ਆਪਣੇ-ਆਪ ਚੁਣਦਾ ਹੈ                                 |
+| ਧਾਰਨਾ              | ਇੱਕ-ਲਾਈਨ ਵੇਰਵਾ                                                    |
+| ------------------ | --------------------------------------------------------------- |
+| **ਖੋਜ**             | ਵੈੱਬ ਨਤੀਜਿਆਂ ਦੀ ਸੂਚੀ ਪ੍ਰਾਪਤ ਕਰਦਾ ਹੈ (ਸਿਰਲੇਖ, URL, ਸਨਿੱਪਟ, ਪ੍ਰਸੰਗਿਕਤਾ ਸਕੋਰ) |
+| **ਸਕ੍ਰੇਪ**           | ਕਿਸੇ URL ਦੀ ਪੂਰੀ ਸਮੱਗਰੀ ਕੱਢਦਾ ਹੈ (markdown, ਟੈਕਸਟ ਜਾਂ HTML)            |
+| **ਤੁਲਨਾ**           | ਇੱਕੋ ਕੁਐਰੀ ਨੂੰ N ਪ੍ਰਦਾਤਾਵਾਂ ਵਿੱਚ ਨਾਲ-ਨਾਲ ਚਲਾਉਂਦਾ ਹੈ                       |
+| **ਮੁੜ-ਰੈਂਕਿੰਗ**        | ਕੁਐਰੀ ਦੀ ਪ੍ਰਸੰਗਿਕਤਾ ਸੁਧਾਰਨ ਲਈ LLM ਰਾਹੀਂ ਨਤੀਜਿਆਂ ਨੂੰ ਮੁੜ ਕ੍ਰਮਬੱਧ ਕਰਦਾ ਹੈ     |
+| **ਆਟੋ (ਸਭ ਤੋਂ ਸਸਤਾ)** | ਸਭ ਤੋਂ ਸਸਤਾ ਉਪਲਬਧ ਪ੍ਰਦਾਤਾ ਆਪਣੇ-ਆਪ ਚੁਣਦਾ ਹੈ                            |
 
 ---
 
 ## ਪ੍ਰਦਾਤਾ ਕੈਟਾਲਾਗ
+
+<a id="deepseek-search-and-fetch"></a>
 
 ### DeepSeek ਖੋਜ ਅਤੇ ਪ੍ਰਾਪਤ ਕਰੋ
 
@@ -149,31 +151,31 @@ API ਕੁੰਜੀ ਲਈ ਪਲੇਸਹੋਲਡਰ ਹਮੇਸ਼ਾ `$OMNI
 ## ਮੁੱਖ ਫਾਈਲਾਂ
 
 | ਪਾਥ                                                                               | ਉਦੇਸ਼                                             |
-| --------------------------------------------------------------------------------- | ------------------------------------------------- |
-| `src/app/(dashboard)/dashboard/search-tools/SearchToolsClient.tsx`                | Studio ਸ਼ੈੱਲ, ਟੈਬ ਆਰਕੈਸਟਰੇਟਰ                      |
-| `src/app/(dashboard)/dashboard/search-tools/components/SearchToolsTopBar.tsx`     | ਟੈਬਾਂ + ਮੈਟ੍ਰਿਕਸ + ਐਕਸਪੋਰਟ ਬਟਨ                    |
-| `src/app/(dashboard)/dashboard/search-tools/components/SearchToolsConfigPane.tsx` | ਸਾਂਝਾ ਕੌਂਫਿਗ ਪੈਨਲ                                 |
-| `src/app/(dashboard)/dashboard/search-tools/components/SearchConceptCard.tsx`     | ਵਿਆਖਿਆਕਾਰ ਕਾਰਡ (ਹਮੇਸ਼ਾ ਦਿਖਾਈ ਦੇਣ ਵਾਲੇ)            |
-| `src/app/(dashboard)/dashboard/search-tools/components/ProviderCatalog.tsx`       | ਮੈਟਾਡਾਟਾ ਸਮੇਤ ਪ੍ਰਦਾਤਾ ਸੂਚੀ                        |
-| `src/app/(dashboard)/dashboard/search-tools/components/ScrapeResult.tsx`          | Markdown ਪੂਰਵਦਰਸ਼ਨ + ਕੱਚਾ ਦ੍ਰਿਸ਼ ਟੌਗਲ             |
-| `src/app/(dashboard)/dashboard/search-tools/components/tabs/SearchTab.tsx`        | ਖੋਜ + ਮੁੜ-ਰੈਂਕਿੰਗ ਟੈਬ                             |
-| `src/app/(dashboard)/dashboard/search-tools/components/tabs/ScrapeTab.tsx`        | ਸਕ੍ਰੇਪ ਟੈਬ                                        |
-| `src/app/(dashboard)/dashboard/search-tools/components/tabs/CompareTab.tsx`       | ਬਹੁ-ਪ੍ਰਦਾਤਾ ਤੁਲਨਾ ਟੈਬ                             |
-| `src/app/(dashboard)/dashboard/search-tools/hooks/useScrapeFetch.ts`              | ਸਕ੍ਰੇਪ fetch ਹੁੱਕ                                 |
+| --------------------------------------------------------------------------------- | ----------------------------------------------- |
+| `src/app/(dashboard)/dashboard/search-tools/SearchToolsClient.tsx`                | Studio ਸ਼ੈੱਲ, ਟੈਬ ਆਰਕੈਸਟਰੇਟਰ                          |
+| `src/app/(dashboard)/dashboard/search-tools/components/SearchToolsTopBar.tsx`     | ਟੈਬਾਂ + ਮੈਟ੍ਰਿਕਸ + ਐਕਸਪੋਰਟ ਬਟਨ                       |
+| `src/app/(dashboard)/dashboard/search-tools/components/SearchToolsConfigPane.tsx` | ਸਾਂਝਾ ਕੌਂਫਿਗ ਪੈਨਲ                                   |
+| `src/app/(dashboard)/dashboard/search-tools/components/SearchConceptCard.tsx`     | ਵਿਆਖਿਆਕਾਰ ਕਾਰਡ (ਹਮੇਸ਼ਾ ਦਿਖਾਈ ਦੇਣ ਵਾਲੇ)              |
+| `src/app/(dashboard)/dashboard/search-tools/components/ProviderCatalog.tsx`       | ਮੈਟਾਡਾਟਾ ਸਮੇਤ ਪ੍ਰਦਾਤਾ ਸੂਚੀ                          |
+| `src/app/(dashboard)/dashboard/search-tools/components/ScrapeResult.tsx`          | Markdown ਪੂਰਵਦਰਸ਼ਨ + ਕੱਚਾ ਦ੍ਰਿਸ਼ ਟੌਗਲ                 |
+| `src/app/(dashboard)/dashboard/search-tools/components/tabs/SearchTab.tsx`        | ਖੋਜ + ਮੁੜ-ਰੈਂਕਿੰਗ ਟੈਬ                                 |
+| `src/app/(dashboard)/dashboard/search-tools/components/tabs/ScrapeTab.tsx`        | ਸਕ੍ਰੇਪ ਟੈਬ                                         |
+| `src/app/(dashboard)/dashboard/search-tools/components/tabs/CompareTab.tsx`       | ਬਹੁ-ਪ੍ਰਦਾਤਾ ਤੁਲਨਾ ਟੈਬ                               |
+| `src/app/(dashboard)/dashboard/search-tools/hooks/useScrapeFetch.ts`              | ਸਕ੍ਰੇਪ fetch ਹੁੱਕ                                   |
 | `src/app/api/search/providers/route.ts`                                           | `kind` + `status` + fetch ਪ੍ਰਦਾਤਾਵਾਂ ਨਾਲ ਵਿਸਤਾਰਿਤ |
-| `open-sse/config/searchRegistry.ts`                                               | ਖੋਜ ਪ੍ਰਦਾਤਾ ਮੈਟਾਡਾਟਾ ਲਈ ਪ੍ਰਮਾਣਿਕ ਸਰੋਤ             |
+| `open-sse/config/searchRegistry.ts`                                               | ਖੋਜ ਪ੍ਰਦਾਤਾ ਮੈਟਾਡਾਟਾ ਲਈ ਪ੍ਰਮਾਣਿਕ ਸਰੋਤ                |
 
 ---
 
 ## ਸਮੱਸਿਆ ਨਿਵਾਰਣ
 
-| ਲੱਛਣ                                              | ਕਾਰਨ                                | ਹੱਲ                                                                                             |
-| ------------------------------------------------- | ----------------------------------- | ----------------------------------------------------------------------------------------------- |
-| Scrape ਟੈਬ "endpoint not available" ਦਿਖਾਉਂਦੀ ਹੈ   | `/v1/web/fetch` ਕਨੈਕਟ ਨਹੀਂ ਕੀਤਾ ਗਿਆ | ਪੁਸ਼ਟੀ ਕਰੋ ਕਿ plan 05 ਮਰਜ ਕੀਤਾ ਗਿਆ ਹੈ; ਜਾਂਚ ਕਰੋ ਕਿ `src/app/api/v1/web/fetch/route.ts` ਮੌਜੂਦ ਹੈ |
-| ਪ੍ਰਦਾਤਾ ਕੈਟਾਲਾਗ ਸਭ ਨੂੰ "missing" ਵਜੋਂ ਦਿਖਾਉਂਦਾ ਹੈ | ਕ੍ਰੈਡੈਂਸ਼ੀਅਲ ਸੰਰਚਿਤ ਨਹੀਂ ਹਨ         | `/dashboard/providers` ਵਿੱਚ ਕ੍ਰੈਡੈਂਸ਼ੀਅਲ ਸ਼ਾਮਲ ਕਰੋ                                              |
-| Scrape ਸਮੱਗਰੀ ਅਧੂਰੀ ਕੱਟੀ ਹੋਈ ਹੈ                   | ਜਵਾਬ > 256 KB ਸੀਮਾ                  | ਉਮੀਦ ਕੀਤਾ ਵਿਹਾਰ (D21)। ਪੂਰੀ ਸਮੱਗਰੀ ਲਈ "view raw" ਬਟਨ ਵਰਤੋ                                       |
-| Compare ਟੈਬ ਸਿਰਫ਼ 2 ਪ੍ਰਦਾਤਾ ਦਿਖਾਉਂਦੀ ਹੈ           | ਦਰ ਸੀਮਾ ਸਰਗਰਮ ਹੈ                    | ਦੋ ਜਾਂ ਵੱਧ ਪ੍ਰਦਾਤਾ cooldown ਵਿੱਚ ਹੋ ਸਕਦੇ ਹਨ — Config ਪੈਨ ਵਿੱਚ ਪ੍ਰਦਾਤਾ ਦੀ ਸਥਿਤੀ ਜਾਂਚੋ            |
-| ਸਾਰਣੀ ਵਿੱਚ "Size" ਕੱਚੀ key ਵਜੋਂ ਦਿਖਾਈ ਦਿੰਦਾ ਹੈ    | i18n key ਮੌਜੂਦ ਨਹੀਂ ਹੈ              | ਪੁਸ਼ਟੀ ਕਰੋ ਕਿ locale ਫ਼ਾਈਲ ਵਿੱਚ `search.size` ਮੌਜੂਦ ਹੈ; i18n ਨੂੰ ਮੁੜ build ਕਰੋ                  |
+| ਲੱਛਣ                                          | ਕਾਰਨ                              | ਹੱਲ                                                                                     |
+| -------------------------------------------- | --------------------------------- | -------------------------------------------------------------------------------------- |
+| Scrape ਟੈਬ "endpoint not available" ਦਿਖਾਉਂਦੀ ਹੈ | `/v1/web/fetch` ਕਨੈਕਟ ਨਹੀਂ ਕੀਤਾ ਗਿਆ | ਪੁਸ਼ਟੀ ਕਰੋ ਕਿ plan 05 ਮਰਜ ਕੀਤਾ ਗਿਆ ਹੈ; ਜਾਂਚ ਕਰੋ ਕਿ `src/app/api/v1/web/fetch/route.ts` ਮੌਜੂਦ ਹੈ |
+| ਪ੍ਰਦਾਤਾ ਕੈਟਾਲਾਗ ਸਭ ਨੂੰ "missing" ਵਜੋਂ ਦਿਖਾਉਂਦਾ ਹੈ    | ਕ੍ਰੈਡੈਂਸ਼ੀਅਲ ਸੰਰਚਿਤ ਨਹੀਂ ਹਨ              | `/dashboard/providers` ਵਿੱਚ ਕ੍ਰੈਡੈਂਸ਼ੀਅਲ ਸ਼ਾਮਲ ਕਰੋ                                             |
+| Scrape ਸਮੱਗਰੀ ਅਧੂਰੀ ਕੱਟੀ ਹੋਈ ਹੈ                   | ਜਵਾਬ > 256 KB ਸੀਮਾ                | ਉਮੀਦ ਕੀਤਾ ਵਿਹਾਰ (D21)। ਪੂਰੀ ਸਮੱਗਰੀ ਲਈ "view raw" ਬਟਨ ਵਰਤੋ                                 |
+| Compare ਟੈਬ ਸਿਰਫ਼ 2 ਪ੍ਰਦਾਤਾ ਦਿਖਾਉਂਦੀ ਹੈ           | ਦਰ ਸੀਮਾ ਸਰਗਰਮ ਹੈ                   | ਦੋ ਜਾਂ ਵੱਧ ਪ੍ਰਦਾਤਾ cooldown ਵਿੱਚ ਹੋ ਸਕਦੇ ਹਨ — Config ਪੈਨ ਵਿੱਚ ਪ੍ਰਦਾਤਾ ਦੀ ਸਥਿਤੀ ਜਾਂਚੋ               |
+| ਸਾਰਣੀ ਵਿੱਚ "Size" ਕੱਚੀ key ਵਜੋਂ ਦਿਖਾਈ ਦਿੰਦਾ ਹੈ     | i18n key ਮੌਜੂਦ ਨਹੀਂ ਹੈ                | ਪੁਸ਼ਟੀ ਕਰੋ ਕਿ locale ਫ਼ਾਈਲ ਵਿੱਚ `search.size` ਮੌਜੂਦ ਹੈ; i18n ਨੂੰ ਮੁੜ build ਕਰੋ                     |
 
 ---
 

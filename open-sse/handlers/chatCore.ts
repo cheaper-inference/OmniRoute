@@ -271,6 +271,7 @@ import {
   capturePendingRequestOwner,
 } from "@/lib/usageDb";
 import { getPendingById } from "@/lib/usage/usageHistory";
+import { getCallLogRequestTypeContext } from "@/lib/usage/callLogRequestTypeContext";
 import {
   finalizePendingScope,
   initialPendingBody,
@@ -1175,6 +1176,9 @@ async function handleChatCoreInner({
     }) || generateRequestId();
   // Capture before any await: retries can reuse the public preview ID.
   const pendingRequestGeneration = getPendingById().get(pendingRequestId)?.attemptGeneration;
+  // Same tag the pending row just took. A client abort saves the call log from its own async
+  // context, after the disconnect already removed that row, so neither can be read then.
+  const internalRequestType = getCallLogRequestTypeContext();
   const pendingRequestOwner = pendingConnId
     ? capturePendingRequestOwner(pendingRequestId)
     : undefined;
@@ -1362,6 +1366,7 @@ async function handleChatCoreInner({
       reqLogger,
       pendingRequestId,
       pendingRequestGeneration,
+      internalRequestType,
       clientRawRequest,
       agentContext, // identifies the attempt whose session turn a failure drops (#14864)
       requestedModel,
@@ -1531,6 +1536,7 @@ async function handleChatCoreInner({
     noLogEnabled: Boolean(noLogEnabled),
     apiKeyInfo: apiKeyInfo ? { id: apiKeyInfo.id, name: apiKeyInfo.name } : null,
     comboName: typeof comboName === "string" ? comboName : null,
+    internalRequestType,
   });
   // 0. Log client raw request (before format conversion) — redacts video transcript
   // cues in the logged copy only; see videoBridgeSnapshotRedaction.ts.

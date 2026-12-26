@@ -29,6 +29,8 @@ Ak zistíte chybu zabezpečenia v OmniRoute, nahláste ju zodpovedne:
 | 3.7.x   | ✅ Bezpečnostná                                      |
 | < 3.7.0 | ❌ Nepodporovaná                                     |
 
+<a id="lts-support-window-v39x"></a>
+
 ## okno podpory LTS (v3.9.x)
 
 Po 3.8.59 je ďalšia verzia** 3.9.0** , ktorá otvára líniu dlhodobej podpory na vetve `stable/v3` (pozri [`ROADMAP.md`](../../../ROADMAP.md) → "Fáza 3 — v3.9.0 LTS").

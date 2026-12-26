@@ -1,0 +1,1 @@
+- **fix(cli-tools):** "Apply" for Codex now stores the key in OmniRoute's provider entry in `~/.codex/config.toml`. Before, Codex stopped with "Missing environment variable: `OPENAI_API_KEY`" unless the variable was set by hand. The dashboard gets the stored key masked. ([#23940](https://github.com/cheaper-inference/OmniRoute/pull/23940))

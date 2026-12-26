@@ -229,7 +229,7 @@ Most "free tokens per month" figures in this space are sums of per-model labels.
 
 ## ToS attention table
 
-> **ToS flag is advisory, not a routing gate.** Providers marked `tos` are still included in routing and combo/fallback by default; the flag only surfaces on `/dashboard/free-tiers` and `/api/free-tier/summary`. The `excludeTosAvoid` query parameter affects the summary view only, not global routing. The verdict lives in `open-sse/config/freeTierCatalog.ts` (informational, not read by routing engines).
+> **`avoid` also keeps a provider out of `auto` routes.** By default (`excludeTosAvoid`), automatic routing skips providers marked `avoid`, even with an account connected; requesting the model directly still works. To include them, turn on "Include providers marked ToS: avoid in auto" on the Combos page. The other verdicts are advisory and only surface on `/dashboard/free-tiers` and `/api/free-tier/summary`. The `excludeTosAvoid` query parameter of that endpoint filters the summary only, not routing. The verdict lives in `open-sse/config/freeTierCatalog.ts`.
 
 > A quick read on each provider's terms for a self-hosted, single-user personal proxy. `caution` = a personal-use or proxy clause worth checking; `ambiguous` = unclear; `ok` = explicitly permitted. Informational, not legal advice — you decide.
 

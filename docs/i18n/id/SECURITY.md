@@ -29,6 +29,8 @@ Jika Anda menemukan kerentanan keamanan di OmniRoute, harap laporkan secara bert
 | 3.7.x   | ✅ Keamanan                                              |
 | < 3.7.0 | ❌ Tidak didukung                                        |
 
+<a id="lts-support-window-v39x"></a>
+
 ## jendela dukungan LTS (v3.9.x)
 
 Setelah 3.8.59 versi berikutnya adalah** 3.9.0** , yang membuka garis dukungan jangka panjang di cabang `stable/v3` (lihat [`ROADMAP.md`](../../../ROADMAP.md) → "Fase 3 — v3.9.0 LTS").

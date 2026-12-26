@@ -18,6 +18,8 @@
 
 ---
 
+<a id="install-methods"></a>
+
 ## O'rnatish usullari
 
 ### npm (tavsiya etiladi)

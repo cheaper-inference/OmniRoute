@@ -75,6 +75,8 @@ A határérték növeléséhez mentsen el egy magasabb értéket `/dashboard/set
 
 ---
 
+<a id="npm-install-warnings-eresolve--peer--deprecated"></a>
+
 ## `npm install`-figyelmeztetések (ERESOLVE / peer / deprecated)
 
 Az `npm install -g omniroute` futtatásakor számos figyelmeztetés jelenhet meg, például `npm warn ERESOLVE`, peer függőségekkel kapcsolatos értesítések és `deprecated` üzenetek. **Ezek várhatók és ártalmatlanok.** A telepítés sikeres volt, ha a kimenetben az `added <N> packages` üzenet látható.
@@ -141,6 +143,8 @@ npm run setup:dev
 A pénztár alapértelmezés szerint blokkolja az életciklus-horogokat. `setup:dev` előkészíti az áttekintett fejlesztői eszközöket, ellenőrzi a natív függőségeket, szinkronizálja `.env` `.env.example` ből, és telepíti a Git-horgokat.
 
 ---
+
+<a id="gemini-web-and-playwright-chromium"></a>
 
 ## Gemini Web és Playwright Chromium
 

@@ -65,7 +65,7 @@ export async function GET(request: NextRequest) {
 
     let tasks: CloudAgentTaskRow[];
     if (providerId) {
-      tasks = getCloudAgentTasksByProvider(providerId, limit);
+      tasks = getCloudAgentTasksByProvider(providerId, limit, status || null);
     } else if (status) {
       tasks = getCloudAgentTasksByStatus(status, limit);
     } else {

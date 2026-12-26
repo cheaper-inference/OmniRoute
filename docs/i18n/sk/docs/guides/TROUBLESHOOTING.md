@@ -75,6 +75,8 @@ Ak chcete zvýšiť limit, uložte vyššiu hodnotu na `/dashboard/settings/adva
 
 ---
 
+<a id="npm-install-warnings-eresolve--peer--deprecated"></a>
+
 ## Upozornenia pri npm install (ERESOLVE / peer / deprecated)
 
 Keď spustíte `npm install -g omniroute`, môže sa zobraziť množstvo upozornení, napríklad `npm warn ERESOLVE`, upozornenia na partnerské závislosti a správy `deprecated`. **Tieto upozornenia sú očakávané a neškodné.** Inštalácia bola úspešná, ak sa vo výstupe zobrazí `added <N> packages`.
@@ -141,6 +143,8 @@ npm run setup:dev
 Pokladňa štandardne blokuje háky životného cyklu. `setup:dev` pripraví recenzované nástroje pre vývojárov, overí natívne závislosti, synchronizuje `.env` zo `.env.example` a nainštaluje háky Git.
 
 ---
+
+<a id="gemini-web-and-playwright-chromium"></a>
 
 ## Gemini Web a Playwright Chromium
 

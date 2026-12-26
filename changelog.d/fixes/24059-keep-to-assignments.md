@@ -1,0 +1,1 @@
+- **fix(sse):** non-streaming answers keep text such as `auto=True` or `goto=next`. The cleanup for leaked tool calls took any `to=<word>` for a tool name and removed the text up to the end of the next JSON object, which could leave a JSON answer invalid. Leaked `to=functions.*` and `to=bash {…}` calls are still removed. (#24040)
