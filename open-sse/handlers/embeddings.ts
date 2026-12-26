@@ -906,6 +906,7 @@ async function handleUpstreamFailure(
   saveCallLog({
     method: "POST",
     path: "/v1/embeddings",
+    requestType: "embeddings",
     status: response.status,
     model: `${runtime.provider}/${runtime.model}`,
     provider: runtime.provider,
@@ -984,6 +985,7 @@ function recordEmbeddingSuccess(
   saveCallLog({
     method: "POST",
     path: "/v1/embeddings",
+    requestType: "embeddings",
     status: 200,
     model: `${runtime.provider}/${runtime.model}`,
     provider: runtime.provider,
@@ -1048,6 +1050,7 @@ function handleEmbeddingException(
   saveCallLog({
     method: "POST",
     path: "/v1/embeddings",
+    requestType: "embeddings",
     status,
     model: `${runtime.provider}/${runtime.model}`,
     provider: runtime.provider,

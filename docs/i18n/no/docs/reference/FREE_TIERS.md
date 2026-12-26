@@ -42,6 +42,8 @@ Disse tallene beskriver separate tredjepartskontoer og kvalifikasjonsbetingelser
 
 Størst** dokumentert** bidragsytere til det virkelige tallet i dag: `groq` 24M (4 per-modell caps), `cloudflare-ai` 23M, `xkiro` 15M, `plugsky` 7,5M. `api-airforce` teller ikke lenger: dens listede gratismodeller ble trukket tilbake fra katalogen. `longcat` teller heller ikke lenger: dets LongCat-2.0-tilbud er merket som avviklet.
 
+<a id="correction-november-2026"></a>
+
 ## Rettelse, november 2026
 
 Inntil denne utgivelsen sa denne siden og README 1,62 milliarder gratis tokens i måneden. Det var feil. Fire bassenger hadde 93 % av det, og alle fire hadde endret seg hos leverandøren mens katalogen vår forble den samme. Det virkelige tallet i dag er ~ 135M gratis tokens i måneden. Tabellen setter hva som endret seg hos hver leverandør ved siden av det vi tok feil.
@@ -80,6 +82,8 @@ Hva hver offentlig telling betyr:
 - **Flagget med et gratistilbud** (140 + i dag): hver leverandør hvis registeroppføring har `hasFree`, inkludert søke-, tale- og medieleverandører, prøveversjoner og registreringskreditter.
 
 Hver telling er katalogisert, ikke testet per samtale: den sier hva katalogen viser, ikke at hver rute svarer akkurat nå.
+
+<a id="how-we-count"></a>
 
 ## Hvordan vi teller
 

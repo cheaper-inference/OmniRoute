@@ -13,6 +13,7 @@ import os from "node:os";
 import { printHeading, printInfo, printSuccess, printError } from "../io.mjs";
 import { contextCredentialFor, resolveActiveContext } from "../contexts.mjs";
 import { categoriseModel } from "./setup-codex.mjs";
+import { withApiKeyFlag } from "../utils/apiKeyFlag.mjs";
 import { guardHostConfigTarget } from "../utils/config-home-guard.mjs";
 
 const API_KEY_REF = "$OMNIROUTE_API_KEY";
@@ -164,8 +165,8 @@ export function registerSetupCrush(program) {
       "--allow-container-write",
       "Write even when the target is inside a container and not mounted from the host"
     )
-    .action(async (opts) => {
-      const code = await runSetupCrushCommand(opts);
+    .action(async (opts, cmd) => {
+      const code = await runSetupCrushCommand(withApiKeyFlag(opts, cmd));
       if (code !== 0) process.exit(code);
     });
 }

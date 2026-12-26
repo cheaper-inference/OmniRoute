@@ -172,6 +172,8 @@ curl -X POST http://localhost:20128/v1/chat/completions \
 
 このドキュメントの最初の混乱については、 [#7992](https://github.com/cheaper-inference/OmniRoute/issues/7992)と[#7111](https://github.com/cheaper-inference/OmniRoute/issues/7111)を参照してください。
 
+<a id="how-it-works-persisted-auto-combos"></a>
+
 ## 仕組み (永続的なオートコンボ)
 
 オートコンボ エンジンは、次を使用してprovider/model候補を動的にスコア付けします。** 16 の宣言された要素**( `open-sse/services/autoCombo/scoring.ts` → `DEFAULT_WEIGHTS`で定義)。デフォルトの重みの合計は`1.0`になります。カスタム重みは`normalizeScoringWeights()`によって再正規化されます。 `cacheAffinity`、 `resetWindowAffinity` 、 `reliability` 3 つの因子の重みはデフォルトでゼロです。モード パックは`reliability`に`0.03`、または`reliability-first`の`0.04`の重みを与えます。 `quality` 、デフォルトで`0.03` `quality-first`に運び、 `0.02`他のパックに運びます。 `cacheAffinity` 、加重スコアの外側でプロンプト キャッシュの重複排除もゲートします。
@@ -542,6 +544,8 @@ curl -X POST http://localhost:20128/api/combos \
   -H "Content-Type: application/json" \
   -d '{"id":"my-auto","name":"Auto Coder","strategy":"auto","config":{"auto":{"candidatePool":["anthropic","google","openai"],"weights":{"quota":0.15,"health":0.3,"costInv":0.05,"latencyInv":0.35,"taskFit":0.1,"stability":0,"tierPriority":0.05}}}}'
 ```
+
+<a id="auto-router-strategies"></a>
 
 ### 自動ルーター戦略
 

@@ -128,9 +128,18 @@ pane shows for each call:
 
 This is prompt content, so it is **off by default** and deliberately a per-destination choice.
 What ships is what the dashboard shows, because export and `getCallLogById` share detail
-resolution: payloads are
-already PII-sanitised and secret-redacted when they are written, and a call made with a
-`noLog` API key stores no payload at all, so there is nothing to export.
+resolution. Redaction happens when a call is logged, not when it is exported:
+
+- **Credentials:** fields such as `api_key`, `authorization` and `password` are stored as
+  `[REDACTED]`. A key pasted into a prompt is text, not a field, so it is stored as typed.
+- **Personal data:** stored as received by default. With `PII_RESPONSE_SANITIZATION` on, in
+  `redact` (the default mode) or `block` mode, the kinds selected in **Dashboard → Settings →
+  Security → PII masking** are masked in requests and responses. `PII_REDACTION_ENABLED` alone
+  is not enough: it masks the request sent to the provider, while the request as the client sent
+  it and the replies are stored as received. Turning a flag on does not change calls that are
+  already logged.
+- **No-log keys:** a call made with a `noLog` API key stores no payload at all, so there is
+  nothing to export.
 
 Payloads are read per row from the filesystem artifact, so hydration only runs for destinations
 that asked for it. A missing or corrupt artifact exports its summary with null payloads rather

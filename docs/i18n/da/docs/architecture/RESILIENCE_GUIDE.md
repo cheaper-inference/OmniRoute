@@ -555,6 +555,8 @@ For at afbryde en klient fra OmniRoute, følg [Revert client configuration](../g
 
 Routing springer bekræftede mål over og kan stadig vælge en anden forbindelse eller kombinationsmål. Hvis intet mål forbliver kvalificeret på grund af bekræftet fravær, returnerer direkte chat `404 model_not_found`. Udløbet leverer aldrig en klientvendt `Retry-After`. Katalogsynlighed og almindelig nedkøling administreres separat.
 
+<a id="runtime-state--agent-quick-reference"></a>
+
 ## Runtime state — agent hurtig reference
 
 > Flyttet ordret fra `AGENTS.md` → "Resilience Runtime State" (PR #12743), så agentguiden forbliver under 40k kontekstbudgettet. Det er den fortættede, agent-vendte visning af sektionerne ovenfor; de nummererede sektioner forbliver den fulde reference.

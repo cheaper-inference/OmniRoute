@@ -269,7 +269,7 @@ Moduli tal-ogħla livell ta’ min ikun jaf:
 | `db/migrationRunner/` | Migrazzjoni runner                                                                                                                   |
 | `db/adapters/`        | adapters tas-sewwieq SQLite (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                        |
 | `db/repositories/`    | Implimentazzjonijiet tar-repożitorju SQLite (combos, presets tal-bitħa, konfigurazzjoni tar-rotot)                                   |
-| `db/<domain>.ts`      | Madwar 175 modulu tad-dominju (fornituri, combos, apiKeys, settings, użu, …) — dejjem jimporta dawn direttament                      |
+| `db/<domain>.ts`      | Madwar 213 modulu tad-dominju (fornituri, combos, apiKeys, settings, użu, …) — dejjem jimporta dawn direttament                      |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 

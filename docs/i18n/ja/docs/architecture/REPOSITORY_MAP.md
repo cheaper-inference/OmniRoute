@@ -269,7 +269,7 @@ APIルートは`Route → CORS → Zod validation → optional auth → policy �
 | `db/migrationRunner/` | 移行ランナー                                                                                                      |
 | `db/adapters/`        | SQLiteドライバー アダプター (better-sqlite3、node:sqlite、bun:sqlite、 sql.js)                                    |
 | `db/repositories/`    | SQLiteリポジトリの実装 (コンボ、プレイグラウンド プリセット、ルーティング設定)                                    |
-| `db/<domain>.ts`      | 約 175 のドメイン モジュール (プロバイダー、コンボ、 apiKeys、設定、使用法など) —常にこれらを直接インポートします |
+| `db/<domain>.ts`      | 約 213 のドメイン モジュール (プロバイダー、コンボ、 apiKeys、設定、使用法など) —常にこれらを直接インポートします |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 
