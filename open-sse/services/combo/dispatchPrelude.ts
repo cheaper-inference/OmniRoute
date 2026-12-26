@@ -654,6 +654,10 @@ async function acquirePinnedConcurrencyTurn(
   pinnedBinding: ReturnType<typeof resolvePinnedConnectionBinding>
 ): Promise<PinnedWaitResult> {
   const { pinnedModel, config, signal, log } = args;
+  // Without a combo queue setting, the pinned model waits for its slot in the executor.
+  if (!config.queueDepthExplicit && !config.queueTimeoutMsExplicit) {
+    return { kind: "proceed", turn: undefined };
+  }
   const parsedPin = parseModel(pinnedModel);
   const pinnedTarget = comboTargets.find((t) => t.modelStr === pinnedModel);
   const pinnedProvider =

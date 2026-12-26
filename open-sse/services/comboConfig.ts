@@ -405,14 +405,13 @@ export function resolveComboConfig(
     cleanComboConfig.failoverBeforeRetry === true ||
     cleanProviderOverride.failoverBeforeRetry === true ||
     cleanGlobal.failoverBeforeRetry === true;
+  // The global combo defaults hold the round-robin queue, so they do not count as explicit here.
   const queueDepthExplicit =
     isExplicitNumber(cleanComboConfig.queueDepth) ||
-    isExplicitNumber(cleanProviderOverride.queueDepth) ||
-    isExplicitNumber(cleanGlobal.queueDepth);
+    isExplicitNumber(cleanProviderOverride.queueDepth);
   const queueTimeoutMsExplicit =
     isExplicitNumber(cleanComboConfig.queueTimeoutMs, true) ||
-    isExplicitNumber(cleanProviderOverride.queueTimeoutMs, true) ||
-    isExplicitNumber(cleanGlobal.queueTimeoutMs, true);
+    isExplicitNumber(cleanProviderOverride.queueTimeoutMs, true);
 
   return {
     ...merged,

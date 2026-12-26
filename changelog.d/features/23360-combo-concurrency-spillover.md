@@ -1,0 +1,1 @@
+- **feat(combos):** ordered combo strategies move on to the next target when every connection of a target is at its `max_concurrent` limit, and wait for a slot only when no other target can serve the request ([#23360](https://github.com/cheaper-inference/OmniRoute/pull/23360)) — thanks @insoln

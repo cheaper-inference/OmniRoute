@@ -236,7 +236,23 @@ function resolveCooldownWaitBudgetMs(extra: DispatchWithCooldownRetryExtra): num
 
 type SpilloverTurnAcquisition =
   | { kind: "proceed"; turn: AccountQueueTurn | undefined }
+  | { kind: "busy" }
   | { kind: "skip"; result: ExecuteTargetResult };
+
+/** A busy target gives way to the next one. It is not a failure, so nothing is observed. */
+function recordBusyTarget(
+  target: ResolvedComboTarget,
+  state: AttemptLoopState,
+  deps: AttemptLoopDeps
+): void {
+  recordComboDecision(deps.traceInvocationId, {
+    step: target.executionKey,
+    target: target.modelStr,
+    decision: "skipped_before_dispatch",
+    reason: "concurrency_cap",
+  });
+  state.fallbackCount++;
+}
 
 function handleSpilloverSaturated(
   code: "SEMAPHORE_QUEUE_FULL" | "SEMAPHORE_TIMEOUT",
@@ -250,13 +266,7 @@ function handleSpilloverSaturated(
     "COMBO",
     `Concurrency ${code === "SEMAPHORE_TIMEOUT" ? "timeout" : "queue full"} for ${target.modelStr}, trying next target`
   );
-  recordComboDecision(deps.traceInvocationId, {
-    step: target.executionKey,
-    target: target.modelStr,
-    decision: "skipped_before_dispatch",
-    reason: "concurrency_cap",
-  });
-  state.fallbackCount++;
+  recordBusyTarget(target, state, deps);
   if (!blocked) state.concurrencySpilloverSkips = (state.concurrencySpilloverSkips ?? 0) + 1;
   if (!protectedPriorityTarget) return { kind: "skip", result: null };
   return {
@@ -296,6 +306,8 @@ async function acquireSpilloverTurnForTarget(
 ): Promise<SpilloverTurnAcquisition> {
   if (shouldBypassSpilloverTurn(target, state, deps)) return { kind: "proceed", turn: undefined };
 
+  const pinAlreadyWaited = state.saturatedPinnedModel === target.modelStr;
+  const queueDepth = pinAlreadyWaited ? 0 : resolveOrderedComboQueueDepth(deps.config);
   const acquired = await resolveAndAcquireConcurrencyTurn({
     provider: target.provider,
     connectionId: target.connectionId,
@@ -307,10 +319,7 @@ async function acquireSpilloverTurnForTarget(
       state.transientRateLimitedProviders.has(target.provider),
     ignoreCachedQuotaExhaustion,
     targetExecutionKey: target.executionKey,
-    queueDepth:
-      state.saturatedPinnedModel === target.modelStr
-        ? 0
-        : resolveOrderedComboQueueDepth(deps.config),
+    queueDepth,
     queueTimeoutMs: resolveOrderedComboQueueTimeoutMs(deps.config),
     deadline:
       extra.comboStartTime +
@@ -327,6 +336,7 @@ async function acquireSpilloverTurnForTarget(
     };
   }
   if (acquired.kind === "saturated") {
+    if (queueDepth === 0 && !pinAlreadyWaited) return { kind: "busy" };
     return handleSpilloverSaturated(
       acquired.code,
       acquired.blocked,
@@ -548,8 +558,12 @@ export async function dispatchWithCooldownRetry(opts: {
       // admitted gets exactly one attempt: no retries, set retry, cooldown redispatch,
       // hedging or quality-family hop.
       state.cachedQuotaFallbackCandidates = new Set<number>();
-      const orderedPassLength = dispatchIndices.length;
+      let orderedPassLength = dispatchIndices.length;
+      // Busy targets without a combo queue go to the end of the pass once. If nothing before
+      // them serves the request, they are dispatched and wait for a slot in the executor.
+      const busyTargets = new Set<number>();
       const executeTarget = async (i: number, recovery: boolean): Promise<ExecuteTargetResult> => {
+        if (busyTargets.has(i)) state.fallbackCount--;
         const gate = await extra.evaluateGates({
           index: i,
           state,
@@ -570,9 +584,22 @@ export async function dispatchWithCooldownRetry(opts: {
           extra
         );
         if (spillover.kind === "skip") return spillover.result;
+        const giveWay = !recovery && !gate.protectedPriorityTarget && !busyTargets.has(i);
+        if (spillover.kind === "busy" && giveWay) {
+          deps.log.info(
+            "COMBO",
+            `${target.modelStr} is at its concurrency cap, trying others first`
+          );
+          busyTargets.add(i);
+          recordBusyTarget(target, state, deps);
+          dispatchIndices.push(i);
+          orderedPassLength++;
+          return null;
+        }
+        const heldTurn = spillover.kind === "proceed" ? spillover.turn : undefined;
 
         const attempted = await dispatchWithAccountQueueTurn(
-          spillover.turn ?? state.accountQueueTurn,
+          heldTurn ?? state.accountQueueTurn,
           target.executionKey,
           () =>
             extra.executeAttempt({
@@ -595,7 +622,7 @@ export async function dispatchWithCooldownRetry(opts: {
               profile: gate.profile,
               protectedPriorityTarget: gate.protectedPriorityTarget,
             }),
-          Boolean(spillover.turn)
+          Boolean(heldTurn)
         );
         return wrapComboAttemptForResume(attempted, {
           index: i,

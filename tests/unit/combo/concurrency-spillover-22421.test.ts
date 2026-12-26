@@ -178,12 +178,24 @@ test("comboConfig resolvers distinguish unset defaults from explicit overrides",
   assert.equal(resolveOrderedComboQueueTimeoutMs(zero), 15_000);
 
   const pos = resolveComboConfig(
-    { config: { queueDepth: 3 } },
-    { comboDefaults: { queueTimeoutMs: 20_000 } }
+    { config: { queueDepth: 3, queueTimeoutMs: 20_000 } },
+    { comboDefaults: { queueTimeoutMs: 45_000 } }
   );
   assert.equal(resolveOrderedComboQueueDepth(pos), 3);
   assert.equal(resolvePinnedComboQueueDepth(pos), 3);
   assert.equal(resolveOrderedComboQueueTimeoutMs(pos), 20_000);
+
+  // The global combo defaults configure the round-robin queue; ordered strategies ignore them.
+  const roundRobinDefaults = resolveComboConfig(
+    { config: {} },
+    { comboDefaults: { queueDepth: 7, queueTimeoutMs: 45_000 } }
+  );
+  assert.equal(resolveOrderedComboQueueDepth(roundRobinDefaults), 0);
+  assert.equal(resolvePinnedComboQueueDepth(roundRobinDefaults), DEFAULT_COMBO_QUEUE_DEPTH);
+  assert.equal(
+    resolveOrderedComboQueueTimeoutMs(roundRobinDefaults),
+    DEFAULT_ORDERED_QUEUE_TIMEOUT_MS
+  );
 });
 
 test("unpinned burst honors max_concurrent, fills multi-connection pools, and spills across ordered strategies", async () => {
@@ -305,10 +317,15 @@ test("explicit queueDepth > 0 queues bounded waiters and spills overflow; all-sa
   assert.equal(await contentOf(await p1), `via:${pA}/m1`);
   assert.equal(await contentOf(await p2), `via:${pA}/m1`);
 
-  // All targets saturated -> 429 concurrency_limited (not 503).
+  // All targets saturated -> 429 concurrency_limited (not 503), once the configured queue has
+  // been waited out. This used `queueDepth: 0`; without a queue the request now waits in the
+  // executor, as it did before spillover, instead of failing at once (next test).
   await withOccupied(pA, cA, 1, () =>
     withOccupied(pB, cB, 1, async () => {
-      const res = await runCombo({ ...combo, config: { maxRetries: 0, queueDepth: 0 } });
+      const res = await runCombo({
+        ...combo,
+        config: { maxRetries: 0, queueDepth: 1, queueTimeoutMs: 60 },
+      });
       assert.equal(res.status, 429);
       assert.equal(
         ((await res.json()) as { error?: { code?: string } }).error?.code,
@@ -316,6 +333,112 @@ test("explicit queueDepth > 0 queues bounded waiters and spills overflow; all-sa
       );
     })
   );
+});
+
+test("without a combo queue, a full target is passed over only while another one can serve", async () => {
+  const pA = "nq-a";
+  const pB = "nq-b";
+  const cA = await seedConn(pA, "a", 1);
+  const cB = await seedConn(pB, "b", 1);
+  const A = `${pA}/m1`;
+  const B = `${pB}/m2`;
+  const keys: Record<string, string> = {
+    [A]: semaphore.buildAccountSemaphoreKey({ provider: pA, accountKey: cA }),
+    [B]: semaphore.buildAccountSemaphoreKey({ provider: pB, accountKey: cB }),
+  };
+  const queued = (key: string) => semaphore.getStats()[key]?.queued ?? 0;
+  // Stands in for the executor, which waits for the account slot before it sends.
+  const run = async (
+    combo: Record<string, unknown>,
+    opts: Parameters<typeof runCombo>[1] = {},
+    failing: string[] = []
+  ) => {
+    const sent: string[] = [];
+    const res = await runCombo(
+      { name: "nq", strategy: "priority", config: { maxRetries: 0 }, ...combo },
+      {
+        ...opts,
+        handleSingleModel: async (_b, m) => {
+          sent.push(m);
+          const release = await acquireAccountQueueGates(
+            [{ key: keys[m], maxConcurrency: 1 }],
+            { timeoutMs: 2_000, maxQueueSize: 20 },
+            keys[m]
+          );
+          release();
+          return failing.includes(m) ? new Response("{}", { status: 500 }) : okResponse(`via:${m}`);
+        },
+      }
+    );
+    return { res, sent };
+  };
+  const occupy = (key: string) => semaphore.acquire(key, { maxConcurrency: 1, failFast: true });
+
+  // Only one target, or one that may not be passed over: wait for the slot, no 429.
+  for (const combo of [
+    { models: [A] },
+    { models: [A], config: { maxRetries: 0, queueDepth: 0 } },
+    { models: [{ kind: "model", model: A, fallbackOnlyOnQuotaExhaustion: true }, B] },
+  ]) {
+    const release = await occupy(keys[A]);
+    const pending = run(combo);
+    try {
+      await waitUntil(() => queued(keys[A]) === 1);
+    } finally {
+      release();
+    }
+    const { res, sent } = await pending;
+    assert.equal(await contentOf(res), `via:${A}`);
+    assert.deepEqual(sent, [A]);
+  }
+
+  // Every target full: wait for the first one.
+  const [releaseA, releaseB] = [await occupy(keys[A]), await occupy(keys[B])];
+  const allFull = run({ models: [A, B] });
+  try {
+    await waitUntil(() => queued(keys[A]) === 1);
+  } finally {
+    releaseA();
+  }
+  const waited = await allFull;
+  releaseB();
+  assert.equal(await contentOf(waited.res), `via:${A}`);
+  assert.deepEqual(waited.sent, [A]);
+
+  // The round-robin queue from the global defaults does not hold the request on a full target.
+  await withOccupied(pA, cA, 1, async () => {
+    const { res, sent } = await run(
+      { models: [A, B] },
+      { settings: { comboDefaults: { queueDepth: 5, queueTimeoutMs: 1_000 } } }
+    );
+    assert.equal(await contentOf(res), `via:${B}`);
+    assert.deepEqual(sent, [B]);
+  });
+
+  // The free target fails: go back to the full one and wait for it.
+  const releaseBusy = await occupy(keys[A]);
+  const fallbackFails = run({ models: [A, B] }, {}, [B]);
+  try {
+    await waitUntil(() => queued(keys[A]) === 1);
+  } finally {
+    releaseBusy();
+  }
+  const returned = await fallbackFails;
+  assert.equal(await contentOf(returned.res), `via:${A}`);
+  assert.deepEqual(returned.sent, [B, A]);
+
+  // A pinned session goes straight to its model and waits there, keeping the pin.
+  const pinned = { id: "nq-pin", name: "nq-pin", context_cache_protection: true, models: [A, B] };
+  assert.deepEqual((await run(pinned, { sessionId: "s-nq" })).sent, [A]);
+  const releasePin = await occupy(keys[A]);
+  const pinnedTurn = run(pinned, { sessionId: "s-nq" });
+  try {
+    await waitUntil(() => queued(keys[A]) === 1);
+  } finally {
+    releasePin();
+  }
+  assert.deepEqual((await pinnedTurn).sent, [A]);
+  assert.equal(getLastSessionModel(scopeHandoffSessionId("s-nq", null), "nq-pin"), A);
 });
 
 test("context_cache_protection: unpinned spillover pins fallback; pinned session waits, times out to re-pin, or aborts with 499", async () => {

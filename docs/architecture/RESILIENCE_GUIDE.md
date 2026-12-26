@@ -571,6 +571,10 @@ Each provider connection can declare a `max_concurrent` ceiling
 Leave it empty for no limit. This is the single knob that drives the serialization
 layer below — set it to the account's real concurrency (e.g. GLM ~1, MiniMax ~2).
 
+In a combo with an ordered strategy, a target whose connections are all at their cap is
+passed over while another target can serve the request; when none can, or when the combo has
+a single target, the request waits for a slot.
+
 ### Per-model concurrency caps (`modelConcurrency`)
 
 A connection can additionally declare exact per-model concurrency ceilings
