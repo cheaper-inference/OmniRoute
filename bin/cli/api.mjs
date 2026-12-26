@@ -59,19 +59,6 @@ function resolveUrl(path, opts) {
   return `${getBaseUrl(opts)}${path.startsWith("/") ? path : `/${path}`}`;
 }
 
-/** The machine-derived token is valid only for the local loopback server. */
-export function isLoopbackUrl(value) {
-  try {
-    const hostname = new URL(value).hostname.replace(/^\[|\]$/g, "").toLowerCase();
-    if (hostname === "localhost" || hostname === "::1") return true;
-    if (/^127(?:\.[0-9]{1,3}){3}$/.test(hostname)) return true;
-    if (/^::ffff:(?:127\.|7f[0-9a-f]{2}:)/i.test(hostname)) return true;
-    return false;
-  } catch {
-    return false;
-  }
-}
-
 function parsePort(value, fallback) {
   const port = parseInt(value, 10);
   return port > 0 && port <= 65535 ? String(port) : fallback;
@@ -139,6 +126,19 @@ export function isLocalServer(opts = {}) {
   if (!isLoopbackUrl(baseUrl)) return false;
   const { port, protocol } = new URL(baseUrl);
   return localServerPorts().includes(port || (protocol === "https:" ? "443" : "80"));
+}
+
+/** The machine-derived token is valid only for the local loopback server. */
+export function isLoopbackUrl(value) {
+  try {
+    const hostname = new URL(value).hostname.replace(/^\[|\]$/g, "").toLowerCase();
+    if (hostname === "localhost" || hostname === "::1") return true;
+    if (/^127(?:\.[0-9]{1,3}){3}$/.test(hostname)) return true;
+    if (/^::ffff:(?:127\.|7f[0-9a-f]{2}:)/i.test(hostname)) return true;
+    return false;
+  } catch {
+    return false;
+  }
 }
 
 export async function buildHeaders(opts) {

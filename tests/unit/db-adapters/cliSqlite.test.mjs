@@ -25,19 +25,6 @@ test("CLI Bun SQLite parameter normalization expands named object keys", () => {
   assert.deepEqual(normalizeBunSqliteParams([{ id: 7 }]), [{ "@id": 7, ":id": 7, $id: 7 }]);
 });
 
-// Bun and Node report a refused connection in different ways.
-test("CLI Bun SQLite takes over only when the server is off", async () => {
-  const server = http.createServer((_req, res) => res.end());
-  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
-  try {
-    const baseUrl = `http://127.0.0.1:${server.address().port}`;
-    assert.equal(await isServerRunning({ baseUrl }), true);
-    assert.equal(await isServerRunning({ baseUrl: "http://localhost:2" }), false);
-  } finally {
-    server.close();
-  }
-});
-
 test("CLI Bun SQLite backs up physical files without serializing them", async (t) => {
   if (!process.versions.bun) {
     t.skip("bun:sqlite is only available under Bun");
@@ -64,6 +51,19 @@ test("CLI Bun SQLite backs up physical files without serializing them", async (t
   const destination = new Database(destinationPath, { readonly: true });
   assert.equal(destination.query("SELECT value FROM items").get().value, "copied");
   destination.close();
+});
+
+// Bun and Node report a refused connection in different ways.
+test("CLI Bun SQLite takes over only when the server is off", async () => {
+  const server = http.createServer((_req, res) => res.end());
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  try {
+    const baseUrl = `http://127.0.0.1:${server.address().port}`;
+    assert.equal(await isServerRunning({ baseUrl }), true);
+    assert.equal(await isServerRunning({ baseUrl: "http://localhost:2" }), false);
+  } finally {
+    server.close();
+  }
 });
 
 test("CLI Bun SQLite creates a connection when the proxy default was never saved", async (t) => {

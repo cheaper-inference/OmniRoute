@@ -10,9 +10,6 @@
  * Non-interactive / scripted usage (piped stdin, e.g. CI or Docker):
  *   printf 'NewPass123\nNewPass123\n' | omniroute reset-password
  *   printf 'NewPass123' | omniroute reset-password --password-stdin
- *
- * Prompts for a new password (interactive TTY) or reads it from stdin
- * (non-TTY) and updates the database directly.
  */
 
 import { createInterface } from "node:readline";
