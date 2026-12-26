@@ -337,6 +337,17 @@ export const DEFAULT_PRICING_INFERENCE = {
     // and GET https://api.nodecode.ai/v1/models (nodecode-cyber-v1).
     "nodecode-cyber-v1": { input: 0.33, output: 1.32, cached: 0.009 },
   },
+  oaklm: {
+    // OakLM's own prepaid USD/1M rates, verified 2026-12-25 at https://oaklm.com/models.
+    "deepseek-flash-4.1-cyber": { input: 0.07, output: 0.19, cached: 0.0025 },
+    "glm-5.3-flash-cyber": { input: 0.08, output: 0.27, cached: 0.009 },
+    "deepseek-v4.1-flash-1214": { input: 0.012, output: 0.09, cached: 0.001 },
+    "deepseek-v4-pro-0813": { input: 0.16, output: 0.49, cached: 0.005 },
+    "glm-5.3": { input: 0.065, output: 0.47, cached: 0.015 },
+    "qwen3.8-flash": { input: 0.075, output: 0.23, cached: 0.008 },
+    // Cached input costs the same as other input here.
+    "nemotron-3-super-120b": { input: 0.014, output: 0.2, cached: 0.014 },
+  },
 
   synthetic: {
     "hf:openai/gpt-oss-120b": {
