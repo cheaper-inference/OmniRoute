@@ -97,6 +97,7 @@ import {
   validateRunwayProvider,
   validateNousResearchProvider,
   validatePoeProvider,
+  VOICE_KEY_VALIDATORS,
 } from "./validation/audioMiscProviders";
 import { validateTypesafeProvider } from "./validation/typesafe";
 import { withMistralVibePlanWarning } from "./validation/mistralVibePlan";
@@ -141,8 +142,13 @@ import { validateByteplusProvider } from "./validation/byteplus";
 import {
   validateDatalabProvider,
   validateLlamaParseProvider,
+  validateLumenfallProvider,
+  validateMoondreamProvider,
   validateOcrWithoutKeyProbe,
+  validatePineconeProvider,
   validateUnstructuredProvider,
+  validateVarosityProvider,
+  validateViduProvider,
 } from "./validation/mediaCoverageProviders";
 import {
   validateV0VercelProvider,
@@ -343,6 +349,12 @@ async function dispatchProviderValidation({
     datalab: validateDatalabProvider,
     unstructured: validateUnstructuredProvider,
     nutrient: validateOcrWithoutKeyProbe,
+    pinecone: validatePineconeProvider,
+    "contextual-ai": validateOcrWithoutKeyProbe,
+    lumenfall: validateLumenfallProvider,
+    moondream: validateMoondreamProvider,
+    vidu: validateViduProvider,
+    varosity: validateVarosityProvider,
     "azure-speech": validateAzureSpeechProvider,
     "cloudflare-ai": validateCloudflareAiProvider,
     "v0-vercel": ({ apiKey, providerSpecificData }: any) =>
@@ -415,6 +427,7 @@ async function dispatchProviderValidation({
     assemblyai: validateAssemblyAIProvider,
     "rev-ai": validateRevAiProvider,
     soniox: validateSonioxProvider,
+    ...VOICE_KEY_VALIDATORS,
     "fal-ai": ({ apiKey, providerSpecificData }: any) =>
       validateImageProviderApiKey({ provider: "fal-ai", apiKey, providerSpecificData }),
     renderhour: ({ apiKey, providerSpecificData }: any) =>

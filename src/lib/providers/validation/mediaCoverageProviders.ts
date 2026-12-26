@@ -1,7 +1,8 @@
+import { buildPineconeHeaders } from "@omniroute/open-sse/config/pinecone.ts";
 import { applyCustomUserAgent } from "./headers";
 import { validationRead } from "./transport";
 
-// Follow the unsupported-validation path for OCR APIs whose only probe would submit work.
+// Follow the unsupported-validation path for APIs whose only probe would submit work.
 export function validateOcrWithoutKeyProbe() {
   return { valid: false, error: "Provider validation not supported", unsupported: true };
 }
@@ -11,7 +12,8 @@ interface MediaValidationInput {
   providerSpecificData?: Record<string, unknown>;
 }
 
-async function validateMediaRead(
+/** Checks a key with a read that submits no work. */
+export async function validateMediaRead(
   url: string,
   headers: Record<string, string>,
   providerSpecificData: MediaValidationInput["providerSpecificData"]
@@ -51,6 +53,31 @@ export function validateUnstructuredProvider({
   return validateMediaRead(
     "https://transform.unstructured.io/api/v2/jobs?limit=1",
     { "unstructured-api-key": apiKey },
+    providerSpecificData
+  );
+}
+
+export function validatePineconeProvider({ apiKey, providerSpecificData }: MediaValidationInput) {
+  return validateMediaRead(
+    "https://api.pinecone.io/models",
+    buildPineconeHeaders(apiKey),
+    providerSpecificData
+  );
+}
+
+const bearerRead =
+  (url: string) =>
+  ({ apiKey, providerSpecificData }: MediaValidationInput) =>
+    validateMediaRead(url, { Authorization: `Bearer ${apiKey}` }, providerSpecificData);
+
+export const validateLumenfallProvider = bearerRead("https://api.lumenfall.ai/v1/balance");
+export const validateMoondreamProvider = bearerRead("https://api.moondream.ai/v1/models");
+export const validateVarosityProvider = bearerRead("https://varosity.ai/api/v1/models?kind=video");
+
+export function validateViduProvider({ apiKey, providerSpecificData }: MediaValidationInput) {
+  return validateMediaRead(
+    "https://api.vidu.com/ent/v2/credits",
+    { Authorization: `Token ${apiKey}` },
     providerSpecificData
   );
 }

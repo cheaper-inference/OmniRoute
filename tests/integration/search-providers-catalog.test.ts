@@ -48,13 +48,14 @@ const route = await import("../../src/app/api/search/providers/route.ts");
 // Constants
 // ---------------------------------------------------------------------------
 
-// 27 search-kind providers: deepseek, serper, brave, perplexity, exa, tavily, nimble-search,
+// 34 search-kind providers: deepseek, serper, brave, perplexity, exa, tavily, nimble-search,
 // firecrawl, google-pse, linkup, searchapi, youcom, searxng, ollama, zai, jina-search,
 // anysearch-search, context7 (#11140), duckduckgo-free, x-search, xquik-search,
 // parallel-search, kimi-search, keenable-search, codex-search, aimlapi-search,
-// desearch-search (#22502).
-const EXPECTED_SEARCH_COUNT = 27;
-const EXPECTED_FETCH_COUNT = 10;
+// desearch-search (#22502), serpsearch-search, outcrawl, wikipedia-search,
+// serpbase-search, fastcrw, apiserpent-search, dataforseo-search.
+const EXPECTED_SEARCH_COUNT = 34;
+const EXPECTED_FETCH_COUNT = 12;
 const EXPECTED_TOTAL = EXPECTED_SEARCH_COUNT + EXPECTED_FETCH_COUNT;
 
 // ---------------------------------------------------------------------------
@@ -212,6 +213,7 @@ test("search-providers-catalog: marks the search providers that answer with no c
     "context7",
     "duckduckgo-free",
     "keenable-search",
+    "wikipedia-search",
   ]);
   assert.ok(keyless.every((p: { kind: string }) => p.kind === "search"));
 });
@@ -310,6 +312,8 @@ test("search-providers-catalog: fetch providers have correct metadata", async ()
   assert.ok(ids.includes("anysearch-search"), "anysearch-search must be present");
   assert.ok(ids.includes("parallel-search"), "parallel-search must be present");
   assert.ok(ids.includes("keenable-search"), "keenable-search must be present");
+  assert.ok(ids.includes("outcrawl"), "outcrawl must be present");
+  assert.ok(ids.includes("fastcrw"), "fastcrw must be present");
 
   const firecrawl = fetchProviders.find((p: { id: string }) => p.id === "firecrawl");
   assert.equal(firecrawl.name, "Firecrawl");

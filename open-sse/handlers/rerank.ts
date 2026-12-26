@@ -20,6 +20,8 @@ import {
   markUnknownCortecsCost,
   readCortecsRerankUsd,
 } from "../utils/cortecsRerankUsd.ts";
+import { buildPineconeHeaders } from "../config/pinecone.ts";
+import { buildPineconeRerankRequest, normalizePineconeRerank } from "./pineconeRerank.ts";
 import * as log from "@/sse/utils/logger";
 
 /** A document as the Cohere-compatible rerank API accepts it: a bare string or `{ text }`. */
@@ -48,6 +50,7 @@ function buildAuthHeader(providerConfig, token) {
   if (providerConfig.authHeader === "bearer") {
     return { Authorization: `Bearer ${token}` };
   }
+  if (providerConfig.format === "pinecone") return buildPineconeHeaders(token);
   return {};
 }
 
@@ -98,9 +101,10 @@ function buildAuthHeader(providerConfig, token) {
       return_documents: false,
     };
   }
-  // qwen3-rerank's /compatible-api/v1/reranks endpoint is flat like
-  // Cohere, but does not accept Cohere's return_documents request field.
-  if (providerConfig.format === "alibaba-qwen3") {
+  if (providerConfig.format === "pinecone") return buildPineconeRerankRequest(body);
+  // qwen3-rerank's /compatible-api/v1/reranks and Contextual AI's endpoint are flat
+  // like Cohere, but do not accept Cohere's return_documents request field.
+  if (providerConfig.format === "alibaba-qwen3" || providerConfig.format === "contextual-ai") {
     const compatibleBody = {
       ...body,
       documents: (body.documents || []).map((doc) =>
@@ -126,6 +130,14 @@ function transformAlibabaQwen3Response(data, options: RerankResponseOptions) {
       const text = typeof doc === "string" ? doc : doc?.text || "";
       return { ...entry, document: { text } };
     }),
+  };
+}
+
+/** Contextual AI reports no usage, so a request counts as one search unit. */
+function transformContextualResponse(data, options: RerankResponseOptions) {
+  return {
+    ...transformAlibabaQwen3Response(data, options),
+    meta: { api_version: { version: "2" }, billed_units: { search_units: 1 } },
   };
 }
 
@@ -219,9 +231,11 @@ function rankingDocumentText(options: RerankResponseOptions, ranking): string {
       },
     };
   }
+  if (providerConfig.format === "pinecone") return normalizePineconeRerank(data, options);
   if (providerConfig.format === "alibaba-qwen3") {
     return transformAlibabaQwen3Response(data, options);
   }
+  if (providerConfig.format === "contextual-ai") return transformContextualResponse(data, options);
   return data;
 }
 
@@ -338,6 +352,7 @@ export async function handleRerank({
   const cortecsFetch = cortecsRerankFetchOptions(cortecsUsd);
   const doFetch = () =>
     fetch(rerankUrl, {
+      redirect: providerConfig.redirect,
       ...cortecsFetch,
       method: "POST",
       headers: {

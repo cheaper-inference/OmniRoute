@@ -18,7 +18,7 @@ export interface BaseProvider<M extends BaseModel = BaseModel> {
   alias?: string;
   baseUrl: string;
   authType: string; // "apikey" | "oauth" | "none"
-  authHeader: string; // "bearer" | "key" | "token" | "xi-api-key" | "x-api-key" | "none"
+  authHeader: string; // "bearer" | "key" | "token" | "xi-api-key" | "x-api-key" | "x-goog-api-key" | "none"
   format?: string;
   models: M[];
 }
@@ -110,7 +110,7 @@ export function getAllModelsFromRegistry<P extends BaseProvider>(
 /**
  * Build auth headers for a provider.
  * Handles bearer, key, token, authorization (raw key, no scheme), xi-api-key,
- * x-api-key, x-gladia-key, and none.
+ * x-api-key, x-goog-api-key, x-gladia-key, and none.
  */
 export function buildAuthHeaders(
   provider: BaseProvider,
@@ -132,6 +132,8 @@ export function buildAuthHeaders(
       return { "xi-api-key": token };
     case "x-api-key":
       return { "x-api-key": token };
+    case "x-goog-api-key":
+      return { "x-goog-api-key": token };
     case "x-gladia-key":
       return { "x-gladia-key": token };
     case "bearer":

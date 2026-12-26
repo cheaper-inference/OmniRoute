@@ -82,6 +82,7 @@ import { experientialLabsProvider } from "./registry/experiential-labs/index.ts"
 import { crazyrouterProvider } from "./registry/crazyrouter/index.ts";
 import { dreampromptingProvider } from "./registry/dreamprompting/index.ts";
 import { rewindProvider } from "./registry/rewind/index.ts";
+import { moondreamProvider } from "./registry/moondream/index.ts";
 import { siliconflowCnProvider } from "./registry/siliconflow-cn/index.ts";
 import { netwrckProvider } from "./registry/netwrck/index.ts";
 import { amuxProvider } from "./registry/amux/index.ts";
@@ -747,6 +748,7 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   crazyrouter: crazyrouterProvider,
   dreamprompting: dreampromptingProvider,
   rewind: rewindProvider,
+  moondream: moondreamProvider,
   "siliconflow-cn": siliconflowCnProvider,
   netwrck: netwrckProvider,
   amux: amuxProvider,
