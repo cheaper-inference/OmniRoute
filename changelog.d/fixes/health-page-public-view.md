@@ -1,0 +1,1 @@
+- **fix(dashboard):** The Health page no longer crashes with "Internal Server Error" when the dashboard has no management session (login disabled). `/api/monitoring/health` answers an anonymous caller with only the liveness view, so the page now shows that verdict and a sign-in notice instead of reading `system.uptime` from a payload that does not carry it.
