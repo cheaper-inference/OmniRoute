@@ -33,7 +33,7 @@ Pagrindinės galimybės:
 - Atsakymų sanitarizavimas, užtikrinantis griežtą suderinamumą su „OpenAI“ SDK
 - Vaidmenų normalizavimas (developer→system, system→user), užtikrinantis suderinamumą tarp tiekėjų
 - Struktūrizuotos išvesties konvertavimas (json_schema → „Gemini“ responseSchema)
-- Vietinis tiekėjų, raktų, alternatyvių pavadinimų, kombinacijų, nustatymų ir kainodaros išsaugojimas (122 DB moduliai)
+- Vietinis tiekėjų, raktų, alternatyvių pavadinimų, kombinacijų, nustatymų ir kainodaros išsaugojimas (213 DB moduliai)
 - Naudojimo ir išlaidų stebėjimas bei užklausų registravimas
 - Pasirinktinis debesijos sinchronizavimas keliems įrenginiams ir būsenai sinchronizuoti
 - IP leidžiamųjų ir blokuojamųjų sąrašai API prieigai valdyti

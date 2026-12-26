@@ -341,7 +341,7 @@ Módulos de domínio (cada um gere uma ou mais tabelas): `apiKeys.ts`, `backup.t
 `syncTokens.ts`, `tierConfig.ts`, `upstreamProxy.ts`, `versionManager.ts`,
 `webhooks.ts`.
 
-`migrations/` contém 168 ficheiros `.sql` versionados (idempotentes e transacionais) e é
+`migrations/` contém 281 ficheiros `.sql` versionados (idempotentes e transacionais) e é
 executado por `migrationRunner.ts` durante o arranque.
 
 Tabelas criadas ao longo das migrações (123 no total):

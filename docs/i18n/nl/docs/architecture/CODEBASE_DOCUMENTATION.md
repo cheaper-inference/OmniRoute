@@ -316,7 +316,7 @@ Singleton SQLite database (`getDbInstance()` in `core.ts`, WAL journaling).** Sc
 
 Domain modules (each owns one or more tables): `apiKeys.ts`, `backup.ts`, `batches.ts`, `cleanup.ts`, `cliToolState.ts`, `combos.ts`, `commandCodeAuth.ts`, `compression.ts`, `compressionAnalytics.ts`, `compressionCacheStats.ts`, `compressionCombos.ts`, `compressionScheduler.ts`, `contextHandoffs.ts`, `core.ts`, `creditBalance.ts`, `databaseSettings.ts`, `detailedLogs.ts`, `domainState.ts`, `encryption.ts`, `evals.ts`, `files.ts`, `healthCheck.ts`, `jsonMigration.ts`, `migrationRunner.ts`, `modelComboMappings.ts`, `models.ts`, `oneproxy.ts`, `prompts.ts`, `providers.ts`, `providerLimits.ts`, `proxies.ts`, `quotaSnapshots.ts`, `readCache.ts`, `reasoningCache.ts`, `registeredKeys.ts`, `secrets.ts`, `sessionAccountAffinity.ts`, `settings.ts`, `stateReset.ts`, `stats.ts`, `syncTokens.ts`, `tierConfig.ts`, `upstreamProxy.ts`, `versionManager.ts`, `webhooks.ts`.
 
-`migrations/` bevat 168 `.sql` bestanden met versiebeheer (idempotent, transactioneel) en wordt tijdens het opstarten door `migrationRunner.ts` uitgevoerd.
+`migrations/` bevat 281 `.sql` bestanden met versiebeheer (idempotent, transactioneel) en wordt tijdens het opstarten door `migrationRunner.ts` uitgevoerd.
 
 Tabellen gemaakt tijdens de migraties (123 totaal):
 

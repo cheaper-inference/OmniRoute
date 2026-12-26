@@ -529,14 +529,18 @@ const PROVIDER_COUNT_CLAIM = {
   skipAfter: /^\s+in\s+(?:>\s*)?OmniRoute v\d+\.\d+\.\d+/i,
 };
 
+// "281 migrations" (README), "281 versioned `.sql` files" (codebase guide) and
+// "`.sql` migrations (281 files" (repository map).
 const MIGRATIONS_CLAIM = {
   what: "migrations",
-  pattern: /(\d+)\+? (?:versioned )?(?:SQL )?migrations?\b/gi,
+  pattern:
+    /(\d+)\+? (?:(?:versioned )?(?:SQL )?migrations?|versioned `\.sql` files|(?<=`\.sql` migrations \(\d+ )files)\b/gi,
 };
-// "213 modules in <code>src/lib/db/</code>" (README) and "About 213 domain modules" (repository map).
+// "213 modules in <code>src/lib/db/</code>" (README), "About 213 domain modules" (repository map)
+// and "213 DB modules" (architecture overview).
 const DB_MODULES_CLAIM = {
   what: "modules in src/lib/db/",
-  pattern: /(\d+) (?:modules in <code>src\/lib\/db\/<\/code>|domain modules\b)/gi,
+  pattern: /(\d+) (?:modules in <code>src\/lib\/db\/<\/code>|(?:domain|DB) modules\b)/gi,
 };
 const SCORING_FACTORS_CLAIM = { what: "scoring factors", pattern: /(\d+)[- ]factors?\b/gi };
 // "N public strategies" / "N routing strategies" / "**N** strategies" / "(…, N strategies)".
@@ -1186,7 +1190,11 @@ function assembleChecks(facts, { checkReach = true } = {}) {
       claimId: "database-migrations",
       actual: migrations,
       docKey: "migrations",
-      files: ["README.md"],
+      files: [
+        "README.md",
+        "docs/architecture/CODEBASE_DOCUMENTATION.md",
+        "docs/architecture/REPOSITORY_MAP.md",
+      ],
       claim: MIGRATIONS_CLAIM,
     }),
     unjudgedWithoutFact(
@@ -1195,7 +1203,11 @@ function assembleChecks(facts, { checkReach = true } = {}) {
         claimId: "database-modules",
         actual: facts.dbModules,
         docKey: "db modules",
-        files: ["README.md", "docs/architecture/REPOSITORY_MAP.md"],
+        files: [
+          "README.md",
+          "docs/architecture/ARCHITECTURE.md",
+          "docs/architecture/REPOSITORY_MAP.md",
+        ],
         claim: DB_MODULES_CLAIM,
       })
     ),

@@ -33,7 +33,7 @@ Principais capacidades:
 - Sanitização de respostas para compatibilidade rigorosa com o SDK da OpenAI
 - Normalização de funções (developer→system, system→user) para compatibilidade entre fornecedores
 - Conversão de saídas estruturadas (json_schema → Gemini responseSchema)
-- Persistência local de fornecedores, chaves, aliases, combinações, definições e preços (122 módulos de BD)
+- Persistência local de fornecedores, chaves, aliases, combinações, definições e preços (213 módulos de BD)
 - Acompanhamento da utilização/custos e registo de pedidos
 - Sincronização opcional na cloud para sincronização entre dispositivos/estados
 - Lista de permissões/bloqueios de IP para controlo do acesso à API

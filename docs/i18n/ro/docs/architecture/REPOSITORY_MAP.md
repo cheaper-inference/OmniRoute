@@ -265,7 +265,7 @@ Module de nivel superior care merită cunoscute:
 | Cale                  | Scop                                                                                                                              |
 | --------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | `db/core.ts`          | `getDbInstance()` singleton (înregistrare WAL )                                                                                   |
-| `db/migrations/`      | Migrații `.sql` numerotate, idempotente (236 de fișiere la momentul scrierii; numerotarea `check-migration-numbering.mjs` guards) |
+| `db/migrations/`      | Migrații `.sql` numerotate, idempotente (281 de fișiere la momentul scrierii; numerotarea `check-migration-numbering.mjs` guards) |
 | `db/migrationRunner/` | alergător de migrație                                                                                                             |
 | `db/adapters/`        | adaptoare driver SQLite (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                         |
 | `db/repositories/`    | Implementări ale depozitului SQLite (combo, presetări pentru teren de joacă, configurație de rutare)                              |

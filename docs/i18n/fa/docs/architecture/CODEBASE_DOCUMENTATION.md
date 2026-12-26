@@ -348,7 +348,7 @@ v1/
 `syncTokens.ts`، `tierConfig.ts`، `upstreamProxy.ts`، `versionManager.ts`،
 `webhooks.ts`.
 
-پوشهٔ `migrations/` شامل 168 فایل نسخهبندیشدهٔ `.sql` است (idempotent و تراکنشی) و
+پوشهٔ `migrations/` شامل 281 فایل نسخهبندیشدهٔ `.sql` است (idempotent و تراکنشی) و
 هنگام راهاندازی توسط `migrationRunner.ts` اجرا میشود.
 
 جدولهای ایجادشده در تمام migrationها (در مجموع 123 جدول):

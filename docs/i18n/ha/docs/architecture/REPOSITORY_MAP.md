@@ -265,7 +265,7 @@ Manyan kayayyaki masu daraja da ya kamata a sani:
 | Hanya                 | Manufar                                                                                                                        |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | `db/core.ts`          | `getDbInstance()` singleton (WAL journaling)                                                                                   |
-| `db/migrations/`      | An ƙidaya, ƙauran `.sql` masu ƙarfi (fayilolin 236 a lokacin rubutawa; lambar masu gadin `check-migration-numbering.mjs` )     |
+| `db/migrations/`      | An ƙidaya, ƙauran `.sql` masu ƙarfi (fayilolin 281 a lokacin rubutawa; lambar masu gadin `check-migration-numbering.mjs` )     |
 | `db/migrationRunner/` | Mai gudun hijira                                                                                                               |
 | `db/adapters/`        | adaftar direban SQLite (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                       |
 | `db/repositories/`    | aiwatar da ma'ajiyar SQLite (combos, saitattun filin wasa, saiti na hanya)                                                     |

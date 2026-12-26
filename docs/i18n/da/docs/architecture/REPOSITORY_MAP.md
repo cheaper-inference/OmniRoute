@@ -265,7 +265,7 @@ Top-niveau moduler værd at vide:
 | Sti                   | Formål                                                                                                                       |
 | --------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | `db/core.ts`          | `getDbInstance()` singleton (WAL journaling)                                                                                 |
-| `db/migrations/`      | Nummererede, idempotente `.sql` -migreringer (236 filer i skrivende stund; `check-migration-numbering.mjs` -vagtnummerering) |
+| `db/migrations/`      | Nummererede, idempotente `.sql` -migreringer (281 filer i skrivende stund; `check-migration-numbering.mjs` -vagtnummerering) |
 | `db/migrationRunner/` | Migrationsløber                                                                                                              |
 | `db/adapters/`        | SQLite driver adaptere (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                     |
 | `db/repositories/`    | SQLite -depotimplementeringer (kombinationer, legepladsforudindstillinger, routingkonfiguration)                             |

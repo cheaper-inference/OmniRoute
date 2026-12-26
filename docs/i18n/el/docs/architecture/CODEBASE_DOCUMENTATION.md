@@ -345,7 +345,7 @@ Modules τομέων (καθένα διαχειρίζεται έναν ή περ
 `syncTokens.ts`, `tierConfig.ts`, `upstreamProxy.ts`, `versionManager.ts`,
 `webhooks.ts`.
 
-Το `migrations/` περιέχει 168 αρχεία `.sql` με εκδόσεις (ειδωλοδύναμα, συναλλακτικά) και
+Το `migrations/` περιέχει 281 αρχεία `.sql` με εκδόσεις (ειδωλοδύναμα, συναλλακτικά) και
 εκτελείται από το `migrationRunner.ts` κατά την εκκίνηση.
 
 Πίνακες που δημιουργούνται σε όλες τις migrations (123 συνολικά):

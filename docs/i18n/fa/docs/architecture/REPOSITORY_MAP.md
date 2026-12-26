@@ -265,7 +265,7 @@ src/
 | مسیر                  | هدف                                                                                                                      |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------ |
 | `db/core.ts`          | `getDbInstance()` singleton (WAL journaling)                                                                             |
-| `db/migrations/`      | مهاجرتهای `.sql` شمارهدار و بیتوان (236 فایل در زمان نگارش، شمارهگذاری نگهبانان `check-migration-numbering.mjs` )        |
+| `db/migrations/`      | مهاجرتهای `.sql` شمارهدار و بیتوان (281 فایل در زمان نگارش، شمارهگذاری نگهبانان `check-migration-numbering.mjs` )        |
 | `db/migrationRunner/` | دونده مهاجرت                                                                                                             |
 | `db/adapters/`        | آداپتورهای درایور SQLite (better-sqlite3، node:sqlite، bun:sqlite، sql.js)                                               |
 | `db/repositories/`    | پیاده سازی مخزن SQLite (ترکیب ها، ایستگاه های پیش تنظیم زمین بازی، پیکربندی مسیریابی)                                    |

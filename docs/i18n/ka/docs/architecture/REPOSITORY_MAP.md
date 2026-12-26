@@ -265,7 +265,7 @@ API მარშრუტები მიჰყვება `Route → CORS → 
 | ბილიკი                | მიზანი                                                                                                                              |
 | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | `db/core.ts`          | `getDbInstance()` singleton (WAL journaling)                                                                                        |
-| `db/migrations/`      | დანომრილი, idempotent `.sql` მიგრაცია (236 ფაილი წერის დროს; `check-migration-numbering.mjs` მცველების ნუმერაცია)                   |
+| `db/migrations/`      | დანომრილი, idempotent `.sql` მიგრაცია (281 ფაილი წერის დროს; `check-migration-numbering.mjs` მცველების ნუმერაცია)                   |
 | `db/migrationRunner/` | მიგრაციის მორბენალი                                                                                                                 |
 | `db/adapters/`        | SQLite დრაივერის გადამყვანები (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                     |
 | `db/repositories/`    | SQLite საცავის იმპლემენტაციები (კომბოები, სათამაშო მოედნის წინასწარ პარამეტრები, მარშრუტიზაციის კონფიგურაცია)                       |

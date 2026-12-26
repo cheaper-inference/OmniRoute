@@ -272,7 +272,7 @@ Top-level modules worth knowing:
 | Path                  | Purpose                                                                                                                     |
 | --------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | `db/core.ts`          | `getDbInstance()` singleton (WAL journaling)                                                                                |
-| `db/migrations/`      | Numbered, idempotent `.sql` migrations (236 files at the time of writing; `check-migration-numbering.mjs` guards numbering) |
+| `db/migrations/`      | Numbered, idempotent `.sql` migrations (281 files at the time of writing; `check-migration-numbering.mjs` guards numbering) |
 | `db/migrationRunner/` | Migration runner                                                                                                            |
 | `db/adapters/`        | SQLite driver adapters (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                    |
 | `db/repositories/`    | SQLite repository implementations (combos, playground presets, routing config)                                              |
