@@ -134,6 +134,27 @@ export async function buildStandaloneManifest(rootDir) {
   return { version: MANIFEST_VERSION, entries: manifestEntries };
 }
 
+function verifySymlink(rootDir, entry, abs, stat, errors) {
+  if (!stat.isSymbolicLink()) {
+    errors.push(`${entry.path}: expected symlink, found regular entry`);
+  } else {
+    // Normalize BOTH sides before comparing: the manifest's recorded
+    // value is already relative for a tree built after #11979, but an
+    // older manifest (or a restoring OS that still hands back an
+    // absolute string) is re-anchored here too, so the comparison never
+    // depends on which machine happened to produce which string.
+    const actual = normalizeSymlinkTarget(rootDir, entry.path, fs.readlinkSync(abs));
+    const expected = normalizeSymlinkTarget(rootDir, entry.path, entry.symlink);
+    if (!actual.ok) {
+      errors.push(`${entry.path}: ${actual.reason}`);
+    } else if (!expected.ok) {
+      errors.push(`${entry.path}: manifest ${expected.reason}`);
+    } else if (actual.value !== expected.value) {
+      errors.push(`${entry.path}: symlink target ${actual.value} != ${expected.value}`);
+    }
+  }
+}
+
 /**
  * Verify a restored tree against a manifest built by `buildStandaloneManifest`.
  * Checks existence, size, and content hash of every entry, plus that no
@@ -157,24 +178,7 @@ export async function verifyStandaloneManifest(rootDir, manifest) {
       continue;
     }
     if (entry.symlink !== undefined) {
-      if (!stat.isSymbolicLink()) {
-        errors.push(`${entry.path}: expected symlink, found regular entry`);
-      } else {
-        // Normalize BOTH sides before comparing: the manifest's recorded
-        // value is already relative for a tree built after #11979, but an
-        // older manifest (or a restoring OS that still hands back an
-        // absolute string) is re-anchored here too, so the comparison never
-        // depends on which machine happened to produce which string.
-        const actual = normalizeSymlinkTarget(rootDir, entry.path, fs.readlinkSync(abs));
-        const expected = normalizeSymlinkTarget(rootDir, entry.path, entry.symlink);
-        if (!actual.ok) {
-          errors.push(`${entry.path}: ${actual.reason}`);
-        } else if (!expected.ok) {
-          errors.push(`${entry.path}: manifest ${expected.reason}`);
-        } else if (actual.value !== expected.value) {
-          errors.push(`${entry.path}: symlink target ${actual.value} != ${expected.value}`);
-        }
-      }
+      verifySymlink(rootDir, entry, abs, stat, errors);
       continue;
     }
     if (!stat.isFile()) {
