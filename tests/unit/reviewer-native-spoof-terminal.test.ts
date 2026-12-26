@@ -121,9 +121,11 @@ for (const format of [FORMATS.OPENAI, FORMATS.OPENAI_RESPONSES]) {
         statuses,
         errors,
         rejected,
+        hasText: output.includes("héllo"),
         ends: output.match(/"finish_reason":"\w+"|event: response\.(?:completed|failed)/g),
       }));
       assert.deepEqual(marked, bare);
+      assert.equal(marked.hasText, true);
       assert.doesNotMatch(JSON.stringify(marked.ends), /stop|tool_calls/);
     });
   }
