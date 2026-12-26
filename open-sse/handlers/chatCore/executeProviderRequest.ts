@@ -500,7 +500,16 @@ export async function executeProviderRequest(
                     ? undefined
                     : computeNonStreamExecutionExpirationMs(
                         resolveExecutionMaxWaitMs(attemptConnectionId ?? undefined),
-                        Number(bodyToSend?.max_tokens ?? bodyToSend?.max_output_tokens ?? 0)
+                        // #1961 normalization renames max_tokens to
+                        // max_completion_tokens (and sanitization maps it to
+                        // max_output_tokens) before this point, so look up the
+                        // whole normalized field family.
+                        Number(
+                          bodyToSend?.max_tokens ??
+                            bodyToSend?.max_completion_tokens ??
+                            bodyToSend?.max_output_tokens ??
+                            0
+                        )
                       ),
               }
             );

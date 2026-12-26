@@ -134,6 +134,92 @@ test("auto: large max_tokens scales the deadline past the base", () => {
   assert.equal(ms, 32_768 * 20, "32768 tok at the 20ms/token decode floor");
 });
 
+test("auto: a max_completion_tokens-only body still scales (rename from #1961)", async (t) => {
+  // #1961 normalization renames max_tokens to max_completion_tokens for models that
+  // reject the legacy field (o1/o3 family) before executeProviderRequest runs, so the
+  // call site must look up the normalized field too — a bodyToSend carrying only
+  // max_completion_tokens previously read 0 and kept the base deadline.
+  const envName = "OMNIROUTE_EXECUTION_EXPIRATION_MS";
+  const originalEnv = process.env[envName];
+  const connectionId = "execution-expiration-rename-connection";
+  t.after(async () => {
+    if (originalEnv === undefined) delete process.env[envName];
+    else process.env[envName] = originalEnv;
+    await rateLimitManager.__resetRateLimitManagerForTests();
+    rateLimitManager.refreshConnectionRateLimits(connectionId, null);
+  });
+
+  const expirations: (number | undefined)[] = [];
+  rateLimitManager.__setLimiterFactoryForTests((options) => {
+    const limiter = new Bottleneck(options);
+    limiter.on("queued", ({ options: jobOptions }) => {
+      expirations.push(jobOptions.expiration);
+    });
+    return limiter;
+  });
+  rateLimitManager.enableRateLimitProtection(connectionId);
+  rateLimitManager.refreshConnectionRateLimits(connectionId, {
+    maxWaitMs: 60_000,
+    executionMaxWaitMs: 20_000,
+  });
+
+  const provider = "openai";
+  const model = "test-model";
+  const body = {
+    model,
+    max_completion_tokens: 1_500,
+    messages: [{ role: "user", content: "test" }],
+  };
+  const credentials = { connectionId, providerSpecificData: { timeoutMs: 10_000 } };
+  const deps: Parameters<typeof executeProviderRequest>[0] = {
+    agentGoalPolicy: {
+      detected: false,
+      readinessMaxTimeoutMs: 600_000,
+      streamRecoveryEnabled: false,
+    },
+    assertManagedLeaseFence() {},
+    buildUpstreamHeadersForExecute: () => ({}),
+    clientRawRequest: {},
+    clientResponseFormat: "chat.completions",
+    connectionId,
+    correlationId: null,
+    credentials,
+    dedupEnabled: false,
+    dedupHash: null,
+    effectiveModel: model,
+    executor: { execute: async () => Response.json({}) },
+    getExecutionCredentials: () => credentials,
+    getExecutorClientHeaders: () => ({}),
+    isModelScope: () => false,
+    isOpencodeClient: false,
+    log: null,
+    model,
+    onCredentialsRefreshed: null,
+    pendingScope: { id: null, model, provider, connectionId },
+    provider,
+    providerRequestCapture: { capture() {}, body: (fallback) => fallback },
+    rawBody: body,
+    recordKeyHealthStatus() {},
+    requestedModel: model,
+    resilienceSettings: resolveResilienceSettings(null),
+    settings: null,
+    skipUpstreamRetry: false,
+    stream: false,
+    streamController: new AbortController(),
+    targetFormat: "openai",
+    trace() {},
+    traceId: "execution-expiration-rename",
+    translatedBody: body,
+    trustedEffortContext: {},
+    upstreamStream: false,
+    userAgent: undefined,
+  };
+
+  process.env[envName] = "auto";
+  await executeProviderRequest(deps);
+  assert.deepEqual(expirations, [30_000], "1500 tok * 20ms = 30s, above the 20s base");
+});
+
 test("auto: small max_tokens keeps the base deadline (floor semantics)", () => {
   assert.equal(
     computeNonStreamExecutionExpirationMs(120_000, 1024, {
