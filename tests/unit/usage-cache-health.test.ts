@@ -19,8 +19,8 @@ import { summarizeCacheHealth, type CacheHealthRow } from "@/lib/usage/cacheHeal
 
 function row(
   model: string,
-  cacheRead: number,
-  cacheCreation: number,
+  cacheRead: number | null,
+  cacheCreation: number | null,
   timestamp = "2026-07-28T02:00:00.000Z"
 ): CacheHealthRow {
   return { model, cacheRead, cacheCreation, timestamp };
@@ -55,7 +55,10 @@ test("thrash: repaga o prefixo a cada turno em vez de ler", () => {
   const s = summarizeCacheHealth(rows);
 
   assert.equal(s.verdict, "thrash");
-  assert.ok(s.writeReadRatio > 1, "razão write/read acima de 1 é a assinatura do thrash");
+  assert.ok(
+    s.writeReadRatio !== null && s.writeReadRatio > 1,
+    "razão write/read acima de 1 é a assinatura do thrash"
+  );
   assert.equal(s.warmCalls, 0);
 });
 
@@ -91,8 +94,10 @@ test("quebra por modelo — Opus e Sonnet na mesma janela têm saúde diferente"
   const byModel = Object.fromEntries(s.byModel.map((m) => [m.model, m]));
 
   assert.equal(s.byModel.length, 2);
+  const opusRatio = byModel["claude-opus-4-8"].writeReadRatio;
+  const sonnetRatio = byModel["claude-sonnet-5"].writeReadRatio;
   assert.ok(
-    byModel["claude-opus-4-8"].writeReadRatio > byModel["claude-sonnet-5"].writeReadRatio,
+    opusRatio !== null && sonnetRatio !== null && opusRatio > sonnetRatio,
     "o modelo problemático tem de se destacar no relatório"
   );
   // Ordenado pelo pior primeiro: é o que o operador precisa ver de cara.
@@ -121,25 +126,140 @@ test("janela vazia não divide por zero nem inventa veredicto", () => {
 });
 
 test("tolera linhas com null vindas do banco (colunas são nullable)", () => {
-  const rows = [
-    { model: "claude-sonnet-5", cacheRead: null, cacheCreation: 5000, timestamp: "x" },
-    { model: "claude-sonnet-5", cacheRead: 5000, cacheCreation: null, timestamp: "x" },
-  ] as unknown as CacheHealthRow[];
+  const rows = [row("claude-sonnet-5", null, 5000), row("claude-sonnet-5", 5000, null)];
 
   const s = summarizeCacheHealth(rows);
 
   assert.equal(s.cacheReadTotal, 5000);
   assert.equal(s.cacheWriteTotal, 5000);
   assert.equal(s.totalCalls, 2);
+  assert.equal(s.unclassifiedCalls, 2);
+  assert.equal(s.cacheReadUnreportedCalls, 1);
+  assert.equal(s.cacheWriteUnreportedCalls, 1);
+  assert.equal(s.warmCalls + s.coldCalls + s.rewriteCalls + s.uncachedCalls, 0);
+  assert.equal(s.verdict, "no-data");
+});
+
+test("missing counters are unclassified while explicit zero remains uncached", () => {
+  const missing = summarizeCacheHealth([row("m", null, null)]);
+  const zero = summarizeCacheHealth([row("m", 0, 0)]);
+
+  assert.equal(missing.uncachedCalls, 0);
+  assert.equal(missing.unclassifiedCalls, 1);
+  assert.equal(missing.cacheReadUnreportedCalls, 1);
+  assert.equal(missing.cacheWriteUnreportedCalls, 1);
+  assert.equal(missing.verdict, "no-data");
+  assert.equal(zero.uncachedCalls, 1);
+  assert.equal(zero.unclassifiedCalls, 0);
+  assert.equal(zero.cacheReadUnreportedCalls, 0);
+  assert.equal(zero.cacheWriteUnreportedCalls, 0);
+  assert.equal(zero.verdict, "healthy");
+});
+
+test("one reported zero does not establish an uncached call", () => {
+  const s = summarizeCacheHealth([row("m", null, 0), row("m", 0, null)]);
+
+  assert.equal(s.uncachedCalls, 0);
+  assert.equal(s.unclassifiedCalls, 2);
+  assert.equal(s.verdict, "no-data");
+});
+
+test("mixed coverage preserves reported totals and per-model unknown counts", () => {
+  const s = summarizeCacheHealth([
+    row("complete", 800, 50),
+    row("partial", null, 100),
+    row("partial", 300, null),
+    row("complete", 0, 0),
+  ]);
+  const models = Object.fromEntries(s.byModel.map((m) => [m.model, m]));
+
+  assert.equal(s.cacheReadTotal, 1100);
+  assert.equal(s.cacheWriteTotal, 150);
+  assert.equal(s.warmCalls, 1);
+  assert.equal(s.coldCalls, 0);
+  assert.equal(s.uncachedCalls, 1);
+  assert.equal(s.unclassifiedCalls, 2);
+  assert.equal(s.verdict, "healthy");
+  assert.equal(models.partial.unclassifiedCalls, 2);
+  assert.equal(models.partial.cacheReadUnreportedCalls, 1);
+  assert.equal(models.partial.cacheWriteUnreportedCalls, 1);
+  assert.equal(models.complete.unclassifiedCalls, 0);
+  assert.equal(models.complete.cacheReadUnreportedCalls, 0);
+  assert.equal(models.complete.cacheWriteUnreportedCalls, 0);
+});
+
+test("sorts measured ratios first and breaks ties without depending on input order", () => {
+  const rows = [
+    row("z-partial-read", null, 100),
+    row("a-partial-read", null, 100),
+    row("partial-write", 10, null),
+    row("z-measured", 10, 20),
+    row("b-measured", 10, 20),
+    row("a-measured", 20, 40),
+    row("zero", 0, 0),
+  ];
+  const s = summarizeCacheHealth(rows);
+
+  assert.equal(s.writeReadRatio, null);
+  assert.equal(s.cacheReadTotal, 50);
+  assert.equal(s.cacheWriteTotal, 280);
+  assert.equal(s.unclassifiedCalls, 3);
+  assert.deepEqual(
+    s.byModel.map(({ model, writeReadRatio }) => [model, writeReadRatio]),
+    [
+      ["a-measured", 2],
+      ["b-measured", 2],
+      ["z-measured", 2],
+      ["zero", 0],
+      ["a-partial-read", null],
+      ["z-partial-read", null],
+      ["partial-write", null],
+    ]
+  );
+  assert.deepEqual(summarizeCacheHealth([...rows].reverse()).byModel, s.byModel);
+});
+
+test("invalid counters cannot become reported zero or affect classifications", () => {
+  const s = summarizeCacheHealth([
+    row("m", -1, 0),
+    row("m", NaN, 0),
+    row("m", Infinity, 0),
+    row("m", 0, -1),
+    row("m", 0, NaN),
+    row("m", 0, Infinity),
+  ]);
+
+  assert.equal(s.unclassifiedCalls, 6);
+  assert.equal(s.cacheReadUnreportedCalls, 3);
+  assert.equal(s.cacheWriteUnreportedCalls, 3);
+  assert.equal(s.uncachedCalls, 0);
+  assert.equal(s.verdict, "no-data");
+});
+
+test("reported write tiers use the same total and coverage as the write summary", () => {
+  const s = summarizeCacheHealth([
+    { ...row("m", 200, null), cacheCreation5m: 60, cacheCreation1h: 40 },
+  ]);
+
+  assert.equal(s.cacheWriteTotal, 100);
+  assert.equal(s.cacheWriteUnreportedCalls, 0);
+  assert.equal(s.byModel[0].cacheWriteUnreportedCalls, 0);
+  assert.equal(s.unclassifiedCalls, 0);
+  assert.equal(s.warmCalls, 1);
+});
+
+test("unreported writes do not insert fabricated zeros into write percentiles", () => {
+  const s = summarizeCacheHealth([row("m", 100, 25), row("m", 100, null), row("m", 100, null)]);
+
+  assert.equal(s.writeP50, 25);
+  assert.equal(s.writeP90, 25);
+  assert.equal(s.cacheWriteUnreportedCalls, 2);
 });
 
 test("o limiar de 'heavy' acompanha a janela em vez de ser um número mágico fixo", () => {
   // Conversas pequenas (cache de ~2k) não podem ser julgadas pelo mesmo corte
   // absoluto de uma conversa de 130k, senão nada é 'heavy' e o relatório cala.
-  const pequenas = [
-    ...Array.from({ length: 9 }, () => row("m", 2000, 20)),
-    row("m", 500, 1800),
-  ];
+  const pequenas = [...Array.from({ length: 9 }, () => row("m", 2000, 20)), row("m", 500, 1800)];
 
   const s = summarizeCacheHealth(pequenas);
 

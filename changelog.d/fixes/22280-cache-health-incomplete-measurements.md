@@ -1,0 +1,1 @@
+- Keep incomplete provider cache measurements distinct from reported cache misses, preserve known partial totals, and withhold unsupported cache-health ratios in analytics.
