@@ -2,7 +2,27 @@
   "version": 1,
   "base": "release/v3.8.57",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b50",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.57/b50-322125ae543b",
+    "candidateSha": "322125ae543b829bdb147395679d3c7b24c897c0",
+    "baseSha": "9954be33a7af7ca0b139fca4044253a8ab86e3a3",
+    "treeSha": "1d369c370c5dd94ae0c37f5df027994a2a04f63b",
+    "prs": [
+      {
+        "n": 24131,
+        "head": "c4e6903b496987c3cad472959ee1ec5056e9e979",
+        "title": "test: keep fake upstream events in order and measure only the requested wait",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-26T11:29:50Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-26T11:30:47.788Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "9954be33a7af7ca0b139fca4044253a8ab86e3a3",
@@ -79,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 49,
-    "ciRuns": 49,
+    "batchSeq": 50,
+    "ciRuns": 50,
     "landedPrs": 170,
     "landedBatches": 43,
     "redBatches": 5,
@@ -3244,8 +3264,24 @@
       ],
       "sha": "9954be33a7af7ca0b139fca4044253a8ab86e3a3",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51912777388"
+    },
+    {
+      "at": "2026-12-26T11:30:51.167Z",
+      "type": "batch-started",
+      "batchId": "b50",
+      "prs": [
+        24131
+      ],
+      "sha": "322125ae543b829bdb147395679d3c7b24c897c0",
+      "detail": "1 PR(s) on 9954be33a7af; window 12",
+      "labeledAt": {
+        "24131": "2026-12-26T11:29:50Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51941331664"
     }
   ],
-  "updatedAt": "2026-12-26T07:03:14.509Z",
+  "updatedAt": "2026-12-26T11:30:52.853Z",
   "batchWindow": 12
 }
