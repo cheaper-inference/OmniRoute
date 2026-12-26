@@ -1,0 +1,43 @@
+# Opt-in Docker Hardened Images (DHI) Node runtime for proxy-only deployments.
+# Log in with `docker login dhi.io`, then build with a runner-base image:
+# docker build -f Dockerfile.hardened --build-arg OMNIROUTE_IMAGE=<base-image> -t omniroute:hardened .
+#
+# DHI has no shell, npm, or libsecret. Provider CLIs are not bundled, and
+# npm-based embedded service installs, local keychain reads via libsecret,
+# and subprocesses that require sh (including child_process.exec()) fail.
+# Update by rebuilding and redeploying from the host. The dashboard cannot
+# update this image in place. Skipping check-permissions.sh also skips the
+# data volume writability warning and runtime base-path patching.
+
+ARG OMNIROUTE_IMAGE=ghcr.io/cheaper-inference/omniroute:next
+FROM ${OMNIROUTE_IMAGE} AS app
+
+# This image is the runtime, so its Node ships in the container. 26.15.1 is the first release with
+# the CVE-2026-143945 fix (V8 JSON.parse() use-after-free); tests/unit/build/dockerfile-hardened-dhi.test.mjs
+# keeps the pin from going below it.
+FROM dhi.io/node:26.15.1-debian13@sha256:87cb15582899ad05dd4b3bccfffbbe6e95df242a97b4df87ffd41c19048633b5 AS runner-hardened
+WORKDIR /app
+COPY --from=app --chown=1000:1000 /app /app
+
+LABEL org.opencontainers.image.title="omniroute" \
+  org.opencontainers.image.description="Unified AI proxy — hardened (DHI) runtime, proxy only" \
+  org.opencontainers.image.url="https://omniroute.online" \
+  org.opencontainers.image.source="https://github.com/cheaper-inference/OmniRoute" \
+  org.opencontainers.image.licenses="MIT"
+
+ENV NODE_ENV=production
+ENV PORT=20128
+ENV HOSTNAME=0.0.0.0
+ENV OMNIROUTE_MEMORY_MB=1024
+ENV NODE_OPTIONS="--max-old-space-size=${OMNIROUTE_MEMORY_MB}"
+ENV DATA_DIR=/app/data
+ENV REQUIRE_API_KEY=true
+ENV OMNIROUTE_MIGRATIONS_DIR=/app/migrations
+
+EXPOSE 20128
+USER 1000:1000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=180s --retries=3 \
+  CMD ["node", "healthcheck.mjs"]
+
+CMD ["node", "dev/run-standalone.mjs"]
