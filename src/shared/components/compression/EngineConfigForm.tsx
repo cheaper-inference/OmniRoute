@@ -107,5 +107,3 @@ export function EngineConfigForm({ schema, value, onChange: set }: EngineConfigF
     </div>
   );
 }
-
-export default EngineConfigForm;
