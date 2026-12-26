@@ -71,6 +71,9 @@ export async function dispatchChatWithAffinityEviction(
     args.provider,
     args.credentials?.connectionId
   );
+  // Attribute a local per-target timeout (504 combo_target_timeout) to this connection
+  // so model lockout isolates the stalled account instead of locking every unpinned one.
+  runtimeOptions.comboFirstOutput?.onConnectionSelected?.(args.credentials?.connectionId);
 
   let dispatched: Awaited<ReturnType<typeof executeChatWithBreaker>>;
   try {
