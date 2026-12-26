@@ -8,6 +8,7 @@ import { getActiveSyncedCatalog } from "@/lib/db/models/activeSyncedCatalog";
 import { PROVIDER_MODELS } from "@omniroute/open-sse/config/providerModels";
 import { getRegisteredProviderEffortBaseModelId } from "@omniroute/open-sse/utils/registeredEffortVariants.ts";
 import {
+  hasStoredConnection,
   hasUsableCredentialsForModel,
   getUsableConnectionsForModel,
   isBlockedNoAuthProvider,
@@ -17,6 +18,7 @@ import {
   VISION_BRIDGE_DEFAULTS,
 } from "@/shared/constants/visionBridgeDefaults";
 import { resolveProviderId } from "@/shared/constants/providers";
+import { describersAfter, pickPreferredDescribers } from "./visionBridgeDescribers";
 import {
   isModelLocked,
   getAllModelLockouts,
@@ -29,6 +31,12 @@ export interface VisionModelCandidate {
   averageLatencyMs: number;
   lastUsedAt: number;
   successRate: number;
+  /** Offered for a caption because `PREFERRED_IMAGE_DESCRIBERS` lists it. */
+  preferred: boolean;
+  /** A preferred model whose recent calls mostly failed. */
+  failing: boolean;
+  /** False for a provider that needs no account and that the operator never connected. */
+  connected: boolean;
 }
 
 export interface LatencyRecord {
@@ -62,6 +70,11 @@ export interface VisionBridgeRouterConfig {
    * `hasUsableCredentials` before reuse.
    */
   cacheScope?: string;
+  /**
+   * `"describe"` writes a short caption, so the providers in `PREFERRED_IMAGE_DESCRIBERS` offer
+   * only those models. Left unset for a reroute, where the model answers the whole request.
+   */
+  purpose?: "describe";
 }
 
 /**
@@ -155,6 +168,13 @@ function calculateSuccessRate(modelId: string): number {
   const recentRecords = records.slice(-50); // Last 50 attempts
   const successes = recentRecords.filter((r) => r.success).length;
   return successes / recentRecords.length;
+}
+
+/** True when most of the model's calls in the last five minutes failed. */
+function isMostlyFailing(modelId: string, windowMs: number = 300_000): boolean {
+  const cutoff = Date.now() - windowMs;
+  const recent = (latencyStore.get(modelId) || []).filter((r) => r.timestamp > cutoff);
+  return recent.filter((r) => !r.success).length > recent.length / 2;
 }
 
 /**
@@ -327,10 +347,12 @@ async function cachedModelRemainsAvailable(
  * non-vision backend, which rejects it with an opaque upstream error.
  */
 async function getVisionCapableModels(
-  deps: VisionBridgeRouterDeps = {}
+  deps: VisionBridgeRouterDeps = {},
+  purpose?: VisionBridgeRouterConfig["purpose"]
 ): Promise<VisionModelCandidate[]> {
   const checkCreds = deps.hasUsableCredentials ?? hasUsableCredentialsForModel;
   const isBlockedNoAuth = deps.isBlockedNoAuthProvider ?? isBlockedNoAuthProvider;
+  let describerConnected = false;
   const candidatesByProvider = await Promise.all(
     Object.entries(PROVIDER_MODELS).map(async ([providerAlias, models]) => {
       if (!Array.isArray(models)) return [];
@@ -357,6 +379,17 @@ async function getVisionCapableModels(
       ).filter((model): model is (typeof visionModels)[number] => model !== null);
       if (credentialedModels.length === 0) return [];
 
+      const catalog = await readActiveCatalog(providerAlias, deps);
+      const availableModels = credentialedModels.filter(
+        createCatalogModelPredicate(providerAlias, catalog)
+      );
+
+      // An API key or account without any preferred describer keeps the models it has.
+      const describers =
+        purpose === "describe" ? pickPreferredDescribers(providerAlias, availableModels) : [];
+      const preferred = describers.length > 0;
+      describerConnected ||= preferred;
+
       // (#12111) A healthy provider connection does not mean every model on
       // it is servable: chatCore.ts locks one specific model for 120s on a
       // 404 while leaving the connection active, so the credential check
@@ -364,19 +397,16 @@ async function getVisionCapableModels(
       // connection for this provider.
       const usableModels = (
         await Promise.all(
-          credentialedModels.map(async (model) =>
+          (preferred ? describers : availableModels).map(async (model) =>
             (await isModelUsableGivenLockouts(providerAlias, model.id, deps)) ? model : null
           )
         )
-      ).filter((model): model is (typeof credentialedModels)[number] => model !== null);
+      ).filter((model): model is (typeof availableModels)[number] => model !== null);
       if (usableModels.length === 0) return [];
 
-      const catalog = await readActiveCatalog(providerAlias, deps);
-      const modelExistsInCatalog = createCatalogModelPredicate(providerAlias, catalog);
+      const connected = purpose !== "describe" || (await hasStoredConnection(providerAlias));
 
-      const candidates = usableModels.map((model): VisionModelCandidate | null => {
-        if (!modelExistsInCatalog(model)) return null;
-
+      return usableModels.map((model): VisionModelCandidate => {
         const fullModelId = `${providerAlias}/${model.id}`;
 
         let priority = 100;
@@ -390,6 +420,11 @@ async function getVisionCapableModels(
           priority = 75;
         }
 
+        // The list is short, so a failing describer is never dropped. It waits behind Gemini and
+        // Vertex, ahead of everyone else, and gets its place back within five minutes.
+        const failing = preferred && isMostlyFailing(fullModelId);
+        if (failing) priority += 10;
+
         return {
           modelId: model.id,
           fullName: fullModelId,
@@ -397,16 +432,18 @@ async function getVisionCapableModels(
           averageLatencyMs: calculateAverageLatency(fullModelId),
           lastUsedAt: 0,
           successRate: calculateSuccessRate(fullModelId),
+          preferred,
+          failing,
+          connected,
         };
       });
-
-      return candidates.filter(
-        (candidate): candidate is VisionModelCandidate => candidate !== null
-      );
     })
   );
 
-  return candidatesByProvider.flat();
+  // With a preferred describer's provider connected, the image stays with the providers the
+  // operator set up, also while that provider cannot take the call.
+  const candidates = candidatesByProvider.flat();
+  return describerConnected ? candidates.filter((candidate) => candidate.connected) : candidates;
 }
 
 /**
@@ -422,7 +459,7 @@ function selectBestModel(
     if (config.excludedModels.includes(c.modelId)) return false;
 
     // Exclude models with poor success rate (< 50%)
-    if (c.successRate < 0.5) return false;
+    if (!c.preferred && c.successRate < 0.5) return false;
 
     return true;
   });
@@ -496,7 +533,8 @@ function getVisionSelectionCacheKey(config: VisionBridgeRouterConfig): string {
     config.excludedModels.length > 0
       ? `excl:${[...config.excludedModels].sort().join(",")}`
       : "default";
-  return config.cacheScope ? `scope:${config.cacheScope}|${baseCacheKey}` : baseCacheKey;
+  const purposeKey = config.purpose ? `${config.purpose}|${baseCacheKey}` : baseCacheKey;
+  return config.cacheScope ? `scope:${config.cacheScope}|${purposeKey}` : purposeKey;
 }
 
 function hasRecentNoCandidate(cacheKey: string, negative: Map<string, number>): boolean {
@@ -522,6 +560,7 @@ function getVisionSelectionFlightKey(config: VisionBridgeRouterConfig): string |
   if (config.noCandidateCacheTtlMs === 0 || !numbers.every(Number.isFinite)) return null;
   return JSON.stringify([
     config.cacheScope ?? null,
+    config.purpose ?? null,
     config.fixedModel ?? null,
     [...config.excludedModels].sort(),
     ...numbers,
@@ -661,7 +700,7 @@ async function selectAndCacheVisionModel(
   negative: Map<string, number>
 ): Promise<string | null> {
   // Get all vision-capable candidates
-  const candidates = await getVisionCapableModels(deps);
+  const candidates = await getVisionCapableModels(deps, config.purpose);
 
   // Select best model
   const best = selectBestModel(candidates, config);
@@ -695,13 +734,14 @@ export async function getFallbackModels(
   deps: VisionBridgeRouterDeps = {}
 ): Promise<string[]> {
   const fullConfig = { ...DEFAULT_ROUTER_CONFIG, ...config };
-  const candidates = await getVisionCapableModels(deps);
+  const all = await getVisionCapableModels(deps, fullConfig.purpose);
+  const candidates = fullConfig.purpose === "describe" ? describersAfter(excludeModel, all) : all;
 
   const filtered = candidates.filter(
     (c) =>
       c.fullName !== excludeModel &&
       !fullConfig.excludedModels.includes(c.fullName) &&
-      c.successRate >= 0.5
+      (c.preferred || c.successRate >= 0.5)
   );
 
   // The default goes first: it answers without reasoning, while the flagships reason first and

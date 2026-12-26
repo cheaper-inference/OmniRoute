@@ -110,6 +110,23 @@ Flow:
 Forced modes short-circuit **before** the auto heuristic runs; `auto` behavior
 is byte-identical to the pre-PR-1 guardrail.
 
+#### Describe model choice (`visionBridgeDescribers.ts`)
+
+The configured model (`modalityBridgeVisionModel`, or the default) is called first
+when its provider has a usable connection. When it has none, the bridge picks a
+model by itself: OpenAI and Anthropic offer only the models listed for them in
+`PREFERRED_IMAGE_DESCRIBERS`, cheapest first, and any other provider offers all its
+vision models. Video frames follow the same choice. A reroute does not, because
+there the model answers the whole request.
+
+When a call fails, the bridge tries the models listed for that provider, then the
+other listed provider if it is connected, and stops there: three calls per image at
+most. While everything a listed provider offers keeps failing, later images go to
+any other connected provider. A provider that needs no account, such as a local CLI,
+gets an image only if the operator connected it or if no listed provider is
+connected. A connection whose key was refused does not count as connected. A listed
+model that fails gets its place back five minutes later.
+
 #### API-key scope (`visionBridgeKeyScope.ts`)
 
 When the caller's API key restricts `allowedConnections`, quota pools
@@ -265,7 +282,8 @@ links Image-to-Text and Speech-to-Text workflows to the corresponding Modality
 Bridge tabs without removing the existing Speech-to-Text playground.
 
 **Self-loop admission bypass:** when the describe call routes through OmniRoute's
-own `/v1` self-loop (non-standard provider model), the sub-request sends
+own `/v1` self-loop (a non-standard provider model, or an OpenAI or Anthropic model
+with no key in the environment), the sub-request sends
 `x-omniroute-admission-bypass: internal` and is authenticated with the resolved
 self-loop credential — the local `sk_omniroute` sentinel in local mode, or the
 operator-configured `OMNIROUTE_API_KEY` / `ROUTER_API_KEY` env key (#1350) so

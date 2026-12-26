@@ -7,6 +7,7 @@ import { fetchRemoteImage } from "@/shared/network/remoteImageFetch";
 import { getGuardedDispatcher } from "@omniroute/open-sse/utils/connectGuardDispatcher";
 import { getResolvedModelCapabilities, supportsMaxTokens } from "@/lib/modelCapabilities";
 import { getRuntimePorts } from "@/lib/runtime/ports";
+import { getMaxEffortWhenThinkingDisabled } from "@/shared/constants/modelSpecs";
 import { resolveSelfLoopBearer } from "@/shared/middleware/chatBodyAdmission";
 import { ownListenerSelfHopToken, SELF_HOP_HEADER } from "@omniroute/open-sse/utils/selfHop";
 import { getBestVisionModel, getFallbackModels, recordLatency } from "./visionBridgeRouter";
@@ -23,6 +24,8 @@ const PROVIDER_API_KEY_MAP: Record<string, string> = {
   google: "GOOGLE_API_KEY",
   openai: "OPENAI_API_KEY",
 };
+
+const OPENAI_BASE_URL = "https://api.openai.com/v1";
 
 // Providers whose wire format is Anthropic Messages ("claude"). Anthropic
 // accepts `source: { type: "url" }` for images, but most claude-format backends
@@ -90,8 +93,8 @@ export function resolveProviderApiKey(model: string, explicitKey?: string): stri
  *      the model uses a known OmniRoute-internal provider (e.g. `kr/`, `if/`,
  *      `pol/`, `groq/`, etc.) instead of a direct OpenAI/Anthropic endpoint.
  *   4. `https://api.openai.com/v1` (fallback when the model is `openai/*` or
- *      unprefixed — works only when the operator actually has an OpenAI
- *      account and OPENAI_API_KEY set)
+ *      unprefixed; without an API key in the environment, `callVisionModelSingle`
+ *      uses the self-loop instead)
  *
  * @param model - Optional model identifier used to detect non-standard providers
  *                that require OmniRoute self-loop routing.
@@ -114,7 +117,27 @@ export function resolveVisionBridgeBaseUrl(model?: string): string {
     }
   }
 
-  return "https://api.openai.com/v1";
+  return OPENAI_BASE_URL;
+}
+
+/**
+ * True when a direct call to OpenAI or Anthropic would carry no key. The key may be saved in a
+ * dashboard connection, which only OmniRoute's own listener reads. An operator URL is still
+ * called directly: a local server may need no key.
+ */
+function lacksDirectKey(model: string, apiKey: string): boolean {
+  if (apiKey) return false;
+  if (model.startsWith("anthropic/")) return !process.env.ANTHROPIC_API_URL;
+  return resolveVisionBridgeBaseUrl(model) === OPENAI_BASE_URL;
+}
+
+/**
+ * True for an Anthropic model that reasons by default and accepts `thinking: disabled`. Reasoning
+ * counts toward `max_tokens` and can leave no room for the description.
+ */
+function canTurnThinkingOff(model: string): boolean {
+  const [provider, id] = model.split("/");
+  return provider === "anthropic" && getMaxEffortWhenThinkingDisabled(id) !== null;
 }
 
 /** True when `baseUrl` is this OmniRoute instance's own loopback listener. */
@@ -444,6 +467,7 @@ export async function callVisionModel(
   }
 
   ({ routerConfig, deps } = applyVisionKeyScope(config.keyScope, routerConfig, deps));
+  routerConfig = { ...routerConfig, purpose: "describe" };
 
   // Auto-select the best vision model. `deps` is the router's existing
   // injectable credential-check seam — without forwarding it, tests (and any
@@ -735,7 +759,11 @@ async function callVisionModelSingle(
   // backends reject).
   // A key-scoped describe always goes through the self-loop: direct provider
   // calls with operator env keys would bypass the key's connection policy.
-  const routeThroughOmniRoute = config.routeThroughOmniRoute === true || Boolean(config.keyScope);
+  // So does a call with no key to send, which the provider would refuse with a 401.
+  const routeThroughOmniRoute =
+    config.routeThroughOmniRoute === true ||
+    Boolean(config.keyScope) ||
+    lacksDirectKey(config.model, resolvedApiKey);
   const isAnthropic = !routeThroughOmniRoute && config.model.startsWith("anthropic/");
   const requiresBase64 = isAnthropic || isClaudeWireFormatModel(config.model);
 
@@ -795,6 +823,7 @@ async function callVisionModelSingle(
             },
           ],
           max_tokens: 300,
+          ...(canTurnThinkingOff(config.model) ? { thinking: { type: "disabled" } } : {}),
         }),
       });
     } else {
@@ -870,7 +899,10 @@ async function callVisionModelSingle(
         ownListener || supportsMaxTokens(config.model) ? "max_tokens" : "max_completion_tokens";
       // Reasoning counts toward that limit and can leave no room for the description.
       const { supportedThinkingEfforts } = getResolvedModelCapabilities(config.model);
-      const canSkipReasoning = supportedThinkingEfforts?.includes("none");
+      const canSkipReasoning =
+        supportedThinkingEfforts?.includes("none") ||
+        // Our own listener sends `none` to Anthropic as `thinking: disabled`.
+        (ownListener && canTurnThinkingOff(config.model));
 
       response = await fetchImpl(`${baseUrl}/chat/completions`, {
         method: "POST",

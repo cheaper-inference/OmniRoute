@@ -686,7 +686,7 @@ export class VisionBridgeGuardrail extends BaseGuardrail {
     let describeModel = config.model;
     if (keyScope) {
       const scopedModel = await getBestVisionModel(
-        { fixedModel: config.model, ...scopedRouterConfig },
+        { fixedModel: config.model, purpose: "describe", ...scopedRouterConfig },
         { hasUsableCredentials: scopedCheckCreds }
       );
       if (!scopedModel) {
