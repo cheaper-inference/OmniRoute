@@ -38,10 +38,18 @@ export function lastEventName(lines: string[]): string {
   return "";
 }
 
-/** True for an event of the turn itself, or for an error that ends it. */
+/** True for the name of an event of the turn itself, or of an error that ends it. */
+function isTurnEvent(name: string): boolean {
+  return name === "error" || TURN_EVENTS.has(name);
+}
+
 export function isClaudeTurnPayload(payload: JsonPayload | null): boolean {
-  const type = payload?.type;
-  return typeof type === "string" && (type === "error" || TURN_EVENTS.has(type));
+  return typeof payload?.type === "string" && isTurnEvent(payload.type);
+}
+
+/** A line outside the SSE fields. It can be a bare provider error (#23768). */
+function hasLooseLine(lines: string[]): boolean {
+  return lines.some((line) => !CONTROL_LINE_RE.test(line.trim()));
 }
 
 function parseJson(text: string): unknown {
@@ -72,12 +80,14 @@ function untypedVerdict(name: string, lines: string[], payload: JsonPayload): Cl
       payload: { ...payload, type: "error" },
     };
   }
+  if (carriesForeignContent(payload)) return INVALID;
   if (name === "ping") return { kind: "pass", lines, payload: { type: "ping" } };
   if (name === "message_stop") return { kind: "stop", lines, payload: { ...payload, type: name } };
   if (TURN_EVENTS.has(name)) return { kind: "pass", lines, payload: { ...payload, type: name } };
-  if (carriesForeignContent(payload)) return INVALID;
-  // Usage or cost that a gateway adds. `done` is the object form of `[DONE]`.
-  return payload.done === true ? IGNORE : { kind: "pass", lines, payload };
+  // The object form of `[DONE]`.
+  if (payload.done === true) return hasLooseLine(lines) ? INVALID : IGNORE;
+  // Usage or cost that a gateway adds.
+  return { kind: "pass", lines, payload };
 }
 
 /**
@@ -100,11 +110,10 @@ export function judgeClaudeFrame(lines: string[], rawDataLines: string[]): Claud
     .trim();
   const parsed = data ? parseJson(data) : undefined;
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-    // Broken JSON is lost content. So is a turn event without data. A loose line next to a
-    // meaningless one can be a bare provider error (#23768).
-    const looseLine = lines.some((line) => !CONTROL_LINE_RE.test(line.trim()));
-    const readable = data === "" ? !TURN_EVENTS.has(name) : name === "" || name === "ping";
-    return looseLine || !readable || /^[{[]/.test(data) ? INVALID : IGNORE;
+    // Broken JSON is lost content. So is a turn event without data, and an error without data is
+    // still a failure.
+    const readable = data === "" ? !isTurnEvent(name) : name === "" || name === "ping";
+    return hasLooseLine(lines) || !readable || /^[{[]/.test(data) ? INVALID : IGNORE;
   }
 
   const payload = parsed as JsonPayload;

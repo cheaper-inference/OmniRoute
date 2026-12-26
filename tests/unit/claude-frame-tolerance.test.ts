@@ -236,6 +236,22 @@ const REJECTED: Record<string, string> = {
   "a bare error in the [DONE] frame": complete + '{"error":{"message":"busy"}}\n' + done,
   "a stream with only [DONE]": done,
   "a stream with only pings and text": "event: ping\ndata: {}\n\ndata: keep-alive\n\n",
+  "an error event with empty data": complete + "event: error\ndata:\n\n",
+  "an error event that only carries [DONE]": start + text + "event: error\n" + done,
+  "a bare error in the {done:true} frame":
+    complete + '{"error":{"message":"busy"}}\ndata: {"done":true}\n\n',
+  "OpenAI content named as a ping":
+    start +
+    'event: ping\ndata: {"choices":[{"index":0,"delta":{"content":"lost"}}]}\n\n' +
+    text +
+    endTurn +
+    stop,
+  "Gemini content named as a content event":
+    start +
+    'event: content_block_delta\ndata: {"candidates":[{"content":{"parts":[{"text":"lost"}]}}]}\n\n' +
+    text +
+    endTurn +
+    stop,
   "a content event without data":
     start + text + "event: content_block_delta\ndata:\n\n" + endTurn + stop,
   "OpenAI content on the Claude wire":
