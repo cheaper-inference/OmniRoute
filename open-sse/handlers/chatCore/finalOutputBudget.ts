@@ -222,7 +222,7 @@ export function enforceFinalOutputTokenBudget({
     // #21840: a rejection whose number sits far above what this body can produce is otherwise
     // undiagnosable from the operator's side. Re-scan only on this (rare) path and log the
     // per-section breakdown plus the guard/raw ratio the calibration applied.
-    const breakdown = estimateFinalInputTokenBreakdown(body);
+    const breakdown = estimateFinalInputTokenBreakdown(body, targetFormat);
     const factor =
       breakdown.total > 0
         ? (outputBudget.estimatedInputTokens / breakdown.total).toFixed(2)

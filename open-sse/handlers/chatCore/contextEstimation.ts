@@ -80,12 +80,22 @@ function countedChatInputItem(item: unknown): unknown[] {
 }
 
 /**
- * Responses `input` items as the target receives them. Only a Responses target gets every
- * item as is; every other target goes through the Responses to Chat translation. An unknown
- * target keeps every item.
+ * Match codex-rs/core/src/context_manager/history.rs::estimate_reasoning_length:
+ * base64 expands the payload and each item includes a fixed envelope. Keep the
+ * remaining length for the normal chars/token estimate, including plaintext
+ * and summary fields at full size. This projection never goes on the wire.
  */
+function countedNativeInputItem(item: unknown): unknown {
+  const record = asJsonRecord(item);
+  if (record?.type !== "reasoning" || typeof record.encrypted_content !== "string") return item;
+  const encoded = record.encrypted_content;
+  const estimatedLength = Math.max(0, Math.floor((encoded.length * 3) / 4) - 650);
+  return { ...record, encrypted_content: encoded.slice(0, estimatedLength) };
+}
+
 function countedResponsesInput(input: unknown[], targetFormat?: string | null): unknown[] {
-  if (!targetFormat || targetFormat === FORMATS.OPENAI_RESPONSES) return input;
+  if (!targetFormat) return input;
+  if (targetFormat === FORMATS.OPENAI_RESPONSES) return input.map(countedNativeInputItem);
   return input.flatMap(countedChatInputItem);
 }
 

@@ -342,3 +342,72 @@ test("#20431: every item type the count leaves out is one the Chat translation d
     assert.equal(JSON.stringify(result.messages).includes("UNIQUE_DROPPED_PAYLOAD"), false, type);
   }
 });
+
+test("native Responses budgets replayed reasoning by its estimated decoded size", async () => {
+  const { enforceFinalOutputTokenBudget } =
+    await import("../../open-sse/handlers/chatCore/finalOutputBudget.ts");
+  const { estimateFinalInputTokenBreakdownAsync, estimateUnmappedResponsesInputTokens } =
+    await import("../../open-sse/handlers/chatCore/contextEstimation.ts");
+  const { adaptBodyForCompression } =
+    await import("../../open-sse/services/compression/bodyAdapter.ts");
+  const reasoning = Object.freeze({
+    type: "reasoning",
+    encrypted_content: "A".repeat(9000),
+    summary: [{ type: "summary_text", text: "keep this summary" }],
+  });
+  const message = { type: "message", role: "user", content: "x".repeat(1_400_000) };
+  const body = { input: [...Array.from({ length: 370 }, () => reasoning), message] };
+  const format = "openai-responses";
+  const breakdown = estimateFinalInputTokenBreakdown(body, format);
+  const warnings: string[] = [];
+  const budget = (total: number, request = body) =>
+    enforceFinalOutputTokenBudget({
+      body: request,
+      log: { warn: (_scope: string, text: string) => warnings.push(text), info: () => {} },
+      finalEstimatedInputTokens: total,
+      finalContextLimit: 1_050_000,
+      contextWindowChecksDisabled: false,
+      modelOutputCap: null,
+      effectiveInputCap: 1_050_000,
+      provider: "codex",
+      effectiveModel: "gpt-6",
+      sourceFormat: format,
+      targetFormat: format,
+    });
+  assert.equal(budget(estimateTokens(body.input)).ok, false);
+  assert.equal(budget(breakdown.total).ok, true);
+  const oversized = { input: [...body.input, message] };
+  const over = estimateFinalInputTokenBreakdown(oversized, format);
+  assert.equal(budget(over.total, oversized).ok, false);
+  assert.ok(warnings.at(-1)?.includes(`rawTotal=${over.total} guardTotal=${over.total}`));
+  assert.deepEqual(await estimateFinalInputTokenBreakdownAsync(body, format), breakdown);
+  const adapter = adaptBodyForCompression(body);
+  assert.equal(
+    estimateUnmappedResponsesInputTokens(body, adapter, format),
+    breakdown.messages - estimateTokens(adapter.body.messages)
+  );
+  assert.ok(body.input.slice(0, -1).every((item) => item === reasoning));
+});
+
+test("only top-level native reasoning ciphertext gets a size adjustment", () => {
+  const blob = "A".repeat(4_000);
+  const reasoning = { type: "reasoning", encrypted_content: blob, content: "visible".repeat(800) };
+  const other = [
+    { type: "function_call", arguments: JSON.stringify(reasoning) },
+    { type: "compaction", encrypted_content: blob },
+    { type: "reasoning", encrypted_content: { data: blob } },
+  ];
+  const short = { type: "reasoning", encrypted_content: "abc" };
+  const body = { input: [reasoning, short, ...other] };
+  const native = estimateFinalInputTokenBreakdown(body, "openai-responses");
+  assert.equal(
+    native.messages,
+    estimateTokens([
+      { ...reasoning, encrypted_content: "A".repeat(2_350) },
+      { ...short, encrypted_content: "" },
+      ...other,
+    ])
+  );
+  assert.equal(estimateFinalInputTokens(body), estimateTokens(body.input));
+  assert.equal(reasoning.encrypted_content, blob);
+});
