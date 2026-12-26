@@ -57,6 +57,17 @@ describe("QuotaPreflightCard cutoff on the NumberInput adapter", () => {
     expect(container.querySelector(".ci-number-input__unit")?.textContent).toBe("%");
   });
 
+  it("preserves a zero cutoff on load and defaults a missing cutoff after saving", async () => {
+    saved.defaultThresholdPercent = 0;
+    const { input } = await renderCutoff();
+    expect(input.value).toBe("0");
+    fetchMock.mockResolvedValueOnce(json(200, { quotaPreflight: { enabled: true } }));
+    type(input, "40");
+    fireEvent.blur(input);
+    await waitFor(() => expect(input.value).toBe("2"));
+    expect(patches()).toEqual([{ defaultThresholdPercent: 40 }]);
+  });
+
   it("does not save while typing and saves once when the field is left", async () => {
     const { input } = await renderCutoff();
     type(input, "5");

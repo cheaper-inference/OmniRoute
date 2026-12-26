@@ -37,6 +37,17 @@ export default function QuotaPreflightCard() {
   const [cutoffDraft, setCutoffDraft] = useState<number | null | undefined>(undefined);
   const [loadFailed, setLoadFailed] = useState(false);
 
+  function applyPreflight(qp?: Partial<QuotaPreflightSettings>) {
+    if (qp) {
+      setValue({
+        enabled: qp.enabled === true,
+        defaultThresholdPercent: Number(qp.defaultThresholdPercent ?? 2),
+        warnThresholdPercent: Number(qp.warnThresholdPercent ?? 20),
+        providerWindowDefaults: qp.providerWindowDefaults || {},
+      });
+    }
+  }
+
   useEffect(() => {
     let alive = true;
     void (async () => {
@@ -45,15 +56,7 @@ export default function QuotaPreflightCard() {
         if (!resilienceRes.ok) throw new Error(`HTTP ${resilienceRes.status}`);
         const resilience = await resilienceRes.json();
         if (!alive) return;
-        const qp = resilience.quotaPreflight;
-        if (qp) {
-          setValue({
-            enabled: qp.enabled === true,
-            defaultThresholdPercent: Number(qp.defaultThresholdPercent ?? 2),
-            warnThresholdPercent: Number(qp.warnThresholdPercent ?? 20),
-            providerWindowDefaults: qp.providerWindowDefaults || {},
-          });
-        }
+        applyPreflight(resilience.quotaPreflight);
       } catch {
         if (alive) setLoadFailed(true);
       }
@@ -76,15 +79,7 @@ export default function QuotaPreflightCard() {
       if (!res.ok) {
         throw new Error(json?.error?.message || json?.error || `HTTP ${res.status}`);
       }
-      const qp = json.quotaPreflight;
-      if (qp) {
-        setValue({
-          enabled: qp.enabled === true,
-          defaultThresholdPercent: Number(qp.defaultThresholdPercent ?? 2),
-          warnThresholdPercent: Number(qp.warnThresholdPercent ?? 20),
-          providerWindowDefaults: qp.providerWindowDefaults || {},
-        });
-      }
+      applyPreflight(json.quotaPreflight);
     } finally {
       setSaving(false);
     }
