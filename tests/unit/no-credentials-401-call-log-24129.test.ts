@@ -16,6 +16,7 @@ process.env.API_KEY_SECRET = "test-api-key-secret-24129";
 const core = await import("../../src/lib/db/core.ts");
 const apiKeys = await import("../../src/lib/db/apiKeys.ts");
 const modelsDb = await import("../../src/lib/db/models.ts");
+const providersDb = await import("../../src/lib/db/providers.ts");
 const usageHistory = await import("../../src/lib/usage/usageHistory.ts");
 const callLogs = await import("../../src/lib/usage/callLogs.ts");
 const { handleChat } = await import("../../src/sse/handlers/chat.ts");
@@ -280,4 +281,101 @@ test("#24129 preserves #14360 quota-parked skip delegation via recordNoCredentia
   assert.equal(rows.length, 1);
   assert.equal(rows[0].status, 429);
   assert.equal(rows[0].apiKeyId, "key-parked");
+});
+
+test("#24129 skips internal emergency-fallback 401 probe without altering #14360 quota-parked logging", async (t) => {
+  const prevEmergencyFlag = process.env.OMNIROUTE_EMERGENCY_FALLBACK;
+  delete process.env.OMNIROUTE_EMERGENCY_FALLBACK;
+
+  try {
+    const createdKey = await apiKeys.createApiKey("cli-key-ef-24129", "machine-ef-24129");
+    await providersDb.createProviderConnection({
+      provider: "openai",
+      authType: "apikey",
+      name: "openai-402-test",
+      apiKey: "sk-test-402-24129",
+      isActive: true,
+      testStatus: "active",
+    });
+
+    let upstreamCalls = 0;
+    t.mock.method(globalThis, "fetch", async () => {
+      upstreamCalls += 1;
+      return new Response(
+        JSON.stringify({
+          error: {
+            message: "Payment required: insufficient balance",
+            type: "payment_required",
+            code: "payment_required",
+          },
+        }),
+        { status: 402, headers: { "content-type": "application/json" } }
+      );
+    });
+
+    const req = new Request("http://localhost/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        authorization: `Bearer ${createdKey.key}`,
+      },
+      body: JSON.stringify({
+        model: "openai/gpt-4o-mini",
+        stream: false,
+        messages: [{ role: "user", content: "reply with ok" }],
+      }),
+    });
+
+    const response = await handleChat(req);
+    assert.equal(response.status, 402);
+    assert.equal(upstreamCalls, 1);
+
+    // Also confirm #14360 quota-parked delegation still runs even when emergencyFallbackTried is set.
+    const parked = {
+      allRateLimited: true,
+      lastError: "All accounts have exhausted their quota",
+      lastErrorCode: 429,
+    };
+    const parkedRes = handleNoCredentials(parked, null, "ef-parked-provider", "gpt-5", null, null);
+    await recordNoCredentialsRejection(
+      {
+        credentials: parked,
+        lastError: null,
+        lastStatus: null,
+        provider: "ef-parked-provider",
+        model: "gpt-5",
+        response: parkedRes,
+      },
+      {
+        apiKeyInfo: { id: "key-ef-parked" },
+        runtimeOptions: { emergencyFallbackTried: true },
+        isCombo: false,
+      },
+      false
+    );
+
+    const openaiRows = await waitForLogs("openai", 1);
+    const parkedRows = await waitForLogs("ef-parked-provider", 1);
+    assert.equal(openaiRows.length, 1);
+    assert.equal(openaiRows[0].status, 402);
+    assert.equal(parkedRows.length, 1);
+    assert.equal(parkedRows[0].status, 429);
+
+    // Internal emergency fallback to unconfigured nvidia must NOT write a bogus 401 row.
+    const nvidiaRows = await waitForLogs("nvidia", 0);
+    assert.equal(nvidiaRows.length, 0, "emergency-fallback 401 probe must not log to call_logs");
+
+    const history = (await usageHistory.getUsageDb()).data.history as Array<{
+      provider?: string;
+      apiKeyId?: string | null;
+      status?: string;
+    }>;
+    const keyHistory = history.filter((r) => r.apiKeyId === createdKey.id);
+    assert.equal(keyHistory.length, 1, "usage_history must only contain the upstream 402 row");
+    assert.equal(keyHistory[0].provider, "openai");
+    assert.equal(keyHistory[0].status, "402");
+  } finally {
+    if (prevEmergencyFlag === undefined) delete process.env.OMNIROUTE_EMERGENCY_FALLBACK;
+    else process.env.OMNIROUTE_EMERGENCY_FALLBACK = prevEmergencyFlag;
+  }
 });

@@ -29,6 +29,7 @@ export interface ChatRejectionScope {
     comboExecutionKey?: string | null;
     correlationId?: string | null;
     conversationId?: string | null;
+    emergencyFallbackTried?: boolean;
   } | null;
   telemetry?: { startTime?: number } | null;
   comboName?: string | null;
@@ -41,9 +42,6 @@ export interface QuotaParkedSkip {
   lastStatus: number | null;
   provider: string;
   model: string;
-}
-
-export interface NoCredentialsSkip extends QuotaParkedSkip {
   /** Synthesized Response returned by handleNoCredentials (cloned, never consumed). */
   response?: Response | null;
 }
@@ -127,10 +125,10 @@ export function quotaParkedSkipStatus(credentials: unknown, lastStatus: number |
 export async function recordQuotaParkedSkip(
   skip: QuotaParkedSkip,
   scope: ChatRejectionScope
-): Promise<void> {
-  if (scope.isCombo) return;
+): Promise<boolean> {
+  if (scope.isCombo) return false;
   const status = quotaParkedSkipStatus(skip.credentials, skip.lastStatus);
-  if (status === null) return;
+  if (status === null) return false;
   const creds = skip.credentials as ParkedCredentials;
   const errorMsg =
     skip.lastError || (typeof creds.lastError === "string" && creds.lastError) || "Unavailable";
@@ -144,22 +142,14 @@ export async function recordQuotaParkedSkip(
     },
     "quota-parked skip"
   );
+  return true;
 }
 
 async function extractRejectionErrorMessage(response: Response, fallback: string): Promise<string> {
   try {
-    const body = (await response.clone().json()) as {
-      error?: { message?: unknown } | string;
-      message?: unknown;
-    } | null;
-    if (body && typeof body === "object") {
-      if (typeof body.error === "object" && body.error && typeof body.error.message === "string") {
-        const msg = body.error.message.trim();
-        if (msg) return msg;
-      }
-      if (typeof body.error === "string" && body.error.trim()) return body.error.trim();
-      if (typeof body.message === "string" && body.message.trim()) return body.message.trim();
-    }
+    const body = (await response.clone().json()) as { error?: { message?: unknown } } | null;
+    const msg = typeof body?.error?.message === "string" ? body.error.message.trim() : "";
+    if (msg) return msg;
   } catch {
     // Non-JSON or unreadable body — keep fallback.
   }
@@ -170,20 +160,18 @@ async function extractRejectionErrorMessage(response: Response, fallback: string
  * #14360, #24129: record synthesized pre-dispatch refusals returned by
  * `handleNoCredentials` on single-model traffic — both quota-parked skips
  * (429/503) and synthesized 401s (`provider_not_configured` / `allExpired`)
- * when no upstream connection was attempted. Combo targets and post-attempt
- * upstream errors are skipped (the combo-exhausted path or handleChatCore
- * already owns their log row).
+ * when no upstream connection was attempted. Combo targets, internal
+ * emergency-fallback probes, and post-attempt upstream errors are skipped
+ * (the combo-exhausted path or handleChatCore already owns their log row).
  */
 export async function recordNoCredentialsRejection(
-  skip: NoCredentialsSkip,
+  skip: QuotaParkedSkip,
   scope: ChatRejectionScope,
   hadAttempt = false
 ): Promise<void> {
   if (scope.isCombo) return;
-  if (quotaParkedSkipStatus(skip.credentials, skip.lastStatus) !== null) {
-    await recordQuotaParkedSkip(skip, scope);
-    return;
-  }
+  if (await recordQuotaParkedSkip(skip, scope)) return;
+  if (scope.runtimeOptions?.emergencyFallbackTried) return;
   if (hadAttempt || (skip.lastError && skip.lastStatus)) return;
   if (skip.response?.status !== HTTP_STATUS.UNAUTHORIZED) return;
 
