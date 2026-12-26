@@ -447,6 +447,55 @@ test("detectRejectedTopLevelFields reads Mistral's message.detail wrapper", () =
   );
 });
 
+test("only a top-level extra_forbidden rejection makes maxRetries droppable", () => {
+  const rejected = extraForbidden("maxRetries");
+  for (const error of [{ detail: [rejected] }, mistralWrapped([rejected])]) {
+    assert.deepEqual(detectRejectedTopLevelFields(JSON.stringify(error)), ["maxRetries"]);
+  }
+
+  const ignored = JSON.stringify(
+    mistralWrapped([
+      extraForbidden("toolChoice"),
+      extraForbidden("MaxRetries"),
+      { ...rejected, type: "enum" },
+      { ...rejected, type: "literal_error" },
+      { ...rejected, loc: ["body", "messages", 0, "maxRetries"] },
+    ])
+  );
+  assert.deepEqual(detectRejectedTopLevelFields(ignored), []);
+  assert.deepEqual(detectRejectedMessageFields(ignored), []);
+});
+
+test("BaseExecutor.execute retries a wrapped Mistral 422 without maxRetries", async () => {
+  const executor = new SimpleExecutor();
+  const originalFetch = globalThis.fetch;
+  const capturedBodies: Record<string, unknown>[] = [];
+  const kept = { messages: [{ role: "user", content: "hi" }], max_tokens: 5 };
+  const body = { ...kept, maxRetries: 0 };
+
+  globalThis.fetch = async (_url: string | URL | Request, init: RequestInit = {}) => {
+    capturedBodies.push(JSON.parse(String(init.body)));
+    if (capturedBodies.length === 1) {
+      return jsonResponse(mistralWrapped([{ ...extraForbidden("maxRetries"), input: 0 }]), 422);
+    }
+    return jsonResponse({ ok: true }, 200);
+  };
+
+  try {
+    const result = await executor.execute({
+      model: "mistral-small-latest",
+      body,
+      stream: false,
+      credentials: {},
+    });
+    assert.deepEqual(capturedBodies, [body, kept]);
+    assert.equal(body.maxRetries, 0);
+    assert.equal(result.response.status, 200);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("BaseExecutor.execute follows Mistral's wrapped 422 and its top_k 400", async () => {
   const executor = new SimpleExecutor();
   const originalFetch = globalThis.fetch;

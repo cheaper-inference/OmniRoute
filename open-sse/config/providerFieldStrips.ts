@@ -161,7 +161,9 @@ export function detectRejectedTopLevelFields(bodyText: string): string[] {
       continue;
     }
     const name = item.loc[1];
-    if (typeof name !== "string" || !MESSAGE_FIELD_NAME_RE.test(name)) continue;
+    if (typeof name !== "string") continue;
+    // Mistral can reject the client-side retry hint. Keep other camelCase fields untouched.
+    if (!MESSAGE_FIELD_NAME_RE.test(name) && name !== "maxRetries") continue;
     if (NON_STRIPPABLE_TOP_LEVEL_FIELDS.has(name)) continue;
     if (
       item.type === "extra_forbidden" ||
