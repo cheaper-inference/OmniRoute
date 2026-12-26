@@ -1,5 +1,6 @@
 "use client";
 
+import type { ComponentProps } from "react";
 import { useTranslations } from "next-intl";
 import Button from "@/shared/components/Button";
 import Icon from "@/shared/components/Icon";
@@ -9,7 +10,7 @@ import { ChatGptPlanBadge } from "@/shared/components/ChatGptPlanUi";
 import ProviderIcon from "@/shared/components/ProviderIcon";
 import { pickDisplayValue } from "@/shared/utils/maskEmail";
 import { readCookieExpiresAt } from "@/shared/utils/webCookieExpiry";
-import { formatCountdown, type CardStatus } from "../utils";
+import { formatCountdown, type CardStatus, type normalizePlanTier } from "../utils";
 import { translateUsageOrFallback } from "../i18nFallback";
 
 const STATUS_DOT_CLASS: Record<CardStatus, string> = {
@@ -21,10 +22,21 @@ const STATUS_DOT_CLASS: Record<CardStatus, string> = {
 };
 
 interface Props {
-  connection: any;
+  connection: {
+    id: string;
+    provider: string;
+    name?: string | null;
+    displayName?: string | null;
+    email?: string | null;
+    isActive?: boolean | null;
+    authType?: string | null;
+    tokenExpiresAt?: string | null;
+    expiresAt?: string | null;
+    providerSpecificData?: Record<string, unknown> | null;
+  };
   providerLabel: string;
   cardStatus: CardStatus;
-  tierMeta: { key: string; label: string; variant: any };
+  tierMeta: Pick<ReturnType<typeof normalizePlanTier>, "key" | "label" | "variant">;
   resolvedPlan: string | null;
   emailsVisible: boolean;
   hasStaleData: boolean;
@@ -120,7 +132,7 @@ export default function QuotaCardHeader({
                 }
               >
                 <Badge
-                  variant={tierMeta.variant}
+                  variant={tierMeta.variant as ComponentProps<typeof Badge>["variant"]}
                   size="sm"
                   dot
                   className="h-4 px-1.5 py-0 leading-4"
