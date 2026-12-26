@@ -290,8 +290,8 @@ describe("resilience/settings normalize split-guard", () => {
     );
     assert.match(
       source,
-      /resolveResilienceSettings\(\{\s*\.\.\.currentSettings,\s*resilienceSettings:\s*nextSparse\s*,?\s*\}\)/,
-      "PATCH should keep top-level legacy keys when resolving the pruned patch"
+      /resolveResilienceSettings\(\{\s*\.\.\.currentSettings,\s*\.\.\.retryKeys,\s*resilienceSettings:\s*nextSparse\s*,?\s*\}\)/,
+      "PATCH should keep top-level legacy keys, with the retry keys it saves, when resolving the pruned patch"
     );
   });
 

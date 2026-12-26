@@ -3772,7 +3772,7 @@
       "agent-deck": "Agent Deck orkestrator za više agenata",
       "5dive": "5dive — samostalno hostovana flota agenata za kodiranje; jedan profil za autentifikaciju ih sve usmerava na OmniRoute",
       "whycodes": "WhyCodes аутономни CLI агент са основним URL-ом компатибилним са OpenAI",
-      "mistral-vibe": "Mistral Вибе CLI & вибе-ацп агент за кодирање — прилагођени провајдер преко ~/.vibe/config.toml",
+      "mistral-vibe": "Mistral Vibe CLI & vibe-acp агент за кодирање — прилагођени провајдер преко ~/.vibe/config.toml",
       "zed": "Zed уређивач кода — уграђени агент преко OpenAI-компатибилног провајдера"
     },
     "guides": {
