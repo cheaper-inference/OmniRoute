@@ -3129,6 +3129,29 @@
       "stream": "https://dreamprompting.com/api/v1/chat/completions"
     }
   },
+  "droprouter": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://droprouter.com/v1/chat/completions",
+      "stream": "https://droprouter.com/v1/chat/completions"
+    }
+  },
   "duckduckgo-web": {
     "format": "openai",
     "headers": {

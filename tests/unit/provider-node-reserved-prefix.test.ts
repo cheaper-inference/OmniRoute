@@ -316,8 +316,10 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // tombstones (605 → 607), so the count stays and a stale pin still fails closed.
   // renderhour is retired at its operator's request. It served media only, so it was never in
   // the REGISTRY walk: its tombstone adds one prefix (607 → 608).
-  assert.equal(RESERVED_PREFIX_COUNT, 608);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("renderhour"), true);
+  // DropRouter uses the same provider ID and alias (608 → 609).
+  assert.equal(RESERVED_PREFIX_COUNT, 609);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("droprouter"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("tinycms-web"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("tcw"), true);
   assert.equal(isReservedProviderPrefix(" TCW "), true);

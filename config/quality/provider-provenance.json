@@ -2042,7 +2042,8 @@
     "telnyx",
     "wavespeed",
     "mistral-vibe",
-    "deepseek-search"
+    "deepseek-search",
+    "droprouter"
   ],
   "factsByProvider": {
     "nutrient": {
