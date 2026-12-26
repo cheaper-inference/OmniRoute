@@ -114,6 +114,13 @@ async function outsideTestRunner<T>(fn: () => Promise<T>): Promise<T> {
   }
 }
 
+async function underVitest<T>(fn: () => Promise<T>): Promise<T> {
+  return outsideTestRunner(() => {
+    process.env.VITEST = "true";
+    return fn();
+  });
+}
+
 async function withBrowserWindow<T>(fn: () => Promise<T>): Promise<T> {
   const g = globalThis as { window?: unknown };
   g.window = {};
@@ -149,6 +156,15 @@ for (const getter of GETTERS) {
     const fromServer = await outsideTestRunner(() => fetchesStartedBy(getter));
     assert.ok(fromServer >= 1, `${getter.name} did not refresh on the server either`);
     getter.reset();
+  });
+}
+
+for (const getter of GETTERS) {
+  test(`${getter.name}: no background lookup under Vitest`, async () => {
+    getter.reset();
+    const fromVitest = await underVitest(() => fetchesStartedBy(getter));
+    getter.reset();
+    assert.equal(fromVitest, 0, `${getter.name} fetched from a Vitest worker`);
   });
 }
 

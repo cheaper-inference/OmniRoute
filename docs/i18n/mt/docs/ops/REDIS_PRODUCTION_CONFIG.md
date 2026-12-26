@@ -110,15 +110,15 @@ hz 10                                # default; 100 for latency‑sensitive
 activedefrag yes                     # auto‑defragment when fragmentation >10%
 ```
 
-**Kompromess għal `maxmemory-policy allkeys-lru`:** L-entrati tal-cache tal-awtifikazzjoni jistgħu jiġu żgumbrati taħt pressjoni tal-memorja. Dan huwa sikur — `setCachedApiKey` dejjem jerġa 'jippopola fuq miss, u SQLite fallback huwa awtorevoli. L-iskript Lua li jillimita r-rata joħloq ċwievet żgħar li huma ta 'ħajja qasira mid-disinn.
+**Kompromess għal `maxmemory-policy allkeys-lru`:** L-entrati tal-cache tal-awtifikazzjoni jistgħu jiġu żgumbrati taħt pressjoni tal-memorja. Dan huwa sikur — `setCachedApiKey` dejjem jerġa' jimla fuq miss, u SQLite fallback huwa awtorevoli. L-iskript Lua li jillimita r-rata joħloq ċwievet żgħar li huma ta 'ħajja qasira mid-disinn.
 
 ### 3. Docker Compose Settings
 
-Il-prod compose (`docker-compose.prod.yml`) juża `redis:8.6.2-alpine`. Żid:
+Il-prod compose (`docker-compose.prod.yml`) juża `redis:8.8.5-alpine`. Żid:
 
 ```yaml
 redis:
-  image: redis:8.6.2-alpine
+  image: redis:8.8.5-alpine
   command:
     [
       "redis-server",
@@ -197,7 +197,7 @@ flowchart LR
 | `src/lib/db/apiKeys.ts`            | Auth cache — Redis→SQLite fallback                                           |
 | `src/lib/quota/redisQuotaStore.ts` | Klijent Redis separat għal maħżen tal-kwota fakultattiv                      |
 | `src/lib/quota/storeFactory.ts`    | Qlib bejn sewwieqa tal-kwota `sqlite` u `redis`                              |
-| `docker-compose.prod.yml`          | Prod Redis container (immaġni `redis:8.6.2-alpine`)                          |
+| `docker-compose.prod.yml`          | Prod Redis container (immaġni `redis:8.8.5-alpine`)                          |
 | `.env.example`                     | Redis env vars dokumentazzjoni                                               |
 | `src/app/api/local/redis/`         | rotot API għall-orkestrazzjoni tal-kontejners dev                            |
-| `bin/cli/commands/redis.mjs`       | CLI kmandi għall-orkestrazzjoni tal-kontenituri dev                          |
+| `bin/cli/commands/redis.mjs`       | kmandi CLI għall-orkestrazzjoni tal-kontenituri dev                          |

@@ -119,9 +119,9 @@ Se aplică la: blocuri `system`, toate `messages[].content` și `tools[].descrip
 
 Pentru releele Anthropic terțe care acceptă numai trafic „cod Claude real”:
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` în mod implicit
 - Comutatorul „Activați beta de gândire redactată” pe conexiune adaugă `redact-thinking-2026-02-12` atunci când un flux compatibil CC în amonte necesită în mod specific fluxuri de gândire redactate
 - Comutatorul „Activați afișarea de gândire rezumată” pe conexiune stochează `providerSpecificData.requestDefaults.summarizeThinking` și adaugă `display: "summarized"` la CC Solicitări de gândire compatibile care nu au setat deja un mod de afișare
@@ -146,7 +146,7 @@ solicitările Antigravity păstrează textul apelantului octet pentru octet. Omn
 
 ### ⚠️ Risc: `ANTIGRAVITY_CREDITS=always` (hot spot pentru interzicerea contului)
 
-`ANTIGRAVITY_CREDITS=always` (consumat de `open-sse/executors/antigravity.ts`) rute** fiecare** Solicitați prin Antigravity AI Credit Overages (credite Google plătite) în loc să lăsați Google de nivel liber cota lucruri. Acest lucru este documentat ca o caracteristică, dar este** cel mai frecvent raport de încălcare a ToS pe care îl vedem** — mai multe conturi Google Ultra au fost interzise cu `403 / "service disabled for ToS violation" / insufficient_quota` după ce au rulat câteva ore cu `=always`.
+`ANTIGRAVITY_CREDITS=always` (consumat de `open-sse/executors/antigravity.ts`) rute** fiecare** solicitați prin Antigravity AI Credit Overages (credite Google plătite) în loc să lăsați Google’s free-tier cote gate. Acest lucru este documentat ca o caracteristică, dar este** cel mai frecvent raport de încălcare a ToS pe care îl vedem** — mai multe conturi Google Ultra au fost interzise cu `403 / "service disabled for ToS violation" / insufficient_quota` după ce au rulat câteva ore cu `=always`.
 
 Executarea în amonte este activată** partea lui Google** , nimic nu poate împiedica OmniRoute. Numele env var și documentele existente îl fac să sune ca un buton sigur de răsturnat; nu este.
 
@@ -158,8 +158,8 @@ Executarea în amonte este activată** partea lui Google** , nimic nu poate împ
 
 **Postura recomandata:**
 
-1. Păstrați `ANTIGRAVITY_CREDITS=off` implicit, cu excepția cazului în care operatorul acceptă în mod explicit riscul de credit plătit și de executare a contului. `retry` trimite mai întâi cererea normală și injectează credite cel mult o dată după o cotă eligibilă 429; `always` injectează credite la prima solicitare.
-2. **Răspândește sarcina între furnizori prin Auto-Combo** (`model: "auto"` sau `kr/glm/etc` -combo) în loc să saturați un singur cont Antigravity.
+1. Păstrați `ANTIGRAVITY_CREDITS=off` implicită, cu excepția cazului în care operatorul acceptă în mod explicit riscul de credit plătit și de executare a contului. `retry` trimite mai întâi cererea normală și injectează credite cel mult o dată după o cotă eligibilă 429; `always` injectează credite la prima solicitare.
+2. **Răspândește sarcina între furnizori prin Auto-Combo** (`model: "auto"` sau `kr/glm/etc` -combo) în loc să saturi un singur cont Antigravity.
 3. **Setați limitele RPM per conexiune** în pagina de editare a furnizorului Antigravity (Tabloul de bord → Providers → Antigravity → connection → rate limit). 30–60 RPM este o limită superioară defensabilă pentru utilizare susținută.
 4. **Utilizați o rețea în amonte stabilă, controlată de operator** și evitați partajarea unui cont între utilizatori sau sarcini de lucru care nu au legătură.
 5. **Dacă este interzis** : apel prin `support.google.com` → „Restaurați accesul Workspace/Account ” cu corpul de răspuns exact `quota_exceeded` / `service disabled` trimis Google. Restaurarea nu este garantată.
@@ -193,6 +193,30 @@ Puncte de atingere:
 - `open-sse/executors/antigravity.ts` — citește `process.env.ANTIGRAVITY_CREDITS`
 - `src/lib/oauth/providers/antigravity.ts` — acreditare instalatii sanitare
 - Raportul original al incidentului: Discuție [#1183](https://github.com/cheaper-inference/OmniRoute/discussions/1183)
+
+### Opțional Go TLS sidecar pentru profilul `cli`
+
+Indicatorul caracteristicii `ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED` (implicit `false`) trimite cererile HTTP de ieșire ale profilului client `cli` al furnizorilor `antigravity` și `agy` printr-un ajutor Go mic, astfel încât TLS handshake și încadrarea HTTP/1.1 provin din biblioteca standard Go, așa cum fac pentru Antigravity CLI în sine. Alte profiluri de clienți și alți furnizori nu îl folosesc niciodată. A fost livrat în #21477 ca un transport opt-in (revizuire suport: #22565) și nu modifică notele de risc de cont de mai sus.
+
+**Medii suportate**
+
+- Ajutorul este un binar separat construit din `open-sse/native/antigravity-go-tls/` cu Go 1.22 sau mai nou, pentru platforma gazdei de compilare când aceasta este Linux, macOS sau Windows pe x64 sau arm64. `npm run build` îl construiește când `go` este pe PATH și îl copiază în pachetul independent; fără Go, build-ul înregistrează `Antigravity Go TLS sidecar skipped` și continuă. Într-un checkout sursă, `npm run build:native:antigravity-go-tls` îl construiește pe loc.
+- La pornire, OmniRoute caută `open-sse/native/antigravity-go-tls/build/antigravity-go-tls` (`antigravity-go-tls.exe` pe Windows) sub rădăcina aplicației: rădăcina proiectului setată în `next.config.mjs` sau directorul `server.js` în versiunea independentă.
+- Imaginile construite din depozitul `Dockerfile` nu conțin ajutorul, deoarece etapa de construire nu are un lanț de instrumente Go. Acolo steagul nu are efect.
+
+**Limitări cunoscute**
+
+- Ajutorul pornește numai când serverul pornește, deci activarea steagului necesită o repornire.
+- Dacă binarul lipsește, nu raportează gata în 5 secunde sau iese mai târziu, solicitările folosesc calea standard `fetch`. OmniRoute nu repornește ajutorul până când serverul nu repornește.
+- O solicitare folosește, de asemenea, calea `fetch` standard atunci când trece printr-un proxy releu sau un proxy a cărui schemă nu este `http`, `https`, `socks5` sau `socks5h`, când corpul său este un flux sau `FormData`, sau când are nevoie de un dispecer personalizat sau de fixare DNS.
+- O solicitare revine la calea standard `fetch` atunci când nu a ajuns niciodată la helper sau când helperul raportează o eroare care arată că nimic nu a fost trimis în amonte: conexiune refuzată, gazdă negăsită, un certificat TLS respins, o setare proxy inutilizabilă sau metadate de solicitare pe care nu le poate citi. O solicitare anulată de apelant, o destinație blocată de gardianul de ieșire și o redirecționare pe care cererea nu o permite eșuează. După orice altă eroare, inclusiv timeout-uri, numai cererile `GET`, `HEAD` și `OPTIONS` sunt reîncercate; orice altă solicitare, cum ar fi un chat `POST`, eșuează în loc să fie trimisă de două ori.
+- Asistentul ascultă numai pe `127.0.0.1`, pe un port pe care OS îl alocă și acceptă numai cereri care poartă simbolul pe care OmniRoute îi trece la pornire.
+
+Puncte de atingere:
+
+- `open-sse/utils/antigravityGoFetch.ts` — care solicită utilizarea ajutorului și regulile de rezervă
+- Căutare și pornire binară `open-sse/utils/antigravityGoTlsStartup.ts` —
+- `scripts/build/build-antigravity-go-tls.mjs` — versiunea opțională
 
 ---
 
@@ -265,14 +289,16 @@ Toate endpointurile MITM necesită autentificare de administrare (`requireCliToo
 
 | Variabilă           | Implicit                                      |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(dezactivat; vezi nota de mai jos)_          |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 Consumat de `open-sse/executors/base.ts::buildHeaders()` prin căutare dinamică.** Bucurați-le atunci când furnizorii lansează noi versiuni CLI** șirurile — stale UA încep să fie respinse ca clienți învechiți.
+
+Kiro își construiește identitatea în `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version>-<machineId>`, machineId un hash al identificatorului de cont) și aplică `KIRO_USER_AGENT` în `open-sse/executors/kiro.ts` numai atunci când numește o versiune Kiro IDE mai nouă decât pinul. Pentru a urma o denivelare a versiunii Kiro, setați în schimb `KIRO_IDE_VERSION`.
 
 ## Comutatoare pentru modul de compatibilitate CLI (secțiunea 13 din `.env.example`)
 

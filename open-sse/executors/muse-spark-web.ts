@@ -720,9 +720,13 @@ async function graphqlPost(
 
 // ─── WS response parser ────────────────────────────────────────────────────────
 
+type WsResponseSection = { view_model?: { primitive?: { text?: string } } };
+
 type WsResponseEvent = {
-  type: "full" | "patch";
-  response?: { sections?: Array<{ view_model?: { primitive?: { text?: string } } }> };
+  type?: "full" | "patch";
+  response?: { response_id?: string; sections?: WsResponseSection[] };
+  response_id?: string;
+  sections?: WsResponseSection[];
   operations?: Array<{ op?: string; path?: string; value?: string }>;
 };
 
@@ -819,6 +823,7 @@ async function wsChat(
     });
     let settled = false;
     let accumulatedText = "";
+    let receivedFinalSnapshot = false;
     const contentDeltas: string[] = [];
     let timeout: ReturnType<typeof setTimeout> | null = null;
     let abortHandler: (() => void) | null = null;
@@ -838,11 +843,35 @@ async function wsChat(
 
     const fail = (error: string) => finish({ content: "", deltas: [], error });
 
+    const applyFullSections = (sections: WsResponseSection[] | undefined): boolean => {
+      let sawText = false;
+      for (const section of sections || []) {
+        const text = section?.view_model?.primitive?.text || "";
+        if (!text) continue;
+        sawText = true;
+        if (text !== accumulatedText) {
+          const delta = accumulatedText ? text.slice(accumulatedText.length) || text : text;
+          if (delta) contentDeltas.push(delta);
+          accumulatedText = text;
+        }
+      }
+      return sawText;
+    };
+
     // Idle timeout: every frame from Meta re-arms it, so a long thinking turn that keeps streaming is not cut at 30 s.
     const armTimeout = () => {
       if (settled) return;
       if (timeout) clearTimeout(timeout);
-      timeout = setTimeout(() => fail(`Meta AI WS timed out (readyState=${ws.readyState})`), 30000);
+      timeout = setTimeout(() => {
+        // Meta can leave the socket open after sending the final answer snapshot
+        // (#22989). Only the untyped final snapshot marks the turn as complete:
+        // a typed `full` event can still be followed by more answer text.
+        if (receivedFinalSnapshot && accumulatedText) {
+          finish({ content: accumulatedText, deltas: contentDeltas });
+          return;
+        }
+        fail(`Meta AI WS timed out (readyState=${ws.readyState})`);
+      }, 30000);
     };
     armTimeout();
     abortHandler = () => fail("Request aborted");
@@ -854,21 +883,14 @@ async function wsChat(
     };
 
     ws.onmessage = (event) => {
+      if (settled) return;
       armTimeout();
       const raw = wsFrameToString(event.data);
       if (!raw) return;
       const events = parseWsResponseEvents(raw);
       for (const evt of events) {
         if (evt.type === "full") {
-          const sections = evt.response?.sections || [];
-          for (const section of sections) {
-            const text = section?.view_model?.primitive?.text || "";
-            if (text && text !== accumulatedText) {
-              const delta = accumulatedText ? text.slice(accumulatedText.length) || text : text;
-              if (delta) contentDeltas.push(delta);
-              accumulatedText = text;
-            }
-          }
+          applyFullSections(evt.response?.sections);
         } else if (evt.type === "patch") {
           const operations = evt.operations || [];
           for (const op of operations) {
@@ -881,6 +903,11 @@ async function wsChat(
               accumulatedText += op.value;
             }
           }
+        } else if (applyFullSections(evt.sections || evt.response?.sections)) {
+          // The final response snapshot arrives without a `type` field, after the
+          // last typed `full`/`patch` event. Mark it so the idle timeout can close
+          // the turn successfully instead of discarding the parsed answer.
+          receivedFinalSnapshot = true;
         }
       }
     };

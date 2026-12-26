@@ -491,7 +491,6 @@ scripts/
 | `quality/eslint-suppressions.json`       | `npm run lint` ஆல் பயன்படுத்தப்படும் உறைந்த ESLint ஒடுக்கங்கள்                                                                          |
 | `quality/gate-manifest.json`             | கேட் மேனிஃபெஸ்ட் `scripts/quality/gate-manifest.mjs` ஆல் சரிபார்க்கப்பட்டது                                                             |
 | `quality/vitest-exclusions.json`         | `vitest.quarantine.config.ts` க்கான தனிமைப்படுத்தப்பட்ட இருப்பு                                                                         |
-| `quality/skill-templates/`               | நியமன SKILL.md வார்ப்புருக்கள் `scripts/quality/check-skill-contract.mjs` ஆல் சரிபார்க்கப்பட்டது                                        |
 | `quality/release-acceptance.schema.json` | [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md) — பார்க்கவும்                                                              |
 | `release/`                               | சேஞ்ச்லாக் சமரசங்கள் மற்றும் wreq-js நேட்டிவ் மேனிஃபெஸ்ட், உரிமம் சரக்கு மற்றும் அறிவிப்புகள்                                           |
 

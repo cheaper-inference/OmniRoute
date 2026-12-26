@@ -5,7 +5,9 @@ import {
   setModelContextOverride,
   removeModelContextOverride,
 } from "./db/modelContextOverrides";
-import { invalidateDbCache } from "./db/readCache";
+import { invalidateDbCache } from "./db/cacheInvalidation";
+import { MAX_TIMER_TIMEOUT_MS } from "@/shared/utils/runtimeTimeouts";
+import { registerContextWindowReconcile } from "./contextWindowBridge";
 
 /**
  * Feature 5004 — self-correcting context-window reconciler.
@@ -229,7 +231,8 @@ function resolveIntervalMs(): number {
   if (raw === undefined) return DEFAULT_INTERVAL_MS;
   const seconds = Number(raw);
   if (!Number.isFinite(seconds) || seconds <= 0) return 0; // 0/invalid → disabled
-  return Math.floor(seconds * 1000);
+  // Node arms a delay above MAX_TIMER_TIMEOUT_MS as 1ms, which would reconcile every millisecond.
+  return Math.min(Math.floor(seconds * 1000), MAX_TIMER_TIMEOUT_MS);
 }
 
 /**
@@ -260,3 +263,5 @@ export function stopContextWindowReconcile(): void {
     reconcileTimer = null;
   }
 }
+
+registerContextWindowReconcile((opts) => runContextWindowReconcile(opts));

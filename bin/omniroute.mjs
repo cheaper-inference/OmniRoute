@@ -106,6 +106,14 @@ if (isStdoutData(process.argv)) {
   console.warn = stderrConsole.warn.bind(stderrConsole);
 }
 
+// tsx's temporary-directory module calls os.userInfo() unguarded at import
+// time, and on Windows that can throw SystemError ENOMEM (uv_os_get_passwd)
+// in restricted execution environments — killing `omniroute --help` before
+// any output (#23819). Install an env-var-backed fallback first; it only
+// replaces os.userInfo when the native call actually fails.
+const { installOsUserInfoFallback } = await import("./os-user-info-fallback.mjs");
+installOsUserInfoFallback();
+
 // Register tsx so dynamic imports of .ts source files (referenced as .js per
 // TypeScript conventions) resolve correctly. The build never emits .js for
 // src/lib/cli-helper/, so tsx handles the .ts → .js resolution at runtime.
@@ -135,7 +143,9 @@ function migrateElectronServerEnv(dataDir) {
     const serverEnvPath = join(dataDir, "server.env");
     if (existsSync(envPath) || !existsSync(serverEnvPath)) return;
     writePrivateFile(envPath, readFileSync(serverEnvPath, "utf-8"));
-    console.log(`  \x1b[2m♻ Migrated Electron secrets from ${serverEnvPath} to ${envPath}\x1b[0m`);
+    console.error(
+      `  \x1b[2m♻ Migrated Electron secrets from ${serverEnvPath} to ${envPath}\x1b[0m`
+    );
   } catch {
     // Ignore errors migrating server.env — fall back to normal env loading below.
   }
@@ -239,7 +249,7 @@ function loadEnvFile() {
   }
 
   for (const envPath of loadedEnvPaths) {
-    console.log(`  \x1b[2m📋 Loaded env from ${printablePath(envPath)}\x1b[0m`);
+    console.error(`  \x1b[2m📋 Loaded env from ${printablePath(envPath)}\x1b[0m`);
   }
 
   for (const [key, { winner, loser }] of shadowed) {
@@ -356,7 +366,7 @@ if (shouldProvisionStorageKey(process.argv)) {
         const separator = content.trim() ? "\n" : "";
         const newContent = content.trimEnd() + separator + `STORAGE_ENCRYPTION_KEY=${key}`;
         writePrivateFile(envPath, newContent + "\n");
-        console.log(`  \x1b[2m✨ Generated STORAGE_ENCRYPTION_KEY in ${envPath}\x1b[0m`);
+        console.error(`  \x1b[2m✨ Generated STORAGE_ENCRYPTION_KEY in ${envPath}\x1b[0m`);
       }
 
       // Set in process.env for immediate use
@@ -367,8 +377,12 @@ if (shouldProvisionStorageKey(process.argv)) {
 
 // Apply --lang before Commander parses (program descriptions call t() during setup)
 {
-  const langIdx = process.argv.findIndex((a) => a === "--lang");
-  const langArg = langIdx >= 0 ? process.argv[langIdx + 1] : null;
+  // What follows `--` belongs to the program that OmniRoute starts.
+  const dashDash = process.argv.indexOf("--");
+  const args = dashDash < 0 ? process.argv : process.argv.slice(0, dashDash);
+  const langIdx = args.findIndex((a) => a === "--lang" || a.startsWith("--lang="));
+  const langFlag = args[langIdx];
+  const langArg = langFlag === "--lang" ? args[langIdx + 1] : langFlag?.slice("--lang=".length);
   const langEnv = process.env.OMNIROUTE_LANG;
   const chosen = langArg || langEnv;
   if (chosen) {

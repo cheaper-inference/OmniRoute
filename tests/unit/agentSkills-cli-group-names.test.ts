@@ -8,6 +8,7 @@ import os from "node:os";
 import path from "node:path";
 
 const { parseCliRegistry } = await import("../../src/lib/agentSkills/cliRegistryParser.ts");
+const { createProgram } = await import("../../bin/cli/program.mjs");
 
 const FIXTURE = `
 export function registerCompression(program) {
@@ -66,4 +67,31 @@ test("the real registry has no duplicate command names in any family", () => {
     const dups = names.filter((n: string, i: number) => names.indexOf(n) !== i);
     assert.deepEqual([...new Set(dups)], [], `${family} has duplicate command names`);
   }
+});
+
+type CliCommand = {
+  name(): string;
+  commands: readonly CliCommand[];
+  registeredArguments: readonly { name(): string; required: boolean; variadic: boolean }[];
+};
+
+function usages(command: CliCommand, prefix = ""): string[] {
+  return command.commands.flatMap((child) => {
+    const args = child.registeredArguments.map((arg) => {
+      const name = arg.variadic ? `${arg.name()}...` : arg.name();
+      return arg.required ? ` <${name}>` : ` [${name}]`;
+    });
+    const path = prefix + child.name();
+    return [path + args.join(""), ...usages(child, `${path} `)];
+  });
+}
+
+test("every command named in the generated skills exists in the CLI", () => {
+  const real = new Set(
+    usages(createProgram()).map((usage) => usage.replace(/^cloud codex\b/, "cloud <agent>"))
+  );
+  assert.deepEqual(
+    [...parseCliRegistry().commands.keys()].filter((name) => !real.has(name)),
+    []
+  );
 });

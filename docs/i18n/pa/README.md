@@ -6,49 +6,146 @@
 
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./docs/screenshots/MainOmniRoute-dark.png">
-  <img src="./docs/screenshots/MainOmniRoute.png" alt="OmniRoute ਡੈਸ਼ਬੋਰਡ" width="820"/>
-</picture>
-
-<br/>
-<br/>
+<a id="omniroute--the-free-ai-gateway"></a>
 
 # OmniRoute — ਮੁਫ਼ਤ AI ਗੇਟਵੇ
 
 **[Diego Souza](https://github.com/diegosouzapw) ਵੱਲੋਂ ਬਣਾਇਆ ਗਿਆ**
 
-<img src="./docs/diagrams/readme-hero.svg" width="100%" alt="OmniRoute — ਕਦੇ ਵੀ ਕੋਡਿੰਗ ਨਾ ਰੋਕੋ। ਹਰ AI ਟੂਲ → 412 ਪ੍ਰਦਾਤਾ — 130+ ਮੁਫ਼ਤ ਪੇਸ਼ਕਸ਼ ਦੇ ਨਾਲ — ਇੱਕੋ ਐਂਡਪੌਇੰਟ ਰਾਹੀਂ। Claude Code, Codex, Cursor, Cline, Copilot ਅਤੇ Antigravity ਨੂੰ ਆਟੋ-ਫ਼ਾਲਬੈਕ ਨਾਲ ਮੁਫ਼ਤ Claude / GPT / Gemini ਵਿੱਚ ਜੋੜੋ। RTK + Caveman ਸਟੈਕਡ ਕੰਪ੍ਰੈਸ਼ਨ 15–95% ਟੋਕਨ (~89% ਔਸਤ) ਬਚਾਉਂਦਾ ਹੈ — ਕਦੇ ਵੀ ਸੀਮਾਵਾਂ ਨਾਲ ਨਾ ਟਕਰਾਓ। 412 AI ਪ੍ਰਦਾਤਾ · 130+ ਮੁਫ਼ਤ ਪੇਸ਼ਕਸ਼ ਦੇ ਨਾਲ · 22 ਰਾਊਟਿੰਗ ਰਣਨੀਤੀਆਂ · ਸ਼ੁਰੂਆਤ ਲਈ $0। ਕੈਟਾਲੌਗ ਦੀ ਹਰ ਕਤਾਰ ਨੂੰ ਜੋੜ ਕੇ ਹਰ ਮਹੀਨੇ ~11.7B ਮੁਫ਼ਤ ਟੋਕਨ; ਸਮਾਪਤ ਪੇਸ਼ਕਸ਼ਾਂ ਸਮੇਤ; ਹਰ ਸਾਂਝੇ ਕੋਟੇ ਨੂੰ ਇੱਕ ਵਾਰ ਗਿਣਣ 'ਤੇ ~111M ਪ੍ਰਤੀ ਮਹੀਨਾ।"/>
+<img src="../../diagrams/readme-hero.svg" width="100%" alt="OmniRoute — ਕੋਡਿੰਗ ਕਦੇ ਨਾ ਰੋਕੋ। ਹਰ AI ਟੂਲ → 541 ਪ੍ਰਦਾਤਾ — 140+ ਮੁਫ਼ਤ ਪੇਸ਼ਕਸ਼ ਵਾਲੇ — ਇੱਕ endpoint ਰਾਹੀਂ। Claude Code, Codex, Cursor, Cline, Copilot ਅਤੇ Antigravity ਨੂੰ auto-fallback ਨਾਲ ਮੁਫ਼ਤ Claude / GPT / Gemini ਵਿੱਚ ਜੋੜੋ। RTK + Caveman ਦੀ stacked compression 15–95% tokens (~89% ਔਸਤ) ਬਚਾਉਂਦੀ ਹੈ — limits ਕਦੇ ਨਾ ਟਕਰਾਓ। 541 AI ਪ੍ਰਦਾਤਾ · 140+ ਮੁਫ਼ਤ ਪੇਸ਼ਕਸ਼ ਵਾਲੇ · 22 routing strategies · ਸ਼ੁਰੂਆਤ ਲਈ $0। ਹਰ catalog row ਨੂੰ ਜੋੜ ਕੇ ਮਹੀਨੇ ਵਿੱਚ ~11.8B ਮੁਫ਼ਤ tokens, ਸਮਾਪਤ ਪੇਸ਼ਕਸ਼ਾਂ ਸਮੇਤ"/>
+
+<br/>
+
+**ਮਹੀਨੇ ਵਿੱਚ ~11.8B\* ਮੁਫ਼ਤ tokens। 541 ਪ੍ਰਦਾਤਾ, 78 ਮੁਫ਼ਤ ਪਹੁੰਚ ਵਾਲੇ। 311 ਵਿਲੱਖਣ ਮੁਫ਼ਤ models।**
+
+OmniRoute ਦਰਜਨਾਂ AI ਪ੍ਰਦਾਤਾਵਾਂ ਦੇ ਮੁਫ਼ਤ tiers ਨੂੰ ਇੱਕੋ `/v1` API ਦੇ ਪਿੱਛੇ ਰੱਖਦਾ ਹੈ, ਨਾਲ ਹੀ ਤੁਹਾਡੀਆਂ paid keys ਅਤੇ ਕੋਈ ਵੀ custom OpenAI-compatible ਜਾਂ Anthropic endpoint। ਇਹ ਹਰੇਕ request ਲਈ ਇੱਕ route ਚੁਣਦਾ ਹੈ ਅਤੇ ਜਦੋਂ ਕੋਈ ਪ੍ਰਦਾਤਾ ਆਪਣੀ limit ’ਤੇ ਪਹੁੰਚ ਜਾਂਦਾ ਹੈ ਤਾਂ ਅਗਲੇ ਪ੍ਰਦਾਤਾ ਵੱਲ ਚਲਾ ਜਾਂਦਾ ਹੈ। ਇਹ ਹਰ quota ਨੂੰ track ਕਰਦਾ ਹੈ, ਤਾਂ ਜੋ ਤੁਹਾਨੂੰ ਪਤਾ ਹੋਵੇ ਕਿ ਕਿੰਨਾ ਬਾਕੀ ਹੈ, ਅਤੇ prompt compression ਹਰੇਕ quota ਨੂੰ ਹੋਰ ਲੰਮਾ ਚਲਾਉਂਦੀ ਹੈ। ਇਹ ਸਭ ਮੁਫ਼ਤ ਅਤੇ open source ਹੈ।
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../screenshots/MainOmniRoute-dark.png">
+  <img src="../../screenshots/MainOmniRoute.png" alt="OmniRoute ਡੈਸ਼ਬੋਰਡ" width="820"/>
+</picture>
+
+<a href="https://youtu.be/rBZS48ftpuY" target="_blank">
+  <img src="../../../public/images/omniroute-video.jpg" alt="OmniRoute ਵੀਡੀਓ ਦੇਖੋ" width="820"/>
+</a>
+
+[![npm ਵਰਜਨ](https://img.shields.io/npm/v/omniroute?logo=npm&color=e5ac82&labelColor=20211c)](https://www.npmjs.com/package/omniroute)
+[![ਪ੍ਰਤੀ ਮਹੀਨਾ npm ਡਾਊਨਲੋਡ](https://img.shields.io/npm/dm/omniroute?label=npm%2Fmonth&logo=npm&color=e5ac82&labelColor=20211c)](https://www.npmjs.com/package/omniroute)
+[![Docker Hub](https://img.shields.io/docker/v/cheaperinference/omniroute?label=Docker%20Hub&logo=docker&color=e5ac82&labelColor=20211c)](https://hub.docker.com/r/cheaperinference/omniroute)
+[![Docker pulls](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcheaper-inference%2FOmniRoute%2FHEAD%2Fdocs%2Fbadges%2Fdocker-pulls.json&color=e5ac82&labelColor=20211c)](https://hub.docker.com/r/cheaperinference/omniroute)
+[![ਨਵੀਨਤਮ ਰਿਲੀਜ਼](https://img.shields.io/github/v/release/cheaper-inference/OmniRoute?label=latest%20release&logo=github&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute/releases/latest)
+[![ਰਿਲੀਜ਼ ਐਸੈੱਟ ਡਾਊਨਲੋਡ](https://img.shields.io/github/downloads/cheaper-inference/OmniRoute/total?style=flat&label=release%20asset%20downloads&logo=github&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute/releases)
+[![ਤਾਰੇ](https://img.shields.io/github/stars/cheaper-inference/OmniRoute?style=flat&logo=github&logoColor=white&label=Stars&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute)
+[![ਲਾਇਸੈਂਸ: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square&color=e5ac82&labelColor=20211c)](../../../LICENSE)
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/omniroute"><img src="../../assets/badges/npm.svg" height="48" alt="OmniRoute ਨੂੰ npm ਨਾਲ install ਕਰੋ"/></a>
+  <a href="https://hub.docker.com/r/cheaperinference/omniroute"><img src="../../assets/badges/docker.svg" height="48" alt="OmniRoute ਨੂੰ Docker ਨਾਲ ਚਲਾਓ"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="../../assets/badges/macos.svg" height="48" alt="OmniRoute ਨੂੰ macOS ਲਈ download ਕਰੋ"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="../../assets/badges/windows.svg" height="48" alt="OmniRoute ਨੂੰ Windows ਲਈ download ਕਰੋ"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="../../assets/badges/linux.svg" height="48" alt="OmniRoute ਨੂੰ Linux ਲਈ download ਕਰੋ"/></a>
+</p>
+
+<br/>
 
 </div>
 
 <a id="free-tokens"></a>
 <div align="center">
 
-## ਤੀਜੀ-ਪਾਰਟੀ ਮੁਫ਼ਤ ਟੀਅਰਾਂ ਵਿੱਚ ਪ੍ਰਤੀ ਮਹੀਨਾ ~11.7B\* ਮੁਫ਼ਤ ਟੋਕਨ
+## ਤੀਜੀ-ਪਾਰਟੀ ਮੁਫ਼ਤ ਟੀਅਰਾਂ ਵਿੱਚ ਪ੍ਰਤੀ ਮਹੀਨਾ ~11.8B\* ਮੁਫ਼ਤ ਟੋਕਨ
+
+<img src="../../diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute free-tier budget card। ਹਰ catalog row ਨੂੰ ਜੋੜ ਕੇ ਮਹੀਨੇ ਵਿੱਚ ~11.8B ਮੁਫ਼ਤ tokens, ਸਮਾਪਤ ਪੇਸ਼ਕਸ਼ਾਂ ਸਮੇਤ; ਹਰੇਕ shared quota ਨੂੰ ਇੱਕ ਵਾਰ ਗਿਣਣ ’ਤੇ ਮਹੀਨੇ ਵਿੱਚ ~135M। ਇੱਕ-ਵਾਰ signup credits ਨਾਲ ਤੁਹਾਡੇ ਪਹਿਲੇ ਮਹੀਨੇ ਵਿੱਚ ਵੱਧ ਤੋਂ ਵੱਧ ~266M। ਇੱਕ endpoint ਦੇ ਪਿੱਛੇ published quota ਵਾਲੇ 34 pools ਅਤੇ ਮੁਫ਼ਤ ਪਹੁੰਚ ਵਾਲੀਆਂ 369 catalog rows, catalog ਦਾ audit 2026-12-16 ਨੂੰ ਕੀਤਾ ਗਿਆ। Bar ਦਿਖਾਉਂਦੀ ਹੈ ਕਿ ਅਸਲ ਅੰਕੜਾ ਕਿੱਥੋਂ ਆਉਂਦਾ ਹੈ, ਹਰੇਕ pool ਲਈ ਇੱਕ segment। Signup credits ਅਤੇ token cap ਤੋਂ ਬਿਨਾਂ ਮੁਫ਼ਤ ਪ੍ਰਦਾਤਾ ਵੱਖਰੇ ਸੂਚੀਬੱਧ ਹਨ ਅਤੇ ਕਦੇ ਇਸ ਵਿੱਚ ਨਹੀਂ ਜੋੜੇ ਜਾਂਦੇ। /dashboard/free-tiers ’ਤੇ live ਵਰਤੇ ਅਤੇ ਬਾਕੀ tokens।"/>
 
 </div>
 
-> **ਇੱਥੇ ਸਭ ਕੁਝ ਮੁਫ਼ਤ ਹੈ। ਕੋਈ ਪੇਵਾਲ ਨਹੀਂ।**<br/>
-> ★ [ਪਸੰਦ ਆਇਆ? GitHub 'ਤੇ ਸਾਨੂੰ ਸਟਾਰ ਦਿਓ](https://github.com/cheaper-inference/OmniRoute)
-
-ਹੋਰ ਕੈਟਾਲੌਗ ਲਾਈਵ ਡਾਟਾ ਤੱਕ ਪਹੁੰਚ ਲਈ ਸਾਲਾਨਾ US$ 19 ਤੋਂ ਲੈ ਕੇ ਲਾਈਫਟਾਈਮ ਪਹੁੰਚ ਲਈ US$ 49 ਤੱਕ ਲੈਂਦੇ ਹਨ। ਇੱਥੇ ਸਭ ਕੁਝ ਮੁਫ਼ਤ ਹੈ। <sub>ਕੀਮਤਾਂ 2026-11-18 ਨੂੰ ਜਾਂਚੀਆਂ ਗਈਆਂ।</sub>
-
-> **ਆਪਣੇ ਪ੍ਰਦਾਤਾ ਖਾਤੇ ਖੁਦ ਲਿਆਓ।** ਇਹ ਤੀਜੀ-ਪਾਰਟੀ ਮੁਫ਼ਤ ਟੀਅਰ ਹਨ, OmniRoute ਵੱਲੋਂ ਕੋਈ ਟੋਕਨ ਗ੍ਰਾਂਟ ਨਹੀਂ। ਸਾਈਨ ਅੱਪ ਕਰੋ, ਜਿੱਥੇ ਪ੍ਰਦਾਤਾ ਮੰਗੇ ਉੱਥੇ ਪ੍ਰਮਾਣ-ਪੱਤਰ ਪ੍ਰਾਪਤ ਕਰੋ, ਅਤੇ ਜਿਨ੍ਹਾਂ ਨੂੰ ਵਰਤ ਸਕਦੇ ਹੋ ਉਨ੍ਹਾਂ ਨੂੰ ਕਨੈਕਟ ਕਰੋ। ਹਰ ਪ੍ਰਦਾਤਾ ਆਪਣੀਆਂ ਸੀਮਾਵਾਂ, ਉਪਲਬਧਤਾ ਅਤੇ ਸ਼ਰਤਾਂ ਖੁਦ ਨਿਰਧਾਰਤ ਕਰਦਾ ਹੈ।
->
-> ਮੁਫ਼ਤ ਟੀਅਰਾਂ ਨੂੰ ਹੱਥੋਂ ਜੋੜਨ ਦਾ ਮਤਲਬ ਹੈ ਦਰਜਨਾਂ SDKs, ਦਰਜਨਾਂ ਰੇਟ ਸੀਮਾਵਾਂ ਅਤੇ ਇਹ ਪਤਾ ਨਾ ਹੋਣਾ ਕਿ ਤੁਹਾਡੇ ਕੋਲ ਕਿੰਨਾ ਬਾਕੀ ਹੈ। OmniRoute ਮੁਫ਼ਤ ਪਹੁੰਚ ਵਾਲੀਆਂ 296 ਕੈਟਾਲੌਗ ਕਤਾਰਾਂ ਰੱਖਦਾ ਹੈ ਅਤੇ ਪ੍ਰਕਾਸ਼ਿਤ ਕੋਟੇ ਵਾਲੇ 26 ਪੂਲਾਂ ਤੋਂ ਅਸਲ ਅੰਕੜਾ ਕੱਢਦਾ ਹੈ, ਜਿਸ ਵਿੱਚ ਹਰ ਸਾਂਝੇ ਪੂਲ ਨੂੰ ਇੱਕ ਵਾਰ ਗਿਣਿਆ ਜਾਂਦਾ ਹੈ। ਜਿਹੜੇ ਕੋਟੇ ਸਿਰਫ਼ ਖੇਤਰੀ ਪਛਾਣ ਜਾਂਚ ਤੋਂ ਬਾਅਦ ਖੁੱਲ੍ਹਦੇ ਹਨ (ਅੱਜ, ModelScope), ਉਹ ਵੱਖਰੇ ਦਿਖਾਏ ਜਾਂਦੇ ਹਨ, ਖੇਤਰੀ ਪਛਾਣ ਪੁਸ਼ਟੀਕਰਨ ਦੇ ਪਿੱਛੇ +~7M, ਅਤੇ ਕਦੇ ਵੀ ਅਸਲ ਅੰਕੜੇ ਵਿੱਚ ਸ਼ਾਮਲ ਨਹੀਂ ਕੀਤੇ ਜਾਂਦੇ। ਬਾਕੀ ਬਚੀ ਜਾਣਕਾਰੀ ਡੈਸ਼ਬੋਰਡ (`/dashboard/free-tiers`) 'ਤੇ ਦਿਖਾਈ ਦਿੰਦੀ ਹੈ।
-
-<img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute ਮੁਫ਼ਤ-ਟੀਅਰ ਬਜਟ ਕਾਰਡ। ਹਰ ਮਹੀਨੇ ~11.7B ਮੁਫ਼ਤ ਟੋਕਨ, ਕੈਟਾਲੌਗ ਦੀ ਹਰ ਕਤਾਰ ਨੂੰ ਜੋੜ ਕੇ, ਸਮਾਪਤ ਪੇਸ਼ਕਸ਼ਾਂ ਸਮੇਤ; ਹਰ ਸਾਂਝੇ ਕੋਟੇ ਨੂੰ ਇੱਕ ਵਾਰ ਗਿਣਣ 'ਤੇ ~111M ਪ੍ਰਤੀ ਮਹੀਨਾ। ਪ੍ਰਕਾਸ਼ਿਤ ਕੋਟੇ ਵਾਲੇ 26 ਪੂਲ ਅਤੇ ਮੁਫ਼ਤ ਪਹੁੰਚ ਵਾਲੀਆਂ 296 ਕੈਟਾਲੌਗ ਕਤਾਰਾਂ ਇੱਕੋ ਐਂਡਪੌਇੰਟ ਦੇ ਪਿੱਛੇ, ਕੈਟਾਲੌਗ ਦਾ ਆਡਿਟ 2026-12-04 ਨੂੰ ਕੀਤਾ ਗਿਆ। ਬਾਰ ਦਿਖਾਉਂਦੀ ਹੈ ਕਿ ਅਸਲ ਅੰਕੜਾ ਕਿੱਥੋਂ ਆਉਂਦਾ ਹੈ, ਹਰ ਪੂਲ ਲਈ ਇੱਕ ਖੰਡ। ਸਾਈਨਅੱਪ ਕ੍ਰੈਡਿਟ ਅਤੇ ਟੋਕਨ ਕੈਪ ਤੋਂ ਬਿਨਾਂ ਮੁਫ਼ਤ ਪ੍ਰਦਾਤਾ ਵੱਖਰੇ ਸੂਚੀਬੱਧ ਹਨ ਅਤੇ ਕਦੇ ਵੀ ਇਸ ਵਿੱਚ ਸ਼ਾਮਲ ਨਹੀਂ ਕੀਤੇ ਜਾਂਦੇ। /dashboard/free-tiers 'ਤੇ ਲਾਈਵ ਵਰਤੇ ਅਤੇ ਬਾਕੀ ਟੋਕਨ।"/>
-
-<sub>\* ਕੈਟਾਲੌਗ ਦੀ ਹਰ ਕਤਾਰ ਦਾ ਜੋੜ, ਸਮਾਪਤ ਪੇਸ਼ਕਸ਼ਾਂ ਸਮੇਤ, ਜਿਵੇਂ ਮੁਫ਼ਤ-ਟੀਅਰ ਕੈਟਾਲੌਗ ਗਿਣਦੇ ਹਨ। ਹਰ ਸਾਂਝੇ ਕੋਟੇ ਨੂੰ ਇੱਕ ਵਾਰ ਗਿਣਣ 'ਤੇ, ਅੱਜ ਇੱਕ ਪ੍ਰਦਾਤਾ ਲਈ ਇੱਕ ਖਾਤਾ ਲਗਭਗ ~111M ਪ੍ਰਤੀ ਮਹੀਨਾ ਤੱਕ ਪਹੁੰਚਦਾ ਹੈ। [ਅਸੀਂ ਕਿਵੇਂ ਗਿਣਦੇ ਹਾਂ →](docs/reference/FREE_TIERS.md#how-we-count)</sub>
-
+> **ਇੱਥੇ ਸਭ ਕੁਝ ਮੁਫ਼ਤ ਹੈ। Live catalog ਇੱਕ GitHub star ਮੰਗਦਾ ਹੈ। ਹੋਰ catalogs live data ਦੀ ਪਹੁੰਚ ਲਈ US$ 19 ਸਾਲਾਨਾ ਤੋਂ US$ 49 lifetime ਤੱਕ charge ਕਰਦੇ ਹਨ।**
+> <br/>
+> <br/> **ਆਪਣੇ provider accounts ਲਿਆਓ।** ਇਹ third-party ਮੁਫ਼ਤ tiers ਹਨ, OmniRoute ਵੱਲੋਂ token grant ਨਹੀਂ। Sign up ਕਰੋ, ਜਿੱਥੇ provider ਮੰਗੇ ਉੱਥੇ credentials ਪ੍ਰਾਪਤ ਕਰੋ, ਅਤੇ ਜਿਨ੍ਹਾਂ ਨੂੰ ਤੁਸੀਂ ਵਰਤ ਸਕਦੇ ਹੋ ਉਨ੍ਹਾਂ ਨੂੰ connect ਕਰੋ। ਹਰ provider ਆਪਣੀਆਂ limits, availability ਅਤੇ terms ਖ਼ੁਦ ਨਿਰਧਾਰਤ ਕਰਦਾ ਹੈ।
 > ਲਾਈਵ `/dashboard/free-tiers` ਪੰਨੇ ਦਾ ਐਨੀਮੇਟਡ ਸਾਰ। ਹਰ ਅੰਕੜਾ ਕਿਵੇਂ ਗਿਣਿਆ ਜਾਂਦਾ ਹੈ: **[docs/reference/FREE_TIERS.md#how-we-count](docs/reference/FREE_TIERS.md#how-we-count)**।
->
-> <sub>ਕੈਟਾਲੌਗ ਦਾ ਆਖਰੀ ਆਡਿਟ 2026-12-04 ਨੂੰ ਕੀਤਾ ਗਿਆ। ਅੰਕੜੇ ਦੋਵੇਂ ਦਿਸ਼ਾਵਾਂ ਵਿੱਚ ਬਦਲਦੇ ਹਨ। ਕੋਈ ਪ੍ਰਦਾਤਾ ਮੁਫ਼ਤ ਟੀਅਰ ਬੰਦ ਕਰਦਾ ਹੈ ਤਾਂ ਅਸਲ ਗਿਣਤੀ ਘਟਦੀ ਹੈ। ਕੋਈ ਨਵਾਂ ਸ਼ਾਮਲ ਹੁੰਦਾ ਹੈ ਤਾਂ ਇਹ ਵਧਦੀ ਹੈ। ਅਸੀਂ ਉਹੀ ਪ੍ਰਕਾਸ਼ਿਤ ਕਰਦੇ ਹਾਂ ਜੋ ਕੈਟਾਲੌਗ ਗਿਣਦਾ ਹੈ, ਕਦੇ ਵੀ ਵਧਾ-ਚੜ੍ਹਾ ਕੇ ਦੱਸਿਆ ਸਭ ਤੋਂ ਵਧੀਆ ਮਾਮਲਾ ਨਹੀਂ।</sub>
+> <br/> <sub>Catalog ਦਾ ਆਖਰੀ audit 2026-12-16 ਨੂੰ ਕੀਤਾ ਗਿਆ। ਅੰਕੜੇ ਦੋਹੀਂ ਦਿਸ਼ਾਵਾਂ ਵਿੱਚ ਬਦਲਦੇ ਹਨ। ਕੋਈ provider ਮੁਫ਼ਤ tier ਸਮਾਪਤ ਕਰਦਾ ਹੈ ਅਤੇ ਅਸਲ ਗਿਣਤੀ ਘਟ ਜਾਂਦੀ ਹੈ। ਕੋਈ ਨਵਾਂ ਸ਼ਾਮਲ ਹੁੰਦਾ ਹੈ ਅਤੇ ਇਹ ਵੱਧ ਜਾਂਦੀ ਹੈ। ਅਸੀਂ ਉਹੀ ਪ੍ਰਕਾਸ਼ਿਤ ਕਰਦੇ ਹਾਂ ਜੋ catalog ਗਿਣਦਾ ਹੈ, ਕਦੇ ਵੀ ਉੱਪਰ ਵੱਲ round ਕੀਤਾ ਹੋਇਆ ਸਭ ਤੋਂ ਵਧੀਆ ਅਨੁਮਾਨ ਨਹੀਂ।</sub>
+
+<br/>
+
+<a id="languages"></a>
+
+<div align="center">
+  <b>🌐 67 ਭਾਸ਼ਾਵਾਂ ਵਿੱਚ</b>
+  <br/><br/>
+  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="ਅੰਗਰੇਜ਼ੀ (en)" title="ਅੰਗਰੇਜ਼ੀ (en)"></a>
+  <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="ਪੁਰਤਗਾਲੀ — ਬ੍ਰਾਜ਼ੀਲ (pt-BR)" title="ਪੁਰਤਗਾਲੀ — ਬ੍ਰਾਜ਼ੀਲ (pt-BR)"></a>
+  <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="ਪੁਰਤਗਾਲੀ (pt)" title="ਪੁਰਤਗਾਲੀ (pt)"></a>
+  <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="ਸਪੇਨੀ (es)" title="ਸਪੇਨੀ (es)"></a>
+  <a href="../fr/README.md"><img src="../../assets/flags/fr.svg" width="30" alt="ਫ਼ਰਾਂਸੀਸੀ (fr)" title="ਫ਼ਰਾਂਸੀਸੀ (fr)"></a>
+  <a href="../it/README.md"><img src="../../assets/flags/it.svg" width="30" alt="ਇਤਾਲਵੀ (it)" title="ਇਤਾਲਵੀ (it)"></a>
+  <a href="../de/README.md"><img src="../../assets/flags/de.svg" width="30" alt="ਜਰਮਨ (de)" title="ਜਰਮਨ (de)"></a>
+  <a href="../nl/README.md"><img src="../../assets/flags/nl.svg" width="30" alt="ਡੱਚ (nl)" title="ਡੱਚ (nl)"></a>
+  <a href="../ru/README.md"><img src="../../assets/flags/ru.svg" width="30" alt="ਰੂਸੀ (ru)" title="ਰੂਸੀ (ru)"></a>
+  <a href="../uk-UA/README.md"><img src="../../assets/flags/ua.svg" width="30" alt="ਯੂਕਰੇਨੀ (uk-UA)" title="ਯੂਕਰੇਨੀ (uk-UA)"></a>
+  <a href="../pl/README.md"><img src="../../assets/flags/pl.svg" width="30" alt="ਪੋਲਿਸ਼ (pl)" title="ਪੋਲਿਸ਼ (pl)"></a>
+  <a href="../cs/README.md"><img src="../../assets/flags/cz.svg" width="30" alt="ਚੈੱਕ (cs)" title="ਚੈੱਕ (cs)"></a>
+  <a href="../sk/README.md"><img src="../../assets/flags/sk.svg" width="30" alt="ਸਲੋਵਾਕ (sk)" title="ਸਲੋਵਾਕ (sk)"></a>
+  <a href="../ro/README.md"><img src="../../assets/flags/ro.svg" width="30" alt="ਰੋਮਾਨੀਆਈ (ro)" title="ਰੋਮਾਨੀਆਈ (ro)"></a>
+  <a href="../hu/README.md"><img src="../../assets/flags/hu.svg" width="30" alt="ਹੰਗਰੀਆਈ (hu)" title="ਹੰਗਰੀਆਈ (hu)"></a>
+  <a href="../bg/README.md"><img src="../../assets/flags/bg.svg" width="30" alt="ਬੁਲਗਾਰੀਆਈ (bg)" title="ਬੁਲਗਾਰੀਆਈ (bg)"></a>
+  <a href="../da/README.md"><img src="../../assets/flags/dk.svg" width="30" alt="ਡੈਨਿਸ਼ (da)" title="ਡੈਨਿਸ਼ (da)"></a>
+  <a href="../fi/README.md"><img src="../../assets/flags/fi.svg" width="30" alt="ਫਿਨਿਸ਼ (fi)" title="ਫਿਨਿਸ਼ (fi)"></a>
+  <a href="../no/README.md"><img src="../../assets/flags/no.svg" width="30" alt="ਨਾਰਵੇਜੀਅਨ (no)" title="ਨਾਰਵੇਜੀਅਨ (no)"></a>
+  <a href="../sv/README.md"><img src="../../assets/flags/se.svg" width="30" alt="ਸਵੀਡਿਸ਼ (sv)" title="ਸਵੀਡਿਸ਼ (sv)"></a>
+  <a href="../zh-CN/README.md"><img src="../../assets/flags/cn.svg" width="30" alt="ਚੀਨੀ — ਸਰਲ (zh-CN)" title="ਚੀਨੀ — ਸਰਲ (zh-CN)"></a>
+  <a href="../zh-TW/README.md"><img src="../../assets/flags/tw.svg" width="30" alt="ਚੀਨੀ — ਰਵਾਇਤੀ (zh-TW)" title="ਚੀਨੀ — ਰਵਾਇਤੀ (zh-TW)"></a>
+  <a href="../ja/README.md"><img src="../../assets/flags/jp.svg" width="30" alt="ਜਪਾਨੀ (ja)" title="ਜਪਾਨੀ (ja)"></a>
+  <a href="../ko/README.md"><img src="../../assets/flags/kr.svg" width="30" alt="ਕੋਰੀਆਈ (ko)" title="ਕੋਰੀਆਈ (ko)"></a>
+  <a href="../th/README.md"><img src="../../assets/flags/th.svg" width="30" alt="ਥਾਈ (th)" title="ਥਾਈ (th)"></a>
+  <a href="../vi/README.md"><img src="../../assets/flags/vn.svg" width="30" alt="ਵੀਅਤਨਾਮੀ (vi)" title="ਵੀਅਤਨਾਮੀ (vi)"></a>
+  <a href="../id/README.md"><img src="../../assets/flags/id.svg" width="30" alt="ਇੰਡੋਨੇਸ਼ੀਆਈ (id)" title="ਇੰਡੋਨੇਸ਼ੀਆਈ (id)"></a>
+  <a href="../ms/README.md"><img src="../../assets/flags/my.svg" width="30" alt="ਮਲਾਯ (ms)" title="ਮਲਾਯ (ms)"></a>
+  <a href="../phi/README.md"><img src="../../assets/flags/ph.svg" width="30" alt="ਫ਼ਿਲੀਪੀਨੋ (phi)" title="ਫ਼ਿਲੀਪੀਨੋ (phi)"></a>
+  <a href="../hi/README.md"><img src="../../assets/flags/in.svg" width="30" alt="ਹਿੰਦੀ (hi)" title="ਹਿੰਦੀ (hi)"></a>
+  <a href="../gu/README.md"><img src="../../assets/flags/in.svg" width="30" alt="ਗੁਜਰਾਤੀ (gu)" title="ਗੁਜਰਾਤੀ (gu)"></a>
+  <a href="../mr/README.md"><img src="../../assets/flags/in.svg" width="30" alt="ਮਰਾਠੀ (mr)" title="ਮਰਾਠੀ (mr)"></a>
+  <a href="../ta/README.md"><img src="../../assets/flags/in.svg" width="30" alt="ਤਮਿਲ (ta)" title="ਤਮਿਲ (ta)"></a>
+  <a href="../te/README.md"><img src="../../assets/flags/in.svg" width="30" alt="ਤੇਲਗੂ (te)" title="ਤੇਲਗੂ (te)"></a>
+  <a href="../bn/README.md"><img src="../../assets/flags/bd.svg" width="30" alt="ਬੰਗਾਲੀ (bn)" title="ਬੰਗਾਲੀ (bn)"></a>
+  <a href="../ur/README.md"><img src="../../assets/flags/pk.svg" width="30" alt="ਉਰਦੂ (ur)" title="ਉਰਦੂ (ur)"></a>
+  <a href="../fa/README.md"><img src="../../assets/flags/ir.svg" width="30" alt="ਫ਼ਾਰਸੀ (fa)" title="ਫ਼ਾਰਸੀ (fa)"></a>
+  <a href="../ar/README.md"><img src="../../assets/flags/sa.svg" width="30" alt="ਅਰਬੀ (ar)" title="ਅਰਬੀ (ar)"></a>
+  <a href="../he/README.md"><img src="../../assets/flags/il.svg" width="30" alt="ਇਬਰਾਨੀ (he)" title="ਇਬਰਾਨੀ (he)"></a>
+  <a href="../tr/README.md"><img src="../../assets/flags/tr.svg" width="30" alt="ਤੁਰਕੀ (tr)" title="ਤੁਰਕੀ (tr)"></a>
+  <a href="../az/README.md"><img src="../../assets/flags/az.svg" width="30" alt="ਅਜ਼ਰਬਾਈਜਾਨੀ (az)" title="ਅਜ਼ਰਬਾਈਜਾਨੀ (az)"></a>
+  <a href="../sw/README.md"><img src="../../assets/flags/tz.svg" width="30" alt="ਸਵਾਹਿਲੀ (sw)" title="ਸਵਾਹਿਲੀ (sw)"></a>
+  <a href="../el/README.md"><img src="../../assets/flags/gr.svg" width="30" alt="ਯੂਨਾਨੀ (el)" title="ਯੂਨਾਨੀ (el)"></a>
+  <a href="../hr/README.md"><img src="../../assets/flags/hr.svg" width="30" alt="ਕਰੋਏਸ਼ੀਆਈ (hr)" title="ਕਰੋਏਸ਼ੀਆਈ (hr)"></a>
+  <a href="../sr/README.md"><img src="../../assets/flags/rs.svg" width="30" alt="ਸਰਬੀਆਈ (sr)" title="ਸਰਬੀਆਈ (sr)"></a>
+  <a href="../lt/README.md"><img src="../../assets/flags/lt.svg" width="30" alt="ਲਿਥੁਆਨੀਆਈ (lt)" title="ਲਿਥੁਆਨੀਆਈ (lt)"></a>
+  <a href="../et/README.md"><img src="../../assets/flags/ee.svg" width="30" alt="ਇਸਤੋਨੀਆਈ (et)" title="ਇਸਤੋਨੀਆਈ (et)"></a>
+  <a href="../lv/README.md"><img src="../../assets/flags/lv.svg" width="30" alt="ਲਾਤਵੀਆਈ (lv)" title="ਲਾਤਵੀਆਈ (lv)"></a>
+  <a href="../sl/README.md"><img src="../../assets/flags/si.svg" width="30" alt="ਸਲੋਵੀਨੀਆਈ (sl)" title="ਸਲੋਵੀਨੀਆਈ (sl)"></a>
+  <a href="../mt/README.md"><img src="../../assets/flags/mt.svg" width="30" alt="ਮਾਲਟੀਜ਼ (mt)" title="ਮਾਲਟੀਜ਼ (mt)"></a>
+  <a href="../ga/README.md"><img src="../../assets/flags/ie.svg" width="30" alt="ਆਇਰਿਸ਼ (ga)" title="ਆਇਰਿਸ਼ (ga)"></a>
+  <a href="../kn/README.md"><img src="../../assets/flags/in.svg" width="30" alt="ਕੰਨੜ (kn)" title="ਕੰਨੜ (kn)"></a>
+  <a href="../ml/README.md"><img src="../../assets/flags/in.svg" width="30" alt="ਮਲਿਆਲਮ (ml)" title="ਮਲਿਆਲਮ (ml)"></a>
+  <a href="../or/README.md"><img src="../../assets/flags/in.svg" width="30" alt="ਉੜੀਆ (or)" title="ਉੜੀਆ (or)"></a>
+  <a href="README.md"><img src="../../assets/flags/in.svg" width="30" alt="ਪੰਜਾਬੀ (pa)" title="ਪੰਜਾਬੀ (pa)"></a>
+  <a href="../ne/README.md"><img src="../../assets/flags/np.svg" width="30" alt="ਨੇਪਾਲੀ (ne)" title="ਨੇਪਾਲੀ (ne)"></a>
+  <a href="../si/README.md"><img src="../../assets/flags/lk.svg" width="30" alt="ਸਿੰਹਾਲਾ (si)" title="ਸਿੰਹਾਲਾ (si)"></a>
+  <a href="../my/README.md"><img src="../../assets/flags/mm.svg" width="30" alt="ਬਰਮੀ (my)" title="ਬਰਮੀ (my)"></a>
+  <a href="../km/README.md"><img src="../../assets/flags/kh.svg" width="30" alt="ਖਮੇਰ (km)" title="ਖਮੇਰ (km)"></a>
+  <a href="../ha/README.md"><img src="../../assets/flags/ng.svg" width="30" alt="ਹੌਸਾ (ha)" title="ਹੌਸਾ (ha)"></a>
+  <a href="../yo/README.md"><img src="../../assets/flags/ng.svg" width="30" alt="ਯੋਰੂਬਾ (yo)" title="ਯੋਰੂਬਾ (yo)"></a>
+  <a href="../ig/README.md"><img src="../../assets/flags/ng.svg" width="30" alt="ਇਗਬੋ (ig)" title="ਇਗਬੋ (ig)"></a>
+  <a href="../am/README.md"><img src="../../assets/flags/et.svg" width="30" alt="ਅਮਹਾਰਿਕ (am)" title="ਅਮਹਾਰਿਕ (am)"></a>
+  <a href="../uz/README.md"><img src="../../assets/flags/uz.svg" width="30" alt="ਉਜ਼ਬੇਕ (uz)" title="ਉਜ਼ਬੇਕ (uz)"></a>
+  <a href="../ka/README.md"><img src="../../assets/flags/ge.svg" width="30" alt="ਜਾਰਜੀਆਈ (ka)" title="ਜਾਰਜੀਆਈ (ka)"></a>
+  <a href="../hy/README.md"><img src="../../assets/flags/am.svg" width="30" alt="ਅਰਮੀਨੀਆਈ (hy)" title="ਅਰਮੀਨੀਆਈ (hy)"></a>
+  <a href="../bs/README.md"><img src="../../assets/flags/ba.svg" width="30" alt="ਬੋਸਨੀਆਈ (bs)" title="ਬੋਸਨੀਆਈ (bs)"></a>
+</div>
 
 <br/>
 
 <div align="center">
+
+<a id="join-the-community"></a>
 
 ### ਕਮਿਊਨਿਟੀ ਨਾਲ ਜੁੜੋ
 
@@ -78,141 +175,23 @@
 
 <br/>
 
+<a id="the-gateway-keeps-growing"></a>
+
 ## Gateway ਵਧਦਾ ਹੀ ਜਾ ਰਿਹਾ ਹੈ
 
-<img src="./docs/diagrams/readme-lts-rail.svg" width="100%" alt="OmniRoute ਰਿਲੀਜ਼ ਰੇਲ। ਤਿਆਰੀ ਵਿੰਡੋ: v3.8.50 ਤੋਂ v3.8.53 (ਰਜਿਸਟਰੀ, ਡੀਕੰਪੋਜ਼ੀਸ਼ਨ, ਹੈਡਲੈੱਸ ਮੋਡ) ਅਤੇ v3.8.54 (ਰਿਲੀਜ਼ ਇਨਫ੍ਰਾਸਟਰੱਕਚਰ, ਆਖ਼ਰੀ ਤਿਆਰੀ ਰਿਲੀਜ਼)। ਸਿਰਫ਼ ਵੈਲੀਡੇਸ਼ਨ ਵਿੰਡੋ, ਫਿਕਸ, ਡੌਕਸ, ਅਨੁਵਾਦ ਅਤੇ ਪ੍ਰੋਵਾਈਡਰ ਅੱਪਡੇਟ: v3.8.55 ਕੈਰੈਕਟਰਾਈਜ਼ੇਸ਼ਨ ਟੈਸਟ ਅਤੇ ਸੀਮਾਵਾਂ, v3.8.56 ਕੈਨਰੀ ਅਤੇ ਪ੍ਰਦਰਸ਼ਨ ਬੇਸਲਾਈਨ, v3.8.57 ਸੁਰੱਖਿਆ ਅਤੇ ਕੰਪਲਾਇੰਸ ਜਾਂਚ, v3.8.58 3.9.0 ਕਟ ਦਾ ਡ੍ਰਾਈ ਰਨ, v3.8.59 ਅੰਤਿਮ ਫ੍ਰੀਜ਼ ਅਤੇ GO/NO-GO। ਫਿਰ v3.9.0 LTS: ਸਥਿਰ/v3 ਲਾਈਨ, ਜਦਕਿ v4 develop ਉੱਤੇ ਖੁੱਲ੍ਹੇਗਾ। ਇੱਥੇ ਕੋਈ v3.8.60 ਨਹੀਂ ਹੈ।"/>
+<img src="../../diagrams/readme-lts-rail.svg" width="100%" alt="OmniRoute release rail। Prepare window: v3.8.50 ਤੋਂ v3.8.53 (registry, decomposition, headless mode) ਅਤੇ v3.8.54 (release infrastructure, ਆਖਰੀ prepare release)। Validate window, ਸੁਧਾਰ ਹਾਲੇ ਵੀ ਆਉਂਦੇ ਹੋਏ fixes ਪਹਿਲਾਂ: v3.8.55 characterization tests ਅਤੇ boundaries, v3.8.56 canary ਅਤੇ performance baseline, v3.8.57 security ਅਤੇ compliance sweep, v3.8.58 3.9.0 cut ਦਾ dry run, v3.8.59 final freeze ਅਤੇ GO/NO-GO। ਫਿਰ v3.9.0 LTS: stable/v3 line, ਜਦਕਿ v4 develop ’ਤੇ ਖੁੱਲ੍ਹਦਾ ਹੈ। ਕੋਈ v3.8.60 ਨਹੀਂ ਹੈ।"/>
 
-<table>
-  <tr>
-    <td align="center" width="25%"><b>412</b><br/><sub>ਪ੍ਰੋਵਾਈਡਰ</sub></td>
-    <td align="center" width="25%"><b>1,614</b><br/><sub>ਵਿਲੱਖਣ ਚੈਟ ਮਾਡਲ ID</sub></td>
-    <td align="center" width="25%"><b>130+</b><br/><sub>ਮੁਫ਼ਤ ਪੇਸ਼ਕਸ਼ ਨਾਲ ਚਿੰਨ੍ਹਿਤ ਪ੍ਰੋਵਾਈਡਰ</sub></td>
-    <td align="center" width="25%"><b>22</b><br/><sub>ਜਨਤਕ ਰੂਟਿੰਗ ਰਣਨੀਤੀਆਂ</sub></td>
-  </tr>
-  <tr>
-    <td colspan="4" align="center"><sub>v3.8.55 (5 ਦਸੰਬਰ 2026) ਵਿੱਚ ਮਾਪੀਆਂ ਗਈਆਂ ਚੈਟ ਗਿਣਤੀਆਂ: 3,335 ਪ੍ਰੋਵਾਈਡਰ/ਮਾਡਲ ਜੋੜਿਆਂ ਵਿੱਚ 1,614 ID। ਮੁਫ਼ਤ ਪੇਸ਼ਕਸ਼ ਲੇਬਲ ਹੇਠਾਂ ਦਿੱਤੇ ਕੈਟਾਲੌਗ ਆਡਿਟ ਦੀ ਪਾਲਣਾ ਕਰਦਾ ਹੈ।</sub></td>
-  </tr>
-</table>
+<p align="center"><b><a href="../../../ROADMAP.md">ਰੋਡਮੈਪ</a></b> · <a href="../../ops/RELEASE_STRATEGY.md">ਰਿਲੀਜ਼ ਰਣਨੀਤੀ</a> · <a href="../../ops/LTS_GO_NO_GO.md">LTS GO/NO-GO ਚੈਕਲਿਸਟ</a> · <a href="SECURITY.md#lts-support-window-v39x">LTS ਸਹਾਇਤਾ ਵਿੰਡੋ</a></p>
 
-v3.8.55 ਤੋਂ v3.8.59 ਤੱਕ ਦੇ ਪ੍ਰੋਵਾਈਡਰ ਅਤੇ ਮਾਡਲ ਕੁੱਲ ਹਰ ਰਿਲੀਜ਼ ਕੱਟੇ ਜਾਣ ਵੇਲੇ ਮਾਪੇ ਜਾਂਦੇ ਹਨ। ਕੋਈ ਟੀਚੇ ਨਹੀਂ ਹਨ।
-
-<p align="center"><b><a href="ROADMAP.md">ਰੋਡਮੈਪ</a></b> · <a href="docs/ops/RELEASE_STRATEGY.md">ਰਿਲੀਜ਼ ਰਣਨੀਤੀ</a> · <a href="docs/ops/LTS_GO_NO_GO.md">LTS GO/NO-GO ਚੈਕਲਿਸਟ</a> · <a href="SECURITY.md#lts-support-window-v39x">LTS ਸਹਾਇਤਾ ਵਿੰਡੋ</a></p>
-
-<br/>
-
-## ਉਪਲਬਧ
-
-<div align="center">
-
-[![npm ਵਰਜਨ](https://img.shields.io/npm/v/omniroute?logo=npm&color=e5ac82&labelColor=20211c)](https://www.npmjs.com/package/omniroute)
-[![ਪ੍ਰਤੀ ਮਹੀਨਾ npm ਡਾਊਨਲੋਡ](https://img.shields.io/npm/dm/omniroute?label=npm%2Fmonth&logo=npm&color=e5ac82&labelColor=20211c)](https://www.npmjs.com/package/omniroute)
-[![ਨਵੀਨਤਮ ਰਿਲੀਜ਼](https://img.shields.io/github/v/release/cheaper-inference/OmniRoute?label=latest%20release&logo=github&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute/releases/latest)
-[![Docker Hub](https://img.shields.io/docker/v/cheaperinference/omniroute?label=Docker%20Hub&logo=docker&color=e5ac82&labelColor=20211c)](https://hub.docker.com/r/cheaperinference/omniroute)
-[![Docker pulls](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcheaper-inference%2FOmniRoute%2FHEAD%2Fdocs%2Fbadges%2Fdocker-pulls.json&color=e5ac82&labelColor=20211c)](https://hub.docker.com/r/cheaperinference/omniroute)
-[![ਰਿਲੀਜ਼ ਐਸੈੱਟ ਡਾਊਨਲੋਡ](https://img.shields.io/github/downloads/cheaper-inference/OmniRoute/total?style=flat&label=release%20asset%20downloads&logo=github&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute/releases)
-[![ਲਾਇਸੈਂਸ: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square&color=e5ac82&labelColor=20211c)](LICENSE)
-
-</div>
-
-ਇਸ README ਦਾ ਹਰ ਭਾਗ, ਤੁਹਾਡੇ ਕੰਮ ਦੇ ਉਦੇਸ਼ ਅਨੁਸਾਰ ਸਮੂਹਬੱਧ।
-
-| ਲਕਸ਼                  | ਭਾਗ                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **ਸ਼ੁਰੂ ਕਰੋ**         | [ਇੰਸਟਾਲ ਕਰੋ, ਕਨੈਕਟ ਕਰੋ, ਪਹਿਲੀ ਬੇਨਤੀ](#install-connect-a-provider-then-route-through-one-endpoint) · [ਤੁਰੰਤ ਸ਼ੁਰੂਆਤ](#quick-start) · [ਹੋਰ ਇੰਸਟਾਲੇਸ਼ਨ ਵਿਧੀਆਂ](#more-install-methods--docker-source-pnpm-arch) · [ਮੁਫ਼ਤ-ਪੱਧਰ ਟੋਕਨ ਬਜਟ](#free-tokens) · [ਭਾਸ਼ਾਵਾਂ](#languages)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| **ਸਮਝੋ**              | [ਵਾਅਦਾ](#the-promise) · [OmniRoute ਕਿਉਂ?](#why-omniroute) · [OmniRoute ਨੂੰ ਵੱਖਰਾ ਕੀ ਬਣਾਉਂਦਾ ਹੈ](#what-sets-omniroute-apart) · [ਗੇਟਵੇ ਲਗਾਤਾਰ ਵਿਕਸਤ ਹੋ ਰਿਹਾ ਹੈ](#the-gateway-keeps-growing) · [ਨਵਾਂ ਕੀ ਹੈ](#whats-new)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| **ਰੂਟ ਕਰੋ**           | [ਕੰਬੋ](#combos-the-flagship) · [ਜ਼ੀਰੋ-ਕਨਫਿਗ `auto`](#zero-config-just-use-auto) · [22 ਰੂਟਿੰਗ ਰਣਨੀਤੀਆਂ](#routing-strategies) · [ਲਚੀਲੇਪਣ ਦੀਆਂ ਪਰਤਾਂ](#resilience-is-built-in-3-independent-layers) · [OmniRoute ਰਡਾਰ](#omniroute-radar)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| **ਪ੍ਰੋਵਾਈਡਰ ਅਤੇ ਟੂਲ** | [AI ਪ੍ਰੋਵਾਈਡਰ](#ai-providers) · [ਹਰ ਪ੍ਰਮੁੱਖ ਲੈਬ](#every-major-lab--through-one-endpoint) · [ਹਰ ਦਿਨ ਜਾਂ ਮਹੀਨੇ ਮੁਫ਼ਤ](#free-every-day-or-month) · [ਟ੍ਰਾਇਲ ਅਤੇ ਸਾਈਨਅੱਪ ਕ੍ਰੈਡਿਟ](#trial-and-signup-credits) · [ਅਨੁਕੂਲ CLI ਅਤੇ ਕੋਡਿੰਗ ਏਜੰਟ](#compatible-clis--coding-agents)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| **ਇਸਨੂੰ ਚਲਾਓ**        | [OmniRoute ਕਿੱਥੇ ਚੱਲਦਾ ਹੈ](#where-omniroute-runs) · [VS Code ਲਈ OmniCopilot](#omnicopilot-omniroute-inside-vs-codes-native-copilot-chat) · [macOS ਲਈ OmniRouteTray](#omniroutetray-omniroute-in-the-macos-menu-bar) · [ਨਿੱਜੀ ਅਤੇ ਲੋਕਲ-ਫਰਸਟ](#private--local-first)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| **CLI ਅਤੇ ਪ੍ਰੋਟੋਕੋਲ** | [ਪੂਰਾ CLI, MCP ਅਤੇ A2A](#full-cli-mcp-and-a2a) · [CLI](#a-real-cli-not-just-start) · [ਰਿਮੋਟ ਮੋਡ](#remote-mode-the-cli-on-your-laptop-omniroute-on-a-server) · [ਏਜੰਟ ਕਨੈਕਟ ਕਰੋ](#connect-an-agent)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| **ਟੋਕਨ ਬਚਾਓ**         | [ਕੰਪ੍ਰੈਸ਼ਨ ਦਾ ਝਲਕ-ਵਿਵਰਣ](#save-1595-tokens--automatically) · [ਇਹ ਕਿਵੇਂ ਕੰਮ ਕਰਦਾ ਹੈ](#how-it-works--pipeline-architecture--savings-math) · [13-ਇੰਜਣ ਸਟੈਕ](#engine-stack) · [ਆਉਟਪੁੱਟ ਸਟਾਈਲ ਅਤੇ ਹਰ ਬੇਨਤੀ ਲਈ ਨਿਯੰਤਰਣ](#beyond-the-engines--output-styles-the-adaptive-dial--per-request-control)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| **ਇਸਨੂੰ ਵੇਖੋ**        | [ਅਮਲ ਵਿੱਚ OmniRoute](#omniroute-in-action) · [ਵੀਡੀਓ ਗਾਈਡਾਂ](#video-guides)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| **ਹਵਾਲਾ**             | [ਤਕਨੀਕੀ ਸਟੈਕ](#tech-stack) · [ਦਸਤਾਵੇਜ਼](#documentation) · [ਨਵੇਂ ਉਪਭੋਗਤਾ](#if-you-are-new-to-omniroute) · [ਓਪਰੇਟਰ](#if-you-are-deploying-or-operating-a-server) · [ਰੂਟਿੰਗ ਦਸਤਾਵੇਜ਼](#if-you-want-to-control-how-requests-are-routed) · [ਖਰਚ ਅਤੇ ਕੋਟਾ](#if-you-want-to-track-spend-and-quota) · [ਪ੍ਰਦਾਤਾ ਗਾਈਡਾਂ](#if-you-are-connecting-a-specific-provider) · [ਟੋਕਨ ਅਤੇ ਸੰਦਰਭ](#if-you-want-to-save-tokens-or-add-context) · [ਕੋਡਿੰਗ ਟੂਲ ਅਤੇ CLI](#if-you-use-a-coding-tool-or-the-omniroute-cli) · [API](#if-you-are-building-against-the-api) · [ਐਕਸਟੈਂਸ਼ਨ ਅਤੇ ਟ੍ਰੈਫਿਕ](#if-you-want-to-extend-omniroute-or-watch-its-traffic) · [ਅੱਪਸਟ੍ਰੀਮ ਪ੍ਰੌਕਸੀ](#if-you-route-upstream-traffic-through-proxies) · [ਸੁਰੱਖਿਆ ਸਮੀਖਿਆ](#if-you-are-reviewing-security) · [ਕੋਡ](#if-you-want-to-understand-the-code) · [ਯੋਗਦਾਨ](#if-you-want-to-contribute) · [ਐਸੈੱਟ ਨੋਟਸ](#if-you-are-looking-for-asset-notes) |
-| **ਕਮਿਊਨਿਟੀ**          | [ਕਮਿਊਨਿਟੀ ਅਤੇ ਮਦਦ](#community--help) · [ਕਮਿਊਨਿਟੀ ਵਿੱਚ ਸ਼ਾਮਲ ਹੋਵੋ](#join-the-community) · [ਸਭ ਤੋਂ ਵੱਧ ਯੋਗਦਾਨੀ](#top-contributors) · [ਮਰਜ ਕੀਤੀਆਂ ਪੁੱਲ ਰਿਕਵੈਸਟਾਂ ਅਨੁਸਾਰ](#external-contributors-by-merged-pull-requests) · [GitHub-ਨਿਰਧਾਰਤ ਕਮਿਟਾਂ ਅਨੁਸਾਰ](#github-attributed-commits) · [ਸਾਰੇ ਯੋਗਦਾਨੀ](#1200-contributors) · [ਯੋਗਦਾਨ ਕਿਵੇਂ ਦੇਣਾ ਹੈ](#how-to-contribute) · [ਨਵਾਂ ਵਰਜਨ ਜਾਰੀ ਕਰਨਾ](#releasing-a-new-version) · [ਸਟਾਰ](#stars) · [StarMapper](#starmapper)                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| **ਸਹਾਇਤਾ ਅਤੇ ਸ਼੍ਰੇਯ** | [OmniRoute ਲਈ ਸਹਾਇਤਾ](#support-omniroute) · [ਪ੍ਰਾਯੋਜਕ](#sponsors) · [ਓਪਨ ਸੋਰਸ ਮਿੱਤਰ](#supported-by-our-open-source-friends) · [ਲਾਇਸੰਸ](#license)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| **ਆਭਾਰ**              | [ਝਲਕ](#acknowledgments) · [ਵਿਰਾਸਤ ਅਤੇ ਗੇਟਵੇ](#lineage--gateway) · [ਕੰਪ੍ਰੈਸ਼ਨ ਇੰਜਣ](#context--token-compression--engines) · [ਸੰਖੇਪ ਫਾਰਮੈਟ ਅਤੇ ਕੋਡ-ਜਾਗਰੂਕ ਟੂਲਿੰਗ](#compact-formats-token-research--code-aware-tooling) · [ਮੈਮੋਰੀ ਅਤੇ RAG](#memory--rag) · [ਟ੍ਰੈਫਿਕ ਜਾਂਚ ਅਤੇ MITM](#traffic-inspection-mitm--transparent-proxy) · [ਮਾਡਲ ਡੇਟਾ, ਆਬਜ਼ਰਵੇਬਿਲਿਟੀ ਅਤੇ UI](#model-data-observability--ui) · [ਸੁਰੱਖਿਆ](#security) · [ਪੂਰਕ ਟੂਲ](#complementary-tools)                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-
-<a id="languages"></a>
-
-<div align="center">
-  <b>🌐 67 ਭਾਸ਼ਾਵਾਂ ਵਿੱਚ</b>
-  <br/><br/>
-  <a href="README.md"><img src="docs/assets/flags/us.svg" width="30" alt="ਅੰਗਰੇਜ਼ੀ (en)" title="ਅੰਗਰੇਜ਼ੀ (en)"></a>
-  <a href="docs/i18n/pt-BR/README.md"><img src="docs/assets/flags/br.svg" width="30" alt="ਪੁਰਤਗਾਲੀ — ਬ੍ਰਾਜ਼ੀਲ (pt-BR)" title="ਪੁਰਤਗਾਲੀ — ਬ੍ਰਾਜ਼ੀਲ (pt-BR)"></a>
-  <a href="docs/i18n/pt/README.md"><img src="docs/assets/flags/pt.svg" width="30" alt="ਪੁਰਤਗਾਲੀ (pt)" title="ਪੁਰਤਗਾਲੀ (pt)"></a>
-  <a href="docs/i18n/es/README.md"><img src="docs/assets/flags/es.svg" width="30" alt="ਸਪੇਨੀ (es)" title="ਸਪੇਨੀ (es)"></a>
-  <a href="docs/i18n/fr/README.md"><img src="docs/assets/flags/fr.svg" width="30" alt="ਫ਼ਰਾਂਸੀਸੀ (fr)" title="ਫ਼ਰਾਂਸੀਸੀ (fr)"></a>
-  <a href="docs/i18n/it/README.md"><img src="docs/assets/flags/it.svg" width="30" alt="ਇਤਾਲਵੀ (it)" title="ਇਤਾਲਵੀ (it)"></a>
-  <a href="docs/i18n/de/README.md"><img src="docs/assets/flags/de.svg" width="30" alt="ਜਰਮਨ (de)" title="ਜਰਮਨ (de)"></a>
-  <a href="docs/i18n/nl/README.md"><img src="docs/assets/flags/nl.svg" width="30" alt="ਡੱਚ (nl)" title="ਡੱਚ (nl)"></a>
-  <a href="docs/i18n/ru/README.md"><img src="docs/assets/flags/ru.svg" width="30" alt="ਰੂਸੀ (ru)" title="ਰੂਸੀ (ru)"></a>
-  <a href="docs/i18n/uk-UA/README.md"><img src="docs/assets/flags/ua.svg" width="30" alt="ਯੂਕਰੇਨੀ (uk-UA)" title="ਯੂਕਰੇਨੀ (uk-UA)"></a>
-  <a href="docs/i18n/pl/README.md"><img src="docs/assets/flags/pl.svg" width="30" alt="ਪੋਲਿਸ਼ (pl)" title="ਪੋਲਿਸ਼ (pl)"></a>
-  <a href="docs/i18n/cs/README.md"><img src="docs/assets/flags/cz.svg" width="30" alt="ਚੈੱਕ (cs)" title="ਚੈੱਕ (cs)"></a>
-  <a href="docs/i18n/sk/README.md"><img src="docs/assets/flags/sk.svg" width="30" alt="ਸਲੋਵਾਕ (sk)" title="ਸਲੋਵਾਕ (sk)"></a>
-  <a href="docs/i18n/ro/README.md"><img src="docs/assets/flags/ro.svg" width="30" alt="ਰੋਮਾਨੀਆਈ (ro)" title="ਰੋਮਾਨੀਆਈ (ro)"></a>
-  <a href="docs/i18n/hu/README.md"><img src="docs/assets/flags/hu.svg" width="30" alt="ਹੰਗਰੀਆਈ (hu)" title="ਹੰਗਰੀਆਈ (hu)"></a>
-  <a href="docs/i18n/bg/README.md"><img src="docs/assets/flags/bg.svg" width="30" alt="ਬੁਲਗਾਰੀਆਈ (bg)" title="ਬੁਲਗਾਰੀਆਈ (bg)"></a>
-  <a href="docs/i18n/da/README.md"><img src="docs/assets/flags/dk.svg" width="30" alt="ਡੈਨਿਸ਼ (da)" title="ਡੈਨਿਸ਼ (da)"></a>
-  <a href="docs/i18n/fi/README.md"><img src="docs/assets/flags/fi.svg" width="30" alt="ਫਿਨਿਸ਼ (fi)" title="ਫਿਨਿਸ਼ (fi)"></a>
-  <a href="docs/i18n/no/README.md"><img src="docs/assets/flags/no.svg" width="30" alt="ਨਾਰਵੇਜੀਅਨ (no)" title="ਨਾਰਵੇਜੀਅਨ (no)"></a>
-  <a href="docs/i18n/sv/README.md"><img src="docs/assets/flags/se.svg" width="30" alt="ਸਵੀਡਿਸ਼ (sv)" title="ਸਵੀਡਿਸ਼ (sv)"></a>
-  <a href="docs/i18n/zh-CN/README.md"><img src="docs/assets/flags/cn.svg" width="30" alt="ਚੀਨੀ — ਸਰਲ (zh-CN)" title="ਚੀਨੀ — ਸਰਲ (zh-CN)"></a>
-  <a href="docs/i18n/zh-TW/README.md"><img src="docs/assets/flags/tw.svg" width="30" alt="ਚੀਨੀ — ਰਵਾਇਤੀ (zh-TW)" title="ਚੀਨੀ — ਰਵਾਇਤੀ (zh-TW)"></a>
-  <a href="docs/i18n/ja/README.md"><img src="docs/assets/flags/jp.svg" width="30" alt="ਜਪਾਨੀ (ja)" title="ਜਪਾਨੀ (ja)"></a>
-  <a href="docs/i18n/ko/README.md"><img src="docs/assets/flags/kr.svg" width="30" alt="ਕੋਰੀਆਈ (ko)" title="ਕੋਰੀਆਈ (ko)"></a>
-  <a href="docs/i18n/th/README.md"><img src="docs/assets/flags/th.svg" width="30" alt="ਥਾਈ (th)" title="ਥਾਈ (th)"></a>
-  <a href="docs/i18n/vi/README.md"><img src="docs/assets/flags/vn.svg" width="30" alt="ਵੀਅਤਨਾਮੀ (vi)" title="ਵੀਅਤਨਾਮੀ (vi)"></a>
-  <a href="docs/i18n/id/README.md"><img src="docs/assets/flags/id.svg" width="30" alt="ਇੰਡੋਨੇਸ਼ੀਆਈ (id)" title="ਇੰਡੋਨੇਸ਼ੀਆਈ (id)"></a>
-  <a href="docs/i18n/ms/README.md"><img src="docs/assets/flags/my.svg" width="30" alt="ਮਲਾਯ (ms)" title="ਮਲਾਯ (ms)"></a>
-  <a href="docs/i18n/phi/README.md"><img src="docs/assets/flags/ph.svg" width="30" alt="ਫ਼ਿਲੀਪੀਨੋ (phi)" title="ਫ਼ਿਲੀਪੀਨੋ (phi)"></a>
-  <a href="docs/i18n/hi/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="ਹਿੰਦੀ (hi)" title="ਹਿੰਦੀ (hi)"></a>
-  <a href="docs/i18n/gu/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="ਗੁਜਰਾਤੀ (gu)" title="ਗੁਜਰਾਤੀ (gu)"></a>
-  <a href="docs/i18n/mr/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="ਮਰਾਠੀ (mr)" title="ਮਰਾਠੀ (mr)"></a>
-  <a href="docs/i18n/ta/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="ਤਮਿਲ (ta)" title="ਤਮਿਲ (ta)"></a>
-  <a href="docs/i18n/te/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="ਤੇਲਗੂ (te)" title="ਤੇਲਗੂ (te)"></a>
-  <a href="docs/i18n/bn/README.md"><img src="docs/assets/flags/bd.svg" width="30" alt="ਬੰਗਾਲੀ (bn)" title="ਬੰਗਾਲੀ (bn)"></a>
-  <a href="docs/i18n/ur/README.md"><img src="docs/assets/flags/pk.svg" width="30" alt="ਉਰਦੂ (ur)" title="ਉਰਦੂ (ur)"></a>
-  <a href="docs/i18n/fa/README.md"><img src="docs/assets/flags/ir.svg" width="30" alt="ਫ਼ਾਰਸੀ (fa)" title="ਫ਼ਾਰਸੀ (fa)"></a>
-  <a href="docs/i18n/ar/README.md"><img src="docs/assets/flags/sa.svg" width="30" alt="ਅਰਬੀ (ar)" title="ਅਰਬੀ (ar)"></a>
-  <a href="docs/i18n/he/README.md"><img src="docs/assets/flags/il.svg" width="30" alt="ਇਬਰਾਨੀ (he)" title="ਇਬਰਾਨੀ (he)"></a>
-  <a href="docs/i18n/tr/README.md"><img src="docs/assets/flags/tr.svg" width="30" alt="ਤੁਰਕੀ (tr)" title="ਤੁਰਕੀ (tr)"></a>
-  <a href="docs/i18n/az/README.md"><img src="docs/assets/flags/az.svg" width="30" alt="ਅਜ਼ਰਬਾਈਜਾਨੀ (az)" title="ਅਜ਼ਰਬਾਈਜਾਨੀ (az)"></a>
-  <a href="docs/i18n/sw/README.md"><img src="docs/assets/flags/tz.svg" width="30" alt="ਸਵਾਹਿਲੀ (sw)" title="ਸਵਾਹਿਲੀ (sw)"></a>
-  <a href="docs/i18n/el/README.md"><img src="docs/assets/flags/gr.svg" width="30" alt="ਯੂਨਾਨੀ (el)" title="ਯੂਨਾਨੀ (el)"></a>
-  <a href="docs/i18n/hr/README.md"><img src="docs/assets/flags/hr.svg" width="30" alt="ਕਰੋਏਸ਼ੀਆਈ (hr)" title="ਕਰੋਏਸ਼ੀਆਈ (hr)"></a>
-  <a href="docs/i18n/sr/README.md"><img src="docs/assets/flags/rs.svg" width="30" alt="ਸਰਬੀਆਈ (sr)" title="ਸਰਬੀਆਈ (sr)"></a>
-  <a href="docs/i18n/lt/README.md"><img src="docs/assets/flags/lt.svg" width="30" alt="ਲਿਥੁਆਨੀਆਈ (lt)" title="ਲਿਥੁਆਨੀਆਈ (lt)"></a>
-  <a href="docs/i18n/et/README.md"><img src="docs/assets/flags/ee.svg" width="30" alt="ਇਸਤੋਨੀਆਈ (et)" title="ਇਸਤੋਨੀਆਈ (et)"></a>
-  <a href="docs/i18n/lv/README.md"><img src="docs/assets/flags/lv.svg" width="30" alt="ਲਾਤਵੀਆਈ (lv)" title="ਲਾਤਵੀਆਈ (lv)"></a>
-  <a href="docs/i18n/sl/README.md"><img src="docs/assets/flags/si.svg" width="30" alt="ਸਲੋਵੀਨੀਆਈ (sl)" title="ਸਲੋਵੀਨੀਆਈ (sl)"></a>
-  <a href="docs/i18n/mt/README.md"><img src="docs/assets/flags/mt.svg" width="30" alt="ਮਾਲਟੀਜ਼ (mt)" title="ਮਾਲਟੀਜ਼ (mt)"></a>
-  <a href="docs/i18n/ga/README.md"><img src="docs/assets/flags/ie.svg" width="30" alt="ਆਇਰਿਸ਼ (ga)" title="ਆਇਰਿਸ਼ (ga)"></a>
-  <a href="docs/i18n/kn/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="ਕੰਨੜ (kn)" title="ਕੰਨੜ (kn)"></a>
-  <a href="docs/i18n/ml/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="ਮਲਿਆਲਮ (ml)" title="ਮਲਿਆਲਮ (ml)"></a>
-  <a href="docs/i18n/or/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="ਉੜੀਆ (or)" title="ਉੜੀਆ (or)"></a>
-  <a href="docs/i18n/pa/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="ਪੰਜਾਬੀ (pa)" title="ਪੰਜਾਬੀ (pa)"></a>
-  <a href="docs/i18n/ne/README.md"><img src="docs/assets/flags/np.svg" width="30" alt="ਨੇਪਾਲੀ (ne)" title="ਨੇਪਾਲੀ (ne)"></a>
-  <a href="docs/i18n/si/README.md"><img src="docs/assets/flags/lk.svg" width="30" alt="ਸਿੰਹਾਲਾ (si)" title="ਸਿੰਹਾਲਾ (si)"></a>
-  <a href="docs/i18n/my/README.md"><img src="docs/assets/flags/mm.svg" width="30" alt="ਬਰਮੀ (my)" title="ਬਰਮੀ (my)"></a>
-  <a href="docs/i18n/km/README.md"><img src="docs/assets/flags/kh.svg" width="30" alt="ਖਮੇਰ (km)" title="ਖਮੇਰ (km)"></a>
-  <a href="docs/i18n/ha/README.md"><img src="docs/assets/flags/ng.svg" width="30" alt="ਹੌਸਾ (ha)" title="ਹੌਸਾ (ha)"></a>
-  <a href="docs/i18n/yo/README.md"><img src="docs/assets/flags/ng.svg" width="30" alt="ਯੋਰੂਬਾ (yo)" title="ਯੋਰੂਬਾ (yo)"></a>
-  <a href="docs/i18n/ig/README.md"><img src="docs/assets/flags/ng.svg" width="30" alt="ਇਗਬੋ (ig)" title="ਇਗਬੋ (ig)"></a>
-  <a href="docs/i18n/am/README.md"><img src="docs/assets/flags/et.svg" width="30" alt="ਅਮਹਾਰਿਕ (am)" title="ਅਮਹਾਰਿਕ (am)"></a>
-  <a href="docs/i18n/uz/README.md"><img src="docs/assets/flags/uz.svg" width="30" alt="ਉਜ਼ਬੇਕ (uz)" title="ਉਜ਼ਬੇਕ (uz)"></a>
-  <a href="docs/i18n/ka/README.md"><img src="docs/assets/flags/ge.svg" width="30" alt="ਜਾਰਜੀਆਈ (ka)" title="ਜਾਰਜੀਆਈ (ka)"></a>
-  <a href="docs/i18n/hy/README.md"><img src="docs/assets/flags/am.svg" width="30" alt="ਅਰਮੀਨੀਆਈ (hy)" title="ਅਰਮੀਨੀਆਈ (hy)"></a>
-  <a href="docs/i18n/bs/README.md"><img src="docs/assets/flags/ba.svg" width="30" alt="ਬੋਸਨੀਆਈ (bs)" title="ਬੋਸਨੀਆਈ (bs)"></a>
-</div>
-
-<br/>
 <br/>
 
 <a id="first-run"></a>
 
+<a id="install-connect-a-provider-then-route-through-one-endpoint"></a>
+
 ## ਇੱਕ provider ਇੰਸਟਾਲ ਅਤੇ ਕਨੈਕਟ ਕਰੋ, ਫਿਰ ਇੱਕ endpoint ਰਾਹੀਂ ਰੂਟ ਕਰੋ
 
-<img src="./docs/diagrams/works-zero-config.svg" width="100%" alt="OmniRoute ਵਰਤਣ ਲਈ ਚਾਰ ਕਦਮ। npm install -g omniroute ਨਾਲ ਇੰਸਟਾਲ ਕਰੋ, omniroute ਚਲਾਓ, ਡੈਸ਼ਬੋਰਡ ਵਿੱਚ ਇੱਕ provider ਕਨੈਕਟ ਕਰਕੇ API key ਬਣਾਓ, ਫਿਰ model auto ਨਾਲ http://localhost:20128/v1 ਨੂੰ ਕਾਲ ਕਰੋ।"/>
+<img src="../../diagrams/works-zero-config.svg" width="100%" alt="OmniRoute ਵਰਤਣ ਲਈ ਚਾਰ ਕਦਮ। npm install -g omniroute ਨਾਲ ਇੰਸਟਾਲ ਕਰੋ, omniroute ਚਲਾਓ, ਡੈਸ਼ਬੋਰਡ ਵਿੱਚ ਇੱਕ provider ਕਨੈਕਟ ਕਰਕੇ API key ਬਣਾਓ, ਫਿਰ model auto ਨਾਲ http://localhost:20128/v1 ਨੂੰ ਕਾਲ ਕਰੋ।"/>
 
 ```bash
 # ਇੱਕ provider ਕਨੈਕਟ ਕਰਨ ਤੋਂ ਬਾਅਦ, Dashboard → API Keys ਵਿੱਚ ਆਪਣੀ OmniRoute key ਬਣਾਓ:
@@ -224,32 +203,178 @@ curl http://localhost:20128/v1/chat/completions \
 
 <sub>`auto` ਲਈ ਇੱਕ ਯੋਗ route ਲੋੜੀਂਦਾ ਹੈ। ਨਵੀਂ ਇੰਸਟਾਲੇਸ਼ਨ ਵਿੱਚ ਕੋਈ ਯੋਗ keyless target ਨਾ ਹੋ ਸਕਦਾ ਹੈ, ਅਤੇ ਕੋਈ keyless provider third-party clients ਨੂੰ ਅਸਵੀਕਾਰ ਕਰ ਸਕਦਾ ਹੈ। `tos: avoid` ਨਾਲ ਚਿੰਨ੍ਹਿਤ providers, ਜਿਨ੍ਹਾਂ ਵਿੱਚ Kiro ਵੀ ਸ਼ਾਮਲ ਹੈ, ਮੂਲ ਰੂਪ ਵਿੱਚ automatic routing ਤੋਂ ਬਾਹਰ ਰੱਖੇ ਜਾਂਦੇ ਹਨ; ਕਿਸੇ account ਨੂੰ ਕਨੈਕਟ ਕਰਨ ਨਾਲ ਇਹ setting ਨਹੀਂ ਬਦਲਦੀ। Provider ਚੁਣਨ ਤੋਂ ਪਹਿਲਾਂ [Free Tiers Guide](docs/getting-started/FREE-TIERS-GUIDE.md) ਵੇਖੋ।</sub>
 
-<sub>**Python, Node.js, PHP ਅਤੇ cURL** ਲਈ copy-paste quickstart scripts: [`examples/quickstart/`](examples/quickstart/). ਕਦਮ-ਦਰ-ਕਦਮ ਵਰਜਨ: [Quick Start](#quick-start)।</sub>
+<sub>**Python, Node.js, PHP ਅਤੇ cURL** ਲਈ copy-paste quickstart scripts: [`examples/quickstart/`](../../../examples/quickstart/). ਕਦਮ-ਦਰ-ਕਦਮ ਵਰਜਨ: [Quick Start](#quick-start)।</sub>
 
 <br/>
 
 <br/>
+
+<a id="the-promise"></a>
 
 # ਵਾਅਦਾ
 
-<img src="./docs/diagrams/promise-pillars.svg" width="100%" alt="ਵਾਅਦਾ — ਇੱਕ endpoint ਅਤੇ 412 providers। ਜਦੋਂ ਤੱਕ ਕੋਈ ਹੋਰ ਸਿਹਤਮੰਦ target ਉਪਲਬਧ ਹੈ, automatic fallback routing ਜਾਰੀ ਰੱਖਦਾ ਹੈ। ਛੇ ਸਤੰਭ: 412 providers ਵਿੱਚ resilient fallback · ਯੋਗ workloads ਉੱਤੇ token ਵਿੱਚ 95% ਤੱਕ ਬਚਤ · 130+ providers ਨਾਲ ਸ਼ੁਰੂ ਕਰਨ ਲਈ $0, ਜਿਨ੍ਹਾਂ ਵਿੱਚ free offer ਵਾਲੇ providers ਅਤੇ 40 recurring/keyless free-forever providers ਸ਼ਾਮਲ ਹਨ · ਇੱਕ config ਰਾਹੀਂ 39 CLI/agent integrations · /v1 ਉੱਤੇ OpenAI, Claude, Gemini ਅਤੇ Responses API compatibility · circuit breakers, TLS stealth, MCP 110 tools, A2A, memory, guardrails, evals ਅਤੇ 9,500+ tracked test files ਵਿੱਚ 65,000+ static test declarations ਸਮੇਤ production controls।"/>
+<img src="../../diagrams/promise-pillars.svg" width="100%" alt="ਵਾਅਦਾ — ਇੱਕ endpoint ਅਤੇ 541 providers। ਜਦੋਂ ਤੱਕ ਕੋਈ ਹੋਰ ਸਿਹਤਮੰਦ target ਉਪਲਬਧ ਹੈ, automatic fallback routing ਜਾਰੀ ਰੱਖਦਾ ਹੈ। ਛੇ ਸਤੰਭ: 541 providers ਵਿੱਚ resilient fallback · ਯੋਗ workloads ਉੱਤੇ token ਵਿੱਚ 95% ਤੱਕ ਬਚਤ · 140+ providers ਨਾਲ ਸ਼ੁਰੂ ਕਰਨ ਲਈ $0, ਜਿਨ੍ਹਾਂ ਵਿੱਚ free offer ਵਾਲੇ providers ਅਤੇ 59 recurring/keyless free-forever providers ਸ਼ਾਮਲ ਹਨ · ਇੱਕ config ਰਾਹੀਂ 39 CLI/agent integrations · /v1 ਉੱਤੇ OpenAI, Claude, Gemini ਅਤੇ Responses API compatibility · circuit breakers, TLS stealth, MCP 129 tools, A2A, memory, guardrails, evals ਅਤੇ 9,500+ tracked test files ਵਿੱਚ 65,000+ static test declarations ਸਮੇਤ production controls।"/>
 
 <br/>
 <br/>
+
+<a id="why-omniroute"></a>
 
 # OmniRoute ਕਿਉਂ?
 
-<img src="./docs/diagrams/why-pain-fix.svg" width="100%" alt="OmniRoute ਕਿਉਂ — 10 dashboards, dead API keys ਅਤੇ ਅਚਾਨਕ ਆਉਣ ਵਾਲੇ bills ਨੂੰ ਸੰਭਾਲਣਾ ਬੰਦ ਕਰੋ। ਰੋਜ਼ਾਨਾ ਦੀਆਂ ਦਸ ਸਮੱਸਿਆਵਾਂ ਅਤੇ ਉਨ੍ਹਾਂ ਦੇ ਹੱਲ: ਵਰਤੋਂ ਤੋਂ ਬਿਨਾਂ quota ਮਿਆਦ ਪੂਰੀ ਕਰ ਲੈਂਦਾ ਹੈ → subscriptions ਦਾ ਵੱਧ ਤੋਂ ਵੱਧ ਲਾਭ ਲਓ; coding ਦੇ ਵਿਚਕਾਰ rate limits → 4-tier auto-fallback (Subscription → API → Cheap → Free); tool outputs tokens ਖਰਚ ਕਰਦੇ ਹਨ → RTK + Caveman compression (15–95%); ਮਹਿੰਗੇ APIs → cost-optimized routing ਜੋ ਪਹਿਲਾਂ ਘੱਟ input-token prices ਅਜ਼ਮਾਉਂਦੀ ਹੈ; ਹਰ tool ਦਾ ਆਪਣਾ setup → ਇੱਕ endpoint, ਇੱਕ dashboard; AI ਬਲੌਕ ਹੈ → 3-level proxy + TLS stealth; dead keys → 3-layer resilience (circuit breakers, key cooldown, model lockout); ਇੱਕ subscription ਸਾਂਝੀ ਕਰਨ ਵਾਲੀ team → fair-share quotas ਵਾਲੇ key pools; prompts ਕਿਸੇ ਹੋਰ ਦੇ cloud ਰਾਹੀਂ ਭੇਜਣੇ → AES-256-GCM encrypted keys ਨਾਲ local-first; ਖਰਚ ਦੀ ਦਿੱਖ ਨਹੀਂ → live analytics (usage, quota, savings, p95 latency)।"/>
+<img src="../../diagrams/why-pain-fix.svg" width="100%" alt="OmniRoute ਕਿਉਂ — 10 dashboards, dead API keys ਅਤੇ ਅਚਾਨਕ ਆਉਣ ਵਾਲੇ bills ਨੂੰ ਸੰਭਾਲਣਾ ਬੰਦ ਕਰੋ। ਰੋਜ਼ਾਨਾ ਦੀਆਂ ਦਸ ਸਮੱਸਿਆਵਾਂ ਅਤੇ ਉਨ੍ਹਾਂ ਦੇ ਹੱਲ: ਵਰਤੋਂ ਤੋਂ ਬਿਨਾਂ quota ਮਿਆਦ ਪੂਰੀ ਕਰ ਲੈਂਦਾ ਹੈ → subscriptions ਦਾ ਵੱਧ ਤੋਂ ਵੱਧ ਲਾਭ ਲਓ; coding ਦੇ ਵਿਚਕਾਰ rate limits → 4-tier auto-fallback (Subscription → API → Cheap → Free); tool outputs tokens ਖਰਚ ਕਰਦੇ ਹਨ → RTK + Caveman compression (15–95%); ਮਹਿੰਗੇ APIs → cost-optimized routing ਜੋ ਪਹਿਲਾਂ ਘੱਟ input-token prices ਅਜ਼ਮਾਉਂਦੀ ਹੈ; ਹਰ tool ਦਾ ਆਪਣਾ setup → ਇੱਕ endpoint, ਇੱਕ dashboard; AI ਬਲੌਕ ਹੈ → 3-level proxy + TLS stealth; dead keys → 3-layer resilience (circuit breakers, key cooldown, model lockout); ਇੱਕ subscription ਸਾਂਝੀ ਕਰਨ ਵਾਲੀ team → fair-share quotas ਵਾਲੇ key pools; prompts ਕਿਸੇ ਹੋਰ ਦੇ cloud ਰਾਹੀਂ ਭੇਜਣੇ → AES-256-GCM encrypted keys ਨਾਲ local-first; ਖਰਚ ਦੀ ਦਿੱਖ ਨਹੀਂ → live analytics (usage, quota, savings, p95 latency)।"/>
 
 <div align="center">
 
-<img src="./docs/diagrams/tier-cascade.svg" width="100%" alt="OmniRoute request flow: ਤੁਹਾਡਾ IDE ਜਾਂ CLI (Claude Code, Cursor, Cline…) ਇੱਕ local endpoint (http://localhost:20128/v1) ਨੂੰ ਕਾਲ ਕਰਦਾ ਹੈ; OmniRoute Smart Router (RTK + Caveman compression, 22 routing strategies, circuit breakers, TLS stealth, MCP, A2A, guardrails) 4 provider tiers ਵਿੱਚ fallback ਕਰ ਸਕਦਾ ਹੈ, ਜਦੋਂ ਤੱਕ ਕੋਈ ਯੋਗ ਸਿਹਤਮੰਦ target ਉਪਲਬਧ ਰਹਿੰਦਾ ਹੈ — Tier 1 Subscription, Tier 2 API Key, Tier 3 Cheap ਅਤੇ Tier 4 Free।"/>
+<img src="../../diagrams/tier-cascade.svg" width="100%" alt="OmniRoute request flow: ਤੁਹਾਡਾ IDE ਜਾਂ CLI (Claude Code, Cursor, Cline…) ਇੱਕ local endpoint (http://localhost:20128/v1) ਨੂੰ ਕਾਲ ਕਰਦਾ ਹੈ; OmniRoute Smart Router (RTK + Caveman compression, 22 routing strategies, circuit breakers, TLS stealth, MCP, A2A, guardrails) 4 provider tiers ਵਿੱਚ fallback ਕਰ ਸਕਦਾ ਹੈ, ਜਦੋਂ ਤੱਕ ਕੋਈ ਯੋਗ ਸਿਹਤਮੰਦ target ਉਪਲਬਧ ਰਹਿੰਦਾ ਹੈ — Tier 1 Subscription, Tier 2 API Key, Tier 3 Cheap ਅਤੇ Tier 4 Free।"/>
 
 </div>
 
 <br/>
 
+## ਉਪਲਬਧ
+
+ਇਸ README ਦਾ ਹਰ ਭਾਗ, ਤੁਹਾਡੇ ਕੰਮ ਦੇ ਉਦੇਸ਼ ਅਨੁਸਾਰ ਸਮੂਹਬੱਧ।
+
+| ਲਕਸ਼               | ਭਾਗ                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **ਸ਼ੁਰੂ ਕਰੋ**         | [ਇੰਸਟਾਲ ਕਰੋ, ਕਨੈਕਟ ਕਰੋ, ਪਹਿਲੀ ਬੇਨਤੀ](#install-connect-a-provider-then-route-through-one-endpoint) · [ਤੁਰੰਤ ਸ਼ੁਰੂਆਤ](#quick-start) · [ਹੋਰ ਇੰਸਟਾਲੇਸ਼ਨ ਵਿਧੀਆਂ](#more-install-methods--docker-source-pnpm-arch) · [ਮੁਫ਼ਤ-ਪੱਧਰ ਟੋਕਨ ਬਜਟ](#free-tokens) · [ਭਾਸ਼ਾਵਾਂ](#languages)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| **ਸਮਝੋ**           | [ਵਾਅਦਾ](#the-promise) · [OmniRoute ਕਿਉਂ?](#why-omniroute) · [OmniRoute ਨੂੰ ਵੱਖਰਾ ਕੀ ਬਣਾਉਂਦਾ ਹੈ](#what-sets-omniroute-apart) · [ਗੇਟਵੇ ਲਗਾਤਾਰ ਵਿਕਸਤ ਹੋ ਰਿਹਾ ਹੈ](#the-gateway-keeps-growing) · [ਨਵਾਂ ਕੀ ਹੈ](#whats-new)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| **ਰੂਟ ਕਰੋ**         | [ਕੰਬੋ](#combos-the-flagship) · [ਜ਼ੀਰੋ-ਕਨਫਿਗ `auto`](#zero-config-just-use-auto) · [22 ਰੂਟਿੰਗ ਰਣਨੀਤੀਆਂ](#routing-strategies) · [ਲਚੀਲੇਪਣ ਦੀਆਂ ਪਰਤਾਂ](#resilience-is-built-in-3-independent-layers) · [OmniRoute ਰਡਾਰ](#omniroute-radar)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| **ਪ੍ਰੋਵਾਈਡਰ ਅਤੇ ਟੂਲ** | [AI ਪ੍ਰੋਵਾਈਡਰ](#ai-providers) · [ਹਰ ਪ੍ਰਮੁੱਖ ਲੈਬ](#every-major-lab--through-one-endpoint) · [ਹਰ ਦਿਨ ਜਾਂ ਮਹੀਨੇ ਮੁਫ਼ਤ](#free-every-day-or-month) · [ਟ੍ਰਾਇਲ ਅਤੇ ਸਾਈਨਅੱਪ ਕ੍ਰੈਡਿਟ](#trial-and-signup-credits) · [ਅਨੁਕੂਲ CLI ਅਤੇ ਕੋਡਿੰਗ ਏਜੰਟ](#compatible-clis--coding-agents)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| **ਇਸਨੂੰ ਚਲਾਓ**      | [OmniRoute ਕਿੱਥੇ ਚੱਲਦਾ ਹੈ](#where-omniroute-runs) · [VS Code ਲਈ OmniCopilot](#omnicopilot-omniroute-inside-vs-codes-native-copilot-chat) · [macOS ਲਈ OmniRouteTray](#omniroutetray-omniroute-in-the-macos-menu-bar) · [ਨਿੱਜੀ ਅਤੇ ਲੋਕਲ-ਫਰਸਟ](#private--local-first)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| **CLI ਅਤੇ ਪ੍ਰੋਟੋਕੋਲ**  | [ਪੂਰਾ CLI, MCP ਅਤੇ A2A](#full-cli-mcp-and-a2a) · [CLI](#a-real-cli-not-just-start) · [ਰਿਮੋਟ ਮੋਡ](#remote-mode-the-cli-on-your-laptop-omniroute-on-a-server) · [ਏਜੰਟ ਕਨੈਕਟ ਕਰੋ](#connect-an-agent)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| **ਟੋਕਨ ਬਚਾਓ**      | [ਕੰਪ੍ਰੈਸ਼ਨ ਦਾ ਝਲਕ-ਵਿਵਰਣ](#save-1595-tokens--automatically) · [ਇਹ ਕਿਵੇਂ ਕੰਮ ਕਰਦਾ ਹੈ](#how-it-works--pipeline-architecture--savings-math) · [13-ਇੰਜਣ ਸਟੈਕ](#engine-stack) · [ਆਉਟਪੁੱਟ ਸਟਾਈਲ ਅਤੇ ਹਰ ਬੇਨਤੀ ਲਈ ਨਿਯੰਤਰਣ](#beyond-the-engines--output-styles-the-adaptive-dial--per-request-control)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| **ਇਸਨੂੰ ਵੇਖੋ**        | [ਅਮਲ ਵਿੱਚ OmniRoute](#omniroute-in-action) · [ਵੀਡੀਓ ਗਾਈਡਾਂ](#video-guides)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| **ਹਵਾਲਾ**         | [ਤਕਨੀਕੀ ਸਟੈਕ](#tech-stack) · [ਦਸਤਾਵੇਜ਼](#documentation) · [ਨਵੇਂ ਉਪਭੋਗਤਾ](#if-you-are-new-to-omniroute) · [ਓਪਰੇਟਰ](#if-you-are-deploying-or-operating-a-server) · [ਰੂਟਿੰਗ ਦਸਤਾਵੇਜ਼](#if-you-want-to-control-how-requests-are-routed) · [ਖਰਚ ਅਤੇ ਕੋਟਾ](#if-you-want-to-track-spend-and-quota) · [ਪ੍ਰਦਾਤਾ ਗਾਈਡਾਂ](#if-you-are-connecting-a-specific-provider) · [ਟੋਕਨ ਅਤੇ ਸੰਦਰਭ](#if-you-want-to-save-tokens-or-add-context) · [ਕੋਡਿੰਗ ਟੂਲ ਅਤੇ CLI](#if-you-use-a-coding-tool-or-the-omniroute-cli) · [API](#if-you-are-building-against-the-api) · [ਐਕਸਟੈਂਸ਼ਨ ਅਤੇ ਟ੍ਰੈਫਿਕ](#if-you-want-to-extend-omniroute-or-watch-its-traffic) · [ਅੱਪਸਟ੍ਰੀਮ ਪ੍ਰੌਕਸੀ](#if-you-route-upstream-traffic-through-proxies) · [ਸੁਰੱਖਿਆ ਸਮੀਖਿਆ](#if-you-are-reviewing-security) · [ਕੋਡ](#if-you-want-to-understand-the-code) · [ਯੋਗਦਾਨ](#if-you-want-to-contribute) · [ਐਸੈੱਟ ਨੋਟਸ](#if-you-are-looking-for-asset-notes) |
+| **ਕਮਿਊਨਿਟੀ**      | [ਕਮਿਊਨਿਟੀ ਅਤੇ ਮਦਦ](#community--help) · [ਕਮਿਊਨਿਟੀ ਵਿੱਚ ਸ਼ਾਮਲ ਹੋਵੋ](#join-the-community) · [ਸਭ ਤੋਂ ਵੱਧ ਯੋਗਦਾਨੀ](#top-contributors) · [ਮਰਜ ਕੀਤੀਆਂ ਪੁੱਲ ਰਿਕਵੈਸਟਾਂ ਅਨੁਸਾਰ](#external-contributors-by-merged-pull-requests) · [GitHub-ਨਿਰਧਾਰਤ ਕਮਿਟਾਂ ਅਨੁਸਾਰ](#github-attributed-commits) · [ਸਾਰੇ ਯੋਗਦਾਨੀ](#1200-contributors) · [ਯੋਗਦਾਨ ਕਿਵੇਂ ਦੇਣਾ ਹੈ](#how-to-contribute) · [ਨਵਾਂ ਵਰਜਨ ਜਾਰੀ ਕਰਨਾ](#releasing-a-new-version) · [ਸਟਾਰ](#stars) · [StarMapper](#starmapper)                                                                                                                                                                                                                                                                                                                                                                                                                |
+| **ਸਹਾਇਤਾ ਅਤੇ ਸ਼੍ਰੇਯ** | [OmniRoute ਲਈ ਸਹਾਇਤਾ](#support-omniroute) · [ਪ੍ਰਾਯੋਜਕ](#sponsors) · [ਓਪਨ ਸੋਰਸ ਮਿੱਤਰ](#supported-by-our-open-source-friends) · [ਲਾਇਸੰਸ](#license)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| **ਆਭਾਰ**          | [ਝਲਕ](#acknowledgments) · [ਵਿਰਾਸਤ ਅਤੇ ਗੇਟਵੇ](#lineage--gateway) · [ਕੰਪ੍ਰੈਸ਼ਨ ਇੰਜਣ](#context--token-compression--engines) · [ਸੰਖੇਪ ਫਾਰਮੈਟ ਅਤੇ ਕੋਡ-ਜਾਗਰੂਕ ਟੂਲਿੰਗ](#compact-formats-token-research--code-aware-tooling) · [ਮੈਮੋਰੀ ਅਤੇ RAG](#memory--rag) · [ਟ੍ਰੈਫਿਕ ਜਾਂਚ ਅਤੇ MITM](#traffic-inspection-mitm--transparent-proxy) · [ਮਾਡਲ ਡੇਟਾ, ਆਬਜ਼ਰਵੇਬਿਲਿਟੀ ਅਤੇ UI](#model-data-observability--ui) · [ਸੁਰੱਖਿਆ](#security) · [ਪੂਰਕ ਟੂਲ](#complementary-tools)                                                                                                                                                                                                                                                                                                                                                                                                                                |
+
+<br/>
+
+<a id="combos-the-flagship"></a>
+
+## ਕੰਬੋ: ਮੁੱਖ ਵਿਸ਼ੇਸ਼ਤਾ
+
+1. **`auto` ਨਾਲ ਸ਼ੁਰੂ ਕਰੋ।** ਆਪਣੇ OpenAI-compatible ਕਲਾਇੰਟ ਵਿੱਚ ਮਾਡਲ ਸੈੱਟ ਕਰੋ। OmniRoute ਕਨੈਕਟ ਕੀਤੇ ਪ੍ਰੋਵਾਈਡਰਾਂ ਤੋਂ ਇੱਕ ਵਰਚੁਅਲ ਕੰਬੋ ਬਣਾਉਂਦਾ ਹੈ ਅਤੇ ਉਮੀਦਵਾਰਾਂ ਦੀ ਲਾਈਵ ਰੈਂਕਿੰਗ ਕਰਦਾ ਹੈ।
+2. **ਵਧੇਰੇ ਕੰਟਰੋਲ ਲਈ ਕੰਬੋ ਸੇਵ ਕਰੋ।** ਇੱਕ ਨਾਮ, ਟਾਰਗੇਟ ਸੂਚੀ ਅਤੇ ਰਣਨੀਤੀ ਚੁਣੋ, ਫਿਰ ਉਸ ਨਾਮ ਨੂੰ ਮਾਡਲ ਵਜੋਂ ਵਰਤੋ। ਰਣਨੀਤੀ ਤੈਅ ਕਰਦੀ ਹੈ ਕਿ ਪਹਿਲਾਂ ਕਿਹੜਾ ਟਾਰਗੇਟ ਵਰਤਿਆ ਜਾਵੇ ਅਤੇ ਬਾਕੀਆਂ ਨੂੰ ਕਿਵੇਂ ਅਜ਼ਮਾਇਆ ਜਾਵੇ।
+
+ਇੱਕ ਕੰਬੋ ਮਾਡਲਾਂ ਵਿਚਕਾਰ ਆਪਣੇ ਆਪ ਰੂਟ ਕਰਦਾ ਹੈ। ਕੋਟਾ ਖ਼ਤਮ ਹੋਣ, ਪ੍ਰੋਵਾਈਡਰ ਦੀ ਅਸਫਲਤਾ ਜਾਂ ਮਾਡਲ ਲੌਕਆਉਟ ਦੀ ਸਥਿਤੀ ਵਿੱਚ, ਇਹ ਅਗਲੇ ਯੋਗ ਅਤੇ ਸਿਹਤਮੰਦ ਟਾਰਗੇਟ ਨੂੰ ਅਜ਼ਮਾਉਂਦਾ ਹੈ।
+
+<a id="zero-config-just-use-auto"></a>
+
+### ਜ਼ੀਰੋ-ਕਾਨਫਿਗਰੇਸ਼ਨ: ਸਿਰਫ਼ `auto` ਵਰਤੋ
+
+```bash
+curl http://localhost:20128/v1/chat/completions \
+  -H "Authorization: Bearer <your-omniroute-key>" \
+  -H "Content-Type: application/json" \
+  -d '{"model": "auto", "messages": [{"role": "user", "content": "Hello"}]}'
+```
+
+ਵੇਰੀਐਂਟ ਵਜ਼ਨਾਂ ਨੂੰ ਅਨੁਕੂਲ ਕਰਦੇ ਹਨ। ਆਖਰੀ-ਜਾਣੇ-ਚੰਗੇ ਰੂਟਿੰਗ ਵਿੱਚ ਆਖਰੀ ਸਫਲ ਪ੍ਰੋਵਾਈਡਰ ਨਾਲ ਤਦ ਤੱਕ ਜੁੜੇ ਰਹਿੰਦਾ ਹੈ ਜਦੋਂ ਤੱਕ ਉਹ ਅਸਫਲ ਨਹੀਂ ਹੁੰਦਾ, ਫਿਰ ਦੁਬਾਰਾ ਰੈਂਕਿੰਗ ਕੀਤੀ ਜਾਂਦੀ ਹੈ। `auto/fast` ਅਤੇ `auto/cheap` ਤਰਜੀਹਾਂ ਦਰਸਾਉਂਦੇ ਹਨ, ਪਰ ਸਭ ਤੋਂ ਤੇਜ਼ ਜਾਂ ਸਭ ਤੋਂ ਸਸਤੇ ਮਾਡਲ ਦੀ ਗਾਰੰਟੀ ਨਹੀਂ ਦਿੰਦੇ।
+
+| ਮਾਡਲ ID             | ਵਿਹਾਰ                                                                                                                                                                                                                                                             |
+| :------------------ | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auto`              | ਸੰਤੁਲਿਤ ਡਿਫ਼ਾਲਟ ਵਜ਼ਨ।                                                                                                                                                                                                                                                 |
+| `auto/fast`         | ਘੱਟ ਲੈਟੈਂਸੀ ਅਤੇ ਪ੍ਰੋਵਾਈਡਰ ਦੀ ਸਿਹਤ ਨੂੰ ਤਰਜੀਹ ਦਿੰਦਾ ਹੈ।                                                                                                                                                                                                                        |
+| `auto/cheap`        | ਕੈਟਾਲੌਗ ਦੀਆਂ ਘੱਟ ਕੀਮਤਾਂ ਨੂੰ ਤਰਜੀਹ ਦਿੰਦਾ ਹੈ।                                                                                                                                                                                                                                |
+| `auto/coding`       | ਕੋਡ ਬਣਾਉਣ ਲਈ ਗੁਣਵੱਤਾ-ਪਹਿਲੇ ਵਜ਼ਨ।                                                                                                                                                                                                                                       |
+| `auto/smart`        | 10% ਐਕਸਪਲੋਰੇਸ਼ਨ ਵਾਲੇ ਗੁਣਵੱਤਾ-ਪਹਿਲੇ ਵਜ਼ਨ (ਡਿਫ਼ਾਲਟ 5%)।                                                                                                                                                                                                                      |
+| `auto/lkgp`         | `auto` ਦੇ ਸਮਾਨ ਵਜ਼ਨਾਂ ਨਾਲ ਸਪਸ਼ਟ ਆਖਰੀ-ਜਾਣੇ-ਚੰਗੇ ਰੂਟਿੰਗ।                                                                                                                                                                                                                     |
+| `auto/subscription` | ਸਿਰਫ਼ ਲਾਈਵ-ਤਸਦੀਕ ਕੀਤੇ ਪਲਾਨ ਕੋਟੇ ਦੀ ਵਰਤੋਂ ਕਰਦਾ ਹੈ। ਜਦੋਂ ਕੋਈ ਉਪਲਬਧ ਨਾ ਹੋਵੇ ਤਾਂ HTTP 503 ਵਾਪਸ ਕਰਦਾ ਹੈ ਅਤੇ ਬਿਲ ਵਾਲੇ ਫ਼ਾਲਬੈਕ ਤੋਂ ਬਚਦਾ ਹੈ।                                                                                                                                                   |
+| `auto/thrifty`      | ਪਲਾਨ → ਕੀਲੈੱਸ → ਮੁਫ਼ਤ → ਸਸਤਾ → ਪ੍ਰੀਮੀਅਮ। ਬਿਲ ਵਾਲੇ ਮਾਡਲਾਂ ਤੱਕ ਪਹੁੰਚ ਸਕਦਾ ਹੈ ਅਤੇ ਜਦੋਂ ਕੋਟਾ ਅਤੇ ਕੂਲਡਾਊਨ ਆਗਿਆ ਦੇਣ ਤਾਂ ਪਲਾਨ ਤੇ ਵਾਪਸ ਆ ਜਾਂਦਾ ਹੈ।                                                                                                                                              |
+| `auto/offline`      | ਕੋਟੇ ਅਤੇ ਰੇਟ-ਲਿਮਿਟ ਦੀ ਬਾਕੀ ਸਮਰੱਥਾ ਨੂੰ ਤਰਜੀਹ ਦਿੰਦਾ ਹੈ। ਬੇਨਤੀਆਂ ਫਿਰ ਵੀ ਤੁਹਾਡੇ ਪ੍ਰੋਵਾਈਡਰਾਂ ਨੂੰ ਭੇਜੀਆਂ ਜਾਂਦੀਆਂ ਹਨ।                                                                                                                                                                          |
+| `auto/chaos`        | ਸਮਾਂਤਰ ਤੌਰ ’ਤੇ ਹਰੇਕ ਪ੍ਰੋਵਾਈਡਰ ਲਈ ਇੱਕ ਮਾਡਲ, ਡਿਫ਼ਾਲਟ ਤੌਰ ’ਤੇ ਵੱਧ ਤੋਂ ਵੱਧ ਪੰਜ ਜਾਂ ਕਨਫਿਗਰ ਕੀਤੇ ਜਾਣ ’ਤੇ ਦਸ। ਹਰੇਕ ਮਾਡਲ ਲਈ ਇੱਕ ਅੱਪਸਟ੍ਰੀਮ ਕਾਲ। ਸਭ ਤੋਂ ਉੱਚੀ ਰੈਂਕ ਵਾਲਾ ਜਵਾਬ ਵਾਪਸ ਕਰਦਾ ਹੈ, ਜਾਂ ਜੇ ਸਭ ਤੋਂ ਉੱਚੀ ਰੈਂਕ ਵਾਲਾ ਮਾਡਲ ਅਸਫਲ ਹੋਵੇ ਤਾਂ ਪੈਨਲ ਦਾ ਆਖਰੀ ਸਫਲ ਜਵਾਬ। ਜਵਾਬਾਂ ਨੂੰ ਜੱਜ ਦੀ ਮਦਦ ਨਾਲ ਸੰਸ਼ਲੇਸ਼ਿਤ ਕਰਨ ਲਈ `fusion` ਵਰਤੋ। |
+
+ਕੈਟੇਗਰੀ ਅਤੇ ਵਿਕਲਪਿਕ ਟੀਅਰ ਦੀਆਂ ਉਦਾਹਰਨਾਂ ਵਿੱਚ `auto/coding:fast`, `auto/coding:free`, `auto/reasoning:pro` ਅਤੇ `auto/vision` ਸ਼ਾਮਲ ਹਨ। ਜੇ ਕੋਈ ਕਨੈਕਟ ਕੀਤਾ ਉਮੀਦਵਾਰ ਮੇਲ ਨਹੀਂ ਖਾਂਦਾ, ਤਾਂ ਬੇਨਤੀ HTTP 503 ਵਾਪਸ ਕਰਦੀ ਹੈ ਅਤੇ ਪੂਲ ਸੀਮਿਤ ਰਹਿੰਦਾ ਹੈ। [ਆਟੋ-ਕੰਬੋ ਗਾਈਡ](./docs/routing/AUTO-COMBO.md) · [ਸਬਸਕ੍ਰਿਪਸ਼ਨ-ਪਹਿਲਾ ਰੂਟਿੰਗ](./docs/routing/SUBSCRIPTION_LADDER.md)
+
+<a id="routing-strategies"></a>
+
+### ਜਾਂ ਆਪਣਾ ਬਣਾਓ: 22 ਰੂਟਿੰਗ ਰਣਨੀਤੀਆਂ
+
+```bash
+omniroute combo create my-pool --strategy fill-first \
+  --models "provider-a/model-1,provider-b/model-2"
+```
+
+CLI 22 ਵਿੱਚੋਂ 15 ਰਣਨੀਤੀਆਂ ਸਵੀਕਾਰ ਕਰਦਾ ਹੈ। ਡੈਸ਼ਬੋਰਡ ਅਤੇ combos API ਸਾਰੀਆਂ 22 ਰਣਨੀਤੀਆਂ ਸਵੀਕਾਰ ਕਰਦੇ ਹਨ।
+
+| Strategy            | ਵਿਹਾਰ                                                                                                                                                                                        |
+| :------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auto`              | 16-ਫੈਕਟਰ Auto-Combo ਸਕੋਰਰ ਨਾਲ ਉਮੀਦਵਾਰਾਂ ਨੂੰ ਲਾਈਵ ਰੈਂਕ ਕਰੋ।                                                                                                                                           |
+| `cache-optimized`   | ਉਸ ਖਾਤੇ ਨੂੰ ਤਰਜੀਹ ਦਿਓ ਜਿਸ ਵਿੱਚ ਪ੍ਰਾਂਪਟ ਪ੍ਰੀਫਿਕਸ ਕੈਸ਼ ਵਿੱਚ ਹੋਣ ਦੀ ਸਭ ਤੋਂ ਵੱਧ ਸੰਭਾਵਨਾ ਹੈ।                                                                                                                      |
+| `context-optimized` | ਪਹਿਲਾਂ ਸਭ ਤੋਂ ਵੱਡੀ ਜਾਣੀ-ਪਛਾਣੀ ਕਾਂਟੈਕਸਟ ਵਿੰਡੋ ਅਜ਼ਮਾਓ।                                                                                                                                                  |
+| `context-relay`     | ਆਪਣਾ ਕ੍ਰਮ ਬਰਕਰਾਰ ਰੱਖੋ ਅਤੇ ਖਾਤੇ ਬਦਲਣ ਵੇਲੇ ਗੱਲਬਾਤ ਦਾ ਸਾਰ ਭੇਜੋ।                                                                                                                                           |
+| `cost-optimized`    | ਕੈਟਾਲਾਗ ਦੇ ਇਨਪੁਟ-ਟੋਕਨ ਮੁੱਲ ਮੁਤਾਬਕ ਕ੍ਰਮਬੱਧ ਕਰੋ, ਅਣਜਾਣ ਮੁੱਲਾਂ ਨੂੰ ਅੰਤ ਵਿੱਚ ਰੱਖੋ। ਅੰਤਿਮ ਬੇਨਤੀ ਦੀ ਲਾਗਤ ਵੱਖਰੀ ਹੋ ਸਕਦੀ ਹੈ।                                                                                                 |
+| `expiry-first`      | ਉਹ ਕੋਟਾ ਖਰਚੋ ਜਿਸ ਦੇ ਮਿਆਦ ਪੁੱਗਣ ਦੀ ਸੰਭਾਵਨਾ ਹੈ; ਰੀਸੈੱਟ ਤੱਕ ਪ੍ਰਤੀ ਘੰਟਾ ਸਭ ਤੋਂ ਵੱਧ ਬਚਿਆ ਕੋਟਾ ਪਹਿਲਾਂ ਵਰਤੋ।                                                                                                          |
+| `fill-first`        | ਪਹਿਲੇ ਉਪਲਬਧ ਟਾਰਗੇਟ ’ਤੇ ਉਦੋਂ ਤੱਕ ਰਹੋ ਜਦੋਂ ਤੱਕ ਉਹ ਖਤਮ ਜਾਂ ਅਸਫਲ ਨਹੀਂ ਹੋ ਜਾਂਦਾ, ਫਿਰ ਅਗਲੇ ’ਤੇ ਜਾਓ।                                                                                                                |
+| `fusion`            | ਇੱਕ ਪੈਨਲ ਨੂੰ ਸਮਾਂਤਰ ਪੁੱਛੋ ਅਤੇ ਇੱਕ ਜੱਜ ਤੋਂ ਇੱਕ ਜਵਾਬ ਸੰਸ਼ਲੇਸ਼ਿਤ ਕਰਵਾਓ।                                                                                                                                           |
+| `headroom`          | 5-ਘੰਟਿਆਂ ਅਤੇ ਹਫ਼ਤਾਵਾਰੀ ਵਿੰਡੋਜ਼ ਵਿੱਚ ਸਭ ਤੋਂ ਵੱਧ ਖਾਲੀ ਸਮਰੱਥਾ ਚੁਣੋ।                                                                                                                                           |
+| `jev`               | TypeSafe Jev ਚੁਣਦਾ ਹੈ ਕਿ ਤੁਹਾਡੀ ਰੈਂਕ ਕੀਤੀ ਸੂਚੀ ਵਿੱਚੋਂ ਕਿਹੜੀਆਂ ਐਂਟਰੀਆਂ ਚੱਲਣ। ਪ੍ਰਤੀ ਬੇਨਤੀ ਇੱਕ ਅੰਸ਼ ਭੇਜਣ ਅਤੇ ਭੁਗਤਾਨਸ਼ੁਦਾ TypeSafe ਕਾਲਾਂ ਵਰਤਣ ਲਈ `COMBO_JEV_STRATEGY_ENABLED` ਚਾਲੂ ਕਰੋ। ਇਸਨੂੰ ਬੰਦ ਰੱਖਣ ’ਤੇ ਤੁਹਾਡਾ ਕ੍ਰਮ ਲਾਗੂ ਹੁੰਦਾ ਹੈ। |
+| `least-used`        | ਇਸ combo ਵਿੱਚ ਦਰਜ ਕੀਤੀਆਂ ਸਭ ਤੋਂ ਘੱਟ ਬੇਨਤੀਆਂ ਵਾਲਾ ਟਾਰਗੇਟ ਚੁਣੋ।                                                                                                                                          |
+| `lkgp`              | ਆਖਰੀ ਸਫਲ ਪ੍ਰਦਾਤਾ ਨੂੰ ਪਹਿਲਾਂ ਅਜ਼ਮਾਓ, ਨਹੀਂ ਤਾਂ ਆਪਣਾ ਕ੍ਰਮ ਬਰਕਰਾਰ ਰੱਖੋ।                                                                                                                                    |
+| `p2c`               | ਦੋ ਟਾਰਗੇਟਾਂ ਦਾ ਨਮੂਨਾ ਲਓ ਅਤੇ ਸਫਲਤਾ ਦਰ ਤੇ ਲੈਟੈਂਸੀ ਦੇ ਆਧਾਰ ’ਤੇ ਚੁਣੋ।                                                                                                                                         |
+| `pipeline`          | ਹਰ ਪੜਾਅ ਦਾ ਆਉਟਪੁੱਟ ਕ੍ਰਮ ਵਿੱਚ ਅਗਲੇ ਟਾਰਗੇਟ ਨੂੰ ਦਿਓ ਅਤੇ ਸਿਰਫ਼ ਅੰਤਿਮ ਜਵਾਬ ਵਾਪਸ ਕਰੋ।                                                                                                                          |
+| `priority`          | ਟਾਰਗੇਟਾਂ ਨੂੰ ਆਪਣੇ ਕ੍ਰਮ ਵਿੱਚ ਅਜ਼ਮਾਓ। ਸੈਸ਼ਨ ਸਟਿਕੀਨੈੱਸ ਇਸਨੂੰ ਬਰਕਰਾਰ ਰੱਖਦੀ ਹੈ।                                                                                                                                   |
+| `quota-weighted`    | ਖਤਮ ਹੋ ਚੁੱਕੇ ਖਾਤਿਆਂ ਨੂੰ ਛੱਡੋ ਅਤੇ ਬਚੇ ਕੋਟੇ ਤੇ ਚੱਲ ਰਹੇ ਲੋਡ ਦੇ ਆਧਾਰ ’ਤੇ ਚੋਣ ਕਰੋ।                                                                                                                                     |
+| `random`            | ਹਰ ਬੇਨਤੀ ਲਈ ਸ਼ਫਲ ਕਰੋ। ਉਹੀ ਪਹਿਲਾ ਟਾਰਗੇਟ ਮੁੜ ਆ ਸਕਦਾ ਹੈ।                                                                                                                                              |
+| `reset-aware`       | ਸੈਸ਼ਨ ਅਤੇ ਹਫ਼ਤਾਵਾਰੀ ਵਿੰਡੋਜ਼ ਵਿੱਚ ਬਚੇ ਕੋਟੇ ਅਤੇ ਰੀਸੈੱਟ ਤੱਕ ਦੇ ਸਮੇਂ ਨੂੰ ਸਕੋਰ ਕਰੋ।                                                                                                                                     |
+| `reset-window`      | ਉਹ ਖਾਤਾ ਅਜ਼ਮਾਓ ਜਿਸ ਦੀ ਕੋਟਾ ਵਿੰਡੋ ਸਭ ਤੋਂ ਪਹਿਲਾਂ ਰੀਸੈੱਟ ਹੁੰਦੀ ਹੈ।                                                                                                                                          |
+| `round-robin`       | ਕ੍ਰਮ ਅਨੁਸਾਰ ਘੁੰਮਾਓ, ਮੂਲ ਰੂਪ ਵਿੱਚ ਹਰ ਟਾਰਗੇਟ ਲਈ ਤਿੰਨ ਸਫਲਤਾਵਾਂ।                                                                                                                                           |
+| `strict-random`     | ਸ਼ਫਲ ਕੀਤੇ ਡੈੱਕ ਵਿੱਚੋਂ ਵੰਡੋ ਤਾਂ ਜੋ ਦੁਹਰਾਵਾਂ ਤੋਂ ਪਹਿਲਾਂ ਹਰ ਟਾਰਗੇਟ ਇੱਕ ਵਾਰ ਅਗਵਾਈ ਕਰੇ।                                                                                                                              |
+| `weighted`          | ਭਾਰ ਦੇ ਆਧਾਰ ’ਤੇ ਪਹਿਲਾ ਟਾਰਗੇਟ ਚੁਣੋ ਅਤੇ ਬਾਕੀਆਂ ਨੂੰ ਫਾਲਬੈਕ ਵਜੋਂ ਰੱਖੋ। ਵੰਡ ਅੰਕੜਾਤਮਕ ਹੁੰਦੀ ਹੈ। ਸਖ਼ਤ ਘੁੰਮਾਅ ਲਈ `round-robin` ਵਰਤੋ।                                                                                        |
+
+ਕੋਟਾ ਰਣਨੀਤੀਆਂ ਉਹ ਲਾਈਵ ਡੇਟਾ ਵਰਤਦੀਆਂ ਹਨ ਜਿੱਥੇ ਪ੍ਰਦਾਤਾ ਇਹ ਰਿਪੋਰਟ ਕਰਦੇ ਹਨ, ਜਿਸ ਵਿੱਚ 5-ਘੰਟਿਆਂ ਅਤੇ ਹਫ਼ਤਾਵਾਰੀ ਸਬਸਕ੍ਰਿਪਸ਼ਨ ਵਿੰਡੋਜ਼ ਸ਼ਾਮਲ ਹਨ। `fusion` ਅਤੇ `pipeline` ਪ੍ਰਤੀ ਬੇਨਤੀ ਕਈ ਅੱਪਸਟ੍ਰੀਮ ਕਾਲਾਂ ਕਰਦੀਆਂ ਹਨ।
+
+16-ਫੈਕਟਰ ਸਕੋਰਰ ਕੋਟਾ, ਸਿਹਤ, ਲਾਗਤ, ਲੈਟੈਂਸੀ, ਕਾਰਜ-ਅਨੁਕੂਲਤਾ, ਸਥਿਰਤਾ, ਟੀਅਰ ਤਰਜੀਹ, ਟੀਅਰ ਅਫ਼ਿਨਿਟੀ, ਵਿਸ਼ੇਸ਼ਤਾ ਮਿਲਾਪ, ਕਾਂਟੈਕਸਟ ਅਫ਼ਿਨਿਟੀ, ਕੈਸ਼ ਅਫ਼ਿਨਿਟੀ, ਸੈਸ਼ਨ ਉਪਲਬਧਤਾ, ਰੀਸੈੱਟ-ਵਿੰਡੋ ਅਫ਼ਿਨਿਟੀ, ਕਨੈਕਸ਼ਨ ਘਣਤਾ, ਗੁਣਵੱਤਾ ਅਤੇ ਭਰੋਸੇਯੋਗਤਾ ਵਰਤਦਾ ਹੈ। ਵਜ਼ਨ ਪ੍ਰੋਫ਼ਾਈਲ ਅਨੁਸਾਰ ਬਦਲਦੇ ਹਨ। ਕੈਸ਼ ਅਫ਼ਿਨਿਟੀ, ਰੀਸੈੱਟ-ਵਿੰਡੋ ਅਫ਼ਿਨਿਟੀ ਅਤੇ ਭਰੋਸੇਯੋਗਤਾ ਦਾ ਮੂਲ ਰੂਪ ਵਿੱਚ ਵਜ਼ਨ ਜ਼ੀਰੋ ਹੁੰਦਾ ਹੈ। [ਸਕੋਰਿੰਗ ਕਾਰਕ](./docs/routing/AUTO-COMBO.md#how-it-works-persisted-auto-combos)
+
+<img src="../../diagrams/strategies-grid.svg" width="100%" alt="ਐਨੀਮੇਟਡ ਗ੍ਰਿਡ, ਜੋ ਦਿਖਾਉਂਦਾ ਹੈ ਕਿ ਸਾਰੀਆਂ 22 ਜਨਤਕ OmniRoute combo ਰੂਟਿੰਗ ਰਣਨੀਤੀਆਂ ਟਾਰਗੇਟਾਂ ਦੀ ਚੋਣ, ਕ੍ਰਮਬੱਧਤਾ ਜਾਂ ਚੇਨਿੰਗ ਕਿਵੇਂ ਕਰਦੀਆਂ ਹਨ।"/>
+
+ਸੁਰੱਖਿਅਤ ਕੀਤੇ ਗਏ combo ਵਿੱਚ `strategy: "auto"` ਦੇ ਨਾਲ, `config.routerStrategy` `rules`, `score`, `cost` (`eco`), `latency` (`fast`), `sla-aware` (`sla`), `lkgp`, `nadir` ਜਾਂ `decision` ਚੁਣਦਾ ਹੈ। [ਆਟੋ ਰਾਊਟਰ ਰਣਨੀਤੀਆਂ](./docs/routing/AUTO-COMBO.md#auto-router-strategies)
+
+<img src="../../diagrams/auto-router-strategies.svg" width="100%" alt="ਉਦਾਹਰਨ ਚੋਣਾਂ ਅਤੇ ਉਪਨਾਮਾਂ ਨਾਲ ਸਮੂਹਬੱਧ ਅੱਠ ਆਟੋ ਰਾਊਟਰ ਰਣਨੀਤੀਆਂ। ਜਦੋਂ ਉਨ੍ਹਾਂ ਦੇ decider ਉਪਲਬਧ ਨਹੀਂ ਹੁੰਦੇ, ਤਾਂ Nadir ਅਤੇ decision rules ਵੱਲ ਵਾਪਸ ਆ ਜਾਂਦੇ ਹਨ।"/>
+
+<a id="resilience-is-built-in-3-independent-layers"></a>
+
+### ਲਚੀਲਾਪਣ ਅੰਦਰੂਨੀ ਹੈ: 3 ਸੁਤੰਤਰ ਪਰਤਾਂ
+
+ਅਸਫਲਤਾਵਾਂ ਨੂੰ ਤਿੰਨ ਪੱਧਰਾਂ 'ਤੇ ਸੰਭਾਲਿਆ ਜਾਂਦਾ ਹੈ, ਤਾਂ ਜੋ ਇੱਕ ਖਰਾਬ ਮਾਡਲ ਉਸਦੇ ਖਾਤੇ ਨੂੰ ਬੰਦ ਨਾ ਕਰ ਦੇਵੇ ਅਤੇ ਇੱਕ ਖਰਾਬ ਖਾਤਾ ਉਸਦੇ provider ਨੂੰ ਬੰਦ ਨਾ ਕਰ ਦੇਵੇ।
+
+<img src="../../diagrams/resilience-layers.svg" width="100%" alt="OmniRoute ਲਚੀਲਾਪਣ: 3 ਸੁਤੰਤਰ self-healing ਪਰਤਾਂ, ਹਰ ਅਸਫਲਤਾ ਲਈ ਢੁਕਵੀਂ ਪਰਤ। ਪਰਤ 1, provider circuit breaker (ਪੂਰਾ provider): ਸਿਰਫ਼ 408/500/502/503/504 'ਤੇ ਚਾਲੂ ਹੁੰਦਾ ਹੈ, OAuth providers ਲਈ 8 ਜਾਂ API-key providers ਲਈ 12 ਅਸਫਲਤਾਵਾਂ ਤੋਂ ਬਾਅਦ ਖੁੱਲ੍ਹਦਾ ਹੈ, 60s ਜਾਂ 30s ਬਾਅਦ HALF-OPEN probe ਵਿੱਚ reset ਹੁੰਦਾ ਹੈ, lazy recovery; OPEN ਹੋਣ ਦੌਰਾਨ combo ਅਗਲੇ provider ਵੱਲ ਮੁੜ ਜਾਂਦਾ ਹੈ। ਪਰਤ 2, connection cooldown (ਇੱਕ key ਜਾਂ ਖਾਤਾ): OAuth ਲਈ ਮੂਲ 5s ਜਾਂ API-key ਲਈ 3s, anti-thundering-herd guard ਨਾਲ exponential backoff, ਸਫਲਤਾ error state ਨੂੰ ਸਾਫ਼ ਕਰ ਦਿੰਦੀ ਹੈ; ਇੱਕ cooling key ਨੂੰ ਛੱਡ ਦਿੱਤਾ ਜਾਂਦਾ ਹੈ ਜਦਕਿ ਹੋਰ sibling keys ਸੇਵਾ ਦਿੰਦੀਆਂ ਰਹਿੰਦੀਆਂ ਹਨ। ਪਰਤ 3, model lockout (ਇੱਕ ਮਾਡਲ): ਪ੍ਰਤੀ-ਮਾਡਲ 429, 404 ਜਾਂ access denials ਸਿਰਫ਼ ਉਸ ਮਾਡਲ ਨੂੰ lock ਕਰਦੇ ਹਨ, ਪੂਰੇ connection ਨੂੰ ਕਦੇ ਨਹੀਂ। Terminal states (banned, expired, credits exhausted) operator ਦੀ ਉਡੀਕ ਕਰਦੀਆਂ ਹਨ; ਇਹ cooldowns ਨਹੀਂ ਹਨ।"/>
+
+#### ਜੇ ਪੂਰਾ provider ਬੰਦ ਹੋਵੇ
+
+**provider circuit breaker** status 408, 500, 502, 503 ਜਾਂ 504 ਵਾਲੀਆਂ 8 (OAuth) ਜਾਂ 12 (API key) ਅਸਫਲਤਾਵਾਂ ਤੋਂ ਬਾਅਦ ਖੁੱਲ੍ਹਦਾ ਹੈ। ਖੁੱਲ੍ਹਾ ਹੋਣ ਦੌਰਾਨ combos ਉਸ provider ਨੂੰ ਛੱਡ ਦਿੰਦੇ ਹਨ। 60 s ਜਾਂ 30 s ਬਾਅਦ, ਇੱਕ probe request ਇਹ ਫ਼ੈਸਲਾ ਕਰਦੀ ਹੈ ਕਿ ਇਹ ਬੰਦ ਹੋਵੇ ਜਾਂ ਨਹੀਂ।
+
+#### ਜੇ ਇੱਕ key ਜਾਂ ਖਾਤਾ rate-limited ਹੋਵੇ
+
+**connection cooldown** ਸਿਰਫ਼ ਉਸ connection ਨੂੰ exponential backoff ਨਾਲ bench ਕਰਦਾ ਹੈ, ਜੋ 5 s (OAuth) ਜਾਂ 3 s (API key) ਤੋਂ ਸ਼ੁਰੂ ਹੁੰਦਾ ਹੈ। ਉਸੇ provider ਲਈ ਹੋਰ keys ਸੇਵਾ ਦਿੰਦੀਆਂ ਰਹਿੰਦੀਆਂ ਹਨ।
+
+#### ਜੇ ਇੱਕ ਮਾਡਲ ਇਨਕਾਰ ਕਰੇ
+
+**model lockout** ਪ੍ਰਤੀ-ਮਾਡਲ 429, 404 ਜਾਂ access denial ਤੋਂ ਬਾਅਦ ਉਸ connection 'ਤੇ ਸਿਰਫ਼ ਉਸ ਮਾਡਲ ਨੂੰ ਰੋਕਦਾ ਹੈ। ਉਸੇ connection 'ਤੇ ਹੋਰ ਮਾਡਲ ਸੇਵਾ ਦਿੰਦਿਆਂ ਰਹਿੰਦੇ ਹਨ।
+
+Banned, expired ਅਤੇ out-of-credit connections terminal states ਹਨ, cooldowns ਨਹੀਂ: ਇਹ ਤੁਹਾਡੇ ਵੱਲੋਂ ਠੀਕ ਕੀਤੇ ਜਾਣ ਦੀ ਉਡੀਕ ਕਰਦੇ ਹਨ।
+
+<sub>[Auto-Combo ਇੰਜਣ](docs/routing/AUTO-COMBO.md) · [ਲਚੀਲਾਪਣ ਗਾਈਡ](docs/architecture/RESILIENCE_GUIDE.md)</sub>
+
+<br/>
+
+<a id="what-sets-omniroute-apart"></a>
+
+## OmniRoute ਨੂੰ ਕੀ ਵੱਖਰਾ ਬਣਾਉਂਦਾ ਹੈ
+
+<img src="../../diagrams/comparison-table.svg" width="100%" alt="OmniRoute ਨੂੰ ਵੱਖਰਾ ਬਣਾਉਣ ਵਾਲੀਆਂ ਗੱਲਾਂ — 9router, OpenRouter, CLIProxyAPI ਅਤੇ LiteLLM ਨਾਲ 13 ਸਮਰੱਥਾਵਾਂ ਉੱਤੇ ਮਿਤੀ-ਸਹਿਤ ਫੀਚਰ ਸਨੈਪਸ਼ਾਟ ਦੀ ਤੁਲਨਾ। OmniRoute: 541 ਪ੍ਰਦਾਤਾ, ਮੁਫ਼ਤ ਪੇਸ਼ਕਸ਼ ਵਾਲੇ 140+ ਪ੍ਰਦਾਤਾ, 22 ਰਾਊਟਿੰਗ ਰਣਨੀਤੀਆਂ, 13-ਇੰਜਨ ਟੋਕਨ ਕੰਪ੍ਰੈਸ਼ਨ, 129 ਟੂਲਾਂ ਵਾਲਾ ਬਿਲਟ-ਇਨ MCP ਸਰਵਰ, A2A ਏਜੰਟ ਪ੍ਰੋਟੋਕੋਲ, ਸਥਾਈ ਮੈਮੋਰੀ, ਗਾਰਡਰੇਲ, ਕਲਾਊਡ ਏਜੰਟ, TLS ਫਿੰਗਰਪ੍ਰਿੰਟ ਸਟੀਲਥ, Desktop/Termux/PWA ਅਤੇ 67 i18n UI ਲੋਕੈਲ। OmniRoute MIT-ਲਾਇਸੰਸਸ਼ੁਦਾ ਅਤੇ self-host ਕਰਨ ਯੋਗ ਹੈ। ਮੁਕਾਬਲੇਦਾਰਾਂ ਦੀਆਂ ਸਮਰੱਥਾਵਾਂ ਅਤੇ ਗਿਣਤੀਆਂ ਬਦਲ ਸਕਦੀਆਂ ਹਨ; ਲਿੰਕ ਕੀਤੀ ਵਿਧੀ ਵੇਖੋ।"/>
+
+<sub>📊 ਪੂਰੀ ਵਿਧੀ ਅਤੇ 9router, OpenRouter, CLIProxyAPI ਅਤੇ LiteLLM ਦੇ ਮੁਕਾਬਲੇ ਹਰ ਫੀਚਰ ਦਾ ਵੇਰਵਾ → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
+
+<br/>
+
 <div align="center">
+
+<a id="supported-by-our-open-source-friends"></a>
 
 ## ਸਾਡੇ ਓਪਨ ਸੋਰਸ ਮਿੱਤਰਾਂ ਵੱਲੋਂ ਸਮਰਥਿਤ
 
@@ -257,7 +382,7 @@ curl http://localhost:20128/v1/chat/completions \
 
 <p align="center">
   <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">
-    <img src="public/sponsors/kimi-k3-banner.png" width="100%" alt="Kimi K3 — ਓਪਨ ਫਰੰਟੀਅਰ ਇੰਟੈਲੀਜੈਂਸ · 2.8T ਪੈਰਾਮੀਟਰ · 1M-ਟੋਕਨ ਸੰਦਰਭ"/>
+    <img src="../../../public/sponsors/kimi-k3-banner.png" width="100%" alt="Kimi K3 — ਓਪਨ ਫਰੰਟੀਅਰ ਇੰਟੈਲੀਜੈਂਸ · 2.8T ਪੈਰਾਮੀਟਰ · 1M-ਟੋਕਨ ਸੰਦਰਭ"/>
   </a>
 </p>
 
@@ -268,8 +393,8 @@ curl http://localhost:20128/v1/chat/completions \
     <td align="center" width="150">
       <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">
         <picture>
-          <source media="(prefers-color-scheme: dark)" srcset="public/providers/kimi-logomark-dark.svg">
-          <img src="public/providers/kimi-logomark-light.svg" width="64" alt="Kimi (Moonshot AI)"/>
+          <source media="(prefers-color-scheme: dark)" srcset="../../../public/providers/kimi-logomark-dark.svg">
+          <img src="../../../public/providers/kimi-logomark-light.svg" width="64" alt="Kimi (Moonshot AI)"/>
         </picture>
       </a>
       <br/><b>Kimi</b><br/><sub>Moonshot AI</sub><br/><br/>
@@ -284,7 +409,7 @@ curl http://localhost:20128/v1/chat/completions \
   <tr>
     <td align="center" width="150">
       <a href="https://cheaperinference.com/?utm_source=omniroute">
-        <img src="./public/providers/cli-generic.svg" width="64" alt="Cheaper Inference"/>
+        <img src="../../../public/providers/cli-generic.svg" width="64" alt="Cheaper Inference"/>
       </a>
       <br/><b>Cheaper Inference</b><br/><sub>cheaperinference.com</sub><br/><br/>
       <img src="https://img.shields.io/badge/Open_Source_Friend-31f889?style=flat-square&labelColor=04170d" alt="ਓਪਨ ਸੋਰਸ ਮਿੱਤਰ"/>
@@ -310,7 +435,7 @@ curl http://localhost:20128/v1/chat/completions \
   <tr>
     <td align="center" width="120">
       <a href="https://agentrouter.org/register?aff=70LM">
-        <img src="./public/providers/cli-generic.svg" width="32" alt="AgentRouter"/>
+        <img src="../../../public/providers/cli-generic.svg" width="32" alt="AgentRouter"/>
       </a>
       <br/><sub><b>AgentRouter</b></sub><br/><sub>agentrouter.org</sub>
     </td>
@@ -328,119 +453,10 @@ curl http://localhost:20128/v1/chat/completions \
 
 <br/>
 
-## ਕੰਬੋ: ਮੁੱਖ ਵਿਸ਼ੇਸ਼ਤਾ
-
-1. **`auto` ਨਾਲ ਸ਼ੁਰੂ ਕਰੋ।** ਆਪਣੇ OpenAI-compatible ਕਲਾਇੰਟ ਵਿੱਚ ਮਾਡਲ ਸੈੱਟ ਕਰੋ। OmniRoute ਕਨੈਕਟ ਕੀਤੇ ਪ੍ਰੋਵਾਈਡਰਾਂ ਤੋਂ ਇੱਕ ਵਰਚੁਅਲ ਕੰਬੋ ਬਣਾਉਂਦਾ ਹੈ ਅਤੇ ਉਮੀਦਵਾਰਾਂ ਦੀ ਲਾਈਵ ਰੈਂਕਿੰਗ ਕਰਦਾ ਹੈ।
-2. **ਵਧੇਰੇ ਕੰਟਰੋਲ ਲਈ ਕੰਬੋ ਸੇਵ ਕਰੋ।** ਇੱਕ ਨਾਮ, ਟਾਰਗੇਟ ਸੂਚੀ ਅਤੇ ਰਣਨੀਤੀ ਚੁਣੋ, ਫਿਰ ਉਸ ਨਾਮ ਨੂੰ ਮਾਡਲ ਵਜੋਂ ਵਰਤੋ। ਰਣਨੀਤੀ ਤੈਅ ਕਰਦੀ ਹੈ ਕਿ ਪਹਿਲਾਂ ਕਿਹੜਾ ਟਾਰਗੇਟ ਵਰਤਿਆ ਜਾਵੇ ਅਤੇ ਬਾਕੀਆਂ ਨੂੰ ਕਿਵੇਂ ਅਜ਼ਮਾਇਆ ਜਾਵੇ।
-
-ਇੱਕ ਕੰਬੋ ਮਾਡਲਾਂ ਵਿਚਕਾਰ ਆਪਣੇ ਆਪ ਰੂਟ ਕਰਦਾ ਹੈ। ਕੋਟਾ ਖ਼ਤਮ ਹੋਣ, ਪ੍ਰੋਵਾਈਡਰ ਦੀ ਅਸਫਲਤਾ ਜਾਂ ਮਾਡਲ ਲੌਕਆਉਟ ਦੀ ਸਥਿਤੀ ਵਿੱਚ, ਇਹ ਅਗਲੇ ਯੋਗ ਅਤੇ ਸਿਹਤਮੰਦ ਟਾਰਗੇਟ ਨੂੰ ਅਜ਼ਮਾਉਂਦਾ ਹੈ।
-
-### ਜ਼ੀਰੋ-ਕਾਨਫਿਗਰੇਸ਼ਨ: ਸਿਰਫ਼ `auto` ਵਰਤੋ
-
-```bash
-curl http://localhost:20128/v1/chat/completions \
-  -H "Authorization: Bearer <your-omniroute-key>" \
-  -H "Content-Type: application/json" \
-  -d '{"model": "auto", "messages": [{"role": "user", "content": "Hello"}]}'
-```
-
-ਵੇਰੀਐਂਟ ਵਜ਼ਨਾਂ ਨੂੰ ਅਨੁਕੂਲ ਕਰਦੇ ਹਨ। ਆਖਰੀ-ਜਾਣੇ-ਚੰਗੇ ਰੂਟਿੰਗ ਵਿੱਚ ਆਖਰੀ ਸਫਲ ਪ੍ਰੋਵਾਈਡਰ ਨਾਲ ਤਦ ਤੱਕ ਜੁੜੇ ਰਹਿੰਦਾ ਹੈ ਜਦੋਂ ਤੱਕ ਉਹ ਅਸਫਲ ਨਹੀਂ ਹੁੰਦਾ, ਫਿਰ ਦੁਬਾਰਾ ਰੈਂਕਿੰਗ ਕੀਤੀ ਜਾਂਦੀ ਹੈ। `auto/fast` ਅਤੇ `auto/cheap` ਤਰਜੀਹਾਂ ਦਰਸਾਉਂਦੇ ਹਨ, ਪਰ ਸਭ ਤੋਂ ਤੇਜ਼ ਜਾਂ ਸਭ ਤੋਂ ਸਸਤੇ ਮਾਡਲ ਦੀ ਗਾਰੰਟੀ ਨਹੀਂ ਦਿੰਦੇ।
-
-| ਮਾਡਲ ID             | ਵਿਹਾਰ                                                                                                                                                                                                                                                                                                             |
-| :------------------ | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `auto`              | ਸੰਤੁਲਿਤ ਡਿਫ਼ਾਲਟ ਵਜ਼ਨ।                                                                                                                                                                                                                                                                                             |
-| `auto/fast`         | ਘੱਟ ਲੈਟੈਂਸੀ ਅਤੇ ਪ੍ਰੋਵਾਈਡਰ ਦੀ ਸਿਹਤ ਨੂੰ ਤਰਜੀਹ ਦਿੰਦਾ ਹੈ।                                                                                                                                                                                                                                                             |
-| `auto/cheap`        | ਕੈਟਾਲੌਗ ਦੀਆਂ ਘੱਟ ਕੀਮਤਾਂ ਨੂੰ ਤਰਜੀਹ ਦਿੰਦਾ ਹੈ।                                                                                                                                                                                                                                                                       |
-| `auto/coding`       | ਕੋਡ ਬਣਾਉਣ ਲਈ ਗੁਣਵੱਤਾ-ਪਹਿਲੇ ਵਜ਼ਨ।                                                                                                                                                                                                                                                                                  |
-| `auto/smart`        | 10% ਐਕਸਪਲੋਰੇਸ਼ਨ ਵਾਲੇ ਗੁਣਵੱਤਾ-ਪਹਿਲੇ ਵਜ਼ਨ (ਡਿਫ਼ਾਲਟ 5%)।                                                                                                                                                                                                                                                             |
-| `auto/lkgp`         | `auto` ਦੇ ਸਮਾਨ ਵਜ਼ਨਾਂ ਨਾਲ ਸਪਸ਼ਟ ਆਖਰੀ-ਜਾਣੇ-ਚੰਗੇ ਰੂਟਿੰਗ।                                                                                                                                                                                                                                                            |
-| `auto/subscription` | ਸਿਰਫ਼ ਲਾਈਵ-ਤਸਦੀਕ ਕੀਤੇ ਪਲਾਨ ਕੋਟੇ ਦੀ ਵਰਤੋਂ ਕਰਦਾ ਹੈ। ਜਦੋਂ ਕੋਈ ਉਪਲਬਧ ਨਾ ਹੋਵੇ ਤਾਂ HTTP 503 ਵਾਪਸ ਕਰਦਾ ਹੈ ਅਤੇ ਬਿਲ ਵਾਲੇ ਫ਼ਾਲਬੈਕ ਤੋਂ ਬਚਦਾ ਹੈ।                                                                                                                                                                              |
-| `auto/thrifty`      | ਪਲਾਨ → ਕੀਲੈੱਸ → ਮੁਫ਼ਤ → ਸਸਤਾ → ਪ੍ਰੀਮੀਅਮ। ਬਿਲ ਵਾਲੇ ਮਾਡਲਾਂ ਤੱਕ ਪਹੁੰਚ ਸਕਦਾ ਹੈ ਅਤੇ ਜਦੋਂ ਕੋਟਾ ਅਤੇ ਕੂਲਡਾਊਨ ਆਗਿਆ ਦੇਣ ਤਾਂ ਪਲਾਨ ਤੇ ਵਾਪਸ ਆ ਜਾਂਦਾ ਹੈ।                                                                                                                                                                        |
-| `auto/offline`      | ਕੋਟੇ ਅਤੇ ਰੇਟ-ਲਿਮਿਟ ਦੀ ਬਾਕੀ ਸਮਰੱਥਾ ਨੂੰ ਤਰਜੀਹ ਦਿੰਦਾ ਹੈ। ਬੇਨਤੀਆਂ ਫਿਰ ਵੀ ਤੁਹਾਡੇ ਪ੍ਰੋਵਾਈਡਰਾਂ ਨੂੰ ਭੇਜੀਆਂ ਜਾਂਦੀਆਂ ਹਨ।                                                                                                                                                                                                    |
-| `auto/chaos`        | ਸਮਾਂਤਰ ਤੌਰ ’ਤੇ ਹਰੇਕ ਪ੍ਰੋਵਾਈਡਰ ਲਈ ਇੱਕ ਮਾਡਲ, ਡਿਫ਼ਾਲਟ ਤੌਰ ’ਤੇ ਵੱਧ ਤੋਂ ਵੱਧ ਪੰਜ ਜਾਂ ਕਨਫਿਗਰ ਕੀਤੇ ਜਾਣ ’ਤੇ ਦਸ। ਹਰੇਕ ਮਾਡਲ ਲਈ ਇੱਕ ਅੱਪਸਟ੍ਰੀਮ ਕਾਲ। ਸਭ ਤੋਂ ਉੱਚੀ ਰੈਂਕ ਵਾਲਾ ਜਵਾਬ ਵਾਪਸ ਕਰਦਾ ਹੈ, ਜਾਂ ਜੇ ਸਭ ਤੋਂ ਉੱਚੀ ਰੈਂਕ ਵਾਲਾ ਮਾਡਲ ਅਸਫਲ ਹੋਵੇ ਤਾਂ ਪੈਨਲ ਦਾ ਆਖਰੀ ਸਫਲ ਜਵਾਬ। ਜਵਾਬਾਂ ਨੂੰ ਜੱਜ ਦੀ ਮਦਦ ਨਾਲ ਸੰਸ਼ਲੇਸ਼ਿਤ ਕਰਨ ਲਈ `fusion` ਵਰਤੋ। |
-
-ਕੈਟੇਗਰੀ ਅਤੇ ਵਿਕਲਪਿਕ ਟੀਅਰ ਦੀਆਂ ਉਦਾਹਰਨਾਂ ਵਿੱਚ `auto/coding:fast`, `auto/coding:free`, `auto/reasoning:pro` ਅਤੇ `auto/vision` ਸ਼ਾਮਲ ਹਨ। ਜੇ ਕੋਈ ਕਨੈਕਟ ਕੀਤਾ ਉਮੀਦਵਾਰ ਮੇਲ ਨਹੀਂ ਖਾਂਦਾ, ਤਾਂ ਬੇਨਤੀ HTTP 503 ਵਾਪਸ ਕਰਦੀ ਹੈ ਅਤੇ ਪੂਲ ਸੀਮਿਤ ਰਹਿੰਦਾ ਹੈ। [ਆਟੋ-ਕੰਬੋ ਗਾਈਡ](./docs/routing/AUTO-COMBO.md) · [ਸਬਸਕ੍ਰਿਪਸ਼ਨ-ਪਹਿਲਾ ਰੂਟਿੰਗ](./docs/routing/SUBSCRIPTION_LADDER.md)
-
-<a id="routing-strategies"></a>
-
-### ਜਾਂ ਆਪਣਾ ਬਣਾਓ: 22 ਰੂਟਿੰਗ ਰਣਨੀਤੀਆਂ
-
-```bash
-omniroute combo create my-pool --strategy fill-first \
-  --models "provider-a/model-1,provider-b/model-2"
-```
-
-CLI 22 ਵਿੱਚੋਂ 15 ਰਣਨੀਤੀਆਂ ਸਵੀਕਾਰ ਕਰਦਾ ਹੈ। ਡੈਸ਼ਬੋਰਡ ਅਤੇ combos API ਸਾਰੀਆਂ 22 ਰਣਨੀਤੀਆਂ ਸਵੀਕਾਰ ਕਰਦੇ ਹਨ।
-
-| Strategy            | ਵਿਹਾਰ                                                                                                                                                                                                                             |
-| :------------------ | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `auto`              | 16-ਫੈਕਟਰ Auto-Combo ਸਕੋਰਰ ਨਾਲ ਉਮੀਦਵਾਰਾਂ ਨੂੰ ਲਾਈਵ ਰੈਂਕ ਕਰੋ।                                                                                                                                                                        |
-| `cache-optimized`   | ਉਸ ਖਾਤੇ ਨੂੰ ਤਰਜੀਹ ਦਿਓ ਜਿਸ ਵਿੱਚ ਪ੍ਰਾਂਪਟ ਪ੍ਰੀਫਿਕਸ ਕੈਸ਼ ਵਿੱਚ ਹੋਣ ਦੀ ਸਭ ਤੋਂ ਵੱਧ ਸੰਭਾਵਨਾ ਹੈ।                                                                                                                                           |
-| `context-optimized` | ਪਹਿਲਾਂ ਸਭ ਤੋਂ ਵੱਡੀ ਜਾਣੀ-ਪਛਾਣੀ ਕਾਂਟੈਕਸਟ ਵਿੰਡੋ ਅਜ਼ਮਾਓ।                                                                                                                                                                              |
-| `context-relay`     | ਆਪਣਾ ਕ੍ਰਮ ਬਰਕਰਾਰ ਰੱਖੋ ਅਤੇ ਖਾਤੇ ਬਦਲਣ ਵੇਲੇ ਗੱਲਬਾਤ ਦਾ ਸਾਰ ਭੇਜੋ।                                                                                                                                                                      |
-| `cost-optimized`    | ਕੈਟਾਲਾਗ ਦੇ ਇਨਪੁਟ-ਟੋਕਨ ਮੁੱਲ ਮੁਤਾਬਕ ਕ੍ਰਮਬੱਧ ਕਰੋ, ਅਣਜਾਣ ਮੁੱਲਾਂ ਨੂੰ ਅੰਤ ਵਿੱਚ ਰੱਖੋ। ਅੰਤਿਮ ਬੇਨਤੀ ਦੀ ਲਾਗਤ ਵੱਖਰੀ ਹੋ ਸਕਦੀ ਹੈ।                                                                                                              |
-| `expiry-first`      | ਉਹ ਕੋਟਾ ਖਰਚੋ ਜਿਸ ਦੇ ਮਿਆਦ ਪੁੱਗਣ ਦੀ ਸੰਭਾਵਨਾ ਹੈ; ਰੀਸੈੱਟ ਤੱਕ ਪ੍ਰਤੀ ਘੰਟਾ ਸਭ ਤੋਂ ਵੱਧ ਬਚਿਆ ਕੋਟਾ ਪਹਿਲਾਂ ਵਰਤੋ।                                                                                                                             |
-| `fill-first`        | ਪਹਿਲੇ ਉਪਲਬਧ ਟਾਰਗੇਟ ’ਤੇ ਉਦੋਂ ਤੱਕ ਰਹੋ ਜਦੋਂ ਤੱਕ ਉਹ ਖਤਮ ਜਾਂ ਅਸਫਲ ਨਹੀਂ ਹੋ ਜਾਂਦਾ, ਫਿਰ ਅਗਲੇ ’ਤੇ ਜਾਓ।                                                                                                                                     |
-| `fusion`            | ਇੱਕ ਪੈਨਲ ਨੂੰ ਸਮਾਂਤਰ ਪੁੱਛੋ ਅਤੇ ਇੱਕ ਜੱਜ ਤੋਂ ਇੱਕ ਜਵਾਬ ਸੰਸ਼ਲੇਸ਼ਿਤ ਕਰਵਾਓ।                                                                                                                                                              |
-| `headroom`          | 5-ਘੰਟਿਆਂ ਅਤੇ ਹਫ਼ਤਾਵਾਰੀ ਵਿੰਡੋਜ਼ ਵਿੱਚ ਸਭ ਤੋਂ ਵੱਧ ਖਾਲੀ ਸਮਰੱਥਾ ਚੁਣੋ।                                                                                                                                                                  |
-| `jev`               | TypeSafe Jev ਚੁਣਦਾ ਹੈ ਕਿ ਤੁਹਾਡੀ ਰੈਂਕ ਕੀਤੀ ਸੂਚੀ ਵਿੱਚੋਂ ਕਿਹੜੀਆਂ ਐਂਟਰੀਆਂ ਚੱਲਣ। ਪ੍ਰਤੀ ਬੇਨਤੀ ਇੱਕ ਅੰਸ਼ ਭੇਜਣ ਅਤੇ ਭੁਗਤਾਨਸ਼ੁਦਾ TypeSafe ਕਾਲਾਂ ਵਰਤਣ ਲਈ `COMBO_JEV_STRATEGY_ENABLED` ਚਾਲੂ ਕਰੋ। ਇਸਨੂੰ ਬੰਦ ਰੱਖਣ ’ਤੇ ਤੁਹਾਡਾ ਕ੍ਰਮ ਲਾਗੂ ਹੁੰਦਾ ਹੈ। |
-| `least-used`        | ਇਸ combo ਵਿੱਚ ਦਰਜ ਕੀਤੀਆਂ ਸਭ ਤੋਂ ਘੱਟ ਬੇਨਤੀਆਂ ਵਾਲਾ ਟਾਰਗੇਟ ਚੁਣੋ।                                                                                                                                                                     |
-| `lkgp`              | ਆਖਰੀ ਸਫਲ ਪ੍ਰਦਾਤਾ ਨੂੰ ਪਹਿਲਾਂ ਅਜ਼ਮਾਓ, ਨਹੀਂ ਤਾਂ ਆਪਣਾ ਕ੍ਰਮ ਬਰਕਰਾਰ ਰੱਖੋ।                                                                                                                                                               |
-| `p2c`               | ਦੋ ਟਾਰਗੇਟਾਂ ਦਾ ਨਮੂਨਾ ਲਓ ਅਤੇ ਸਫਲਤਾ ਦਰ ਤੇ ਲੈਟੈਂਸੀ ਦੇ ਆਧਾਰ ’ਤੇ ਚੁਣੋ।                                                                                                                                                                 |
-| `pipeline`          | ਹਰ ਪੜਾਅ ਦਾ ਆਉਟਪੁੱਟ ਕ੍ਰਮ ਵਿੱਚ ਅਗਲੇ ਟਾਰਗੇਟ ਨੂੰ ਦਿਓ ਅਤੇ ਸਿਰਫ਼ ਅੰਤਿਮ ਜਵਾਬ ਵਾਪਸ ਕਰੋ।                                                                                                                                                   |
-| `priority`          | ਟਾਰਗੇਟਾਂ ਨੂੰ ਆਪਣੇ ਕ੍ਰਮ ਵਿੱਚ ਅਜ਼ਮਾਓ। ਸੈਸ਼ਨ ਸਟਿਕੀਨੈੱਸ ਇਸਨੂੰ ਬਰਕਰਾਰ ਰੱਖਦੀ ਹੈ।                                                                                                                                                        |
-| `quota-weighted`    | ਖਤਮ ਹੋ ਚੁੱਕੇ ਖਾਤਿਆਂ ਨੂੰ ਛੱਡੋ ਅਤੇ ਬਚੇ ਕੋਟੇ ਤੇ ਚੱਲ ਰਹੇ ਲੋਡ ਦੇ ਆਧਾਰ ’ਤੇ ਚੋਣ ਕਰੋ।                                                                                                                                                     |
-| `random`            | ਹਰ ਬੇਨਤੀ ਲਈ ਸ਼ਫਲ ਕਰੋ। ਉਹੀ ਪਹਿਲਾ ਟਾਰਗੇਟ ਮੁੜ ਆ ਸਕਦਾ ਹੈ।                                                                                                                                                                             |
-| `reset-aware`       | ਸੈਸ਼ਨ ਅਤੇ ਹਫ਼ਤਾਵਾਰੀ ਵਿੰਡੋਜ਼ ਵਿੱਚ ਬਚੇ ਕੋਟੇ ਅਤੇ ਰੀਸੈੱਟ ਤੱਕ ਦੇ ਸਮੇਂ ਨੂੰ ਸਕੋਰ ਕਰੋ।                                                                                                                                                    |
-| `reset-window`      | ਉਹ ਖਾਤਾ ਅਜ਼ਮਾਓ ਜਿਸ ਦੀ ਕੋਟਾ ਵਿੰਡੋ ਸਭ ਤੋਂ ਪਹਿਲਾਂ ਰੀਸੈੱਟ ਹੁੰਦੀ ਹੈ।                                                                                                                                                                   |
-| `round-robin`       | ਕ੍ਰਮ ਅਨੁਸਾਰ ਘੁੰਮਾਓ, ਮੂਲ ਰੂਪ ਵਿੱਚ ਹਰ ਟਾਰਗੇਟ ਲਈ ਤਿੰਨ ਸਫਲਤਾਵਾਂ।                                                                                                                                                                      |
-| `strict-random`     | ਸ਼ਫਲ ਕੀਤੇ ਡੈੱਕ ਵਿੱਚੋਂ ਵੰਡੋ ਤਾਂ ਜੋ ਦੁਹਰਾਵਾਂ ਤੋਂ ਪਹਿਲਾਂ ਹਰ ਟਾਰਗੇਟ ਇੱਕ ਵਾਰ ਅਗਵਾਈ ਕਰੇ।                                                                                                                                                |
-| `weighted`          | ਭਾਰ ਦੇ ਆਧਾਰ ’ਤੇ ਪਹਿਲਾ ਟਾਰਗੇਟ ਚੁਣੋ ਅਤੇ ਬਾਕੀਆਂ ਨੂੰ ਫਾਲਬੈਕ ਵਜੋਂ ਰੱਖੋ। ਵੰਡ ਅੰਕੜਾਤਮਕ ਹੁੰਦੀ ਹੈ। ਸਖ਼ਤ ਘੁੰਮਾਅ ਲਈ `round-robin` ਵਰਤੋ।                                                                                                      |
-
-ਕੋਟਾ ਰਣਨੀਤੀਆਂ ਉਹ ਲਾਈਵ ਡੇਟਾ ਵਰਤਦੀਆਂ ਹਨ ਜਿੱਥੇ ਪ੍ਰਦਾਤਾ ਇਹ ਰਿਪੋਰਟ ਕਰਦੇ ਹਨ, ਜਿਸ ਵਿੱਚ 5-ਘੰਟਿਆਂ ਅਤੇ ਹਫ਼ਤਾਵਾਰੀ ਸਬਸਕ੍ਰਿਪਸ਼ਨ ਵਿੰਡੋਜ਼ ਸ਼ਾਮਲ ਹਨ। `fusion` ਅਤੇ `pipeline` ਪ੍ਰਤੀ ਬੇਨਤੀ ਕਈ ਅੱਪਸਟ੍ਰੀਮ ਕਾਲਾਂ ਕਰਦੀਆਂ ਹਨ।
-
-16-ਫੈਕਟਰ ਸਕੋਰਰ ਕੋਟਾ, ਸਿਹਤ, ਲਾਗਤ, ਲੈਟੈਂਸੀ, ਕਾਰਜ-ਅਨੁਕੂਲਤਾ, ਸਥਿਰਤਾ, ਟੀਅਰ ਤਰਜੀਹ, ਟੀਅਰ ਅਫ਼ਿਨਿਟੀ, ਵਿਸ਼ੇਸ਼ਤਾ ਮਿਲਾਪ, ਕਾਂਟੈਕਸਟ ਅਫ਼ਿਨਿਟੀ, ਕੈਸ਼ ਅਫ਼ਿਨਿਟੀ, ਸੈਸ਼ਨ ਉਪਲਬਧਤਾ, ਰੀਸੈੱਟ-ਵਿੰਡੋ ਅਫ਼ਿਨਿਟੀ, ਕਨੈਕਸ਼ਨ ਘਣਤਾ, ਗੁਣਵੱਤਾ ਅਤੇ ਭਰੋਸੇਯੋਗਤਾ ਵਰਤਦਾ ਹੈ। ਵਜ਼ਨ ਪ੍ਰੋਫ਼ਾਈਲ ਅਨੁਸਾਰ ਬਦਲਦੇ ਹਨ। ਕੈਸ਼ ਅਫ਼ਿਨਿਟੀ, ਰੀਸੈੱਟ-ਵਿੰਡੋ ਅਫ਼ਿਨਿਟੀ ਅਤੇ ਭਰੋਸੇਯੋਗਤਾ ਦਾ ਮੂਲ ਰੂਪ ਵਿੱਚ ਵਜ਼ਨ ਜ਼ੀਰੋ ਹੁੰਦਾ ਹੈ। [ਸਕੋਰਿੰਗ ਕਾਰਕ](./docs/routing/AUTO-COMBO.md#how-it-works-persisted-auto-combos)
-
-<img src="./docs/diagrams/strategies-grid.svg" width="100%" alt="ਐਨੀਮੇਟਡ ਗ੍ਰਿਡ, ਜੋ ਦਿਖਾਉਂਦਾ ਹੈ ਕਿ ਸਾਰੀਆਂ 22 ਜਨਤਕ OmniRoute combo ਰੂਟਿੰਗ ਰਣਨੀਤੀਆਂ ਟਾਰਗੇਟਾਂ ਦੀ ਚੋਣ, ਕ੍ਰਮਬੱਧਤਾ ਜਾਂ ਚੇਨਿੰਗ ਕਿਵੇਂ ਕਰਦੀਆਂ ਹਨ।"/>
-
-ਸੁਰੱਖਿਅਤ ਕੀਤੇ ਗਏ combo ਵਿੱਚ `strategy: "auto"` ਦੇ ਨਾਲ, `config.routerStrategy` `rules`, `score`, `cost` (`eco`), `latency` (`fast`), `sla-aware` (`sla`), `lkgp`, `nadir` ਜਾਂ `decision` ਚੁਣਦਾ ਹੈ। [ਆਟੋ ਰਾਊਟਰ ਰਣਨੀਤੀਆਂ](./docs/routing/AUTO-COMBO.md#auto-router-strategies)
-
-<img src="./docs/diagrams/auto-router-strategies.svg" width="100%" alt="ਉਦਾਹਰਨ ਚੋਣਾਂ ਅਤੇ ਉਪਨਾਮਾਂ ਨਾਲ ਸਮੂਹਬੱਧ ਅੱਠ ਆਟੋ ਰਾਊਟਰ ਰਣਨੀਤੀਆਂ। ਜਦੋਂ ਉਨ੍ਹਾਂ ਦੇ decider ਉਪਲਬਧ ਨਹੀਂ ਹੁੰਦੇ, ਤਾਂ Nadir ਅਤੇ decision rules ਵੱਲ ਵਾਪਸ ਆ ਜਾਂਦੇ ਹਨ।"/>
-
-### ਲਚੀਲਾਪਣ ਅੰਦਰੂਨੀ ਹੈ: 3 ਸੁਤੰਤਰ ਪਰਤਾਂ
-
-ਅਸਫਲਤਾਵਾਂ ਨੂੰ ਤਿੰਨ ਪੱਧਰਾਂ 'ਤੇ ਸੰਭਾਲਿਆ ਜਾਂਦਾ ਹੈ, ਤਾਂ ਜੋ ਇੱਕ ਖਰਾਬ ਮਾਡਲ ਉਸਦੇ ਖਾਤੇ ਨੂੰ ਬੰਦ ਨਾ ਕਰ ਦੇਵੇ ਅਤੇ ਇੱਕ ਖਰਾਬ ਖਾਤਾ ਉਸਦੇ provider ਨੂੰ ਬੰਦ ਨਾ ਕਰ ਦੇਵੇ।
-
-<img src="./docs/diagrams/resilience-layers.svg" width="100%" alt="OmniRoute ਲਚੀਲਾਪਣ: 3 ਸੁਤੰਤਰ self-healing ਪਰਤਾਂ, ਹਰ ਅਸਫਲਤਾ ਲਈ ਢੁਕਵੀਂ ਪਰਤ। ਪਰਤ 1, provider circuit breaker (ਪੂਰਾ provider): ਸਿਰਫ਼ 408/500/502/503/504 'ਤੇ ਚਾਲੂ ਹੁੰਦਾ ਹੈ, OAuth providers ਲਈ 8 ਜਾਂ API-key providers ਲਈ 12 ਅਸਫਲਤਾਵਾਂ ਤੋਂ ਬਾਅਦ ਖੁੱਲ੍ਹਦਾ ਹੈ, 60s ਜਾਂ 30s ਬਾਅਦ HALF-OPEN probe ਵਿੱਚ reset ਹੁੰਦਾ ਹੈ, lazy recovery; OPEN ਹੋਣ ਦੌਰਾਨ combo ਅਗਲੇ provider ਵੱਲ ਮੁੜ ਜਾਂਦਾ ਹੈ। ਪਰਤ 2, connection cooldown (ਇੱਕ key ਜਾਂ ਖਾਤਾ): OAuth ਲਈ ਮੂਲ 5s ਜਾਂ API-key ਲਈ 3s, anti-thundering-herd guard ਨਾਲ exponential backoff, ਸਫਲਤਾ error state ਨੂੰ ਸਾਫ਼ ਕਰ ਦਿੰਦੀ ਹੈ; ਇੱਕ cooling key ਨੂੰ ਛੱਡ ਦਿੱਤਾ ਜਾਂਦਾ ਹੈ ਜਦਕਿ ਹੋਰ sibling keys ਸੇਵਾ ਦਿੰਦੀਆਂ ਰਹਿੰਦੀਆਂ ਹਨ। ਪਰਤ 3, model lockout (ਇੱਕ ਮਾਡਲ): ਪ੍ਰਤੀ-ਮਾਡਲ 429, 404 ਜਾਂ access denials ਸਿਰਫ਼ ਉਸ ਮਾਡਲ ਨੂੰ lock ਕਰਦੇ ਹਨ, ਪੂਰੇ connection ਨੂੰ ਕਦੇ ਨਹੀਂ। Terminal states (banned, expired, credits exhausted) operator ਦੀ ਉਡੀਕ ਕਰਦੀਆਂ ਹਨ; ਇਹ cooldowns ਨਹੀਂ ਹਨ।"/>
-
-#### ਜੇ ਪੂਰਾ provider ਬੰਦ ਹੋਵੇ
-
-**provider circuit breaker** status 408, 500, 502, 503 ਜਾਂ 504 ਵਾਲੀਆਂ 8 (OAuth) ਜਾਂ 12 (API key) ਅਸਫਲਤਾਵਾਂ ਤੋਂ ਬਾਅਦ ਖੁੱਲ੍ਹਦਾ ਹੈ। ਖੁੱਲ੍ਹਾ ਹੋਣ ਦੌਰਾਨ combos ਉਸ provider ਨੂੰ ਛੱਡ ਦਿੰਦੇ ਹਨ। 60 s ਜਾਂ 30 s ਬਾਅਦ, ਇੱਕ probe request ਇਹ ਫ਼ੈਸਲਾ ਕਰਦੀ ਹੈ ਕਿ ਇਹ ਬੰਦ ਹੋਵੇ ਜਾਂ ਨਹੀਂ।
-
-#### ਜੇ ਇੱਕ key ਜਾਂ ਖਾਤਾ rate-limited ਹੋਵੇ
-
-**connection cooldown** ਸਿਰਫ਼ ਉਸ connection ਨੂੰ exponential backoff ਨਾਲ bench ਕਰਦਾ ਹੈ, ਜੋ 5 s (OAuth) ਜਾਂ 3 s (API key) ਤੋਂ ਸ਼ੁਰੂ ਹੁੰਦਾ ਹੈ। ਉਸੇ provider ਲਈ ਹੋਰ keys ਸੇਵਾ ਦਿੰਦੀਆਂ ਰਹਿੰਦੀਆਂ ਹਨ।
-
-#### ਜੇ ਇੱਕ ਮਾਡਲ ਇਨਕਾਰ ਕਰੇ
-
-**model lockout** ਪ੍ਰਤੀ-ਮਾਡਲ 429, 404 ਜਾਂ access denial ਤੋਂ ਬਾਅਦ ਉਸ connection 'ਤੇ ਸਿਰਫ਼ ਉਸ ਮਾਡਲ ਨੂੰ ਰੋਕਦਾ ਹੈ। ਉਸੇ connection 'ਤੇ ਹੋਰ ਮਾਡਲ ਸੇਵਾ ਦਿੰਦਿਆਂ ਰਹਿੰਦੇ ਹਨ।
-
-Banned, expired ਅਤੇ out-of-credit connections terminal states ਹਨ, cooldowns ਨਹੀਂ: ਇਹ ਤੁਹਾਡੇ ਵੱਲੋਂ ਠੀਕ ਕੀਤੇ ਜਾਣ ਦੀ ਉਡੀਕ ਕਰਦੇ ਹਨ।
-
-<sub>[Auto-Combo ਇੰਜਣ](docs/routing/AUTO-COMBO.md) · [ਲਚੀਲਾਪਣ ਗਾਈਡ](docs/architecture/RESILIENCE_GUIDE.md)</sub>
-
-<br/>
-
-## OmniRoute ਨੂੰ ਕੀ ਵੱਖਰਾ ਬਣਾਉਂਦਾ ਹੈ
-
-<img src="./docs/diagrams/comparison-table.svg" width="100%" alt="OmniRoute ਨੂੰ ਕੀ ਵੱਖਰਾ ਬਣਾਉਂਦਾ ਹੈ — 13 ਸਮਰੱਥਾਵਾਂ ਵਿੱਚ 9router, OpenRouter, CLIProxyAPI ਅਤੇ LiteLLM ਦੇ ਮੁਕਾਬਲੇ ਇੱਕ ਮਿਤੀ-ਸਹਿਤ ਫੀਚਰ ਸਨੈਪਸ਼ਾਟ। OmniRoute: 412 ਪ੍ਰੋਵਾਈਡਰ, ਮੁਫ਼ਤ ਪੇਸ਼ਕਸ਼ ਵਾਲੇ 130+ ਪ੍ਰੋਵਾਈਡਰ, 22 ਰਾਊਟਿੰਗ ਰਣਨੀਤੀਆਂ, 13-ਇੰਜਣ ਟੋਕਨ ਕੰਪ੍ਰੈਸ਼ਨ, 110 ਟੂਲਾਂ ਵਾਲਾ ਬਿਲਟ-ਇਨ MCP ਸਰਵਰ, A2A ਏਜੰਟ ਪ੍ਰੋਟੋਕੋਲ, ਸਥਾਈ ਮੈਮੋਰੀ, ਗਾਰਡਰੇਲ, ਕਲਾਊਡ ਏਜੰਟ, TLS ਫਿੰਗਰਪ੍ਰਿੰਟ ਸਟੀਲਥ, Desktop/Termux/PWA ਅਤੇ 67 i18n UI ਲੋਕੈਲ। OmniRoute MIT-ਲਾਇਸੰਸਸ਼ੁਦਾ ਅਤੇ ਸਵੈ-ਹੋਸਟ ਕਰਨ ਯੋਗ ਹੈ। ਮੁਕਾਬਲੇਬਾਜ਼ਾਂ ਦੀਆਂ ਸਮਰੱਥਾਵਾਂ ਅਤੇ ਗਿਣਤੀਆਂ ਬਦਲ ਸਕਦੀਆਂ ਹਨ; ਲਿੰਕ ਕੀਤੀ ਵਿਧੀ ਵੇਖੋ।"/>
-
-<sub>📊 ਪੂਰੀ ਵਿਧੀ ਅਤੇ 9router, OpenRouter, CLIProxyAPI ਅਤੇ LiteLLM ਦੇ ਮੁਕਾਬਲੇ ਹਰ ਫੀਚਰ ਦਾ ਵੇਰਵਾ → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
-
-<br/>
-
 <a id="-support-omniroute"></a>
 <a id="support"></a>
+
+<a id="support-omniroute"></a>
 
 ## OmniRoute ਦਾ ਸਮਰਥਨ ਕਰੋ
 
@@ -464,7 +480,7 @@ OmniRoute MIT-ਲਾਇਸੰਸਸ਼ੁਦਾ ਹੈ ਅਤੇ ਖੁੱਲ੍
 
 ### PIX (ਬ੍ਰਾਜ਼ੀਲ)
 
-<img src="docs/assets/pix-qr.png" width="140" align="right" alt="OmniRoute PIX QR ਕੋਡ"/>
+<img src="../../assets/pix-qr.png" width="140" align="right" alt="OmniRoute PIX QR ਕੋਡ"/>
 
 ਕੁੰਜੀ (ਰੈਂਡਮ): `5d865059-bc44-483a-962d-43ceb80126eb`
 
@@ -498,29 +514,43 @@ Pix ਕਾਪੀ-ਐਂਡ-ਪੇਸਟ:
 
 ## OmniRoute Radar
 
-Radar ਉੱਪਰ ਦਿੱਤੀ ਮੁਫ਼ਤ-ਟੀਅਰ ਕੈਟਾਲਾਗ ਦੀ ਲਾਈਵ, ਹਸਤਾਖਰਿਤ ਪ੍ਰਤੀ ਹੈ ਅਤੇ ਇਹ ਹਰ ਕਿਸੇ ਲਈ ਮੁਫ਼ਤ ਹੈ। ਇਸ ਵਿੱਚ ਕੋਈ ਪੇਵਾਲ ਜਾਂ ਉਡੀਕ ਅਵਧੀ ਨਹੀਂ ਹੈ। ਇਹ opt-in ਹੈ ਅਤੇ ਸਿਰਫ਼ GET ਲਈ ਹੈ। OmniRoute ਕਲਾਇੰਟ Radar ਨੂੰ ਕੁਝ ਵੀ ਨਹੀਂ ਭੇਜਦਾ: ਨਾ ਪ੍ਰੌਮਪਟ, ਟ੍ਰੈਫ਼ਿਕ, ਪ੍ਰੋਵਾਈਡਰ ਕਨਫ਼ਿਗਰੇਸ਼ਨ ਜਾਂ ਵਰਤੋਂ ਟੈਲੀਮੈਟਰੀ।
+Radar ਰਿਲੀਜ਼ਾਂ ਦੇ ਵਿਚਕਾਰ ਹਸਤਾਖਰਿਤ ਮੁਫ਼ਤ-ਟੀਅਰ ਕੈਟਾਲਾਗ ਨੂੰ ਮੌਜੂਦਾ ਰੱਖਦਾ ਹੈ। ਲਾਈਵ Radar ਕੈਟਾਲਾਗ ਅਤੇ offers club ਮੁਫ਼ਤ ਹਨ। ਬਦਲੇ ਵਿੱਚ, ਅਸੀਂ GitHub ਉੱਤੇ ਸਟਾਰ ਦੇਣ ਦੀ ਬੇਨਤੀ ਕਰਦੇ ਹਾਂ। ਸਿੰਕ opt-in ਹੈ। ਇੱਕ ਵਾਰ ਇਹ ਚਾਲੂ ਹੋਣ ਤੋਂ ਬਾਅਦ, OmniRoute ਹਸਤਾਖਰਿਤ ਫੀਡ ਡਾਊਨਲੋਡ ਕਰਦਾ ਹੈ ਅਤੇ ਫੀਡ ਸੇਵਾ ਨੂੰ ਤੁਹਾਡਾ IP ਪਤਾ ਦਿਖਾਈ ਦਿੰਦਾ ਹੈ। OmniRoute ਤੁਹਾਡੇ ਸਟਾਰ ਦੀ ਪੁਸ਼ਟੀ ਕਰਨ ਲਈ ਤੁਹਾਡਾ GitHub ਟੋਕਨ ਇੱਕ ਵਾਰ ਭੇਜਦਾ ਹੈ, ਫਿਰ ਹਰ ਸਿੰਕ ਉੱਤੇ ਤੁਹਾਡੇ GitHub user ID ਅਤੇ login ਵਾਲਾ ਇੱਕ pass ਭੇਜਦਾ ਹੈ। ਕਿਸੇ promotion ਉੱਤੇ ਵੋਟ ਪਾਉਣ ਨਾਲ ਇੱਕ ਬੇਤਰਤੀਬ installation ID ਭੇਜੀ ਜਾਂਦੀ ਹੈ। Radar ਨੂੰ ਕਦੇ ਵੀ prompts, responses, model traffic, provider credentials ਜਾਂ provider configuration ਪ੍ਰਾਪਤ ਨਹੀਂ ਹੁੰਦੇ ([Radar ਨੂੰ ਕੀ ਪ੍ਰਾਪਤ ਹੁੰਦਾ ਹੈ](docs/frameworks/RADAR.md#data-sync-is-a-separate-opt-in--the-privacy-promise))।
 
 ਉੱਪਰ ਦਿੱਤੇ ਅੰਕੜੇ ਇਸ ਰਿਲੀਜ਼ ਨਾਲ ਭੇਜੀ ਗਈ ਕੈਟਾਲਾਗ ਤੋਂ ਲਏ ਗਏ ਹਨ। Radar ਰਿਲੀਜ਼ਾਂ ਦੇ ਵਿਚਕਾਰ ਹੋਰ ਨਵਾਂ ਡਾਟਾ ਦਿਖਾ ਸਕਦਾ ਹੈ। ਹਰ ਹਫ਼ਤੇ ਨਵੀਆਂ ਮੁਫ਼ਤ ਪੇਸ਼ਕਸ਼ਾਂ ਅਤੇ ਪ੍ਰਮੋਸ਼ਨਾਂ ਸ਼ਾਮਲ ਕੀਤੀਆਂ ਜਾਂਦੀਆਂ ਹਨ। Radar ਉੱਤੇ ਅਸਲ ਗਿਣਤੀ ਨੂੰ ਵਧਦਾ ਦੇਖੋ।
 
-**[OmniRoute Radar →](docs/frameworks/RADAR.md)**
+**[Radar ਪੇਜ ਖੋਲ੍ਹੋ →](https://radar.omniroute.online/)** · **[Radar ਕਿਵੇਂ ਕੰਮ ਕਰਦਾ ਹੈ →](docs/frameworks/RADAR.md)**
 
 <br/>
 
+<a id="whats-new"></a>
+
 ## ਨਵਾਂ ਕੀ ਹੈ
+
+<a id="v3856"></a>
+
+### v3.8.56 (2026-12-24)
+
+ਨਵੀਨਤਮ ਰਿਲੀਜ਼। [ਰੀਲੀਜ਼ ਨੋਟਸ](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.56)।
+
+- **ਬਜਟ ਨਿਯਮ।** API-key ਸਮੂਹਾਂ ਵਿੱਚ ਹਰੇਕ ਵਿਅਕਤੀ ਲਈ ਖਰਚ ਦੀਆਂ ਸੀਮਾਵਾਂ ਸੈੱਟ ਕਰੋ, ਸਾਂਝੇ ਪੂਲਾਂ ਅਤੇ ਨਿੱਜੀ ਓਵਰਰਾਈਡਾਂ ਸਮੇਤ। ਜਦ ਤੱਕ ਤੁਸੀਂ ਕੋਈ ਨਿਯਮ ਨਹੀਂ ਬਣਾਉਂਦੇ, ਕੁਝ ਵੀ ਨਹੀਂ ਬਦਲਦਾ। [ਬਜਟ ਨਿਯਮ](../../guides/BUDGET_RULES.md) · [PR #22334](https://github.com/cheaper-inference/OmniRoute/pull/22334)
+- **Claude 5.6 ਮਾਡਲ।** Claude Opus 5.6 ਅਤੇ Claude Sonnet 5.6 Anthropic, Claude Code, Amazon Bedrock ਅਤੇ Vertex AI ਉੱਤੇ ਉਪਲਬਧ ਹਨ। ਡਿਫ਼ਾਲਟ ਮਾਡਲ ਉਹੀ ਰਹਿੰਦੇ ਹਨ। [PR #23794](https://github.com/cheaper-inference/OmniRoute/pull/23794)
+- **ਸਥਾਈ ਰੀਜ਼ਨਿੰਗ।** Codex app-server ਅਤੇ OpenAI API-key ਕਨੈਕਸ਼ਨਾਂ ਲਈ `/v1/responses` ਵਿੱਚ Persistent ਮੋਡ ਚਾਲੂ ਕਰੋ, ਤਾਂ ਜੋ ਇੱਕ ਬੇਨਤੀ 24 ਘੰਟਿਆਂ ਤੱਕ ਤਰਕ ਜਾਰੀ ਰੱਖ ਸਕੇ। ਇਸ ਵਰਜਨ ਵਿੱਚ ਸਟ੍ਰੀਮਿੰਗ ਦੀ ਵਰਤੋਂ ਕਰੋ। [PR #23118](https://github.com/cheaper-inference/OmniRoute/pull/23118)
+- **Oh My Pi।** CLI ਤੋਂ `omp` ਸੈੱਟ ਅੱਪ ਕਰਕੇ ਲਾਂਚ ਕਰੋ ਅਤੇ ਡੈਸ਼ਬੋਰਡ ਵਿੱਚ ਇਸ ਦੀ ਹਰ ਭੂਮਿਕਾ ਲਈ ਇੱਕ ਮਾਡਲ ਚੁਣੋ। [CLI ਇੰਟੀਗ੍ਰੇਸ਼ਨ](docs/guides/CLI-INTEGRATIONS.md) · [PR #12816](https://github.com/cheaper-inference/OmniRoute/pull/12816)
+- **ਸਰਚ ਅਤੇ OCR।** DeepSeek Search ਅਤੇ Fetch APIs ਵਰਤੋ, ਜਾਂ ਦਸਤਾਵੇਜ਼ OCR.space, LlamaParse, Datalab, Unstructured ਅਤੇ Nutrient ਨੂੰ ਭੇਜੋ। [Search Tools Studio](docs/frameworks/SEARCH_TOOLS_STUDIO.md#deepseek-search-and-fetch) · [PR #22790](https://github.com/cheaper-inference/OmniRoute/pull/22790)
+- **ਸਪੀਚ ਅਤੇ ਲੋਕਲ ਮਾਡਲ।** Text-to-speech ਵਿੱਚ Azure AI Speech, Vercel AI Gateway ਅਤੇ ਲੋਕਲ Ollama ਸ਼ਾਮਲ ਕੀਤੇ ਗਏ ਹਨ। Jan, KoboldCpp, GPT4All, SGLang ਅਤੇ TabbyAPI ਲੋਕਲ ਚੈਟ ਰਨਟਾਈਮ ਵਜੋਂ ਸ਼ਾਮਲ ਹੋ ਗਏ ਹਨ। [PR #18786](https://github.com/cheaper-inference/OmniRoute/pull/18786) · [PR #22465](https://github.com/cheaper-inference/OmniRoute/pull/22465)
+- **ਓਪਰੇਸ਼ਨ।** ਇੱਕ webhook ਉਸ account ਦਾ ਨਾਮ ਦੱਸਦਾ ਹੈ ਜਿਸ ਦੀ authentication ਅਸਫਲ ਹੋਈ। ਜਦੋਂ ਸਰਵਰ ਕੋਲ ਸਰੋਤ ਘੱਟ ਹੁੰਦੇ ਹਨ, ਤਾਂ background requests ਨੂੰ interactive requests ਤੋਂ ਪਹਿਲਾਂ ਹੀ ਰੱਦ ਕਰ ਦਿੱਤਾ ਜਾਂਦਾ ਹੈ। [Webhooks](docs/frameworks/WEBHOOKS.md#connectionauth_failed) · [PR #22647](https://github.com/cheaper-inference/OmniRoute/pull/22647)
+
+<a id="v3855"></a>
+
+### v3.8.55 (2026-12-06)
+
+ਕੋਡਿੰਗ ਟੂਲਾਂ ਲਈ `omniroute launch`, ਹਰੇਕ API key ਲਈ ਲਾਗਤ ਅਤੇ ਟੋਕਨ ਸੀਮਾਵਾਂ, ਵਿਕਲਪਿਕ passkey sign-in, key holders ਲਈ opt-in quota ਪੇਜ, ਸਮਾਂ-ਅਧਾਰਿਤ combo schedules ਅਤੇ ਅਜਿਹਾ Radar ਜਿਸਨੂੰ ਹੁਣ supporter key ਦੀ ਲੋੜ ਨਹੀਂ। [ਰਿਲੀਜ਼ ਨੋਟਸ](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.55)।
 
 <a id="v3854"></a>
 
 ### v3.8.54 (2026-11-17)
 
-ਨਵੀਨਤਮ ਰਿਲੀਜ਼। [ਰੀਲੀਜ਼ ਨੋਟਸ](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.54)।
-
-- **ਖਾਤਾ ਰੂਟਿੰਗ।** Auto ਕੰਬੋ ਖਾਤਿਆਂ ਨੂੰ Preferred, Normal, Reserve ਜਾਂ Excluded ਵਜੋਂ ਚਿੰਨ੍ਹਿਤ ਕਰੋ। ਜਦੋਂ ਪਸੰਦੀਦਾ ਖਾਤਾ ਜਵਾਬ ਦੇਣ ਵਿੱਚ ਹੌਲਾ ਹੋਵੇ, ਤਾਂ ਸਹਿਯੋਗੀ ਖਾਤੇ ਵੱਲ failover ਚਾਲੂ ਕਰੋ। [Auto-Combo](docs/routing/AUTO-COMBO.md#account-preferences-for-saved-auto-combos) · [PR #19259](https://github.com/cheaper-inference/OmniRoute/pull/19259)
-- **ਨਵੀਆਂ ਕੰਬੋ ਰਣਨੀਤੀਆਂ।** `expiry-first` ਦੀ ਮਦਦ ਨਾਲ ਮਿਆਦ ਪੁੱਗਣ ਦੇ ਨੇੜੇ ਪਹੁੰਚ ਰਹੇ ਕੋਟੇ ਨੂੰ ਤਰਜੀਹ ਮਿਲਦੀ ਹੈ। `jev` ਕਿਸੇ ਟਾਰਗੇਟ ਅਤੇ ਉਸ ਦੇ fallback ਨੂੰ ਚੁਣਨ ਲਈ System One ਦੀ ਵਰਤੋਂ ਕਰਦਾ ਹੈ। [Auto-Combo](docs/routing/AUTO-COMBO.md)
-- **ਐਂਡਪੌਇੰਟ ਅਨੁਸਾਰ ਕੰਬੋ।** ਚੈਟ, ਖੋਜ ਅਤੇ fetch, ਐਮਬੈਡਿੰਗਾਂ, ਰੀਰੈਂਕ, ਚਿੱਤਰਾਂ, ਵੀਡੀਓ, ਸੰਗੀਤ, OCR ਅਤੇ ਆਡੀਓ ਲਈ ਵੱਖਰੇ ਟਾਰਗੇਟ ਅਤੇ ਰਣਨੀਤੀਆਂ ਸੈੱਟ ਕਰੋ। [PR #18731](https://github.com/cheaper-inference/OmniRoute/pull/18731)
-- **ਏਜੈਂਟਿਕ ਪਾਈਪਲਾਈਨਾਂ।** ਬਿਨਾਂ ਬਦਲੇ ਨਤੀਜਿਆਂ ਵਾਲੇ ਵਾਰ-ਵਾਰ ਟੂਲ ਰਾਊਂਡ ਜਾਂ ਲਗਾਤਾਰ ਅਸਫਲਤਾਵਾਂ ਕੰਟਰੋਲ ਪਲੈਨਰ ਨੂੰ ਵਾਪਸ ਦੇ ਦਿੰਦੀਆਂ ਹਨ। [PR #19318](https://github.com/cheaper-inference/OmniRoute/pull/19318)
-- **API ਕੁੰਜੀ ਕੰਟਰੋਲ।** ਸੀਕ੍ਰੇਟਾਂ ਤੋਂ ਬਿਨਾਂ ਦੁਬਾਰਾ ਵਰਤਣਯੋਗ ਨੀਤੀਆਂ ਸੇਵ ਕਰੋ ਅਤੇ ਹਰੇਕ ਕੁੰਜੀ ਲਈ ਚੱਲਦੀਆਂ ਪੰਜ-ਘੰਟਿਆਂ ਦੀਆਂ ਖ਼ਰਚ ਸੀਮਾਵਾਂ ਸੈੱਟ ਕਰੋ। [ਕੁੰਜੀ ਟੈਂਪਲੇਟ](docs/guides/KEY-TEMPLATES.md) · [PR #18362](https://github.com/cheaper-inference/OmniRoute/pull/18362)
-- **ਪ੍ਰੋਵਾਈਡਰ ਸਾਈਨ-ਇਨ।** ਜਨਤਕ Responses API ਲਈ Sign in with ChatGPT ਦੀ ਵਰਤੋਂ ਕਰੋ ਜਾਂ ਕੰਮਕਾਜੀ ਜਾਂ ਸਕੂਲੀ ਖਾਤੇ ਨਾਲ Microsoft 365 Copilot ਵਿੱਚ ਸਾਈਨ ਇਨ ਕਰੋ। [PR #15201](https://github.com/cheaper-inference/OmniRoute/pull/15201) · [Microsoft 365 Copilot](docs/providers/COPILOT-M365.md)
-- **ਨਵੇਂ ਪ੍ਰੋਵਾਈਡਰ।** Replicate ਵਿੱਚ ਚੈਟ ਸ਼ਾਮਲ ਕੀਤੀ ਗਈ ਹੈ; ਨਾਲ ਹੀ Cerebrium, Hetzner Inference ਅਤੇ Grokified ਲਈ ਨਵੇਂ ਕਨੈਕਟਰ ਵੀ ਸ਼ਾਮਲ ਕੀਤੇ ਗਏ ਹਨ। [PR #19206](https://github.com/cheaper-inference/OmniRoute/pull/19206)
+Auto combos ਲਈ account preferences, `expiry-first` ਅਤੇ `jev` ਰਣਨੀਤੀਆਂ, endpoint ਅਨੁਸਾਰ combos, ਦੁਬਾਰਾ ਵਰਤਣ ਯੋਗ API key policies ਅਤੇ ChatGPT ਜਾਂ Microsoft 365 Copilot ਨਾਲ sign-in। [ਰਿਲੀਜ਼ ਨੋਟਸ](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.54)।
 
 <a id="v3853"></a>
 
@@ -546,9 +576,11 @@ Headless ਮੋਡ, ਮਾਡਲ ਡਿਸਕਵਰੀ ਫਿਲਟਰ, ਹਰ�
 
 Modality Bridge, opt-in Radar ਕੈਟਾਲਾਗ, OmniConductor ਫਲੀਟ ਡੈਲੀਗੇਸ਼ਨ ਅਤੇ ਡੈਸਕਟਾਪ ਐਪ ਨੂੰ ਚੱਲ ਰਹੇ ਸਰਵਰ ਨਾਲ ਕਨੈਕਟ ਕਰਨ ਲਈ ਸਮਰਥਨ। [ਰੀਲੀਜ਼ ਨੋਟਸ](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.50)।
 
-ਸਾਰੀਆਂ ਤਬਦੀਲੀਆਂ ਲਈ [CHANGELOG.md](CHANGELOG.md) ਅਤੇ ਯੋਜਨਾਬੱਧ ਕੰਮ ਲਈ [ROADMAP.md](ROADMAP.md) ਵੇਖੋ।
+ਸਾਰੀਆਂ ਤਬਦੀਲੀਆਂ ਲਈ [CHANGELOG.md](CHANGELOG.md) ਅਤੇ ਯੋਜਨਾਬੱਧ ਕੰਮ ਲਈ [ROADMAP.md](../../../ROADMAP.md) ਵੇਖੋ।
 
 <br/>
+
+<a id="compatible-clis--coding-agents"></a>
 
 ## ਅਨੁਕੂਲ CLIs ਅਤੇ ਕੋਡਿੰਗ ਏਜੰਟ
 
@@ -560,14 +592,14 @@ Modality Bridge, opt-in Radar ਕੈਟਾਲਾਗ, OmniConductor ਫਲੀਟ 
 
 <table>
   <tr>
-    <td align="center" width="96"><a href="https://github.com/anthropics/claude-code"><img src="./public/providers/claude.svg" width="40" height="40" alt="Claude Code"/><br/><sub><b>Claude Code</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/openai/codex"><img src="./public/providers/codex.svg" width="40" height="40" alt="Codex CLI"/><br/><sub><b>Codex CLI</b></sub></a></td>
-    <td align="center" width="96"><img src="./public/providers/gemini.svg" width="40" height="40" alt="Gemini CLI"/><br/><sub><b>Gemini CLI</b></sub></td>
+    <td align="center" width="96"><a href="https://github.com/anthropics/claude-code"><img src="../../../public/providers/claude.svg" width="40" height="40" alt="Claude Code"/><br/><sub><b>Claude Code</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/openai/codex"><img src="../../../public/providers/codex.svg" width="40" height="40" alt="Codex CLI"/><br/><sub><b>Codex CLI</b></sub></a></td>
+    <td align="center" width="96"><img src="../../../public/providers/gemini.svg" width="40" height="40" alt="Gemini CLI"/><br/><sub><b>Gemini CLI</b></sub></td>
     <td align="center" width="96"><a href="https://qwenlm.github.io/qwen-code-docs/en/users/configuration/model-providers/"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qwen-color.svg" width="40" height="40" alt="Qwen Code"/><br/><sub><b>Qwen Code</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/anomalyco/opencode"><img src="./docs/assets/cli-icons/opencode-tile.svg" width="40" height="40" alt="OpenCode"/><br/><sub><b>OpenCode</b></sub></a></td>
-    <td align="center" width="96"><a href="https://aider.chat/docs/config/options.html"><img src="./docs/assets/cli-icons/aider-tile.svg" width="40" height="40" alt="Aider"/><br/><sub><b>Aider</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/anomalyco/opencode"><img src="../../assets/cli-icons/opencode-tile.svg" width="40" height="40" alt="OpenCode"/><br/><sub><b>OpenCode</b></sub></a></td>
+    <td align="center" width="96"><a href="https://aider.chat/docs/config/options.html"><img src="../../assets/cli-icons/aider-tile.svg" width="40" height="40" alt="Aider"/><br/><sub><b>Aider</b></sub></a></td>
     <td align="center" width="96"><a href="https://block.github.io/goose/"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/goose.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/goose.svg" width="40" height="40" alt="Goose"/></picture><br/><sub><b>Goose</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/whycorporation/whycodes"><img src="./docs/assets/cli-icons/whycodes-tile.svg" width="40" height="40" alt="WhyCodes"/><br/><sub><b>WhyCodes</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/whycorporation/whycodes"><img src="../../assets/cli-icons/whycodes-tile.svg" width="40" height="40" alt="WhyCodes"/><br/><sub><b>WhyCodes</b></sub></a></td>
   </tr>
 </table>
 
@@ -579,13 +611,14 @@ omniroute run goose    --model glm/glm-5.2
 omniroute run opencode --model glm/glm-5.2 -- run "reply OK"
 omniroute run qwen     --model glm/glm-5.2 -- -p "reply OK"
 omniroute run gemini   --model glm/glm-5.2 -- --skip-trust -p "reply OK"
+omniroute run omp      --model gemini/gemini-3.7-flash -- -p "reply OK"
 omniroute setup-whycodes && omniroute run whycodes --model glm/glm-5.2
 
 # ਜਾਂ ਪ੍ਰੋਵਾਈਡਰ ਅਤੇ ਮਾਡਲ ਨੂੰ ਇੰਟਰਐਕਟਿਵ ਢੰਗ ਨਾਲ ਚੁਣੋ ਅਤੇ ਟੂਲ ਦੀ ਆਪਣੀ ਕਨਫ਼ਿਗਰੇਸ਼ਨ ਲਿਖੋ:
-omniroute configure codex   # ਇਹ ਵੀ: claude opencode qwen aider goose gemini whycodes cline continue kilo 5dive
+omniroute configure codex   # also: claude opencode qwen aider goose gemini whycodes cline continue kilo 5dive omp
 ```
 
-ਹਰ ਕਮਾਂਡ ਸਰਗਰਮ ਰਿਮੋਟ ਸੰਦਰਭ (`omniroute connect <host>`) ਨੂੰ ਮੰਨਦੀ ਹੈ। `--dry-run` ਕੁਝ ਵੀ ਚਲਾਏ ਬਿਨਾਂ ਸਹੀ env ਅਤੇ args ਪ੍ਰਿੰਟ ਕਰਦਾ ਹੈ, ਅਤੇ `--api-key-env NAME` key ਨੂੰ ਤੁਹਾਡੇ shell ਇਤਿਹਾਸ ਤੋਂ ਬਾਹਰ ਰੱਖਦਾ ਹੈ। Qwen Code ਅਤੇ Gemini CLI ਇੱਕ ਅਸਥਾਈ home ਵਿੱਚ ਚਲਦੇ ਹਨ, ਜੋ exit ਹੋਣ ’ਤੇ ਮਿਟਾ ਦਿੱਤਾ ਜਾਂਦਾ ਹੈ। WhyCodes ਆਪਣਾ provider ਸਿਰਫ਼ `config.toml` ਤੋਂ ਪੜ੍ਹਦਾ ਹੈ, ਇਸ ਲਈ `run whycodes` ਤੋਂ ਪਹਿਲਾਂ ਇੱਕ ਵਾਰ `setup-whycodes` ਚਲਾਓ। → [CLI ਇੰਟੀਗ੍ਰੇਸ਼ਨ](docs/guides/CLI-INTEGRATIONS.md)
+ਹਰ ਕਮਾਂਡ ਸਰਗਰਮ ਰਿਮੋਟ ਸੰਦਰਭ (`omniroute connect <host>`) ਨੂੰ ਮੰਨਦੀ ਹੈ। `--dry-run` ਬਿਨਾਂ ਕੁਝ ਚਲਾਏ ਸਹੀ env ਅਤੇ args ਪ੍ਰਿੰਟ ਕਰਦਾ ਹੈ, ਅਤੇ `--api-key-env NAME` ਕੁੰਜੀ ਨੂੰ ਤੁਹਾਡੇ ਸ਼ੈੱਲ ਇਤਿਹਾਸ ਤੋਂ ਬਾਹਰ ਰੱਖਦਾ ਹੈ। Qwen Code, Gemini CLI ਅਤੇ Oh My Pi ਇੱਕ ਅਸਥਾਈ ਹੋਮ ਵਿੱਚ ਚੱਲਦੇ ਹਨ, ਜੋ ਬਾਹਰ ਨਿਕਲਣ ’ਤੇ ਮਿਟਾ ਦਿੱਤਾ ਜਾਂਦਾ ਹੈ। WhyCodes ਆਪਣਾ provider ਸਿਰਫ਼ `config.toml` ਤੋਂ ਪੜ੍ਹਦਾ ਹੈ, ਇਸ ਲਈ `run whycodes` ਚਲਾਉਣ ਤੋਂ ਪਹਿਲਾਂ ਇੱਕ ਵਾਰ `setup-whycodes` ਚਲਾਓ। → [CLI ਇੰਟੀਗ੍ਰੇਸ਼ਨ](docs/guides/CLI-INTEGRATIONS.md)
 
 ### ਜੇ ਤੁਸੀਂ ਚਾਹੁੰਦੇ ਹੋ ਕਿ OmniRoute ਟੂਲ ਦੀ ਕਨਫ਼ਿਗਰੇਸ਼ਨ ਲਿਖੇ
 
@@ -594,34 +627,34 @@ omniroute configure codex   # ਇਹ ਵੀ: claude opencode qwen aider goose ge
 <table>
   <tr>
     <td align="center" width="96"><a href="https://docs.cline.bot/"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/cline.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/cline.svg" width="40" height="40" alt="Cline"/></picture><br/><sub><b>Cline</b></sub></a></td>
-    <td align="center" width="96"><a href="https://docs.continue.dev/"><img src="./public/providers/continue.svg" width="40" height="40" alt="Continue"/><br/><sub><b>Continue</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/Kilo-Org/kilocode"><img src="./docs/assets/cli-icons/kilo-tile.svg" width="40" height="40" alt="Kilo Code"/><br/><sub><b>Kilo Code</b></sub></a></td>
-    <td align="center" width="96"><a href="https://5dive.ai"><img src="./docs/assets/cli-icons/5dive-tile.svg" width="40" height="40" alt="5dive"/><br/><sub><b>5dive</b></sub></a></td>
-    <td align="center" width="96"><a href="https://docs.cursor.com/settings/models"><img src="./public/providers/cursor.svg" width="40" height="40" alt="Cursor"/><br/><sub><b>Cursor</b></sub></a></td>
-    <td align="center" width="96"><a href="https://docs.roocode.com/"><img src="./docs/assets/cli-icons/roocode-themed.svg" width="40" height="40" alt="Roo Code"/><br/><sub><b>Roo Code</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/charmbracelet/crush"><img src="./docs/assets/cli-icons/crush-tile.svg" width="40" height="40" alt="Crush"/><br/><sub><b>Crush</b></sub></a></td>
-    <td align="center" width="96"><a href="https://zed.dev/docs/ai/llm-providers#openai-api-compatible"><img src="./public/providers/zed-hosted.svg" width="40" height="40" alt="Zed"/><br/><sub><b>Zed</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.continue.dev/"><img src="../../../public/providers/continue.svg" width="40" height="40" alt="Continue"/><br/><sub><b>Continue</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/Kilo-Org/kilocode"><img src="../../assets/cli-icons/kilo-tile.svg" width="40" height="40" alt="Kilo Code"/><br/><sub><b>Kilo Code</b></sub></a></td>
+    <td align="center" width="96"><a href="https://5dive.ai"><img src="../../assets/cli-icons/5dive-tile.svg" width="40" height="40" alt="5dive"/><br/><sub><b>5dive</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.cursor.com/settings/models"><img src="../../../public/providers/cursor.svg" width="40" height="40" alt="Cursor"/><br/><sub><b>Cursor</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.roocode.com/"><img src="../../assets/cli-icons/roocode-themed.svg" width="40" height="40" alt="Roo Code"/><br/><sub><b>Roo Code</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/charmbracelet/crush"><img src="../../assets/cli-icons/crush-tile.svg" width="40" height="40" alt="Crush"/><br/><sub><b>Crush</b></sub></a></td>
+    <td align="center" width="96"><a href="https://zed.dev/docs/ai/llm-providers#openai-api-compatible"><img src="../../../public/providers/zed-hosted.svg" width="40" height="40" alt="Zed"/><br/><sub><b>Zed</b></sub></a></td>
   </tr>
 </table>
 
-| <img width="2000" height="0" alt=""> ਟੂਲ                                                     | ਕਮਾਂਡ                          | ਇਹ ਕੀ ਲਿਖਦਾ ਹੈ                                   |
-| -------------------------------------------------------------------------------------------- | ------------------------------ | ------------------------------------------------ |
-| [Claude Code](https://github.com/anthropics/claude-code)                                     | `omniroute configure claude`   | ~/.claude/settings.json                          |
-| [Codex CLI](https://github.com/openai/codex)                                                 | `omniroute configure codex`    | ~/.codex/config.toml                             |
-| Gemini CLI                                                                                   | `omniroute configure gemini`   | ~/.gemini/settings.json                          |
-| [Qwen Code](https://qwenlm.github.io/qwen-code-docs/en/users/configuration/model-providers/) | `omniroute configure qwen`     | ~/.qwen/settings.json                            |
-| [OpenCode](https://github.com/anomalyco/opencode)                                            | `omniroute configure opencode` | ~/.config/opencode/opencode.json                 |
-| [Aider](https://aider.chat/docs/config/options.html)                                         | `omniroute configure aider`    | ~/.aider.conf.yml                                |
-| [Goose](https://block.github.io/goose/)                                                      | `omniroute configure goose`    | ~/.config/goose/config.yaml                      |
-| [WhyCodes](https://github.com/whycorporation/whycodes)                                       | `omniroute configure whycodes` | ~/.whycodes/config.toml                          |
-| [Cline](https://docs.cline.bot/)                                                             | `omniroute configure cline`    | ~/.cline/data/globalState.json                   |
-| [Continue](https://docs.continue.dev/)                                                       | `omniroute configure continue` | ~/.continue/config.yaml                          |
-| [Kilo Code](https://github.com/Kilo-Org/kilocode)                                            | `omniroute configure kilo`     | ~/.local/share/kilo/auth.json                    |
-| [5dive](https://5dive.ai)                                                                    | `omniroute configure 5dive`    | 5dive auth profile                               |
+| <img width="2000" height="0" alt=""> ਟੂਲ                                                      | ਕਮਾਂਡ                           | ਇਹ ਕੀ ਲਿਖਦਾ ਹੈ                           |
+| -------------------------------------------------------------------------------------------- | ------------------------------ | --------------------------------------- |
+| [Claude Code](https://github.com/anthropics/claude-code)                                     | `omniroute configure claude`   | ~/.claude/settings.json                 |
+| [Codex CLI](https://github.com/openai/codex)                                                 | `omniroute configure codex`    | ~/.codex/config.toml                    |
+| Gemini CLI                                                                                   | `omniroute configure gemini`   | ~/.gemini/settings.json                 |
+| [Qwen Code](https://qwenlm.github.io/qwen-code-docs/en/users/configuration/model-providers/) | `omniroute configure qwen`     | ~/.qwen/settings.json                   |
+| [OpenCode](https://github.com/anomalyco/opencode)                                            | `omniroute configure opencode` | ~/.config/opencode/opencode.json        |
+| [Aider](https://aider.chat/docs/config/options.html)                                         | `omniroute configure aider`    | ~/.aider.conf.yml                       |
+| [Goose](https://block.github.io/goose/)                                                      | `omniroute configure goose`    | ~/.config/goose/config.yaml             |
+| [WhyCodes](https://github.com/whycorporation/whycodes)                                       | `omniroute configure whycodes` | ~/.whycodes/config.toml                 |
+| [Cline](https://docs.cline.bot/)                                                             | `omniroute configure cline`    | ~/.cline/data/globalState.json          |
+| [Continue](https://docs.continue.dev/)                                                       | `omniroute configure continue` | ~/.continue/config.yaml                 |
+| [Kilo Code](https://github.com/Kilo-Org/kilocode)                                            | `omniroute configure kilo`     | ~/.local/share/kilo/auth.json           |
+| [5dive](https://5dive.ai)                                                                    | `omniroute configure 5dive`    | 5dive auth profile                      |
 | [Cursor](https://docs.cursor.com/settings/models)                                            | `omniroute setup-cursor`       | ਕੁਝ ਨਹੀਂ; Cursor ਸੈਟਿੰਗਾਂ ਦੇ ਪੜਾਅ ਪ੍ਰਿੰਟ ਕਰਦਾ ਹੈ |
-| [Roo Code](https://docs.roocode.com/)                                                        | `omniroute setup-roo`          | Roo ਇੰਪੋਰਟ JSON ਅਤੇ autoImport ਪੁਆਇੰਟਰ           |
-| [Crush](https://github.com/charmbracelet/crush)                                              | `omniroute setup-crush`        | ~/.config/crush/crush.json                       |
-| [Zed](https://zed.dev/docs/ai/llm-providers#openai-api-compatible)                           | `omniroute setup-zed`          | Zed settings.json                                |
+| [Roo Code](https://docs.roocode.com/)                                                        | `omniroute setup-roo`          | Roo ਇੰਪੋਰਟ JSON ਅਤੇ autoImport ਪੁਆਇੰਟਰ       |
+| [Crush](https://github.com/charmbracelet/crush)                                              | `omniroute setup-crush`        | ~/.config/crush/crush.json              |
+| [Zed](https://zed.dev/docs/ai/llm-providers#openai-api-compatible)                           | `omniroute setup-zed`          | Zed settings.json                       |
 
 ### ਜੇ ਤੁਹਾਡਾ ਟੂਲ ਸਿਰਫ਼ ਬੇਸ URL ਲੈਂਦਾ ਹੈ
 
@@ -629,32 +662,32 @@ omniroute configure codex   # ਇਹ ਵੀ: claude opencode qwen aider goose ge
 
 <table>
   <tr>
-    <td align="center" width="96"><a href="https://github.com/Hmbown/CodeWhale"><img src="./docs/assets/cli-icons/codewhale-tile.svg" width="40" height="40" alt="CodeWhale"/><br/><sub><b>CodeWhale</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/hunterbown/deepseek-tui"><img src="./public/providers/deepseek.svg" width="40" height="40" alt="DeepSeek TUI"/><br/><sub><b>DeepSeek TUI</b></sub></a></td>
-    <td align="center" width="96"><img src="./public/providers/factory.svg" width="40" height="40" alt="Factory Droid"/><br/><sub><b>Factory Droid</b></sub></td>
-    <td align="center" width="96"><a href="https://github.com/antinomyhq/forge"><img src="./docs/assets/cli-icons/forge-tile.svg" width="40" height="40" alt="ForgeCode"/><br/><sub><b>ForgeCode</b></sub></a></td>
-    <td align="center" width="96"><a href="https://x.ai/cli"><img src="./public/providers/grok.svg" width="40" height="40" alt="Grok Build"/><br/><sub><b>Grok Build</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/Hmbown/CodeWhale"><img src="../../assets/cli-icons/codewhale-tile.svg" width="40" height="40" alt="CodeWhale"/><br/><sub><b>CodeWhale</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/hunterbown/deepseek-tui"><img src="../../../public/providers/deepseek.svg" width="40" height="40" alt="DeepSeek TUI"/><br/><sub><b>DeepSeek TUI</b></sub></a></td>
+    <td align="center" width="96"><img src="../../../public/providers/factory.svg" width="40" height="40" alt="Factory Droid"/><br/><sub><b>Factory Droid</b></sub></td>
+    <td align="center" width="96"><a href="https://github.com/antinomyhq/forge"><img src="../../assets/cli-icons/forge-tile.svg" width="40" height="40" alt="ForgeCode"/><br/><sub><b>ForgeCode</b></sub></a></td>
+    <td align="center" width="96"><a href="https://x.ai/cli"><img src="../../../public/providers/grok.svg" width="40" height="40" alt="Grok Build"/><br/><sub><b>Grok Build</b></sub></a></td>
   </tr>
   <tr>
     <td align="center" width="96"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/nousresearch.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/nousresearch.svg" width="40" height="40" alt="Hermes Agent"/></picture><br/><sub><b>Hermes Agent</b></sub></td>
-    <td align="center" width="96"><a href="https://github.com/1jehuang/jcode"><img src="./docs/assets/cli-icons/jcode-tile.svg" width="40" height="40" alt="jcode"/><br/><sub><b>jcode</b></sub></a></td>
-    <td align="center" width="96"><a href="https://docs.letta.com"><img src="./docs/assets/cli-icons/letta-tile.svg" width="40" height="40" alt="Letta CLI"/><br/><sub><b>Letta CLI</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/can1357/oh-my-pi"><img src="./docs/assets/cli-icons/omp-tile.svg" width="40" height="40" alt="Oh My Pi"/><br/><sub><b>Oh My Pi</b></sub></a></td>
-    <td align="center" width="96"><img src="./public/providers/openclaw.svg" width="40" height="40" alt="OpenClaw"/><br/><sub><b>OpenClaw</b></sub></td>
+    <td align="center" width="96"><a href="https://github.com/1jehuang/jcode"><img src="../../assets/cli-icons/jcode-tile.svg" width="40" height="40" alt="jcode"/><br/><sub><b>jcode</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.letta.com"><img src="../../assets/cli-icons/letta-tile.svg" width="40" height="40" alt="Letta CLI"/><br/><sub><b>Letta CLI</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/can1357/oh-my-pi"><img src="../../assets/cli-icons/omp-tile.svg" width="40" height="40" alt="Oh My Pi"/><br/><sub><b>Oh My Pi</b></sub></a></td>
+    <td align="center" width="96"><img src="../../../public/providers/openclaw.svg" width="40" height="40" alt="OpenClaw"/><br/><sub><b>OpenClaw</b></sub></td>
   </tr>
   <tr>
-    <td align="center" width="96"><a href="https://github.com/badlogic/pi"><img src="./docs/assets/cli-icons/pi-tile.svg" width="40" height="40" alt="Pi"/><br/><sub><b>Pi</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/PrimeIntellect-ai/prime-agent"><img src="./docs/assets/cli-icons/prime-agent-tile.svg" width="40" height="40" alt="Prime Agent"/><br/><sub><b>Prime Agent</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/leonardcser/smelt"><img src="./docs/assets/cli-icons/smelt-tile.svg" width="40" height="40" alt="Smelt"/><br/><sub><b>Smelt</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/asheshgoplani/agent-deck"><img src="./docs/assets/cli-icons/agent-deck-tile.svg" width="40" height="40" alt="Agent Deck"/><br/><sub><b>Agent Deck</b></sub></a></td>
-    <td align="center" width="96"><a href="https://code.visualstudio.com/docs/copilot/overview"><img src="./public/providers/copilot.svg" width="40" height="40" alt="GitHub Copilot"/><br/><sub><b>GitHub Copilot</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/badlogic/pi"><img src="../../assets/cli-icons/pi-tile.svg" width="40" height="40" alt="Pi"/><br/><sub><b>Pi</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/PrimeIntellect-ai/prime-agent"><img src="../../assets/cli-icons/prime-agent-tile.svg" width="40" height="40" alt="Prime Agent"/><br/><sub><b>Prime Agent</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/leonardcser/smelt"><img src="../../assets/cli-icons/smelt-tile.svg" width="40" height="40" alt="Smelt"/><br/><sub><b>Smelt</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/asheshgoplani/agent-deck"><img src="../../assets/cli-icons/agent-deck-tile.svg" width="40" height="40" alt="Agent Deck"/><br/><sub><b>Agent Deck</b></sub></a></td>
+    <td align="center" width="96"><a href="https://code.visualstudio.com/docs/copilot/overview"><img src="../../../public/providers/copilot.svg" width="40" height="40" alt="GitHub Copilot"/><br/><sub><b>GitHub Copilot</b></sub></a></td>
   </tr>
   <tr>
-    <td align="center" width="96"><a href="https://docs.cursor.com/advanced/api"><img src="./public/providers/cursor.svg" width="40" height="40" alt="Cursor Agent CLI"/><br/><sub><b>Cursor Agent CLI</b></sub></a></td>
-    <td align="center" width="96"><a href="https://docs.openinterpreter.com/"><img src="./docs/assets/cli-icons/interpreter-tile.svg" width="40" height="40" alt="Open Interpreter"/><br/><sub><b>Open Interpreter</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/Gitlawb/openclaude"><img src="./docs/assets/cli-icons/openclaude-tile.svg" width="40" height="40" alt="OpenClaude"/><br/><sub><b>OpenClaude</b></sub></a></td>
-    <td align="center" width="96"><a href="https://docs.warp.dev/"><img src="./docs/assets/cli-icons/warp-tile.svg" width="40" height="40" alt="Warp AI"/><br/><sub><b>Warp AI</b></sub></a></td>
-    <td align="center" width="96"><img src="./public/providers/cli-generic.svg" width="40" height="40" alt="Custom CLI"/><br/><sub><b>Custom CLI</b></sub></td>
+    <td align="center" width="96"><a href="https://docs.cursor.com/advanced/api"><img src="../../../public/providers/cursor.svg" width="40" height="40" alt="Cursor Agent CLI"/><br/><sub><b>Cursor Agent CLI</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.openinterpreter.com/"><img src="../../assets/cli-icons/interpreter-tile.svg" width="40" height="40" alt="Open Interpreter"/><br/><sub><b>Open Interpreter</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/Gitlawb/openclaude"><img src="../../assets/cli-icons/openclaude-tile.svg" width="40" height="40" alt="OpenClaude"/><br/><sub><b>OpenClaude</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.warp.dev/"><img src="../../assets/cli-icons/warp-tile.svg" width="40" height="40" alt="Warp AI"/><br/><sub><b>Warp AI</b></sub></a></td>
+    <td align="center" width="96"><img src="../../../public/providers/cli-generic.svg" width="40" height="40" alt="Custom CLI"/><br/><sub><b>Custom CLI</b></sub></td>
   </tr>
 </table>
 
@@ -669,14 +702,14 @@ export OPENAI_API_KEY=<your OmniRoute API key>
 
 <table>
   <tr>
-    <td align="center" width="96"><a href="https://zcode.z.ai"><img src="./public/providers/zhipu.svg" width="40" height="40" alt="ZCode"/><br/><sub><b>ZCode</b></sub></a></td>
+    <td align="center" width="96"><a href="https://zcode.z.ai"><img src="../../../public/providers/zhipu.svg" width="40" height="40" alt="ZCode"/><br/><sub><b>ZCode</b></sub></a></td>
     <td align="center" width="96"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/nousresearch.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/nousresearch.svg" width="40" height="40" alt="Hermes"/></picture><br/><sub><b>Hermes</b></sub></td>
-    <td align="center" width="96"><img src="./docs/assets/cli-icons/antigravity-tile.svg" width="40" height="40" alt="Antigravity"/><br/><sub><b>Antigravity</b></sub></td>
-    <td align="center" width="96"><img src="./public/providers/kiro.svg" width="40" height="40" alt="Kiro"/><br/><sub><b>Kiro</b></sub></td>
-    <td align="center" width="96"><img src="./docs/assets/cli-icons/amp-tile.svg" width="40" height="40" alt="Amp"/><br/><sub><b>Amp</b></sub></td>
-    <td align="center" width="96"><img src="./docs/assets/cli-icons/devin-tile.svg" width="40" height="40" alt="Devin CLI"/><br/><sub><b>Devin CLI</b></sub></td>
+    <td align="center" width="96"><img src="../../assets/cli-icons/antigravity-tile.svg" width="40" height="40" alt="Antigravity"/><br/><sub><b>Antigravity</b></sub></td>
+    <td align="center" width="96"><img src="../../../public/providers/kiro.svg" width="40" height="40" alt="Kiro"/><br/><sub><b>Kiro</b></sub></td>
+    <td align="center" width="96"><img src="../../assets/cli-icons/amp-tile.svg" width="40" height="40" alt="Amp"/><br/><sub><b>Amp</b></sub></td>
+    <td align="center" width="96"><img src="../../assets/cli-icons/devin-tile.svg" width="40" height="40" alt="Devin CLI"/><br/><sub><b>Devin CLI</b></sub></td>
     <td align="center" width="96"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/qoder-color.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qoder-color.svg" width="40" height="40" alt="Qoder CLI"/></picture><br/><sub><b>Qoder CLI</b></sub></td>
-    <td align="center" width="96"><img src="./public/providers/windsurf.svg" width="40" height="40" alt="Windsurf"/><br/><sub><b>Windsurf</b></sub></td>
+    <td align="center" width="96"><img src="../../../public/providers/windsurf.svg" width="40" height="40" alt="Windsurf"/><br/><sub><b>Windsurf</b></sub></td>
   </tr>
 </table>
 
@@ -686,8 +719,8 @@ deyin.ai ਅਤੇ Zoo Code ਕੈਟਾਲਾਗ ਜਾਂ CLI ਮੈਨੀਫ�
 
 <table>
   <tr>
-    <td align="center" width="96"><a href="https://deyin.ai"><img src="./public/deyin.svg" width="40" height="40" alt="deyin.ai"/><br/><sub><b>deyin.ai</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/Zoo-Code-Org/Zoo-Code"><img src="./docs/assets/cli-icons/zoo-code-tile.svg" width="40" height="40" alt="Zoo Code"/><br/><sub><b>Zoo Code</b></sub></a></td>
+    <td align="center" width="96"><a href="https://deyin.ai"><img src="../../../public/deyin.svg" width="40" height="40" alt="deyin.ai"/><br/><sub><b>deyin.ai</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/Zoo-Code-Org/Zoo-Code"><img src="../../assets/cli-icons/zoo-code-tile.svg" width="40" height="40" alt="Zoo Code"/><br/><sub><b>Zoo Code</b></sub></a></td>
   </tr>
 </table>
 
@@ -695,13 +728,15 @@ deyin.ai ਅਤੇ Zoo Code ਕੈਟਾਲਾਗ ਜਾਂ CLI ਮੈਨੀਫ�
 
 <a id="ai-providers"></a>
 
-## 412 AI ਪ੍ਰਦਾਤਾ, 50 ਮੁਫ਼ਤ ਪਹੁੰਚ ਸਮੇਤ
+## 541 AI ਪ੍ਰਦਾਤਾ, 78 ਮੁਫ਼ਤ ਪਹੁੰਚ ਸਮੇਤ
 
 ਹਰੇਕ ਨੰਬਰ ਵੱਖਰੀ ਚੀਜ਼ ਦੀ ਗਿਣਤੀ ਕਰਦਾ ਹੈ। ਇਨ੍ਹਾਂ ਵਿੱਚੋਂ ਕਿਸੇ ਨੂੰ ਵੀ ਕਿਸੇ ਹੋਰ ਵਿੱਚ ਨਹੀਂ ਜੋੜਿਆ ਗਿਆ ਹੈ।
 
-<img src="./docs/diagrams/provider-numbers.svg" width="100%" alt="ਹਰੇਕ ਨੰਬਰ ਕੀ ਗਿਣਦਾ ਹੈ। 412 ਰਜਿਸਟਰਡ ਪ੍ਰਦਾਤਾ। 130+ ਨੂੰ ਮੁਫ਼ਤ ਪੇਸ਼ਕਸ਼ ਵਾਲੇ ਵਜੋਂ ਚਿੰਨ੍ਹਿਤ ਕੀਤਾ ਗਿਆ ਹੈ। ਮੁਫ਼ਤ ਪਹੁੰਚ ਵਾਲੇ 50: 47 API key ਵਾਲੇ, 2 key ਤੋਂ ਬਿਨਾਂ, 1 tool account ਰਾਹੀਂ ਅਤੇ 0 web chat ਰਾਹੀਂ। ਮੁਫ਼ਤ ਪਹੁੰਚ ਵਾਲੀਆਂ 296 catalog rows, 262 ਵਿਲੱਖਣ ਮੁਫ਼ਤ models, 40 recurring ਜਾਂ keyless ਪ੍ਰਦਾਤਾ, ਅਤੇ ਪ੍ਰਕਾਸ਼ਿਤ quota ਵਾਲੇ 26 pools। ਹਰ catalog row ਨੂੰ ਜੋੜ ਕੇ, ਸਮਾਪਤ ਪੇਸ਼ਕਸ਼ਾਂ ਸਮੇਤ, ਮਹੀਨੇ ਵਿੱਚ ~11.7B ਮੁਫ਼ਤ tokens; ਹਰੇਕ shared quota ਨੂੰ ਸਿਰਫ਼ ਇੱਕ ਵਾਰ ਗਿਣਨ ਤੇ ਮਹੀਨੇ ਵਿੱਚ ~111M।"/>
+<img src="../../diagrams/provider-numbers.svg" width="100%" alt="ਹਰੇਕ ਨੰਬਰ ਕੀ ਗਿਣਦਾ ਹੈ। 541 ਰਜਿਸਟਰਡ ਪ੍ਰਦਾਤਾ। 140+ ਨੂੰ ਮੁਫ਼ਤ ਪੇਸ਼ਕਸ਼ ਵਾਲੇ ਵਜੋਂ ਚਿੰਨ੍ਹਿਤ ਕੀਤਾ ਗਿਆ ਹੈ। ਮੁਫ਼ਤ ਪਹੁੰਚ ਵਾਲੇ 78: 75 API key ਵਾਲੇ, 1 key ਤੋਂ ਬਿਨਾਂ, 2 tool account ਰਾਹੀਂ ਅਤੇ 0 web chat ਰਾਹੀਂ। ਮੁਫ਼ਤ ਪਹੁੰਚ ਵਾਲੀਆਂ 369 catalog rows, 311 ਵਿਲੱਖਣ ਮੁਫ਼ਤ models, 40 recurring ਜਾਂ keyless ਪ੍ਰਦਾਤਾ, ਅਤੇ ਪ੍ਰਕਾਸ਼ਿਤ quota ਵਾਲੇ 34 pools। ਹਰ catalog row ਨੂੰ ਜੋੜ ਕੇ, ਸਮਾਪਤ ਪੇਸ਼ਕਸ਼ਾਂ ਸਮੇਤ, ਮਹੀਨੇ ਵਿੱਚ ~11.8B ਮੁਫ਼ਤ tokens; ਹਰੇਕ shared quota ਨੂੰ ਸਿਰਫ਼ ਇੱਕ ਵਾਰ ਗਿਣਨ ਤੇ ਮਹੀਨੇ ਵਿੱਚ ~135M।"/>
 
 <sub>Chat catalog: 255 ਪ੍ਰਦਾਤਾਵਾਂ ਦੀਆਂ static model lists, 3,335 provider/model pairs, 1,614 ਵਿਲੱਖਣ raw model IDs।</sub>
+
+<a id="every-major-lab--through-one-endpoint"></a>
 
 ### ਹਰ ਪ੍ਰਮੁੱਖ lab — ਇੱਕ endpoint ਰਾਹੀਂ
 
@@ -734,9 +769,11 @@ deyin.ai ਅਤੇ Zoo Code ਕੈਟਾਲਾਗ ਜਾਂ CLI ਮੈਨੀਫ�
   </tr>
 </table>
 
-<sub>412 ਰਜਿਸਟਰਡ ਪ੍ਰਦਾਤਾਵਾਂ ਵਿੱਚੋਂ 18 ਦਿਖਾਏ ਗਏ ਹਨ। [Provider Reference](docs/reference/PROVIDER_REFERENCE.md) ਵਿੱਚ ਸਾਰੇ ਦੇਖੋ।</sub>
+<sub>541 ਰਜਿਸਟਰਡ ਪ੍ਰਦਾਤਾਵਾਂ ਵਿੱਚੋਂ 18 ਦਿਖਾਏ ਗਏ ਹਨ। [Provider Reference](docs/reference/PROVIDER_REFERENCE.md) ਵਿੱਚ ਸਾਰੇ ਦੇਖੋ।</sub>
 
 </div>
+
+<a id="free-every-day-or-month"></a>
 
 ### ਹਰ ਦਿਨ ਜਾਂ ਮਹੀਨੇ ਮੁਫ਼ਤ
 
@@ -744,22 +781,24 @@ deyin.ai ਅਤੇ Zoo Code ਕੈਟਾਲਾਗ ਜਾਂ CLI ਮੈਨੀਫ�
 
 <table>
   <tr>
-    <td align="center" width="150"><img src="./docs/assets/provider-icons/kilo-gateway-tile.svg" width="42" alt="Kilo Gateway"/><br/><b>Kilo Gateway</b><br/><sub>ਆਵਰਤੀ<br/>Kilo Auto Free, Tencent Hy3<br/>12 ਮੁਫ਼ਤ ਮਾਡਲ, ਪ੍ਰਕਾਸ਼ਿਤ ਟੋਕਨ ਸੀਮਾ ਨਹੀਂ</sub></td>
-    <td align="center" width="150"><img src="./public/providers/requesty.svg" width="42" alt="Requesty"/><br/><b>Requesty</b><br/><sub>ਆਵਰਤੀ<br/>GPT-OSS 120B, Nemotron 3 Nano 30B<br/>ਲਗਭਗ 200 ਬੇਨਤੀਆਂ/ਦਿਨ</sub></td>
-    <td align="center" width="150"><img src="./public/providers/zhipu.svg" width="42" alt="Z.AI GLM"/><br/><b>Z.AI GLM</b><br/><sub>ਆਵਰਤੀ<br/>GLM-4.7-Flash, GLM-4.5-Flash<br/>ਪ੍ਰਕਾਸ਼ਿਤ ਟੋਕਨ ਸੀਮਾ ਨਹੀਂ</sub></td>
-    <td align="center" width="150"><img src="./public/providers/baidu.svg" width="42" alt="Baidu ERNIE"/><br/><b>Baidu ERNIE</b><br/><sub>ਆਵਰਤੀ<br/>ERNIE 4.0 8K<br/>ਪ੍ਰਕਾਸ਼ਿਤ ਟੋਕਨ ਸੀਮਾ ਨਹੀਂ</sub></td>
-    <td align="center" width="150"><img src="./docs/assets/provider-icons/pollinations-themed.svg" width="42" alt="Pollinations"/><br/><b>Pollinations</b><br/><sub>ਕੀ-ਰਹਿਤ<br/>24 ਮਾਡਲ, ਕੋਈ ਕੀ ਨਹੀਂ<br/>ਅਗਿਆਤ ਪਹੁੰਚ ਸਰਵੋਤਮ ਯਤਨ ਦੇ ਆਧਾਰ ’ਤੇ ਹੈ</sub></td>
-    <td align="center" width="150"><img src="./public/providers/cloudflare.svg" width="42" alt="Cloudflare Workers AI"/><br/><b>Cloudflare Workers AI</b><br/><sub>ਰੋਜ਼ਾਨਾ<br/>9 ਮਾਡਲ<br/>10K Neurons/ਦਿਨ</sub></td>
+    <td align="center" width="150"><img src="../../assets/provider-icons/kilo-gateway-tile.svg" width="42" alt="Kilo Gateway"/><br/><b>Kilo Gateway</b><br/><sub>ਆਵਰਤੀ<br/>Kilo Auto Free, Tencent Hy3<br/>12 ਮੁਫ਼ਤ ਮਾਡਲ, ਪ੍ਰਕਾਸ਼ਿਤ ਟੋਕਨ ਸੀਮਾ ਨਹੀਂ</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/requesty.svg" width="42" alt="Requesty"/><br/><b>Requesty</b><br/><sub>ਆਵਰਤੀ<br/>GPT-OSS 120B, Nemotron 3 Nano 30B<br/>ਲਗਭਗ 200 ਬੇਨਤੀਆਂ/ਦਿਨ</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/zhipu.svg" width="42" alt="Z.AI GLM"/><br/><b>Z.AI GLM</b><br/><sub>ਆਵਰਤੀ<br/>GLM-4.7-Flash, GLM-4.5-Flash<br/>ਪ੍ਰਕਾਸ਼ਿਤ ਟੋਕਨ ਸੀਮਾ ਨਹੀਂ</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/baidu.svg" width="42" alt="Baidu ERNIE"/><br/><b>Baidu ERNIE</b><br/><sub>ਆਵਰਤੀ<br/>ERNIE 4.0 8K<br/>ਪ੍ਰਕਾਸ਼ਿਤ ਟੋਕਨ ਸੀਮਾ ਨਹੀਂ</sub></td>
+    <td align="center" width="150"><img src="../../assets/provider-icons/pollinations-themed.svg" width="42" alt="Pollinations"/><br/><b>Pollinations</b><br/><sub>ਕੀ-ਰਹਿਤ<br/>24 ਮਾਡਲ, ਕੋਈ ਕੀ ਨਹੀਂ<br/>ਅਗਿਆਤ ਪਹੁੰਚ ਸਰਵੋਤਮ ਯਤਨ ਦੇ ਆਧਾਰ ’ਤੇ ਹੈ</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/cloudflare.svg" width="42" alt="Cloudflare Workers AI"/><br/><b>Cloudflare Workers AI</b><br/><sub>ਰੋਜ਼ਾਨਾ<br/>9 ਮਾਡਲ<br/>10K Neurons/ਦਿਨ</sub></td>
   </tr>
   <tr>
-    <td align="center" width="150"><img src="./public/providers/nvidia.svg" width="42" alt="NVIDIA NIM"/><br/><b>NVIDIA NIM</b><br/><sub>ਆਵਰਤੀ<br/>Gemma 4 31B, Nemotron 3.5 Super<br/>ਲਗਭਗ 40 RPM</sub></td>
-    <td align="center" width="150"><img src="./public/providers/openrouter.svg" width="42" alt="OpenRouter"/><br/><b>OpenRouter</b><br/><sub>ਰੋਜ਼ਾਨਾ<br/><code>:free</code> ਮਾਡਲ<br/>ਇੱਕ ਵਾਰ ਦਾ $10 ਟੌਪ-ਅੱਪ ਸੀਮਾ ਵਧਾ ਕੇ 1,000 ਬੇਨਤੀਆਂ/ਦਿਨ ਕਰ ਦਿੰਦਾ ਹੈ</sub></td>
-    <td align="center" width="150"><img src="./public/providers/gemini.svg" width="42" alt="Gemini"/><br/><b>Gemini</b><br/><sub>ਆਵਰਤੀ<br/>Gemini 2.5 Flash, Gemini 3 Flash Preview<br/>ਦਰ-ਸੀਮਿਤ, ਪ੍ਰਕਾਸ਼ਿਤ ਟੋਕਨ ਸੀਮਾ ਨਹੀਂ</sub></td>
-    <td align="center" width="150"><img src="./public/providers/groq.svg" width="42" alt="Groq"/><br/><b>Groq</b><br/><sub>ਰੋਜ਼ਾਨਾ<br/>GPT-OSS 120B, GPT-OSS 20B<br/>ਹਰੇਕ ਮਾਡਲ ਲਈ ਰੋਜ਼ਾਨਾ ਸੀਮਾ</sub></td>
-    <td align="center" width="150"><img src="./public/providers/cohere.svg" width="42" alt="Cohere"/><br/><b>Cohere</b><br/><sub>ਮਾਸਿਕ<br/>Command A ਪਰਿਵਾਰ<br/>ਲਗਭਗ 800K ਟੋਕਨ/ਮਹੀਨਾ</sub></td>
-    <td align="center" width="150"><img src="./public/providers/morph.svg" width="42" alt="Morph"/><br/><b>Morph</b><br/><sub>ਮਾਸਿਕ<br/>morph-v3-large, morph-v3-fast<br/>200 ਬੇਨਤੀਆਂ/ਮਹੀਨਾ</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/nvidia.svg" width="42" alt="NVIDIA NIM"/><br/><b>NVIDIA NIM</b><br/><sub>ਆਵਰਤੀ<br/>Gemma 4 31B, Nemotron 3.5 Super<br/>ਲਗਭਗ 40 RPM</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/openrouter.svg" width="42" alt="OpenRouter"/><br/><b>OpenRouter</b><br/><sub>ਰੋਜ਼ਾਨਾ<br/><code>:free</code> ਮਾਡਲ<br/>ਇੱਕ ਵਾਰ ਦਾ $10 ਟੌਪ-ਅੱਪ ਸੀਮਾ ਵਧਾ ਕੇ 1,000 ਬੇਨਤੀਆਂ/ਦਿਨ ਕਰ ਦਿੰਦਾ ਹੈ</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/gemini.svg" width="42" alt="Gemini"/><br/><b>Gemini</b><br/><sub>ਆਵਰਤੀ<br/>Gemini 2.5 Flash, Gemini 3 Flash Preview<br/>ਦਰ-ਸੀਮਿਤ, ਪ੍ਰਕਾਸ਼ਿਤ ਟੋਕਨ ਸੀਮਾ ਨਹੀਂ</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/groq.svg" width="42" alt="Groq"/><br/><b>Groq</b><br/><sub>ਰੋਜ਼ਾਨਾ<br/>GPT-OSS 120B, GPT-OSS 20B<br/>ਹਰੇਕ ਮਾਡਲ ਲਈ ਰੋਜ਼ਾਨਾ ਸੀਮਾ</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/cohere.svg" width="42" alt="Cohere"/><br/><b>Cohere</b><br/><sub>ਮਾਸਿਕ<br/>Command A ਪਰਿਵਾਰ<br/>ਲਗਭਗ 800K ਟੋਕਨ/ਮਹੀਨਾ</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/morph.svg" width="42" alt="Morph"/><br/><b>Morph</b><br/><sub>ਮਾਸਿਕ<br/>morph-v3-large, morph-v3-fast<br/>200 ਬੇਨਤੀਆਂ/ਮਹੀਨਾ</sub></td>
   </tr>
 </table>
+
+<a id="trial-and-signup-credits"></a>
 
 ### ਟ੍ਰਾਇਲ ਅਤੇ ਸਾਈਨਅੱਪ ਕ੍ਰੈਡਿਟ
 
@@ -767,16 +806,18 @@ deyin.ai ਅਤੇ Zoo Code ਕੈਟਾਲਾਗ ਜਾਂ CLI ਮੈਨੀਫ�
 
 <table>
   <tr>
-    <td align="center" width="150"><img src="./public/providers/cerebras.svg" width="42" alt="Cerebras"/><br/><b>Cerebras</b><br/><sub>GLM 4.7, GPT-OSS 120B<br/>ਇੱਕ ਵਾਰ ਦਾ $5 ਕ੍ਰੈਡਿਟ, 30 ਦਿਨਾਂ ਲਈ ਵੈਧ। ਕਾਰਡ ਲੋੜੀਂਦਾ ਹੈ।</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/cerebras.svg" width="42" alt="Cerebras"/><br/><b>Cerebras</b><br/><sub>GLM 4.7, GPT-OSS 120B<br/>ਇੱਕ ਵਾਰ ਦਾ $5 ਕ੍ਰੈਡਿਟ, 30 ਦਿਨਾਂ ਲਈ ਵੈਧ। ਕਾਰਡ ਲੋੜੀਂਦਾ ਹੈ।</sub></td>
     <td align="center" width="150"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/qoder-color.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qoder-color.svg" width="42" alt="Qoder"/></picture><br/><b>Qoder</b><br/><sub>Qwen3.8-Max-Preview, Kimi-K3<br/>9 ਮਾਡਲਾਂ ’ਤੇ ਸਾਈਨਅੱਪ ਕ੍ਰੈਡਿਟ</sub></td>
     <td align="center" width="150"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/siliconcloud-color.svg" width="42" alt="SiliconFlow"/><br/><b>SiliconFlow</b><br/><sub>SiliconFlow ਵੱਲੋਂ ਸੂਚੀਬੱਧ $0 ਮਾਡਲ<br/>$1 ਕ੍ਰੈਡਿਟ, ਨਾਲ ਹੀ ਪਛਾਣ ਦੀ ਪੁਸ਼ਟੀ ਤੋਂ ਬਾਅਦ $0 ਮਾਡਲ</sub></td>
-    <td align="center" width="150"><img src="./public/providers/deepseek.svg" width="42" alt="DeepSeek"/><br/><b>DeepSeek</b><br/><sub>DeepSeek V4 Pro, V4 Flash<br/>ਸਾਈਨਅੱਪ ’ਤੇ 5M ਟੋਕਨ, ਕਾਰਡ ਦੀ ਲੋੜ ਨਹੀਂ</sub></td>
-    <td align="center" width="150"><img src="./public/providers/fireworks.svg" width="42" alt="Fireworks"/><br/><b>Fireworks</b><br/><sub>DeepSeek V4, GLM 5.1<br/>$1 ਸ਼ੁਰੂਆਤੀ ਕ੍ਰੈਡਿਟ</sub></td>
-    <td align="center" width="150"><img src="./public/providers/hyperbolic.svg" width="42" alt="Hyperbolic"/><br/><b>Hyperbolic</b><br/><sub>QwQ 32B, DeepSeek R1<br/>$1–5 ਟ੍ਰਾਇਲ ਕ੍ਰੈਡਿਟ</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/deepseek.svg" width="42" alt="DeepSeek"/><br/><b>DeepSeek</b><br/><sub>DeepSeek V4 Pro, V4 Flash<br/>ਸਾਈਨਅੱਪ ’ਤੇ 5M ਟੋਕਨ, ਕਾਰਡ ਦੀ ਲੋੜ ਨਹੀਂ</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/fireworks.svg" width="42" alt="Fireworks"/><br/><b>Fireworks</b><br/><sub>DeepSeek V4, GLM 5.1<br/>$1 ਸ਼ੁਰੂਆਤੀ ਕ੍ਰੈਡਿਟ</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/hyperbolic.svg" width="42" alt="Hyperbolic"/><br/><b>Hyperbolic</b><br/><sub>QwQ 32B, DeepSeek R1<br/>$1–5 ਟ੍ਰਾਇਲ ਕ੍ਰੈਡਿਟ</sub></td>
   </tr>
 </table>
 
 ਪ੍ਰਦਾਤਾ ਦੀਆਂ ਸੀਮਾਵਾਂ ਅਤੇ ਯੋਗਤਾ ਬਦਲ ਸਕਦੀਆਂ ਹਨ; ਕਿਸੇ ਕੋਟੇ ’ਤੇ ਭਰੋਸਾ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ ਪ੍ਰਦਾਤਾ ਦੀ ਜਾਂਚ ਕਰੋ। ਪੂਰਾ ਕੈਟਾਲੌਗ → [ਪ੍ਰਦਾਤਾ ਹਵਾਲਾ](docs/reference/PROVIDER_REFERENCE.md) · ਸੀਮਾਵਾਂ, ਪੂਲ ਅਤੇ ਬਜਟ ਦਾ ਹਿਸਾਬ → [ਮੁਫ਼ਤ ਪੱਧਰ](docs/reference/FREE_TIERS.md) · ਲਾਈਵ ਵਰਤੋਂ → <code>/dashboard/free-tiers</code>
+
+<a id="where-omniroute-runs"></a>
 
 ## OmniRoute ਕਿੱਥੇ ਚੱਲਦਾ ਹੈ
 
@@ -796,11 +837,12 @@ deyin.ai ਅਤੇ Zoo Code ਕੈਟਾਲਾਗ ਜਾਂ CLI ਮੈਨੀਫ�
   <tr><th align="left">ਪਲੇਟਫਾਰਮ</th><th align="left">ਇੰਸਟਾਲ</th><th align="left">ਨੋਟਸ</th></tr>
   <tr><td align="left" nowrap><b>npm (Node.js)</b></td><td align="left" nowrap><code>npm install -g --ignore-scripts --include=optional omniroute</code> → <code>omniroute</code></td><td align="left">Windows, macOS ਅਤੇ Linux। Node.js <code>&gt;=22.22.2 &lt;23</code> ਜਾਂ <code>&gt;=24 &lt;27</code></td></tr>
   <tr><td align="left" nowrap><b>Docker</b></td><td align="left"><code>docker run -d -p 20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest</code></td><td align="left"><code>linux/amd64</code> ਅਤੇ <code>linux/arm64</code>। ਪੁਰਾਣੀਆਂ ਇਮੇਜਾਂ ਅਤੇ <code>next</code> ਚੈਨਲ <code>diegosouzapw/omniroute</code> ਉੱਤੇ ਹੀ ਰਹਿੰਦੇ ਹਨ</td></tr>
-  <tr><td align="left" nowrap><b>Podman</b></td><td align="left" nowrap><code>podman compose</code> ਜਾਂ Quadlet</td><td align="left"><a href="contrib/podman/README.md"><code>contrib/podman</code></a> ਵਿੱਚ ਤਿਆਰ ਯੂਨਿਟ</td></tr>
-  <tr><td align="left" nowrap><b>ਹੈੱਡਲੈੱਸ ਸਰਵਰ / VPS</b></td><td align="left" nowrap><code>omniroute serve --headless</code></td><td align="left">ਕੇਵਲ API, ਡੈਸ਼ਬੋਰਡ ਬੰਦ। <a href="contrib/vps/README.md"><code>contrib/vps</code></a> ਵਿੱਚ ਸਖ਼ਤ ਸੁਰੱਖਿਆ ਵਾਲਾ Compose ਬੰਡਲ</td></tr>
+  <tr><td align="left" nowrap><b>Podman</b></td><td align="left" nowrap><code>podman compose</code> ਜਾਂ Quadlet</td><td align="left"><a href="../../../contrib/podman/README.md"><code>contrib/podman</code></a> ਵਿੱਚ ਤਿਆਰ ਯੂਨਿਟ</td></tr>
+  <tr><td align="left" nowrap><b>ਹੈੱਡਲੈੱਸ ਸਰਵਰ / VPS</b></td><td align="left" nowrap><code>omniroute serve --headless</code></td><td align="left">ਕੇਵਲ API, ਡੈਸ਼ਬੋਰਡ ਬੰਦ। <a href="../../../contrib/vps/README.md"><code>contrib/vps</code></a> ਵਿੱਚ ਸਖ਼ਤ ਸੁਰੱਖਿਆ ਵਾਲਾ Compose ਬੰਡਲ</td></tr>
   <tr><td align="left" nowrap><b>ਡੈਸਕਟੌਪ ਐਪ (Electron)</b></td><td align="left" nowrap><a href="https://github.com/cheaper-inference/OmniRoute/releases/latest">Releases ਤੋਂ ਡਾਊਨਲੋਡ ਕਰੋ</a></td><td align="left">Windows <code>.exe</code>, macOS <code>.dmg</code> (Intel ਅਤੇ Apple Silicon), Linux <code>.AppImage</code> ਅਤੇ <code>.deb</code> (x64 ਅਤੇ arm64)</td></tr>
   <tr><td align="left" nowrap><b>CLI ਤੋਂ ਸਿਸਟਮ ਟ੍ਰੇ</b></td><td align="left" nowrap><code>omniroute serve --tray</code></td><td align="left">macOS, Windows ਅਤੇ ਗ੍ਰਾਫ਼ਿਕਲ Linux। ਟ੍ਰੇ ਮੀਨੂ ਡੈਸ਼ਬੋਰਡ ਅਤੇ ਲੌਗ ਖੋਲ੍ਹਦਾ ਹੈ, ਆਟੋ-ਸਟਾਰਟ ਨੂੰ ਟੌਗਲ ਕਰਦਾ ਹੈ ਅਤੇ ਸਰਵਰ ਰੋਕਦਾ ਹੈ</td></tr>
   <tr><td align="left" nowrap><b>macOS ਮੀਨੂ ਬਾਰ (OmniRouteTray)</b></td><td align="left" nowrap><code>brew install --cask zoispag/tap/omniroute-tray</code></td><td align="left">ਕਮਿਊਨਿਟੀ ਐਪ। ਸਰਵਰ ਦੀ ਨਿਗਰਾਨੀ ਕਰਦੀ ਹੈ ਅਤੇ ਇਸਨੂੰ ਆਪਣੇ-ਆਪ ਅੱਪਡੇਟ ਕਰਦੀ ਹੈ। Apple Silicon, macOS 13+। <a href="#omniroutetray">ਵੇਰਵੇ ਹੇਠਾਂ</a></td></tr>
+  <tr><td align="left" nowrap><b>Linux ਟ੍ਰੇ (omniroute-tray-linux)</b></td><td align="left" nowrap><a href="https://github.com/Susanthakuri92/omniroute-tray-linux">ਇਸਦੀ ਰਿਪੋਜ਼ਟਰੀ ਤੋਂ ਇੰਸਟਾਲ ਕਰੋ</a></td><td align="left">ਕਮਿਊਨਿਟੀ ਐਪ। KDE Plasma 6 ਵਿਜੇਟ, ਨਾਲ ਹੀ GNOME, XFCE ਅਤੇ ਟਾਇਲਿੰਗ ਵਿੰਡੋ ਮੈਨੇਜਰਾਂ ਲਈ ਇੱਕ Qt ਟ੍ਰੇ। ਸਰਵਰ ਦੀ ਨਿਗਰਾਨੀ ਕਰਦਾ ਹੈ ਅਤੇ ਕੋਟੇ ਤੇ ਲੌਗ ਦਿਖਾਉਂਦਾ ਹੈ। ਇਸਦੇ ਲੇਖਕ ਵੱਲੋਂ KDE Plasma 6 ’ਤੇ ਟੈਸਟ ਕੀਤਾ ਗਿਆ</td></tr>
   <tr><td align="left" nowrap><b>Android (Termux)</b></td><td align="left" nowrap><code>pkg install nodejs python build-essential git</code><br/><code>npx -y omniroute@latest</code></td><td align="left">ਰੂਟ ਦੀ ਲੋੜ ਨਹੀਂ। Node 22.x ਜਾਂ 24.x+ ਅਤੇ ਨੇਟਿਵ ਮੋਡੀਊਲਾਂ ਲਈ ਬਿਲਡ ਟੂਲ ਲੋੜੀਂਦੇ ਹਨ। ਇਸਨੂੰ ਚੱਲਦਾ ਰੱਖਣ ਲਈ ਬੈਟਰੀ ਓਪਟੀਮਾਈਜ਼ੇਸ਼ਨ ਬੰਦ ਕਰੋ</td></tr>
   <tr><td align="left" nowrap><b>ਸਰੋਤ ਕੋਡ ਤੋਂ</b></td><td align="left" nowrap><code>npm ci &amp;&amp; npm run setup:dev &amp;&amp; npm run dev</code></td><td align="left">ਇਸ ਉੱਤੇ ਕੰਮ ਕਰੋ ਅਤੇ ਯੋਗਦਾਨ ਪਾਓ</td></tr>
 </table>
@@ -819,28 +861,33 @@ deyin.ai ਅਤੇ Zoo Code ਕੈਟਾਲਾਗ ਜਾਂ CLI ਮੈਨੀਫ�
 
 ### ਡਿਸਟ੍ਰੀਬਿਊਸ਼ਨ ਝਲਕ
 
-2026-12-04 ਨੂੰ ਇਕੱਠਾ ਕੀਤਾ ਗਿਆ।
+2026-12-23 ਨੂੰ ਇਕੱਠਾ ਕੀਤਾ ਗਿਆ।
 
-| ਮਾਪ                              |      ਗਿਣਤੀ | ਦਾਇਰਾ                                                                                                |
-| -------------------------------- | ---------: | ---------------------------------------------------------------------------------------------------- |
-| npm ਡਾਊਨਲੋਡ, ਪਿਛਲੇ 30 ਦਿਨ        |   312,000+ | `omniroute`, ਸੰਗ੍ਰਹਿ ਮਿਤੀ ਤੋਂ ਪਹਿਲਾਂ ਦੇ 30 ਦਿਨ                                                       |
-| Docker ਪੁਲ, ਦੋਵੇਂ ਇਮੇਜਾਂ         | 2,284,000+ | `diegosouzapw/omniroute` ਅਤੇ `cheaperinference/omniroute`, ਫ਼ਰਵਰੀ 2026 ਤੋਂ                           |
-| ਸਾਰੇ GitHub ਰਿਲੀਜ਼ ਐਸੈੱਟ ਡਾਊਨਲੋਡ |   668,000+ | ਇੰਸਟਾਲਰਾਂ ਸਮੇਤ ਅੱਪਡੇਟ ਮੈਨੀਫੈਸਟ, ਸਰੋਤ ਆਰਕਾਈਵ, SBOM ਅਤੇ ਵਿਕਲਪਿਕ ਪੈਕ                                    |
-| ਪਹਿਲੇ ਪ੍ਰਕਾਸ਼ਨ ਤੋਂ npm ਡਾਊਨਲੋਡ   | 1,450,000+ | `omniroute`, 14 ਫ਼ਰਵਰੀ – 15 ਨਵੰਬਰ 2026                                                               |
-| Docker ਪੁਲ, ਇਤਿਹਾਸਕ ਇਮੇਜ         |  2,167,893 | `diegosouzapw/omniroute`, ਫ਼ਰਵਰੀ – 29 ਨਵੰਬਰ 2026                                                     |
-| Docker ਪੁਲ, ਸੰਸਥਾ ਦੀ ਇਮੇਜ        |      7,906 | `cheaperinference/omniroute`, ਅਧਿਕਾਰਤ ਇਮੇਜ, 16 – 29 ਨਵੰਬਰ 2026                                       |
-| ਡੈਸਕਟਾਪ ਇੰਸਟਾਲਰ ਡਾਊਨਲੋਡ          |   201,000+ | `.exe`, `.dmg`, `.AppImage` ਜਾਂ `.deb` ਨਾਲ ਖ਼ਤਮ ਹੋਣ ਵਾਲੇ ਰਿਲੀਜ਼ ਐਸੈੱਟ, 283 ਰਿਲੀਜ਼, 16 ਨਵੰਬਰ 2026 ਤੱਕ |
-| OmniCopilot, VS Code Marketplace |    54,400+ | Marketplace `install` ਅੰਕੜਾ, 2 ਦਸੰਬਰ 2026 ਤੱਕ                                                        |
-| OmniCopilot, Open VSX            |    23,800+ | Open VSX `downloadCount`, 2 ਦਸੰਬਰ 2026 ਤੱਕ                                                           |
-| OmniRouteTray DMG ਡਾਊਨਲੋਡ        |     1,600+ | ਸਾਰੇ `zoispag/omniroute-tray` ਰਿਲੀਜ਼, 16 ਨਵੰਬਰ 2026 ਤੱਕ                                              |
+| ਮਾਪ                              |      ਗਿਣਤੀ | ਦਾਇਰਾ                                                                                      |
+| -------------------------------- | ---------: | ------------------------------------------------------------------------------------------ |
+| npm ਡਾਊਨਲੋਡ, ਪਿਛਲੇ 30 ਦਿਨ          |   249,000+ | `omniroute`, ਸੰਗ੍ਰਹਿ ਮਿਤੀ ਤੋਂ ਪਹਿਲਾਂ ਦੇ 30 ਦਿਨ                                                   |
+| Docker ਪੁਲ, ਦੋਵੇਂ ਇਮੇਜਾਂ               | 2,688,000+ | `diegosouzapw/omniroute` ਅਤੇ `cheaperinference/omniroute`, ਫ਼ਰਵਰੀ 2026 ਤੋਂ                     |
+| ਸਾਰੇ GitHub ਰਿਲੀਜ਼ ਐਸੈੱਟ ਡਾਊਨਲੋਡ      |   775,000+ | ਇੰਸਟਾਲਰਾਂ ਸਮੇਤ ਅੱਪਡੇਟ ਮੈਨੀਫੈਸਟ, ਸਰੋਤ ਆਰਕਾਈਵ, SBOM ਅਤੇ ਵਿਕਲਪਿਕ ਪੈਕ                                    |
+| Discord ਮੈਂਬਰ                      |      2,578 | ਪ੍ਰੋਜੈਕਟ ਦੇ Discord ਸਰਵਰ ਦੇ ਮੈਂਬਰ                                                                 |
+| Telegram ਮੈਂਬਰ                     |      2,414 | ਪ੍ਰੋਜੈਕਟ ਦੇ Telegram ਗਰੁੱਪ ਦੇ ਮੈਂਬਰ                                                                 |
+| WhatsApp ਫਾਲੋਅਰ                   |        379 | ਪ੍ਰੋਜੈਕਟ ਦੇ WhatsApp ਚੈਨਲ ਦੇ ਫਾਲੋਅਰ                                                               |
+| ਪਹਿਲੇ ਪ੍ਰਕਾਸ਼ਨ ਤੋਂ npm ਡਾਊਨਲੋਡ         | 1,450,000+ | `omniroute`, 14 ਫ਼ਰਵਰੀ – 15 ਨਵੰਬਰ 2026                                                       |
+| Docker ਪੁਲ, ਇਤਿਹਾਸਕ ਇਮੇਜ           |  2,167,893 | `diegosouzapw/omniroute`, ਫ਼ਰਵਰੀ – 29 ਨਵੰਬਰ 2026                                             |
+| Docker ਪੁਲ, ਸੰਸਥਾ ਦੀ ਇਮੇਜ           |      7,906 | `cheaperinference/omniroute`, ਅਧਿਕਾਰਤ ਇਮੇਜ, 16 – 29 ਨਵੰਬਰ 2026                               |
+| ਡੈਸਕਟਾਪ ਇੰਸਟਾਲਰ ਡਾਊਨਲੋਡ             |   201,000+ | `.exe`, `.dmg`, `.AppImage` ਜਾਂ `.deb` ਨਾਲ ਖ਼ਤਮ ਹੋਣ ਵਾਲੇ ਰਿਲੀਜ਼ ਐਸੈੱਟ, 283 ਰਿਲੀਜ਼, 16 ਨਵੰਬਰ 2026 ਤੱਕ |
+| OmniCopilot, VS Code Marketplace |    54,400+ | Marketplace `install` ਅੰਕੜਾ, 2 ਦਸੰਬਰ 2026 ਤੱਕ                                                 |
+| OmniCopilot, Open VSX            |    23,800+ | Open VSX `downloadCount`, 2 ਦਸੰਬਰ 2026 ਤੱਕ                                                   |
+| OmniRouteTray DMG ਡਾਊਨਲੋਡ         |     1,600+ | ਸਾਰੇ `zoispag/omniroute-tray` ਰਿਲੀਜ਼, 16 ਨਵੰਬਰ 2026 ਤੱਕ                                        |
 
-<sub>ਕਲੈਕਟਰ ਪਹਿਲੀਆਂ ਤਿੰਨ ਕਤਾਰਾਂ ਨੂੰ ਰੋਜ਼ਾਨਾ ਅੱਪਡੇਟ ਕਰਦਾ ਹੈ, ਅਤੇ ਬਾਕੀ ਹਰ ਕਤਾਰ ਆਪਣੇ Scope ਸੈੱਲ ਵਿੱਚ ਦਿੱਤੀ ਮਿਤੀ ਵਾਲਾ ਮੈਨੂਅਲ ਸਰਵੇਖਣ ਹੈ। ਡਾਊਨਲੋਡ, ਇੰਸਟਾਲ ਅਤੇ ਪੁਲ ਵਿਲੱਖਣ ਵਰਤੋਂਕਾਰਾਂ ਨੂੰ ਨਹੀਂ ਦਰਸਾਉਂਦੇ, ਅਤੇ ਹਰ ਕਤਾਰ ਦਾ ਆਪਣਾ ਦਾਇਰਾ ਹੈ, ਇਸ ਲਈ ਕਤਾਰਾਂ ਨੂੰ ਜੋੜਿਆ ਨਹੀਂ ਜਾਂਦਾ। ਸਰੋਤ: npm downloads API, Docker Hub API, GitHub Releases API, Visual Studio Marketplace gallery API, Open VSX API। ਉੱਪਰਲੇ ਬੈਜ ਲਾਈਵ ਅੱਪਡੇਟ ਹੁੰਦੇ ਹਨ।</sub>
+<sub>ਕਲੈਕਟਰ ਪਹਿਲੀਆਂ ਛੇ ਕਤਾਰਾਂ ਨੂੰ ਰੋਜ਼ਾਨਾ ਅੱਪਡੇਟ ਕਰਦਾ ਹੈ, ਅਤੇ ਬਾਕੀ ਹਰ ਕਤਾਰ ਇੱਕ ਮੈਨੂਅਲ ਸਰਵੇਖਣ ਹੈ ਜਿਸਦੀ ਤਾਰੀਖ਼ ਇਸਦੇ Scope ਸੈੱਲ ਵਿੱਚ ਦਿੱਤੀ ਗਈ ਹੈ। ਡਾਊਨਲੋਡ, ਇੰਸਟਾਲ ਅਤੇ ਪੁਲ ਵਿਲੱਖਣ ਉਪਭੋਗਤਾ ਨਹੀਂ ਦਰਸਾਉਂਦੇ, ਅਤੇ ਮੈਂਬਰ ਤੇ ਫਾਲੋਅਰ ਪ੍ਰਤੀ ਚੈਨਲ ਗਿਣੇ ਜਾਂਦੇ ਹਨ। ਹਰ ਕਤਾਰ ਆਪਣਾ ਸਕੋਪ ਰੱਖਦੀ ਹੈ, ਇਸ ਲਈ ਕਤਾਰਾਂ ਨੂੰ ਜੋੜਿਆ ਨਹੀਂ ਜਾਂਦਾ। ਸਰੋਤ: npm downloads API, Docker Hub API, GitHub Releases API, Discord, Telegram ਅਤੇ WhatsApp ਤੋਂ ਮੈਂਬਰ ਗਿਣਤੀਆਂ, Visual Studio Marketplace gallery API, Open VSX API। ਉੱਪਰ ਦਿੱਤੇ ਬੈਜ ਲਾਈਵ ਅੱਪਡੇਟ ਹੁੰਦੇ ਹਨ।</sub>
 
-<sub>ਮਾਰਗਦਰਸ਼ਨ: [Docker](docs/guides/DOCKER_GUIDE.md) · [Headless ਮੋਡ](docs/guides/HEADLESS.md) · [ਡੈਸਕਟਾਪ](docs/guides/ELECTRON_GUIDE.md) · [Termux](docs/guides/TERMUX_GUIDE.md) · [PWA](docs/guides/PWA_GUIDE.md) · [OpenCode](docs/frameworks/OPENCODE.md) · [ਮੀਨੂ-ਬਾਰ ਟਰੇ](https://github.com/zoispag/omniroute-tray)</sub>
+<sub>ਮਾਰਗਦਰਸ਼ਨ: [Docker](docs/guides/DOCKER_GUIDE.md) · [Headless ਮੋਡ](../../guides/HEADLESS.md) · [ਡੈਸਕਟਾਪ](docs/guides/ELECTRON_GUIDE.md) · [Termux](docs/guides/TERMUX_GUIDE.md) · [PWA](docs/guides/PWA_GUIDE.md) · [OpenCode](docs/frameworks/OPENCODE.md) · [ਮੀਨੂ-ਬਾਰ ਟਰੇ](https://github.com/zoispag/omniroute-tray)</sub>
 
 <br/>
 
 <a id="omnicopilot"></a>
+
+<a id="omnicopilot-omniroute-inside-vs-codes-native-copilot-chat"></a>
 
 ### OmniCopilot: VS Code ਦੇ ਮੂਲ Copilot Chat ਦੇ ਅੰਦਰ OmniRoute
 
@@ -854,7 +901,7 @@ deyin.ai ਅਤੇ Zoo Code ਕੈਟਾਲਾਗ ਜਾਂ CLI ਮੈਨੀਫ�
   <tr><td align="left" nowrap><b>Open VSX Registry</b></td><td align="left"><a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot">diegosouzapw/omnicopilot</a></td><td align="left">Cursor, Windsurf, VSCodium, Theia, code-server, Gitpod, Antigravity, Kiro</td><td align="right">23,800+ ਡਾਊਨਲੋਡ</td></tr>
 </table>
 
-<sub>ਦੋਵੇਂ ਸਟੋਰਾਂ ਉੱਤੇ ਮੌਜੂਦਾ ਰਿਲੀਜ਼: <b>1.5.3</b> (29 ਨਵੰਬਰ 2026 ਨੂੰ ਪ੍ਰਕਾਸ਼ਿਤ)। Marketplace ਇੰਸਟਾਲ ਅਤੇ Open VSX ਡਾਊਨਲੋਡ ਵੱਖ-ਵੱਖ ਮਾਪ ਹਨ ਅਤੇ ਇਨ੍ਹਾਂ ਨੂੰ ਜੋੜਿਆ ਨਹੀਂ ਜਾਂਦਾ। ਮਾਡਲਾਂ ਦੇ ਦਿਖਾਈ ਦੇਣ ਲਈ ਕਿਸੇ ਫ਼ੋਰਕ ਨੂੰ VS Code ਦੀ chat-provider API ਲਾਗੂ ਕਰਨੀ ਲਾਜ਼ਮੀ ਹੈ।</sub>
+<sub>ਦੋਵਾਂ ਸਟੋਰਾਂ ’ਤੇ ਮੌਜੂਦਾ ਰਿਲੀਜ਼: <b>1.5.5</b> (13 ਦਸੰਬਰ 2026 ਨੂੰ ਪ੍ਰਕਾਸ਼ਿਤ)। Marketplace ਇੰਸਟਾਲ ਅਤੇ Open VSX ਡਾਊਨਲੋਡ ਵੱਖਰੇ ਮੈਟ੍ਰਿਕ ਹਨ ਅਤੇ ਇਨ੍ਹਾਂ ਨੂੰ ਇਕੱਠਾ ਨਹੀਂ ਜੋੜਿਆ ਜਾਂਦਾ। ਮਾਡਲ ਦਿਖਾਈ ਦੇਣ ਲਈ ਕਿਸੇ ਫੋਰਕ ਨੂੰ VS Code ਦੀ chat-provider API ਲਾਗੂ ਕਰਨੀ ਲਾਜ਼ਮੀ ਹੈ।</sub>
 
 <table>
   <tr><th align="left">ਸਮਰੱਥਾ</th><th align="left">ਤੁਹਾਨੂੰ ਕੀ ਮਿਲਦਾ ਹੈ</th></tr>
@@ -877,6 +924,8 @@ deyin.ai ਅਤੇ Zoo Code ਕੈਟਾਲਾਗ ਜਾਂ CLI ਮੈਨੀਫ�
 <br/>
 
 <a id="omniroutetray"></a>
+
+<a id="omniroutetray-omniroute-in-the-macos-menu-bar"></a>
 
 ### OmniRouteTray: macOS menu bar ਵਿੱਚ OmniRoute
 
@@ -901,9 +950,11 @@ brew install --cask zoispag/tap/omniroute-tray
 
 <br/>
 
+<a id="private--local-first"></a>
+
 ## ਨਿੱਜੀ ਅਤੇ ਲੋਕਲ-ਫ਼ਰਸਟ
 
-<img src="./docs/diagrams/privacy-local.svg" width="100%" alt="ਨਿੱਜੀ ਅਤੇ ਲੋਕਲ-ਫ਼ਰਸਟ — OmniRoute ਦਾ ਗੇਟਵੇ ਅਤੇ ਕੰਟਰੋਲ ਪਲੇਨ ਤੁਹਾਡੀ ਮਸ਼ੀਨ ਉੱਤੇ ਚੱਲਦੇ ਹਨ। ਹਰ ਬੇਨਤੀ ਲਈ ਚੁਣੇ ਗਏ ਅੱਪਸਟ੍ਰੀਮ ਪ੍ਰਦਾਤਾ ਨੂੰ ਪ੍ਰੌਮਪਟ ਭੇਜੇ ਜਾਂਦੇ ਹਨ; OmniRoute ਕੋਈ ਹੋਸਟ ਕੀਤੀ ਪ੍ਰੌਮਪਟ-ਪ੍ਰੋਸੈਸਿੰਗ ਪਰਤ ਨਹੀਂ ਜੋੜਦਾ ਅਤੇ ਟੈਲੀਮੈਟਰੀ ਮੂਲ ਰੂਪ ਵਿੱਚ ਅਸਮਰੱਥ ਹੁੰਦੀ ਹੈ। ਕ੍ਰੈਡੈਂਸ਼ਲਜ਼ ਨੂੰ ਸਥਿਰ ਅਵਸਥਾ ਵਿੱਚ AES-256-GCM ਨਾਲ ਇਨਕ੍ਰਿਪਟ ਕੀਤਾ ਜਾਂਦਾ ਹੈ; ਕੰਟਰੋਲਾਂ ਵਿੱਚ API-ਕੀ ਸਕੋਪਿੰਗ, IP ਫਿਲਟਰਿੰਗ, ਰੇਟ ਸੀਮਾਵਾਂ, ਪ੍ਰੌਮਪਟ-ਇੰਜੈਕਸ਼ਨ ਗਾਰਡ, ਅੱਪਸਟ੍ਰੀਮ-ਹੈਡਰ ਸਕ੍ਰਬਿੰਗ, ਚੋਣਵੀਂ PII ਰਿਡੈਕਸ਼ਨ, ਸੈਨਿਟਾਈਜ਼ ਕੀਤੀਆਂ ਗਲਤੀਆਂ ਅਤੇ ਲੋਕਲ SQLite ਆਡਿਟ ਟ੍ਰੇਲ ਸ਼ਾਮਲ ਹਨ। OmniRoute MIT-ਲਾਇਸੰਸਸ਼ੁਦਾ ਹੈ ਅਤੇ ਆਪਣੇ ਸਰਵਰ ਉੱਤੇ ਹੋਸਟ ਕੀਤਾ ਜਾ ਸਕਦਾ ਹੈ।"/>
+<img src="../../diagrams/privacy-local.svg" width="100%" alt="ਨਿੱਜੀ ਅਤੇ ਲੋਕਲ-ਫਰਸਟ — OmniRoute ਦਾ ਗੇਟਵੇ ਅਤੇ ਕੰਟਰੋਲ ਪਲੇਨ ਤੁਹਾਡੀ ਮਸ਼ੀਨ ’ਤੇ ਚੱਲਦੇ ਹਨ। ਪ੍ਰੌਂਪਟ ਹਰ ਬੇਨਤੀ ਲਈ ਚੁਣੇ ਗਏ ਅੱਪਸਟ੍ਰੀਮ ਪ੍ਰੋਵਾਈਡਰ ਨੂੰ ਭੇਜੇ ਜਾਂਦੇ ਹਨ; OmniRoute ਕੋਈ ਹੋਸਟ ਕੀਤਾ ਪ੍ਰੌਂਪਟ-ਪ੍ਰੋਸੈਸਿੰਗ ਹੌਪ ਨਹੀਂ ਜੋੜਦਾ ਅਤੇ ਟੈਲੀਮੈਟਰੀ ਡਿਫ਼ਾਲਟ ਰੂਪ ਵਿੱਚ ਅਸਮਰੱਥ ਹੈ; ਡਿਫ਼ਾਲਟ ਅੱਪਡੇਟ ਅਤੇ ਕੈਟਾਲਾਗ ਜਾਂਚਾਂ ਸਿਰਫ਼ ਪੜ੍ਹਨ-ਯੋਗ ਹਨ। ਜਦੋਂ STORAGE_ENCRYPTION_KEY ਸੈੱਟ ਹੁੰਦੀ ਹੈ ਤਾਂ ਕ੍ਰੈਡੈਂਸ਼ਲ AES-256-GCM ਨਾਲ ਸਟੋਰੇਜ ਵਿੱਚ ਇਨਕ੍ਰਿਪਟ ਕੀਤੇ ਜਾਂਦੇ ਹਨ (CLI, ਸਟਾਰਟ ਸਕ੍ਰਿਪਟਾਂ, Docker ਇਮੇਜ ਅਤੇ ਡੈਸਕਟਾਪ ਐਪ ਪਹਿਲੀ ਵਾਰ ਚੱਲਣ ’ਤੇ ਇਸਨੂੰ ਬਣਾਉਂਦੇ ਹਨ); ਕੁੰਜੀ ਤੋਂ ਬਿਨਾਂ ਇਹ ਪਲੇਨਟੈਕਸਟ ਵਿੱਚ ਸਟੋਰ ਹੁੰਦੇ ਹਨ; ਕੰਟਰੋਲਾਂ ਵਿੱਚ API-ਕੀ ਸਕੋਪਿੰਗ, IP ਫਿਲਟਰਿੰਗ, ਰੇਟ ਲਿਮਿਟ, ਪ੍ਰੌਂਪਟ-ਇੰਜੈਕਸ਼ਨ ਗਾਰਡ, ਅੱਪਸਟ੍ਰੀਮ-ਹੈਡਰ ਸਫ਼ਾਈ, ਆਪਟ-ਇਨ PII ਰੀਡੈਕਸ਼ਨ, ਸੈਨੀਟਾਈਜ਼ ਕੀਤੀਆਂ ਗਲਤੀਆਂ ਅਤੇ ਲੋਕਲ SQLite ਆਡਿਟ ਟ੍ਰੇਲ ਸ਼ਾਮਲ ਹਨ। OmniRoute MIT-ਲਾਇਸੰਸਸ਼ੁਦਾ ਅਤੇ ਸਵੈ-ਹੋਸਟ ਕਰਨ ਯੋਗ ਹੈ।"/>
 
 <sub>📖 [ਅਧਿਕਾਰਕਰਨ](docs/architecture/AUTHZ_GUIDE.md) · [ਗਾਰਡਰੇਲਜ਼](docs/security/GUARDRAILS.md) · [ਅਨੁਕੂਲਤਾ](docs/security/COMPLIANCE.md)</sub>
 
@@ -912,9 +963,13 @@ brew install --cask zoispag/tap/omniroute-tray
 <a id="-full-cli--a2a--mcp"></a>
 <a id="cli-protocols"></a>
 
+<a id="full-cli-mcp-and-a2a"></a>
+
 ## ਪੂਰਾ CLI, MCP ਅਤੇ A2A
 
-> OmniRoute ਇੱਕ ਕਮਾਂਡ-ਲਾਈਨ ਕਲਾਇੰਟ ਪ੍ਰਦਾਨ ਕਰਦਾ ਹੈ ਜਿਸ ਵਿੱਚ **91 ਸਿਖਰ-ਪੱਧਰੀ ਕਮਾਂਡਾਂ ਅਤੇ ਕਮਾਂਡ ਸਮੂਹ** (ਸਬਕਮਾਂਡਾਂ ਸਮੇਤ ਗਿਣਤੀ ਕਰਨ ’ਤੇ 754 ਕਮਾਂਡਾਂ), **110 ਟੂਲਾਂ ਅਤੇ 33 ਸਕੋਪਾਂ ਵਾਲਾ MCP ਸਰਵਰ**, ਅਤੇ **6 ਹੁਨਰਾਂ ਵਾਲਾ A2A ਏਜੰਟ** ਸ਼ਾਮਲ ਹਨ। ਸਕ੍ਰਿਪਟਾਂ, ਟਰਮੀਨਲ ਅਤੇ AI ਏਜੰਟ—ਸਾਰੇ ਇੱਕੋ ਗੇਟਵੇ ਨੂੰ ਚਲਾ ਸਕਦੇ ਹਨ।
+> OmniRoute ਇੱਕ ਕਮਾਂਡ-ਲਾਈਨ ਕਲਾਇੰਟ ਪ੍ਰਦਾਨ ਕਰਦਾ ਹੈ ਜਿਸ ਵਿੱਚ **91 ਸਿਖਰ-ਪੱਧਰੀ ਕਮਾਂਡਾਂ ਅਤੇ ਕਮਾਂਡ ਸਮੂਹ** (ਸਬਕਮਾਂਡਾਂ ਸਮੇਤ ਗਿਣਤੀ ਕਰਨ ’ਤੇ 754 ਕਮਾਂਡਾਂ), **129 ਟੂਲਾਂ ਅਤੇ 34 ਸਕੋਪਾਂ ਵਾਲਾ MCP ਸਰਵਰ**, ਅਤੇ **6 ਹੁਨਰਾਂ ਵਾਲਾ A2A ਏਜੰਟ** ਸ਼ਾਮਲ ਹਨ। ਸਕ੍ਰਿਪਟਾਂ, ਟਰਮੀਨਲ ਅਤੇ AI ਏਜੰਟ—ਸਾਰੇ ਇੱਕੋ ਗੇਟਵੇ ਨੂੰ ਚਲਾ ਸਕਦੇ ਹਨ।
+
+<a id="a-real-cli-not-just-start"></a>
 
 ### ਸਿਰਫ਼ `start` ਨਹੀਂ, ਇੱਕ ਅਸਲੀ CLI
 
@@ -928,6 +983,8 @@ omniroute doctor          # ਕਨਫਿਗ, ਡੇਟਾਬੇਸ, ਪੋਰਟ
 
 ਗਲੋਬਲ `--output table|json|jsonl|csv` ਫਲੈਗ ਨਾਲ ਇਹੋ ਕਮਾਂਡਾਂ ਸਕ੍ਰਿਪਟਾਂ ਅਤੇ CI ਵਿੱਚ ਵਰਤਣਯੋਗ ਬਣ ਜਾਂਦੀਆਂ ਹਨ।
 
+<a id="remote-mode-the-cli-on-your-laptop-omniroute-on-a-server"></a>
+
 ### ਰਿਮੋਟ ਮੋਡ: ਤੁਹਾਡੇ ਲੈਪਟਾਪ ਉੱਤੇ CLI, ਸਰਵਰ ਉੱਤੇ OmniRoute
 
 ਇੱਕ ਵਾਰ ਰਿਮੋਟ ਸਰਵਰ ਵਿੱਚ ਲੌਗ ਇਨ ਕਰੋ। CLI ਇਸਨੂੰ ਇੱਕ **ਕਾਂਟੈਕਸਟ** ਵਜੋਂ ਸੁਰੱਖਿਅਤ ਕਰ ਲੈਂਦਾ ਹੈ, ਅਤੇ ਬਾਅਦ ਦੀਆਂ ਕਮਾਂਡਾਂ ਉਸ ਸਰਵਰ ਉੱਤੇ ਚੱਲਦੀਆਂ ਹਨ ਜਦ ਤੱਕ ਤੁਸੀਂ ਵਾਪਸ ਸਵਿੱਚ ਨਹੀਂ ਕਰਦੇ।
@@ -940,35 +997,37 @@ omniroute tokens create --name ci --scope read   # ਕਿਸੇ ਹੋਰ ਮਸ
 omniroute contexts use default                   # ਲੋਕਲ ਸਰਵਰ ਉੱਤੇ ਵਾਪਸ ਸਵਿੱਚ ਕਰਦਾ ਹੈ
 ```
 
-| ਟੋਕਨ ਸਕੋਪ | <img width="2000" height="0" alt=""> ਇਹ ਕੀ ਕਰਨ ਦਿੰਦਾ ਹੈ             |
-| --------- | ------------------------------------------------------------------- |
-| `read`    | ਸੂਚੀਬੱਧ ਅਤੇ ਜਾਂਚ ਕਰੋ: ਮਾਡਲ, ਸਥਿਤੀ, ਲੌਗ, ਵਰਤੋਂ                       |
-| `write`   | `read` ਤੋਂ ਇਲਾਵਾ ਕਨਫਿਗਰ ਅਤੇ ਲਾਗੂ ਕਰੋ: ਕਲਾਇੰਟ ਸੈਟਅੱਪ, ਕੁੰਜੀਆਂ, ਕਨਫਿਗ |
-| `admin`   | `write` ਤੋਂ ਇਲਾਵਾ ਪ੍ਰਬੰਧਿਤ ਕਰੋ: ਟੋਕਨ, ਪ੍ਰਦਾਤਾ, ਸੇਵਾਵਾਂ, ਨੀਤੀ        |
+| ਟੋਕਨ ਸਕੋਪ | <img width="2000" height="0" alt=""> ਇਹ ਕੀ ਕਰਨ ਦਿੰਦਾ ਹੈ    |
+| ------- | -------------------------------------------------------- |
+| `read`  | ਸੂਚੀਬੱਧ ਅਤੇ ਜਾਂਚ ਕਰੋ: ਮਾਡਲ, ਸਥਿਤੀ, ਲੌਗ, ਵਰਤੋਂ                    |
+| `write` | `read` ਤੋਂ ਇਲਾਵਾ ਕਨਫਿਗਰ ਅਤੇ ਲਾਗੂ ਕਰੋ: ਕਲਾਇੰਟ ਸੈਟਅੱਪ, ਕੁੰਜੀਆਂ, ਕਨਫਿਗ |
+| `admin` | `write` ਤੋਂ ਇਲਾਵਾ ਪ੍ਰਬੰਧਿਤ ਕਰੋ: ਟੋਕਨ, ਪ੍ਰਦਾਤਾ, ਸੇਵਾਵਾਂ, ਨੀਤੀ      |
 
 ਕਿਸੇ ਖਾਲੀ ਹੋਸਟ ਲਈ `http://` ਅਤੇ ਪੋਰਟ 20128 ਵਰਤੇ ਜਾਂਦੇ ਹਨ; ਜਦੋਂ ਸਰਵਰ TLS ਦੇ ਪਿੱਛੇ ਹੋਵੇ ਤਾਂ ਪੂਰਾ `https://` URL ਦਿਓ। ਜੋ ਰੂਟ ਪ੍ਰਕਿਰਿਆਵਾਂ ਸ਼ੁਰੂ ਕਰ ਸਕਦੇ ਹਨ, ਉਹ ਟੋਕਨ ਦੀ ਪਰਵਾਹ ਕੀਤੇ ਬਿਨਾਂ ਸਿਰਫ਼ ਲੂਪਬੈਕ ਤੱਕ ਸੀਮਿਤ ਰਹਿੰਦੇ ਹਨ।
 <sub>[ਰਿਮੋਟ ਮੋਡ ਗਾਈਡ](docs/guides/REMOTE-MODE.md)</sub>
 
 <div align="left">
 
-<img src="./docs/diagrams/cli-terminal.svg" width="50%" alt="OmniRoute CLI ਦੇ ਚੱਲਣ ਦਾ ਐਨੀਮੇਟਡ ਟਰਮੀਨਲ ਡੈਮੋ, ਜਿਸ ਵਿੱਚ omniroute providers list, omniroute combo list ਅਤੇ omniroute health ਨੂੰ ਨਮੂਨਾ ਡੇਟਾ ਨਾਲ ਦਿਖਾਇਆ ਗਿਆ ਹੈ, ਅਤੇ 91 ਸਿਖਰ-ਪੱਧਰੀ ਕਮਾਂਡਾਂ ਅਤੇ ਸਮੂਹਾਂ ਦੀ ਟਿਕਰ ਚੱਲ ਰਹੀ ਹੈ: providers, oauth, keys, combo, nodes, models, cache, compression, cost, usage, quota, health, resilience, telemetry, logs, audit, mcp, a2a, cloud, memory, skills, eval, doctor, repl, tunnel, backup, sync, webhooks, policy, pricing, translator, simulate ਅਤੇ ਹੋਰ।"/>
+<img src="../../diagrams/cli-terminal.svg" width="50%" alt="OmniRoute CLI ਦੇ ਚੱਲਣ ਦਾ ਐਨੀਮੇਟਡ ਟਰਮੀਨਲ ਡੈਮੋ, ਜਿਸ ਵਿੱਚ omniroute providers list, omniroute combo list ਅਤੇ omniroute health ਨੂੰ ਨਮੂਨਾ ਡੇਟਾ ਨਾਲ ਦਿਖਾਇਆ ਗਿਆ ਹੈ, ਅਤੇ 91 ਸਿਖਰ-ਪੱਧਰੀ ਕਮਾਂਡਾਂ ਅਤੇ ਸਮੂਹਾਂ ਦੀ ਟਿਕਰ ਚੱਲ ਰਹੀ ਹੈ: providers, oauth, keys, combo, nodes, models, cache, compression, cost, usage, quota, health, resilience, telemetry, logs, audit, mcp, a2a, cloud, memory, skills, eval, doctor, repl, tunnel, backup, sync, webhooks, policy, pricing, translator, simulate ਅਤੇ ਹੋਰ।"/>
 
 </div>
+
+<a id="connect-an-agent"></a>
 
 ### ਕਿਸੇ ਏਜੰਟ ਨੂੰ ਕਨੈਕਟ ਕਰੋ
 
 ਕੋਈ ਏਜੰਟ ਜਾਂ ਤੁਹਾਡਾ ਆਪਣਾ ਕੋਡ ਇਨ੍ਹਾਂ ਵਿੱਚੋਂ ਕਿਸੇ ਵੀ ਇੰਟਰਫੇਸ ਰਾਹੀਂ ਰਾਊਟਿੰਗ, ਪ੍ਰਦਾਤਾਵਾਂ, ਕੰਬੋਜ਼, ਕੈਸ਼, ਕੰਪ੍ਰੈਸ਼ਨ ਅਤੇ ਮੈਮੋਰੀ ਨੂੰ ਚਲਾ ਸਕਦਾ ਹੈ। HTTP ਪਾਥ ਗੇਟਵੇ ਵੱਲੋਂ ਸਰਵ ਕੀਤੇ ਜਾਂਦੇ ਹਨ, ਅਤੇ ਮੂਲ ਰੂਪ ਵਿੱਚ `http://localhost:20128` ਉੱਤੇ ਉਪਲਬਧ ਹੁੰਦੇ ਹਨ।
 
-| ਇੰਟਰਫੇਸ                  | ਐਂਡਪੌਇੰਟ ਜਾਂ ਕਮਾਂਡ         | ਇਸ ਲਈ ਵਰਤੋਂ                                                            |
-| ------------------------ | -------------------------- | ---------------------------------------------------------------------- |
-| MCP over stdio           | `omniroute --mcp`          | Claude Desktop, Cursor ਅਤੇ ਹੋਰ ਲੋਕਲ MCP ਕਲਾਇੰਟ                         |
-| MCP over Streamable HTTP | `/api/mcp/stream`          | ਰਿਮੋਟ MCP ਕਲਾਇੰਟ: 110 ਟੂਲ, 33 ਸਕੋਪ, ਹਰ ਕਾਲ ਆਡਿਟ ਲੌਗ ਵਿੱਚ ਲਿਖੀ ਜਾਂਦੀ ਹੈ |
-| MCP over SSE             | `/api/mcp/sse`             | ਉਹ ਕਲਾਇੰਟ ਜੋ ਅਜੇ ਵੀ SSE ਟ੍ਰਾਂਸਪੋਰਟ ਵਰਤਦੇ ਹਨ                            |
-| A2A discovery            | `/.well-known/agent.json`  | ਏਜੰਟ ਕਾਰਡ: ਹੋਰ ਏਜੰਟਾਂ ਨੂੰ ਦੱਸਦਾ ਹੈ ਕਿ OmniRoute ਕੀ ਕਰ ਸਕਦਾ ਹੈ          |
+| ਇੰਟਰਫੇਸ                    | ਐਂਡਪੌਇੰਟ ਜਾਂ ਕਮਾਂਡ              | ਇਸ ਲਈ ਵਰਤੋਂ                                                      |
+| ------------------------ | -------------------------- | -------------------------------------------------------------- |
+| MCP over stdio           | `omniroute --mcp`          | Claude Desktop, Cursor ਅਤੇ ਹੋਰ ਲੋਕਲ MCP ਕਲਾਇੰਟ                     |
+| MCP over Streamable HTTP | `/api/mcp/stream`          | ਰਿਮੋਟ MCP ਕਲਾਇੰਟ: 129 ਟੂਲ, 34 ਸਕੋਪ, ਹਰ ਕਾਲ ਆਡਿਟ ਲੌਗ ਵਿੱਚ ਲਿਖੀ ਜਾਂਦੀ ਹੈ |
+| MCP over SSE             | `/api/mcp/sse`             | ਉਹ ਕਲਾਇੰਟ ਜੋ ਅਜੇ ਵੀ SSE ਟ੍ਰਾਂਸਪੋਰਟ ਵਰਤਦੇ ਹਨ                           |
+| A2A discovery            | `/.well-known/agent.json`  | ਏਜੰਟ ਕਾਰਡ: ਹੋਰ ਏਜੰਟਾਂ ਨੂੰ ਦੱਸਦਾ ਹੈ ਕਿ OmniRoute ਕੀ ਕਰ ਸਕਦਾ ਹੈ           |
 | A2A execution            | `POST /a2a`                | 6 ਹੁਨਰਾਂ ਵਿੱਚ JSON-RPC 2.0 ਟਾਸਕ, ਸਮਕਾਲੀ ਜਾਂ SSE ਰਾਹੀਂ ਸਟ੍ਰੀਮ ਕੀਤੇ ਹੋਏ  |
-| REST API                 | `/v1/*`                    | OpenAI-ਅਨੁਕੂਲ ਚੈਟ, Responses, ਐਂਬੈਡਿੰਗਜ਼, ਤਸਵੀਰਾਂ, ਆਡੀਓ ਅਤੇ OCR        |
+| REST API                 | `/v1/*`                    | OpenAI-ਅਨੁਕੂਲ ਚੈਟ, Responses, ਐਂਬੈਡਿੰਗਜ਼, ਤਸਵੀਰਾਂ, ਆਡੀਓ ਅਤੇ OCR         |
 | Webhooks                 | `/api/webhooks`            | Slack, Discord, Telegram ਜਾਂ HMAC ਸਾਈਨਿੰਗ ਵਾਲੇ ਕਿਸੇ ਵੀ URL ਨੂੰ ਇਵੈਂਟ   |
-| Remote CLI               | `omniroute connect <host>` | ਸਕੋਪ ਕੀਤੇ ਐਕਸੈੱਸ ਟੋਕਨਾਂ ਨਾਲ ਰਿਮੋਟ ਇੰਸਟੈਂਸ ਚਲਾਓ                         |
+| Remote CLI               | `omniroute connect <host>` | ਸਕੋਪ ਕੀਤੇ ਐਕਸੈੱਸ ਟੋਕਨਾਂ ਨਾਲ ਰਿਮੋਟ ਇੰਸਟੈਂਸ ਚਲਾਓ                           |
 
 ਛੇ A2A ਹੁਨਰ ਹਨ `smart-routing`, `quota-management`, `provider-discovery`, `cost-analysis`, `health-report` ਅਤੇ `list-capabilities`।
 
@@ -989,11 +1048,15 @@ claude mcp add --transport http omniroute http://localhost:20128/api/mcp/stream 
 
 <br/>
 
+<a id="save-1595-tokens--automatically"></a>
+
 ## 15–95% ਟੋਕਨ ਬਚਾਓ — ਆਪਣੇ ਆਪ
+
+<a id="how-it-works--pipeline-architecture--savings-math"></a>
 
 ### ਇਹ ਕਿਵੇਂ ਕੰਮ ਕਰਦਾ ਹੈ — ਪਾਈਪਲਾਈਨ, ਆਰਕੀਟੈਕਚਰ ਅਤੇ ਬਚਤ ਦਾ ਹਿਸਾਬ
 
-<img src="./docs/diagrams/compression-pipeline.svg" width="100%" alt="OmniRoute ਕੰਪ੍ਰੈਸ਼ਨ ਪਾਈਪਲਾਈਨ: ਇੱਕ ਦਰਸਾਉਂਦੀ 10,000-ਟੋਕਨ ਕਲਾਇੰਟ ਬੇਨਤੀ 13 ਕੰਪੋਜ਼ੇਬਲ ਇੰਜਨਾਂ — Session-Dedup, CCR, Lite, RTK, Responses Tool Output, Headroom, Relevance, Caveman, Aggressive, LLMLingua-2, Ultra ਅਤੇ OmniGlyph — ਵਿੱਚੋਂ ਲੰਘਦੀ ਹੈ ਅਤੇ ਦਸਤਾਵੇਜ਼ਬੱਧ ਸਟੈਕਡ ਉਦਾਹਰਨ ਵਿੱਚ ਲਗਭਗ 1,080 ਟੋਕਨਾਂ ਨਾਲ ਪ੍ਰੋਵਾਈਡਰ ਤੱਕ ਪਹੁੰਚ ਸਕਦੀ ਹੈ। ਸੰਰਚਿਤ ਸਮੱਗਰੀ ਨੂੰ ਪ੍ਰਿਜ਼ਰਵੇਸ਼ਨ ਗਾਰਡਾਂ ਅਤੇ ਹਰ ਕਦਮ ਦੇ ਫਿਡੇਲਿਟੀ ਗੇਟਾਂ ਰਾਹੀਂ ਸੁਰੱਖਿਅਤ ਰੱਖਿਆ ਜਾਂਦਾ ਹੈ; ਸਪਸ਼ਟ lossy ਜਾਂ experimental ਮੋਡ ਯੋਗ ਸਮੱਗਰੀ ਨੂੰ ਬਦਲ ਸਕਦੇ ਹਨ।"/>
+<img src="../../diagrams/compression-pipeline.svg" width="100%" alt="OmniRoute ਕੰਪ੍ਰੈਸ਼ਨ ਪਾਈਪਲਾਈਨ: ਇੱਕ ਦਰਸਾਉਂਦੀ 10,000-ਟੋਕਨ ਕਲਾਇੰਟ ਬੇਨਤੀ 13 ਕੰਪੋਜ਼ੇਬਲ ਇੰਜਨਾਂ — Session-Dedup, CCR, Lite, RTK, Responses Tool Output, Headroom, Relevance, Caveman, Aggressive, LLMLingua-2, Ultra ਅਤੇ OmniGlyph — ਵਿੱਚੋਂ ਲੰਘਦੀ ਹੈ ਅਤੇ ਦਸਤਾਵੇਜ਼ਬੱਧ ਸਟੈਕਡ ਉਦਾਹਰਨ ਵਿੱਚ ਲਗਭਗ 1,080 ਟੋਕਨਾਂ ਨਾਲ ਪ੍ਰੋਵਾਈਡਰ ਤੱਕ ਪਹੁੰਚ ਸਕਦੀ ਹੈ। ਸੰਰਚਿਤ ਸਮੱਗਰੀ ਨੂੰ ਪ੍ਰਿਜ਼ਰਵੇਸ਼ਨ ਗਾਰਡਾਂ ਅਤੇ ਹਰ ਕਦਮ ਦੇ ਫਿਡੇਲਿਟੀ ਗੇਟਾਂ ਰਾਹੀਂ ਸੁਰੱਖਿਅਤ ਰੱਖਿਆ ਜਾਂਦਾ ਹੈ; ਸਪਸ਼ਟ lossy ਜਾਂ experimental ਮੋਡ ਯੋਗ ਸਮੱਗਰੀ ਨੂੰ ਬਦਲ ਸਕਦੇ ਹਨ।"/>
 
 ਡਿਫਾਲਟ ਸਟੈਕਡ ਕੌਂਬੋ `RTK → Caveman` ਚਲਾਉਂਦਾ ਹੈ। ਜਦੋਂ ਦੋਵੇਂ ਇੱਕੋ tool/context payload ਉੱਤੇ ਕੰਮ ਕਰਦੇ ਹਨ, ਤਾਂ ਬਚਤ ਇਕੱਠੀ ਹੋ ਜਾਂਦੀ ਹੈ:
 
@@ -1059,39 +1122,41 @@ range    = 78.4 – 94.6%
 
 <br/>
 
+<a id="beyond-the-engines--output-styles-the-adaptive-dial--per-request-control"></a>
+
 ### ਇੰਜਨਾਂ ਤੋਂ ਪਰੇ — ਆਉਟਪੁੱਟ ਸ਼ੈਲੀਆਂ, ਅਨੁਕੂਲੀ ਡਾਇਲ ਅਤੇ ਪ੍ਰਤੀ-ਬੇਨਤੀ ਨਿਯੰਤਰਣ
 
 ਜਵਾਬ ਦਾ ਰੂਪ ਬਦਲੋ, ਮਾਡਲ ਦੀ ਕਾਂਟੈਕਸਟ ਵਿੰਡੋ ਨੂੰ ਨਿਸ਼ਾਨਾ ਬਣਾਓ, ਜਾਂ ਹਰ ਬੇਨਤੀ ਲਈ ਕੰਪ੍ਰੈਸ਼ਨ ਯੋਜਨਾ ਚੁਣੋ।
 
 #### ਆਉਟਪੁੱਟ ਸ਼ੈਲੀਆਂ
 
-| ਸ਼ੈਲੀ                          | <img width="2000" height="0" alt=""> ਇਹ ਕੀ ਕਰਦੀ ਹੈ                                        |
-| ------------------------------ | ----------------------------------------------------------------------------------------- |
-| ਸੰਖੇਪ ਗੱਥ                      | ਤਕਨੀਕੀ ਵੇਰਵਾ ਬਰਕਰਾਰ ਰੱਖਦਿਆਂ ਫ਼ਜ਼ੂਲ ਗੱਲਾਂ ਅਤੇ ਹਿਚਕਚਾਹਟ ਘਟਾਉਂਦੀ ਹੈ।                         |
-| ਘੱਟ ਕੋਡ                        | ਸਭ ਤੋਂ ਛੋਟੀ ਕੰਮ ਕਰਨ ਵਾਲੀ ਤਬਦੀਲੀ ਮੰਗਦੀ ਹੈ ਅਤੇ ਮੌਜੂਦਾ ਕੋਡ ਨੂੰ ਦੁਬਾਰਾ ਵਰਤਦੀ ਹੈ।              |
-| Ponytail (ਆਲਸੀ ਸੀਨੀਅਰ ਡਿਵੈਲਪਰ) | ਜਾਂਚਦੀ ਹੈ ਕਿ ਕੀ ਦੁਬਾਰਾ ਵਰਤਿਆ ਜਾਂ ਹਟਾਇਆ ਜਾ ਸਕਦਾ ਹੈ ਅਤੇ ਮੂਲ ਕਾਰਨ ਦਾ ਹੱਲ ਮੰਗਦੀ ਹੈ।           |
-| ਮੈਨੂੰ ADHD ਹੈ (ਕਾਰਵਾਈ-ਪਹਿਲਾਂ)  | ਕਾਰਵਾਈ ਨਾਲ ਸ਼ੁਰੂ ਕਰਦੀ ਹੈ, ਕਦਮਾਂ ਨੂੰ ਨੰਬਰ ਦਿੰਦੀ ਹੈ ਅਤੇ ਇੱਕ ਠੋਸ ਅਗਲੇ ਕਦਮ ਨਾਲ ਖ਼ਤਮ ਹੁੰਦੀ ਹੈ। |
-| ਸੰਖੇਪ CJK (文言)               | ਸੰਖੇਪ ਸ਼ਾਸਤਰੀ ਚੀਨੀ ਵਰਤਦੀ ਹੈ। `zh` ਲਈ ਉਪਲਬਧ।                                               |
+| ਸ਼ੈਲੀ                           | <img width="2000" height="0" alt=""> ਇਹ ਕੀ ਕਰਦੀ ਹੈ                       |
+| ----------------------------- | ----------------------------------------------------------------------- |
+| ਸੰਖੇਪ ਗੱਥ                        | ਤਕਨੀਕੀ ਵੇਰਵਾ ਬਰਕਰਾਰ ਰੱਖਦਿਆਂ ਫ਼ਜ਼ੂਲ ਗੱਲਾਂ ਅਤੇ ਹਿਚਕਚਾਹਟ ਘਟਾਉਂਦੀ ਹੈ।                  |
+| ਘੱਟ ਕੋਡ                         | ਸਭ ਤੋਂ ਛੋਟੀ ਕੰਮ ਕਰਨ ਵਾਲੀ ਤਬਦੀਲੀ ਮੰਗਦੀ ਹੈ ਅਤੇ ਮੌਜੂਦਾ ਕੋਡ ਨੂੰ ਦੁਬਾਰਾ ਵਰਤਦੀ ਹੈ।          |
+| Ponytail (ਆਲਸੀ ਸੀਨੀਅਰ ਡਿਵੈਲਪਰ) | ਜਾਂਚਦੀ ਹੈ ਕਿ ਕੀ ਦੁਬਾਰਾ ਵਰਤਿਆ ਜਾਂ ਹਟਾਇਆ ਜਾ ਸਕਦਾ ਹੈ ਅਤੇ ਮੂਲ ਕਾਰਨ ਦਾ ਹੱਲ ਮੰਗਦੀ ਹੈ।   |
+| ਮੈਨੂੰ ADHD ਹੈ (ਕਾਰਵਾਈ-ਪਹਿਲਾਂ)      | ਕਾਰਵਾਈ ਨਾਲ ਸ਼ੁਰੂ ਕਰਦੀ ਹੈ, ਕਦਮਾਂ ਨੂੰ ਨੰਬਰ ਦਿੰਦੀ ਹੈ ਅਤੇ ਇੱਕ ਠੋਸ ਅਗਲੇ ਕਦਮ ਨਾਲ ਖ਼ਤਮ ਹੁੰਦੀ ਹੈ। |
+| ਸੰਖੇਪ CJK (文言)                | ਸੰਖੇਪ ਸ਼ਾਸਤਰੀ ਚੀਨੀ ਵਰਤਦੀ ਹੈ। `zh` ਲਈ ਉਪਲਬਧ।                                 |
 
 ਹਰ ਸ਼ੈਲੀ ਵਿੱਚ `lite`, `full` ਅਤੇ `ultra` ਤੀਬਰਤਾਵਾਂ ਹਨ। ਆਉਟਪੁੱਟ ਸ਼ੈਲੀ ਰਜਿਸਟਰੀ ਵਿੱਚ ਇੱਕ ਐਂਟਰੀ ਨਾਲ ਸ਼ੈਲੀ ਸ਼ਾਮਲ ਕਰੋ।
 
 #### ਅਨੁਕੂਲੀ ਕਾਂਟੈਕਸਟ ਬਜਟ
 
-| ਸੈਟਿੰਗ | ਵਿਕਲਪ                                                                                                                                                                        |
-| ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ਨੀਤੀ   | `reserve-output` (ਡਿਫ਼ਾਲਟ) ਜਵਾਬ ਅਤੇ ਸੁਰੱਖਿਆ ਮਾਰਜਿਨ ਲਈ ਥਾਂ ਰਾਖਵੀਂ ਰੱਖਦੀ ਹੈ। `percentage` ਕਾਂਟੈਕਸਟ ਵਿੰਡੋ ਦਾ ਇੱਕ ਹਿੱਸਾ ਵਰਤਦੀ ਹੈ। `absolute` ਇੱਕ ਨਿਸ਼ਚਿਤ ਟੋਕਨ ਟੀਚਾ ਸੈੱਟ ਕਰਦੀ ਹੈ। |
-| ਮੋਡ    | `floor` ਕਾਂਟੈਕਸਟ ਵਿੰਡੋ ਵਿੱਚ ਫਿੱਟ ਹੋਣ ਲਈ ਚੁਣੀ ਯੋਜਨਾ ਨੂੰ ਵਧਾ ਸਕਦਾ ਹੈ। `replace-autotrigger` ਸਵੈਚਾਲਿਤ ਵਾਧੇ ਲਈ ਬਜਟ ਵਰਤਦਾ ਹੈ। `off` ਟੋਕਨ-ਥ੍ਰੈਸ਼ਹੋਲਡ ਆਟੋ-ਟ੍ਰਿਗਰ ਨੂੰ ਜਾਰੀ ਰੱਖਦਾ ਹੈ। |
+| ਸੈਟਿੰਗ | ਵਿਕਲਪ                                                                                                                                                   |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ਨੀਤੀ | `reserve-output` (ਡਿਫ਼ਾਲਟ) ਜਵਾਬ ਅਤੇ ਸੁਰੱਖਿਆ ਮਾਰਜਿਨ ਲਈ ਥਾਂ ਰਾਖਵੀਂ ਰੱਖਦੀ ਹੈ। `percentage` ਕਾਂਟੈਕਸਟ ਵਿੰਡੋ ਦਾ ਇੱਕ ਹਿੱਸਾ ਵਰਤਦੀ ਹੈ। `absolute` ਇੱਕ ਨਿਸ਼ਚਿਤ ਟੋਕਨ ਟੀਚਾ ਸੈੱਟ ਕਰਦੀ ਹੈ। |
+| ਮੋਡ   | `floor` ਕਾਂਟੈਕਸਟ ਵਿੰਡੋ ਵਿੱਚ ਫਿੱਟ ਹੋਣ ਲਈ ਚੁਣੀ ਯੋਜਨਾ ਨੂੰ ਵਧਾ ਸਕਦਾ ਹੈ। `replace-autotrigger` ਸਵੈਚਾਲਿਤ ਵਾਧੇ ਲਈ ਬਜਟ ਵਰਤਦਾ ਹੈ। `off` ਟੋਕਨ-ਥ੍ਰੈਸ਼ਹੋਲਡ ਆਟੋ-ਟ੍ਰਿਗਰ ਨੂੰ ਜਾਰੀ ਰੱਖਦਾ ਹੈ।      |
 
 #### ਕੰਪ੍ਰੈਸ਼ਨ ਕਿੱਥੇ ਤੈਅ ਹੁੰਦੀ ਹੈ
 
-| ਕ੍ਰਮ | <img width="2000" height="0" alt=""> ਸਰੋਤ           |
-| ---- | --------------------------------------------------- |
-| 1    | ਮਾਨਤਾ ਪ੍ਰਾਪਤ `x-omniroute-compression` ਬੇਨਤੀ ਹੈਡਰ   |
-| 2    | ਰਾਊਟਿੰਗ ਕੰਬੋ ਓਵਰਰਾਈਡ                                |
-| 3    | ਸਰਗਰਮ ਨਾਮਿਤ ਪ੍ਰੋਫ਼ਾਈਲ                               |
-| 4    | ਅਨੁਕੂਲੀ ਕਾਂਟੈਕਸਟ ਬਜਟ ਜਾਂ ਟੋਕਨ-ਥ੍ਰੈਸ਼ਹੋਲਡ ਆਟੋ-ਟ੍ਰਿਗਰ |
-| 5    | ਕੰਪ੍ਰੈਸ਼ਨ ਪੈਨਲ ਡਿਫ਼ਾਲਟ                              |
-| 6    | ਜਦੋਂ ਕੋਈ ਯੋਜਨਾ ਲਾਗੂ ਨਾ ਹੋਵੇ ਤਾਂ ਬੰਦ                 |
+| ਕ੍ਰਮ | <img width="2000" height="0" alt=""> ਸਰੋਤ       |
+| --- | ---------------------------------------------- |
+| 1   | ਮਾਨਤਾ ਪ੍ਰਾਪਤ `x-omniroute-compression` ਬੇਨਤੀ ਹੈਡਰ |
+| 2   | ਰਾਊਟਿੰਗ ਕੰਬੋ ਓਵਰਰਾਈਡ                              |
+| 3   | ਸਰਗਰਮ ਨਾਮਿਤ ਪ੍ਰੋਫ਼ਾਈਲ                             |
+| 4   | ਅਨੁਕੂਲੀ ਕਾਂਟੈਕਸਟ ਬਜਟ ਜਾਂ ਟੋਕਨ-ਥ੍ਰੈਸ਼ਹੋਲਡ ਆਟੋ-ਟ੍ਰਿਗਰ        |
+| 5   | ਕੰਪ੍ਰੈਸ਼ਨ ਪੈਨਲ ਡਿਫ਼ਾਲਟ                               |
+| 6   | ਜਦੋਂ ਕੋਈ ਯੋਜਨਾ ਲਾਗੂ ਨਾ ਹੋਵੇ ਤਾਂ ਬੰਦ                     |
 
 ਗਲੋਬਲ ਕੰਪ੍ਰੈਸ਼ਨ ਸਵਿੱਚ ਇਸ ਸਾਰਣੀ ਉੱਤੇ ਤਰਜੀਹ ਰੱਖਦਾ ਹੈ। `X-OmniRoute-Compression` ਜਵਾਬ ਹੈਡਰ `<mode>; source=<source>` ਦੀ ਰਿਪੋਰਟ ਕਰਦਾ ਹੈ।
 
@@ -1105,9 +1170,9 @@ range    = 78.4 – 94.6%
 
 # ਤੁਰੰਤ ਸ਼ੁਰੂਆਤ
 
-<img src="./docs/diagrams/quick-start-steps.svg" width="100%" alt="OmniRoute ਦੀ ਛੇ ਕਦਮਾਂ ਵਾਲੀ ਤੁਰੰਤ ਸ਼ੁਰੂਆਤ। 22.22.2 ਜਾਂ ਇਸ ਤੋਂ ਬਾਅਦ ਦਾ Node.js 22.x ਵਿੱਚ, ਜਾਂ 24.x, 25.x ਜਾਂ 26.x ਵਿੱਚ ਹੈ, ਇਹ ਜਾਂਚਣ ਲਈ node --version ਚਲਾਓ। ਫਿਰ npm install -g omniroute ਅਤੇ ਉਸ ਤੋਂ ਬਾਅਦ omniroute ਚਲਾਓ। http://localhost:20128 ਉੱਤੇ ਡੈਸ਼ਬੋਰਡ ਖੋਲ੍ਹੋ, ਪਾਸਵਰਡ ਸੈੱਟ ਕਰੋ ਅਤੇ ਇੱਕ ਪ੍ਰੋਵਾਈਡਰ ਕਨੈਕਟ ਕਰੋ। API Keys ਵਿੱਚ OmniRoute ਕੁੰਜੀ ਬਣਾਓ ਅਤੇ ਦਿਖਾਏ ਜਾਣ ਵੇਲੇ ਇਸਨੂੰ ਸੁਰੱਖਿਅਤ ਕਰੋ। model auto ਨਾਲ /v1/chat/completions ਉੱਤੇ POST ਭੇਜੋ। GET /v1/models ਦੱਸਦਾ ਹੈ ਕਿ ਤੁਹਾਡੀ ਕੁੰਜੀ ਕਿਹੜੀਆਂ ਚੀਜ਼ਾਂ ਤੱਕ ਪਹੁੰਚ ਸਕਦੀ ਹੈ। ਆਪਣੇ ਕੋਡਿੰਗ ਟੂਲ ਨੂੰ ਕਨੈਕਟ ਕਰਨ ਲਈ omniroute configure codex ਜਾਂ omniroute run claude --model auto ਚਲਾਓ।">
+<img src="../../diagrams/quick-start-steps.svg" width="100%" alt="OmniRoute ਦੀ ਛੇ ਕਦਮਾਂ ਵਾਲੀ ਤੁਰੰਤ ਸ਼ੁਰੂਆਤ। 22.22.2 ਜਾਂ ਇਸ ਤੋਂ ਬਾਅਦ ਦਾ Node.js 22.x ਵਿੱਚ, ਜਾਂ 24.x, 25.x ਜਾਂ 26.x ਵਿੱਚ ਹੈ, ਇਹ ਜਾਂਚਣ ਲਈ node --version ਚਲਾਓ। ਫਿਰ npm install -g omniroute ਅਤੇ ਉਸ ਤੋਂ ਬਾਅਦ omniroute ਚਲਾਓ। http://localhost:20128 ਉੱਤੇ ਡੈਸ਼ਬੋਰਡ ਖੋਲ੍ਹੋ, ਪਾਸਵਰਡ ਸੈੱਟ ਕਰੋ ਅਤੇ ਇੱਕ ਪ੍ਰੋਵਾਈਡਰ ਕਨੈਕਟ ਕਰੋ। API Keys ਵਿੱਚ OmniRoute ਕੁੰਜੀ ਬਣਾਓ ਅਤੇ ਦਿਖਾਏ ਜਾਣ ਵੇਲੇ ਇਸਨੂੰ ਸੁਰੱਖਿਅਤ ਕਰੋ। model auto ਨਾਲ /v1/chat/completions ਉੱਤੇ POST ਭੇਜੋ। GET /v1/models ਦੱਸਦਾ ਹੈ ਕਿ ਤੁਹਾਡੀ ਕੁੰਜੀ ਕਿਹੜੀਆਂ ਚੀਜ਼ਾਂ ਤੱਕ ਪਹੁੰਚ ਸਕਦੀ ਹੈ। ਆਪਣੇ ਕੋਡਿੰਗ ਟੂਲ ਨੂੰ ਕਨੈਕਟ ਕਰਨ ਲਈ omniroute configure codex ਜਾਂ omniroute run claude --model auto ਚਲਾਓ।">
 
-<sub><code>engines.node</code> ਤੋਂ Node.js ਦੀ ਰੇਂਜ <a href="package.json">package.json</a> ਵਿੱਚ ਹੈ। ਡੈਸ਼ਬੋਰਡ ਪਾਸਵਰਡ ਤੋਂ ਬਿਨਾਂ ਤੁਸੀਂ ਸੈਟਅੱਪ ਦੌਰਾਨ ਪ੍ਰੋਵਾਈਡਰ ਸ਼ਾਮਲ ਨਹੀਂ ਕਰ ਸਕਦੇ। ਟੂਲ ਨੂੰ ਹੱਥੋਂ ਸੈੱਟਅੱਪ ਕਰਨ ਲਈ: <a href="docs/guides/CLI-INTEGRATIONS.md">CLI ਇੰਟੀਗ੍ਰੇਸ਼ਨ</a>।</sub>
+<sub><code>engines.node</code> ਤੋਂ Node.js ਦੀ ਰੇਂਜ <a href="../../../package.json">package.json</a> ਵਿੱਚ ਹੈ। ਡੈਸ਼ਬੋਰਡ ਪਾਸਵਰਡ ਤੋਂ ਬਿਨਾਂ ਤੁਸੀਂ ਸੈਟਅੱਪ ਦੌਰਾਨ ਪ੍ਰੋਵਾਈਡਰ ਸ਼ਾਮਲ ਨਹੀਂ ਕਰ ਸਕਦੇ। ਟੂਲ ਨੂੰ ਹੱਥੋਂ ਸੈੱਟਅੱਪ ਕਰਨ ਲਈ: <a href="docs/guides/CLI-INTEGRATIONS.md">CLI ਇੰਟੀਗ੍ਰੇਸ਼ਨ</a>।</sub>
 
 **ਪਹਿਲੀ ਬੇਨਤੀ**
 
@@ -1186,6 +1251,8 @@ Ollama tags:      http://localhost:20128/vscode/YOUR_KEY/api/tags
 
 <br/>
 
+<a id="more-install-methods--docker-source-pnpm-arch"></a>
+
 ## ਹੋਰ ਇੰਸਟਾਲ ਵਿਧੀਆਂ — Docker, ਸਰੋਤ, pnpm, Arch
 
 **🐳 Docker**
@@ -1198,10 +1265,10 @@ docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
 `:latest` ਸਭ ਤੋਂ ਉੱਚੇ **ਪ੍ਰਕਾਸ਼ਿਤ** ਸਥਿਰ SemVer ਦੀ ਪਾਲਣਾ ਕਰਦਾ ਹੈ। ਇਹ git `main` ਨੂੰ ਟਰੈਕ ਨਹੀਂ ਕਰਦਾ। GitOps ਲਈ `:X.Y.Z` ਨੂੰ ਪਿਨ ਕਰੋ। [Docker ਰਿਲੀਜ਼ ਚੈਨਲ](docs/guides/DOCKER_GUIDE.md#release-channels) ਵੇਖੋ। ਇਮੇਜ ਵਿੱਚ **`OMNIROUTE_MEMORY_MB=1024`** ਪਿਨ ਕੀਤਾ ਗਿਆ ਹੈ। ਇਹ ਡੈਸ਼ਬੋਰਡ ਅਤੇ ਹਲਕੀ ਚੈਟ ਲਈ ਕਾਫ਼ੀ ਹੈ। **ਕੋਡਿੰਗ ਏਜੰਟ** (Claude Code, Codex, Grok, … ਤੋਂ `POST /v1/responses`) ਨੂੰ ਕਾਫ਼ੀ ਵੱਡੇ V8 heap ਦੀ ਲੋੜ ਹੁੰਦੀ ਹੈ, ਨਹੀਂ ਤਾਂ ਦੋ ਇੱਕ-ਦੂਜੇ ਉੱਤੇ ਚੱਲ ਰਹੇ ਲੰਬੇ contexts ਦੌਰਾਨ ਪ੍ਰਕਿਰਿਆ ਲਗਭਗ 12 GiB 'ਤੇ `FATAL ERROR` ਦੇਂਦੀ ਹੈ। ਕੰਟੇਨਰ ਦਾ ਆਕਾਰ heap ਤੋਂ ਵੱਧ ਰੱਖੋ (native buffers V8 ਤੋਂ ਬਾਹਰ ਰਹਿੰਦੇ ਹਨ):
 
 | <img width="2000" height="0" alt=""> ਵਰਕਲੋਡ | Heap (`-e OMNIROUTE_MEMORY_MB`) | ਕੰਟੇਨਰ (`--memory`) |
-| ------------------------------------------- | ------------------------------- | ------------------- |
-| ਡੈਸ਼ਬੋਰਡ / ਹਲਕੀ ਚੈਟ                         | `1024` (ਇਮੇਜ ਡਿਫ਼ਾਲਟ)           | ≥2 g                |
-| ਇੱਕ ਕੋਡਿੰਗ ਏਜੰਟ                             | `8192`                          | ≥10 g               |
-| ਦੋ ਸਮਕਾਲੀ ਲੰਬੇ `/v1/responses`              | `10240`–`12288`                 | ≥12–16 g            |
+| ------------------------------------------ | ------------------------------- | ----------------- |
+| ਡੈਸ਼ਬੋਰਡ / ਹਲਕੀ ਚੈਟ                            | `1024` (ਇਮੇਜ ਡਿਫ਼ਾਲਟ)             | ≥2 g              |
+| ਇੱਕ ਕੋਡਿੰਗ ਏਜੰਟ                                | `8192`                          | ≥10 g             |
+| ਦੋ ਸਮਕਾਲੀ ਲੰਬੇ `/v1/responses`                | `10240`–`12288`                 | ≥12–16 g          |
 
 ```bash
 docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
@@ -1277,9 +1344,9 @@ podman compose --profile base up -d --build
 ```
 
 macOS ਜਾਂ Windows ਉੱਤੇ, Podman remote Podman Machine ਵਰਤਦਾ ਹੈ: `podman unshare` ਨੂੰ ਛੱਡੋ ਅਤੇ
-[topology-ਵਿਸ਼ੇਸ਼ ਡਾਟਾ ਡਾਇਰੈਕਟਰੀ ਮਾਰਗਦਰਸ਼ਨ](contrib/podman/README.md#data-directory-permissions-by-topology) ਦੀ ਪਾਲਣਾ ਕਰੋ।
+[topology-ਵਿਸ਼ੇਸ਼ ਡਾਟਾ ਡਾਇਰੈਕਟਰੀ ਮਾਰਗਦਰਸ਼ਨ](../../../contrib/podman/README.md#data-directory-permissions-by-topology) ਦੀ ਪਾਲਣਾ ਕਰੋ।
 
-📖 [Podman ਗਾਈਡ](contrib/podman/README.md) — Compose ਬਿਲਡ, Podman Machine, ਅਤੇ
+📖 [Podman ਗਾਈਡ](../../../contrib/podman/README.md) — Compose ਬਿਲਡ, Podman Machine, ਅਤੇ
 Linux/systemd Quadlet ਸੈਟਅੱਪ।
 
 **ਸਥਾਨਕ ਡਿਵੈਲਪਮੈਂਟ**
@@ -1291,7 +1358,11 @@ Linux/systemd Quadlet ਸੈਟਅੱਪ।
 
 <br/>
 
+<a id="omniroute-in-action"></a>
+
 # OmniRoute ਦੀ ਕਾਰਵਾਈ
+
+<a id="video-guides"></a>
 
 ## ਵੀਡੀਓ ਗਾਈਡਾਂ
 
@@ -1309,11 +1380,11 @@ Linux/systemd Quadlet ਸੈਟਅੱਪ।
   </tr>
 </table>
 
-| ਰਚਨਾਕਾਰ                                                           | ਇਸ ਵਿੱਚ ਕੀ ਸ਼ਾਮਲ ਹੈ                                                     | ਪ੍ਰਕਾਸ਼ਿਤ  | ਸਨੈਪਸ਼ਾਟ ਸਮੇਂ ਵਿਊਜ਼ |
-| ----------------------------------------------------------------- | ----------------------------------------------------------------------- | ---------- | ------------------: |
-| [Remigiusz Zalewski](https://www.youtube.com/watch?v=1GWGCjrgppI) | Claude Code ਲਈ ਮੁਫ਼ਤ LLM APIs ਨਾਲ OmniRoute ਨੂੰ ਇੰਸਟਾਲ ਅਤੇ ਕਨਫ਼ਿਗਰ ਕਰਨਾ | 2026-11-04 |              55,951 |
-| [Abi](https://www.youtube.com/watch?v=Ib-boTvKCIY)                | Claude, GPT ਅਤੇ Gemini ਨੂੰ OmniRoute ਨਾਲ ਕਨੈਕਟ ਕਰਨਾ                     | 2026-10-23 |               1,873 |
-| [Mostafa-JoOo](https://www.youtube.com/watch?v=z5VAMUixQBc)       | OmniRoute ਰਾਹੀਂ Hermes Agent ਚਲਾਉਣਾ (ਅਰਬੀ ਵਿੱਚ)                         | 2026-11-05 |              12,711 |
+| ਰਚਨਾਕਾਰ                                                           | ਇਸ ਵਿੱਚ ਕੀ ਸ਼ਾਮਲ ਹੈ                                                 | ਪ੍ਰਕਾਸ਼ਿਤ    | ਸਨੈਪਸ਼ਾਟ ਸਮੇਂ ਵਿਊਜ਼ |
+| ----------------------------------------------------------------- | ---------------------------------------------------------------- | ---------- | -------------: |
+| [Remigiusz Zalewski](https://www.youtube.com/watch?v=1GWGCjrgppI) | Claude Code ਲਈ ਮੁਫ਼ਤ LLM APIs ਨਾਲ OmniRoute ਨੂੰ ਇੰਸਟਾਲ ਅਤੇ ਕਨਫ਼ਿਗਰ ਕਰਨਾ | 2026-11-04 |         55,951 |
+| [Abi](https://www.youtube.com/watch?v=Ib-boTvKCIY)                | Claude, GPT ਅਤੇ Gemini ਨੂੰ OmniRoute ਨਾਲ ਕਨੈਕਟ ਕਰਨਾ                  | 2026-10-23 |          1,873 |
+| [Mostafa-JoOo](https://www.youtube.com/watch?v=z5VAMUixQBc)       | OmniRoute ਰਾਹੀਂ Hermes Agent ਚਲਾਉਣਾ (ਅਰਬੀ ਵਿੱਚ)                    | 2026-11-05 |         12,711 |
 
 ### ਜੇ ਤੁਸੀਂ ਸਭ ਤੋਂ ਵੱਧ ਦੇਖੀਆਂ ਗਈਆਂ ਵੀਡੀਓ ਦੇਖਣਾ ਚਾਹੁੰਦੇ ਹੋ
 
@@ -1334,31 +1405,31 @@ Linux/systemd Quadlet ਸੈਟਅੱਪ।
   </tr>
 </table>
 
-|   # | <img width="2000" height="0" alt=""> ਸਿਰਜਣਹਾਰ                                    | ਪਲੇਟਫਾਰਮ       | ਪ੍ਰਕਾਸ਼ਿਤ  | ਜਾਣੇ-ਪਛਾਣੇ ਵਿਊਜ਼ |
-| --: | -------------------------------------------------------------------------------- | -------------- | ---------- | ---------------: |
-|   1 | [nick_saraev](https://www.instagram.com/reel/Da8ZthUPK98/)                       | Instagram      | 2026-07-18 |        3,042,474 |
-|   2 | [nnapier7](https://www.instagram.com/reel/Dbp7wv_CIO0/)                          | Instagram      | 2026-08-05 |        1,454,535 |
-|   3 | [Amidia AI & Tech](https://www.youtube.com/watch?v=NJ0TQ-pyMDY)                  | YouTube        | 2026-08-21 |        1,073,166 |
-|   4 | [Umair Alam Chaudhry](https://www.youtube.com/watch?v=l3WLKr56gQQ)               | YouTube        | 2026-07-26 |          785,126 |
-|   5 | [theopenstack](https://www.instagram.com/reel/DaSs65mMrHk/)                      | Instagram      | 2026-07-02 |          692,419 |
-|   6 | [migue.baena](https://www.tiktok.com/@migue.baena/video/7670919268216622358)     | TikTok         | 2026-08-06 |          685,788 |
-|   7 | [milesreevesai](https://www.tiktok.com/@milesreevesai/video/7667980059189366019) | TikTok         | 2026-07-29 |          620,400 |
-|   8 | [nikothetech](https://www.tiktok.com/@nikothetech/video/7671890769665477918)     | TikTok         | 2026-08-09 |          610,803 |
-|   9 | [Vaibhav Sisinty](https://www.youtube.com/watch?v=QucgvbO5gsM)                   | YouTube        | 2026-07-22 |          547,609 |
-|  10 | [Nick Automates](https://www.youtube.com/shorts/fZIBK_4fKq8)                     | YouTube Shorts | 2026-07-18 |          426,596 |
+|   # | <img width="2000" height="0" alt=""> ਸਿਰਜਣਹਾਰ                                    | ਪਲੇਟਫਾਰਮ        | ਪ੍ਰਕਾਸ਼ਿਤ    | ਜਾਣੇ-ਪਛਾਣੇ ਵਿਊਜ਼ |
+| --: | -------------------------------------------------------------------------------- | -------------- | ---------- | ------------: |
+|   1 | [nick_saraev](https://www.instagram.com/reel/Da8ZthUPK98/)                       | Instagram      | 2026-07-18 |     3,042,474 |
+|   2 | [nnapier7](https://www.instagram.com/reel/Dbp7wv_CIO0/)                          | Instagram      | 2026-08-05 |     1,454,535 |
+|   3 | [Amidia AI & Tech](https://www.youtube.com/watch?v=NJ0TQ-pyMDY)                  | YouTube        | 2026-08-21 |     1,073,166 |
+|   4 | [Umair Alam Chaudhry](https://www.youtube.com/watch?v=l3WLKr56gQQ)               | YouTube        | 2026-07-26 |       785,126 |
+|   5 | [theopenstack](https://www.instagram.com/reel/DaSs65mMrHk/)                      | Instagram      | 2026-07-02 |       692,419 |
+|   6 | [migue.baena](https://www.tiktok.com/@migue.baena/video/7670919268216622358)     | TikTok         | 2026-08-06 |       685,788 |
+|   7 | [milesreevesai](https://www.tiktok.com/@milesreevesai/video/7667980059189366019) | TikTok         | 2026-07-29 |       620,400 |
+|   8 | [nikothetech](https://www.tiktok.com/@nikothetech/video/7671890769665477918)     | TikTok         | 2026-08-09 |       610,803 |
+|   9 | [Vaibhav Sisinty](https://www.youtube.com/watch?v=QucgvbO5gsM)                   | YouTube        | 2026-07-22 |       547,609 |
+|  10 | [Nick Automates](https://www.youtube.com/shorts/fZIBK_4fKq8)                     | YouTube Shorts | 2026-07-18 |       426,596 |
 
 ਸਿਰਜਣਹਾਰਾਂ ਦੇ ਸਿਰਲੇਖ ਅਤੇ ਕੈਪਸ਼ਨ ਉਨ੍ਹਾਂ ਦੇ ਆਪਣੇ ਹਨ। ਕੁਝ OmniRoute ਦੀ ਗਾਰੰਟੀ ਨਾਲੋਂ ਵੱਧ ਦਾ ਵਾਅਦਾ ਕਰਦੇ ਹਨ; ਤੁਹਾਨੂੰ ਅਸਲ ਵਿੱਚ ਕੀ ਮਿਲਦਾ ਹੈ, ਇਹ ਪ੍ਰਦਾਤਾ ਦੀਆਂ ਕੋਟਾਵਾਂ ਅਤੇ ਸ਼ਰਤਾਂ ਤੈਅ ਕਰਦੀਆਂ ਹਨ।
 
 ### ਜੇ ਤੁਸੀਂ ਅੰਕੜੇ ਚਾਹੁੰਦੇ ਹੋ
 
-| <img width="2000" height="0" alt=""> ਪਲੇਟਫਾਰਮ |   ਵੀਡੀਓਜ਼ | ਜਾਣੇ-ਪਛਾਣੇ ਵਿਊਜ਼ |
-| --------------------------------------------- | --------: | ---------------: |
-| YouTube                                       |     2,221 |       15,629,909 |
-| Instagram                                     |       613 |       17,481,636 |
-| TikTok                                        |       687 |       11,554,438 |
-| **ਕੁੱਲ**                                      | **3,521** |   **44,665,983** |
+| <img width="2000" height="0" alt=""> ਪਲੇਟਫਾਰਮ |    ਵੀਡੀਓਜ਼ |  ਜਾਣੇ-ਪਛਾਣੇ ਵਿਊਜ਼ |
+| -------------------------------------------- | --------: | -------------: |
+| YouTube                                      |     2,547 |     17,527,377 |
+| Instagram                                    |       680 |     18,210,203 |
+| TikTok                                       |       838 |     13,668,846 |
+| **ਕੁੱਲ**                                       | **4,065** | **49,406,426** |
 
-2026-12-04 ਦਾ ਸਨੈਪਸ਼ਾਟ: **3,521 ਵਿਲੱਖਣ ਵੀਡੀਓਜ਼** (YouTube 2,221 · TikTok 687 · Instagram 613), **44,665,983 ਜਾਣੇ-ਪਛਾਣੇ ਵਿਊਜ਼**, **2,129 ਚੈਨਲ ਅਤੇ ਪ੍ਰੋਫ਼ਾਈਲਾਂ**। ਡੁਪਲੀਕੇਟਾਂ ਨੂੰ ਕੈਨੋਨੀਕਲ URL ਦੇ ਆਧਾਰ ’ਤੇ ਮਿਲਾ ਦਿੱਤਾ ਜਾਂਦਾ ਹੈ ਅਤੇ ਸਭ ਤੋਂ ਵੱਧ ਗਿਣਤੀ ਰੱਖੀ ਜਾਂਦੀ ਹੈ; ਜਿਨ੍ਹਾਂ ਵੀਡੀਓਜ਼ ਦੀ ਵਿਊ ਗਿਣਤੀ ਹਾਲੇ ਉਪਲਬਧ ਨਹੀਂ, ਉਨ੍ਹਾਂ ਨੂੰ ਨਹੀਂ ਗਿਣਿਆ ਜਾਂਦਾ। ਸੰਗ੍ਰਹਿ ਦੇ ਸਮੇਂ ਪਲੇਟਫਾਰਮ ਅਨੁਸਾਰ ਵੱਖ-ਵੱਖ ਹੁੰਦੇ ਹਨ।
+2026-12-23 ਦਾ ਸਨੈਪਸ਼ਾਟ: **4,065 ਵਿਲੱਖਣ ਵੀਡੀਓਜ਼** (YouTube 2,547 · TikTok 838 · Instagram 680), **49,406,426 ਜਾਣੇ-ਪਛਾਣੇ ਵਿਊਜ਼**, **2,505 ਚੈਨਲ ਅਤੇ ਪ੍ਰੋਫ਼ਾਈਲਾਂ**। ਡੁਪਲੀਕੇਟਾਂ ਨੂੰ ਕੈਨੋਨੀਕਲ URL ਦੇ ਆਧਾਰ ’ਤੇ ਮਿਲਾ ਦਿੱਤਾ ਜਾਂਦਾ ਹੈ ਅਤੇ ਸਭ ਤੋਂ ਵੱਧ ਗਿਣਤੀ ਰੱਖੀ ਜਾਂਦੀ ਹੈ; ਜਿਨ੍ਹਾਂ ਵੀਡੀਓਜ਼ ਦੀ ਵਿਊ ਗਿਣਤੀ ਹਾਲੇ ਉਪਲਬਧ ਨਹੀਂ, ਉਨ੍ਹਾਂ ਨੂੰ ਨਹੀਂ ਗਿਣਿਆ ਜਾਂਦਾ। ਸੰਗ੍ਰਹਿ ਦੇ ਸਮੇਂ ਪਲੇਟਫਾਰਮ ਅਨੁਸਾਰ ਵੱਖ-ਵੱਖ ਹੁੰਦੇ ਹਨ।
 
 ### ਜੇ ਤੁਸੀਂ ਵੀਡੀਓ ਬਣਾਈ ਹੈ
 
@@ -1370,24 +1441,26 @@ Linux/systemd Quadlet ਸੈਟਅੱਪ।
 
 <div align="center">
 
+<a id="community--help"></a>
+
 # ਕਮਿਊਨਿਟੀ ਅਤੇ ਮਦਦ
 
 > ਸਭ ਕੁਝ ਇੱਕੋ ਥਾਂ — ਮੇਨਟੇਨਰ ਨੂੰ ਫਾਲੋ ਕਰੋ, ਕਮਿਊਨਿਟੀ ਨਾਲ ਗੱਲਬਾਤ ਕਰੋ ਜਾਂ ਕੋਈ ਇਸ਼ੂ ਖੋਲ੍ਹੋ।
 
-| ਚੈਨਲ                                           | ਕਿੱਥੇ / ਕਿਵੇਂ                                                                                                               |
-| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| 💼 **LinkedIn** — ਮੇਨਟੇਨਰ ਨੂੰ ਫਾਲੋ ਕਰੋ         | [linkedin.com/in/diegosouzapw](https://www.linkedin.com/in/diegosouzapw/)                                                   |
-| 🐙 **GitHub** — ਰਿਲੀਜ਼ਾਂ ਅਤੇ ਟਿੱਪਸ ਲਈ ਫਾਲੋ ਕਰੋ | [@diegosouzapw](https://github.com/diegosouzapw)                                                                            |
-| 💬 **Discord**                                 | [discord.gg/U47eFqAXCn](https://discord.gg/U47eFqAXCn)                                                                      |
-| ✈️ **Telegram**                                | [t.me/omnirouteOficial](https://t.me/omnirouteOficial)                                                                      |
-| 🟢 **WhatsApp — 🌍 ਗਲੋਬਲ**                     | [ਗਰੁੱਪ ਵਿੱਚ ਸ਼ਾਮਲ ਹੋਵੋ](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4)                                    |
-| 🟢 **WhatsApp — 🇧🇷 ਬ੍ਰਾਜ਼ੀਲ**                  | [ਗਰੁੱਪ ਵਿੱਚ ਦਾਖ਼ਲ ਹੋਵੋ](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4)                                    |
-| 🌍 **ਵੈੱਬਸਾਈਟ**                                | [omniroute.online](https://omniroute.online)                                                                                |
-| 🌍 **🌍StHub OmniRoute ਕਮਿਊਨਿਟੀ (ਮੁਫ਼ਤ)**      | [sthUb ਪੋਰਟਲ](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)                        |
-| 📦 **ਸਰੋਤ ਕੋਡ**                                | [github.com/cheaper-inference/OmniRoute](https://github.com/cheaper-inference/OmniRoute)                                    |
-| 🐛 **ਬੱਗ ਰਿਪੋਰਟ ਕਰੋ**                          | [ਇੱਕ ਇਸ਼ੂ ਖੋਲ੍ਹੋ](https://github.com/cheaper-inference/OmniRoute/issues) — `npm run system-info` ਦਾ ਆਉਟਪੁੱਟ ਨੱਥੀ ਕਰੋ        |
-| 🤝 **ਯੋਗਦਾਨ ਦਿਓ**                              | [CONTRIBUTING.md](CONTRIBUTING.md) · [ਬ੍ਰਾਂਚਿੰਗ ਅਤੇ ਰਿਲੀਜ਼ ਮਾਡਲ](docs/ops/BRANCHING_MODEL.md) · ਇੱਕ `good first issue` ਚੁਣੋ |
-| 💚 **ਪ੍ਰੋਜੈਕਟ ਦਾ ਸਮਰਥਨ ਕਰੋ**                   | [ਸਮਰਥਨ ਦੇ ਤਰੀਕੇ ↑](#-support-omniroute) · [GitHub Sponsors](https://github.com/sponsors/diegosouzapw)                       |
+| ਚੈਨਲ                                      | ਕਿੱਥੇ / ਕਿਵੇਂ                                                                                                           |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| 💼 **LinkedIn** — ਮੇਨਟੇਨਰ ਨੂੰ ਫਾਲੋ ਕਰੋ         | [linkedin.com/in/diegosouzapw](https://www.linkedin.com/in/diegosouzapw/)                                           |
+| 🐙 **GitHub** — ਰਿਲੀਜ਼ਾਂ ਅਤੇ ਟਿੱਪਸ ਲਈ ਫਾਲੋ ਕਰੋ | [@diegosouzapw](https://github.com/diegosouzapw)                                                                    |
+| 💬 **Discord**                           | [discord.gg/U47eFqAXCn](https://discord.gg/U47eFqAXCn)                                                              |
+| ✈️ **Telegram**                          | [t.me/omnirouteOficial](https://t.me/omnirouteOficial)                                                              |
+| 🟢 **WhatsApp — 🌍 ਗਲੋਬਲ**                | [ਗਰੁੱਪ ਵਿੱਚ ਸ਼ਾਮਲ ਹੋਵੋ](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4)                                  |
+| 🟢 **WhatsApp — 🇧🇷 ਬ੍ਰਾਜ਼ੀਲ**              | [ਗਰੁੱਪ ਵਿੱਚ ਦਾਖ਼ਲ ਹੋਵੋ](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4)                                  |
+| 🌍 **ਵੈੱਬਸਾਈਟ**                            | [omniroute.online](https://omniroute.online)                                                                        |
+| 🌍 **🌍StHub OmniRoute ਕਮਿਊਨਿਟੀ (ਮੁਫ਼ਤ)**  | [sthUb ਪੋਰਟਲ](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)                 |
+| 📦 **ਸਰੋਤ ਕੋਡ**                            | [github.com/cheaper-inference/OmniRoute](https://github.com/cheaper-inference/OmniRoute)                            |
+| 🐛 **ਬੱਗ ਰਿਪੋਰਟ ਕਰੋ**                       | [ਇੱਕ ਇਸ਼ੂ ਖੋਲ੍ਹੋ](https://github.com/cheaper-inference/OmniRoute/issues) — `npm run system-info` ਦਾ ਆਉਟਪੁੱਟ ਨੱਥੀ ਕਰੋ          |
+| 🤝 **ਯੋਗਦਾਨ ਦਿਓ**                         | [CONTRIBUTING.md](CONTRIBUTING.md) · [ਬ੍ਰਾਂਚਿੰਗ ਅਤੇ ਰਿਲੀਜ਼ ਮਾਡਲ](docs/ops/BRANCHING_MODEL.md) · ਇੱਕ `good first issue` ਚੁਣੋ |
+| 💚 **ਪ੍ਰੋਜੈਕਟ ਦਾ ਸਮਰਥਨ ਕਰੋ**                 | [ਸਮਰਥਨ ਦੇ ਤਰੀਕੇ ↑](#-support-omniroute) · [GitHub Sponsors](https://github.com/sponsors/diegosouzapw)                 |
 
 </div>
 
@@ -1396,19 +1469,21 @@ Linux/systemd Quadlet ਸੈਟਅੱਪ।
 <br/>
 <br/>
 
+<a id="tech-stack"></a>
+
 ## ਟੈਕ ਸਟੈਕ
 
-ਜਿਵੇਂ `release/v3.8.55` ਉੱਤੇ [`package.json`](package.json) ਵਿੱਚ ਘੋਸ਼ਿਤ ਕੀਤਾ ਗਿਆ ਹੈ, OmniRoute ਕਿਸ ਤਕਨਾਲੋਜੀ ਨਾਲ ਬਣਾਇਆ ਗਿਆ ਹੈ।
+ਜਿਵੇਂ `release/v3.8.56` ਉੱਤੇ [`package.json`](../../../package.json) ਵਿੱਚ ਘੋਸ਼ਿਤ ਕੀਤਾ ਗਿਆ ਹੈ, OmniRoute ਕਿਸ ਤਕਨਾਲੋਜੀ ਨਾਲ ਬਣਾਇਆ ਗਿਆ ਹੈ।
 
 <table>
   <tr><th align="left">ਪਰਤ</th><th align="left">ਤਕਨਾਲੋਜੀ</th></tr>
-  <tr><td nowrap><b>ਰਨਟਾਈਮ</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x, 22.22.2 ਤੋਂ, ਅਤੇ 24.x ਤੋਂ 26.x ਤੱਕ)। Bun 1.4.2 ਨੂੰ ਸਿਰਫ਼ ਕੁਝ ਬਿਲਡ ਸਕ੍ਰਿਪਟ ਚਲਾਉਣ ਅਤੇ ਸਭ ਤੋਂ ਵਧੀਆ ਕੋਸ਼ਿਸ਼ ਵਾਲੇ ਅਨੁਕੂਲਤਾ ਮਾਰਗ ਲਈ ਪਿੰਨ ਕੀਤਾ ਗਿਆ ਹੈ; ਇਹ ਸਮਰਥਿਤ ਰਨਟਾਈਮ ਨਹੀਂ ਹੈ</td></tr>
+  <tr><td nowrap><b>ਰਨਟਾਈਮ</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x, 22.22.2 ਤੋਂ, ਅਤੇ 24.x ਤੋਂ 26.x ਤੱਕ)। Bun 1.4.5 ਨੂੰ ਸਿਰਫ਼ ਕੁਝ ਬਿਲਡ ਸਕ੍ਰਿਪਟ ਚਲਾਉਣ ਅਤੇ ਸਭ ਤੋਂ ਵਧੀਆ ਕੋਸ਼ਿਸ਼ ਵਾਲੇ ਅਨੁਕੂਲਤਾ ਮਾਰਗ ਲਈ ਪਿੰਨ ਕੀਤਾ ਗਿਆ ਹੈ; ਇਹ ਸਮਰਥਿਤ ਰਨਟਾਈਮ ਨਹੀਂ ਹੈ</td></tr>
   <tr><td nowrap><b>ਭਾਸ਼ਾ</b></td><td>ਐਪ ਅਤੇ ਸਟ੍ਰੀਮਿੰਗ ਇੰਜਣ ਲਈ TypeScript 6 (<code>src/</code> ਅਤੇ <code>open-sse/</code>); <code>omniroute</code> CLI, <code>bin/</code> ਵਿੱਚ, ES-module JavaScript ਹੈ</td></tr>
   <tr><td nowrap><b>ਫ੍ਰੇਮਵਰਕ</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, ਵਿਕਰੇਤਾ ਵੱਲੋਂ ਸ਼ਾਮਲ Keak CI UI Kit (<code>packages/ui-kit</code>) ਦੇ ਨਾਲ</td></tr>
-  <tr><td nowrap><b>ਡੇਟਾਬੇਸ</b></td><td>better-sqlite3 ਰਾਹੀਂ WAL ਜਰਨਲਿੰਗ ਵਾਲਾ SQLite, ਡਰਾਈਵਰ ਫਾਲਬੈਕ ਲੜੀ ਦੇ ਨਾਲ — <code>src/lib/db/</code> ਵਿੱਚ 178 ਮੋਡੀਊਲ, 281 ਮਾਈਗ੍ਰੇਸ਼ਨ</td></tr>
+  <tr><td nowrap><b>ਡੇਟਾਬੇਸ</b></td><td>better-sqlite3 ਰਾਹੀਂ WAL ਜਰਨਲਿੰਗ ਵਾਲਾ SQLite, ਡਰਾਈਵਰ ਫਾਲਬੈਕ ਚੇਨ ਸਮੇਤ — <code>src/lib/db/</code> ਵਿੱਚ 178 ਮੋਡੀਊਲ, 281 ਮਾਈਗ੍ਰੇਸ਼ਨ</td></tr>
   <tr><td nowrap><b>ਮੈਮੋਰੀ</b></td><td>SQLite FTS5 ਫੁੱਲ-ਟੈਕਸਟ ਖੋਜ + ਟਾਈਪ ਕੀਤੇ ਡਿਕੇਅ ਵਾਲੇ int8-ਕਵਾਂਟਾਈਜ਼ਡ ਵੈਕਟਰ ਐਂਬੈਡਿੰਗ; ਵਿਕਲਪਿਕ Qdrant</td></tr>
   <tr><td nowrap><b>ਸਕੀਮਾ</b></td><td>Zod 4 — API ਕਾਂਟ੍ਰੈਕਟ ਅਤੇ MCP ਟੂਲ ਇਨਪੁੱਟ/ਆਉਟਪੁੱਟ ਵੈਧਤਾ ਜਾਂਚ</td></tr>
-  <tr><td nowrap><b>ਪ੍ਰੋਟੋਕੋਲ</b></td><td>MCP (stdio / SSE / Streamable HTTP, 110 ਟੂਲ) + A2A v0.3 (JSON-RPC 2.0 + SSE), A2A v1.0 ਕਲਾਇੰਟ ਅਨੁਕੂਲਤਾ ਦੇ ਨਾਲ</td></tr>
+  <tr><td nowrap><b>ਪ੍ਰੋਟੋਕੋਲ</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129 ਟੂਲ) + A2A v0.3 (JSON-RPC 2.0 + SSE), A2A v1.0 ਕਲਾਇੰਟ ਅਨੁਕੂਲਤਾ ਦੇ ਨਾਲ</td></tr>
   <tr><td nowrap><b>ਸਟ੍ਰੀਮਿੰਗ</b></td><td>Server-Sent Events (SSE) + WebSocket ਬ੍ਰਿਜ (<code>/v1/ws</code>)</td></tr>
   <tr><td nowrap><b>ਕੰਪ੍ਰੈਸ਼ਨ</b></td><td>15 ਬਿਲਟ-ਇਨ ਇੰਜਣ, ਜਿਨ੍ਹਾਂ ਵਿੱਚ RTK, Caveman, LLMLingua-2 (ਮੂਲ ਰੂਪ ਵਿੱਚ ONNX, TinyBERT), headroom ਅਤੇ OmniGlyph ਸ਼ਾਮਲ ਹਨ</td></tr>
   <tr><td nowrap><b>ਪ੍ਰਮਾਣੀਕਰਨ ਅਤੇ ਸੁਰੱਖਿਆ</b></td><td>OAuth 2.0 (PKCE) + JWT + API keys + MCP scoped auth · ਵਿਕਲਪਿਕ Entra ID, OIDC ਅਤੇ TOTP ਸਾਈਨ-ਇਨ · ਸਟੋਰੇਜ ਦੌਰਾਨ AES-256-GCM · DOMPurify</td></tr>
@@ -1423,372 +1498,402 @@ Linux/systemd Quadlet ਸੈਟਅੱਪ।
 
 <br/>
 
+<a id="documentation"></a>
+
 ## ਦਸਤਾਵੇਜ਼
 
-ਅਨੁਵਾਦਾਂ ਤੋਂ ਇਲਾਵਾ [`docs/`](docs/) ਵਿੱਚ ਮੌਜੂਦ ਹਰ Markdown ਫ਼ਾਈਲ ਹੇਠਾਂ ਲਿੰਕ ਕੀਤੀ ਗਈ ਹੈ, ਨਾਲ ਹੀ ਰਿਪੋਜ਼ਟਰੀ ਵਿੱਚ ਹੋਰ ਥਾਵਾਂ ’ਤੇ ਮੌਜੂਦ ਦਸਤਾਵੇਜ਼ ਵੀ (contributing guide, changelog, package READMEs, OpenAPI ਫ਼ਾਈਲ)। ਖੋਜਯੋਗ ਇੰਡੈਕਸ [`docs/README.md`](docs/README.md) ਹੈ। 66 ਭਾਸ਼ਾਵਾਂ ਵਿੱਚ ਅਨੁਵਾਦ [`docs/i18n/`](docs/i18n/README.md) ਵਿੱਚ ਹਨ।
+ਅਨੁਵਾਦਾਂ ਤੋਂ ਇਲਾਵਾ [`docs/`](docs/) ਵਿੱਚ ਮੌਜੂਦ ਹਰ Markdown ਫ਼ਾਈਲ ਹੇਠਾਂ ਲਿੰਕ ਕੀਤੀ ਗਈ ਹੈ, ਨਾਲ ਹੀ ਰਿਪੋਜ਼ਟਰੀ ਵਿੱਚ ਹੋਰ ਥਾਵਾਂ ’ਤੇ ਮੌਜੂਦ ਦਸਤਾਵੇਜ਼ ਵੀ (contributing guide, changelog, package READMEs, OpenAPI ਫ਼ਾਈਲ)। ਖੋਜਯੋਗ ਇੰਡੈਕਸ [`docs/README.md`](../../README.md) ਹੈ। 66 ਭਾਸ਼ਾਵਾਂ ਵਿੱਚ ਅਨੁਵਾਦ [`docs/i18n/`](../README.md) ਵਿੱਚ ਹਨ।
 
-| ਜੇ ਤੁਸੀਂ…                                                         | <img width="2000" height="0" alt=""> ਪਹਿਲਾਂ ਪੜ੍ਹੋ          | ਫਿਰ ਵੇਖੋ                         |
-| ----------------------------------------------------------------- | ---------------------------------------------------------- | -------------------------------- |
-| OmniRoute ਲਈ ਨਵੇਂ ਹੋ                                              | [ਦਸਤਾਵੇਜ਼ ਇੰਡੈਕਸ](docs/README.md)                          | [13 ਦਸਤਾਵੇਜ਼](#docs-start)       |
-| ਸਰਵਰ ਡਿਪਲੌਇ ਜਾਂ ਚਲਾ ਰਹੇ ਹੋ                                        | [Docker ਗਾਈਡ](docs/guides/DOCKER_GUIDE.md)                 | [24 ਦਸਤਾਵੇਜ਼](#docs-deploy)      |
-| ਬੇਨਤੀਆਂ ਨੂੰ ਕਿਵੇਂ ਰੂਟ ਕੀਤਾ ਜਾਂਦਾ ਹੈ, ਇਹ ਨਿਯੰਤਰਿਤ ਕਰਨਾ ਚਾਹੁੰਦੇ ਹੋ  | [Auto-Combo ਇੰਜਣ](docs/routing/AUTO-COMBO.md)              | [20 ਦਸਤਾਵੇਜ਼](#docs-routing)     |
-| ਖ਼ਰਚ ਅਤੇ ਕੋਟਾ ਟ੍ਰੈਕ ਕਰਨਾ ਚਾਹੁੰਦੇ ਹੋ                               | [ਖ਼ਰਚ ਅਤੇ Spend ਟ੍ਰੈਕਿੰਗ](docs/guides/COST_TRACKING.md)    | [10 ਦਸਤਾਵੇਜ਼](#docs-usage)       |
-| ਕਿਸੇ ਖ਼ਾਸ ਪ੍ਰੋਵਾਈਡਰ ਨਾਲ ਕਨੈਕਟ ਕਰ ਰਹੇ ਹੋ                           | [ਪ੍ਰੋਵਾਈਡਰ ਰੈਫ਼ਰੈਂਸ](docs/reference/PROVIDER_REFERENCE.md) | [33 ਦਸਤਾਵੇਜ਼](#docs-providers)   |
-| ਟੋਕਨ ਬਚਾਉਣਾ ਜਾਂ ਸੰਦਰਭ ਜੋੜਨਾ ਚਾਹੁੰਦੇ ਹੋ                            | [ਕੰਪ੍ਰੈਸ਼ਨ ਗਾਈਡ](docs/compression/COMPRESSION_GUIDE.md)    | [11 ਦਸਤਾਵੇਜ਼](#docs-compression) |
-| ਕੋਈ ਕੋਡਿੰਗ ਟੂਲ ਜਾਂ omniroute CLI ਵਰਤਦੇ ਹੋ                         | [CLI ਇੰਟੀਗ੍ਰੇਸ਼ਨ](docs/guides/CLI-INTEGRATIONS.md)         | [17 ਦਸਤਾਵੇਜ਼](#docs-cli)         |
-| API ਦੇ ਆਧਾਰ ’ਤੇ ਬਣਾ ਰਹੇ ਹੋ                                        | [API ਰੈਫ਼ਰੈਂਸ](docs/reference/API_REFERENCE.md)            | [17 ਦਸਤਾਵੇਜ਼](#docs-api)         |
+| ਜੇ ਤੁਸੀਂ…                                              | <img width="2000" height="0" alt=""> ਪਹਿਲਾਂ ਪੜ੍ਹੋ           | ਫਿਰ ਵੇਖੋ                         |
+| --------------------------------------------------- | -------------------------------------------------------- | ------------------------------ |
+| OmniRoute ਲਈ ਨਵੇਂ ਹੋ                                   | [ਦਸਤਾਵੇਜ਼ ਇੰਡੈਕਸ](../../README.md)                           | [13 ਦਸਤਾਵੇਜ਼](#docs-start)       |
+| ਸਰਵਰ ਡਿਪਲੌਇ ਜਾਂ ਚਲਾ ਰਹੇ ਹੋ                              | [Docker ਗਾਈਡ](docs/guides/DOCKER_GUIDE.md)               | [24 ਦਸਤਾਵੇਜ਼](#docs-deploy)      |
+| ਬੇਨਤੀਆਂ ਨੂੰ ਕਿਵੇਂ ਰੂਟ ਕੀਤਾ ਜਾਂਦਾ ਹੈ, ਇਹ ਨਿਯੰਤਰਿਤ ਕਰਨਾ ਚਾਹੁੰਦੇ ਹੋ  | [Auto-Combo ਇੰਜਣ](docs/routing/AUTO-COMBO.md)             | [20 ਦਸਤਾਵੇਜ਼](#docs-routing)     |
+| ਖ਼ਰਚ ਅਤੇ ਕੋਟਾ ਟ੍ਰੈਕ ਕਰਨਾ ਚਾਹੁੰਦੇ ਹੋ                          | [ਖ਼ਰਚ ਅਤੇ Spend ਟ੍ਰੈਕਿੰਗ](docs/guides/COST_TRACKING.md)       | [10 ਦਸਤਾਵੇਜ਼](#docs-usage)       |
+| ਕਿਸੇ ਖ਼ਾਸ ਪ੍ਰੋਵਾਈਡਰ ਨਾਲ ਕਨੈਕਟ ਕਰ ਰਹੇ ਹੋ                    | [ਪ੍ਰੋਵਾਈਡਰ ਰੈਫ਼ਰੈਂਸ](docs/reference/PROVIDER_REFERENCE.md)     | [33 ਦਸਤਾਵੇਜ਼](#docs-providers)   |
+| ਟੋਕਨ ਬਚਾਉਣਾ ਜਾਂ ਸੰਦਰਭ ਜੋੜਨਾ ਚਾਹੁੰਦੇ ਹੋ                      | [ਕੰਪ੍ਰੈਸ਼ਨ ਗਾਈਡ](docs/compression/COMPRESSION_GUIDE.md)      | [11 ਦਸਤਾਵੇਜ਼](#docs-compression) |
+| ਕੋਈ ਕੋਡਿੰਗ ਟੂਲ ਜਾਂ omniroute CLI ਵਰਤਦੇ ਹੋ                  | [CLI ਇੰਟੀਗ੍ਰੇਸ਼ਨ](docs/guides/CLI-INTEGRATIONS.md)           | [17 ਦਸਤਾਵੇਜ਼](#docs-cli)         |
+| API ਦੇ ਆਧਾਰ ’ਤੇ ਬਣਾ ਰਹੇ ਹੋ                              | [API ਰੈਫ਼ਰੈਂਸ](docs/reference/API_REFERENCE.md)              | [17 ਦਸਤਾਵੇਜ਼](#docs-api)         |
 | OmniRoute ਨੂੰ ਵਧਾਉਣਾ ਜਾਂ ਇਸ ਦੇ ਟ੍ਰੈਫ਼ਿਕ ’ਤੇ ਨਜ਼ਰ ਰੱਖਣਾ ਚਾਹੁੰਦੇ ਹੋ | [ਪਲੱਗਇਨ ਮਾਰਕੀਟਪਲੇਸ](docs/frameworks/PLUGIN_MARKETPLACE.md) | [16 ਦਸਤਾਵੇਜ਼](#docs-extend)      |
-| ਅੱਪਸਟ੍ਰੀਮ ਟ੍ਰੈਫ਼ਿਕ ਨੂੰ ਪ੍ਰਾਕਸੀ ਰਾਹੀਂ ਰੂਟ ਕਰਦੇ ਹੋ                  | [ਪ੍ਰਾਕਸੀ ਗਾਈਡ](docs/ops/PROXY_GUIDE.md)                    | [6 ਦਸਤਾਵੇਜ਼](#docs-network)      |
-| ਸੁਰੱਖਿਆ ਦੀ ਸਮੀਖਿਆ ਕਰ ਰਹੇ ਹੋ                                       | [ਸੁਰੱਖਿਆ ਨੀਤੀ](SECURITY.md)                                | [17 ਦਸਤਾਵੇਜ਼](#docs-security)    |
-| ਕੋਡ ਨੂੰ ਸਮਝਣਾ ਚਾਹੁੰਦੇ ਹੋ                                          | [ਆਰਕੀਟੈਕਚਰ](docs/architecture/ARCHITECTURE.md)             | [10 ਦਸਤਾਵੇਜ਼](#docs-internals)   |
-| ਯੋਗਦਾਨ ਪਾਉਣਾ ਚਾਹੁੰਦੇ ਹੋ                                           | [ਯੋਗਦਾਨ](CONTRIBUTING.md)                                  | [25 ਦਸਤਾਵੇਜ਼](#docs-project)     |
-| ਐਸੈੱਟ ਨੋਟਸ ਲੱਭ ਰਹੇ ਹੋ                                             | [ਫ਼ਲੈਗ ਆਈਕਨ](docs/assets/flags/README.md)                  | [1 ਦਸਤਾਵੇਜ਼](#docs-records)      |
+| ਅੱਪਸਟ੍ਰੀਮ ਟ੍ਰੈਫ਼ਿਕ ਨੂੰ ਪ੍ਰਾਕਸੀ ਰਾਹੀਂ ਰੂਟ ਕਰਦੇ ਹੋ                | [ਪ੍ਰਾਕਸੀ ਗਾਈਡ](docs/ops/PROXY_GUIDE.md)                   | [6 ਦਸਤਾਵੇਜ਼](#docs-network)      |
+| ਸੁਰੱਖਿਆ ਦੀ ਸਮੀਖਿਆ ਕਰ ਰਹੇ ਹੋ                             | [ਸੁਰੱਖਿਆ ਨੀਤੀ](SECURITY.md)                                | [17 ਦਸਤਾਵੇਜ਼](#docs-security)    |
+| ਕੋਡ ਨੂੰ ਸਮਝਣਾ ਚਾਹੁੰਦੇ ਹੋ                                   | [ਆਰਕੀਟੈਕਚਰ](docs/architecture/ARCHITECTURE.md)            | [10 ਦਸਤਾਵੇਜ਼](#docs-internals)   |
+| ਯੋਗਦਾਨ ਪਾਉਣਾ ਚਾਹੁੰਦੇ ਹੋ                                  | [ਯੋਗਦਾਨ](CONTRIBUTING.md)                                 | [25 ਦਸਤਾਵੇਜ਼](#docs-project)     |
+| ਐਸੈੱਟ ਨੋਟਸ ਲੱਭ ਰਹੇ ਹੋ                                     | [ਫ਼ਲੈਗ ਆਈਕਨ](../../assets/flags/README.md)                 | [1 ਦਸਤਾਵੇਜ਼](#docs-records)      |
 
 <a id="docs-start"></a>
+
+<a id="if-you-are-new-to-omniroute"></a>
 
 ### ਜੇ ਤੁਸੀਂ OmniRoute ਲਈ ਨਵੇਂ ਹੋ
 
 ਇੰਸਟਾਲ ਕਰੋ, ਪਹਿਲੇ ਪ੍ਰੋਵਾਈਡਰ ਨਾਲ ਕਨੈਕਟ ਕਰੋ ਅਤੇ ਡੈਸ਼ਬੋਰਡ ਬਾਰੇ ਜਾਣੋ। ਵਿਸ਼ਾ: **ਸ਼ੁਰੂਆਤ ਕਰਨਾ**।
 
-| ਦਸਤਾਵੇਜ਼                                                        | <img width="2000" height="0" alt=""> ਇਹ ਕਿਸ ਸਵਾਲ ਦਾ ਜਵਾਬ ਦਿੰਦਾ ਹੈ                    | ਫ਼ਾਈਲ                                      |
-| --------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------ |
-| [ਦਸਤਾਵੇਜ਼ ਇੰਡੈਕਸ](docs/README.md)                               | ਪੂਰੇ ਦਸਤਾਵੇਜ਼ ਸੈੱਟ ਦਾ ਨੈਵੀਗੇਟ ਕੀਤਾ ਜਾ ਸਕਣ ਵਾਲਾ ਇੰਡੈਕਸ, ਉਦੇਸ਼ ਅਨੁਸਾਰ ਸਮੂਹਬੱਧ          | `docs/README.md`                           |
-| [ਤੁਰੰਤ ਸ਼ੁਰੂਆਤ ਗਾਈਡ](docs/getting-started/QUICK-START.md)       | ਇੰਸਟਾਲ ਕਰੋ, ਯੋਗ ਪ੍ਰੋਵਾਈਡਰ ਨਾਲ ਕਨੈਕਟ ਕਰੋ ਅਤੇ ਆਪਣੀ IDE ਨੂੰ OmniRoute ਵੱਲ ਨਿਰਦੇਸ਼ਿਤ ਕਰੋ | `docs/getting-started/QUICK-START.md`      |
-| [ਪ੍ਰੋਵਾਈਡਰ ਗਾਈਡ](docs/getting-started/PROVIDERS-GUIDE.md)       | ਪ੍ਰੋਵਾਈਡਰ ਕੀ ਹੁੰਦਾ ਹੈ ਅਤੇ AI ਮਾਡਲਾਂ ਨੂੰ OmniRoute ਨਾਲ ਕਿਵੇਂ ਕਨੈਕਟ ਕਰਨਾ ਹੈ            | `docs/getting-started/PROVIDERS-GUIDE.md`  |
-| [ਮੁਫ਼ਤ ਟੀਅਰ ਗਾਈਡ](docs/getting-started/FREE-TIERS-GUIDE.md)     | ਪ੍ਰੋਵਾਈਡਰ ਦੀ ਮੁਫ਼ਤ ਪਹੁੰਚ ਕਿਵੇਂ ਕੰਮ ਕਰਦੀ ਹੈ ਅਤੇ ਇਸਨੂੰ ਜ਼ਿੰਮੇਵਾਰੀ ਨਾਲ ਕਿਵੇਂ ਜੋੜਨਾ ਹੈ   | `docs/getting-started/FREE-TIERS-GUIDE.md` |
-| [Auto-Combo ਗਾਈਡ](docs/getting-started/AUTO-COMBO-GUIDE.md)     | ਹਰ ਬੇਨਤੀ ਲਈ ਮਾਡਲ ਚੁਣਨ ਦੀ ਜ਼ਿੰਮੇਵਾਰੀ OmniRoute ਨੂੰ ਦੇਣ ਬਾਰੇ ਸ਼ੁਰੂਆਤੀ ਜਾਣ-ਪਛਾਣ         | `docs/getting-started/AUTO-COMBO-GUIDE.md` |
-| [ਵੈੱਬ ਕੁਕੀ ਪ੍ਰੋਵਾਈਡਰ](docs/getting-started/WEB-COOKIE-GUIDE.md) | API key ਦੀ ਬਜਾਏ ਆਪਣੇ ਮੌਜੂਦਾ ਬ੍ਰਾਊਜ਼ਰ ਸੈਸ਼ਨ ਰਾਹੀਂ AI ਸੇਵਾ ਦੀ ਵਰਤੋਂ ਕਰੋ                | `docs/getting-started/WEB-COOKIE-GUIDE.md` |
-| [Self-Host ਗਾਈਡ](docs/getting-started/SELF_HOST_GUIDE.md)       | Docker Compose ਨਾਲ ਪੰਜ ਮਿੰਟਾਂ ਵਿੱਚ self-hosted ਡਿਪਲੌਇਮੈਂਟ                            | `docs/getting-started/SELF_HOST_GUIDE.md`  |
-| [ਯੂਜ਼ਰ ਗਾਈਡ](docs/guides/USER_GUIDE.md)                         | ਪ੍ਰੋਵਾਈਡਰ, ਕੰਬੋ, CLI ਇੰਟੀਗ੍ਰੇਸ਼ਨ ਅਤੇ ਡਿਪਲੌਇਮੈਂਟ                                      | `docs/guides/USER_GUIDE.md`                |
-| [ਸੈੱਟਅੱਪ ਗਾਈਡ](docs/guides/SETUP_GUIDE.md)                      | ਹਰ ਇੰਸਟਾਲ ਵਿਧੀ, CLI ਟੂਲ ਕਨਫ਼ਿਗਰੇਸ਼ਨ, MCP/A2A ਸੈੱਟਅੱਪ ਅਤੇ ਟਾਈਮਆਊਟ ਟਿਊਨਿੰਗ             | `docs/guides/SETUP_GUIDE.md`               |
-| [ਫ਼ੀਚਰ ਗੈਲਰੀ](docs/guides/FEATURES.md)                          | ਡੈਸ਼ਬੋਰਡ ਦੇ ਹਰ ਭਾਗ ਦਾ ਦ੍ਰਿਸ਼ਟੀਗਤ ਦੌਰਾ                                                | `docs/guides/FEATURES.md`                  |
-| [ਟੀਅਰ](docs/guides/TIERS.md)                                    | ਰੂਟਿੰਗ ਲਈ ਪ੍ਰੋਵਾਈਡਰਾਂ ਨੂੰ ਤਿੰਨ ਆਰਥਿਕ ਟੀਅਰਾਂ ਵਿੱਚ ਕਿਵੇਂ ਸਮੂਹਬੱਧ ਕੀਤਾ ਜਾਂਦਾ ਹੈ         | `docs/guides/TIERS.md`                     |
-| [ਸਮੱਸਿਆ-ਨਿਵਾਰਣ](docs/guides/TROUBLESHOOTING.md)                 | ਆਮ ਸਮੱਸਿਆਵਾਂ ਅਤੇ ਉਨ੍ਹਾਂ ਦੇ ਹੱਲ, ਇੰਸਟਾਲ ਚੇਤਾਵਨੀਆਂ ਸਮੇਤ                                | `docs/guides/TROUBLESHOOTING.md`           |
-| [ਅਣਇੰਸਟਾਲ ਗਾਈਡ](docs/guides/UNINSTALL.md)                       | ਹਰ ਇੰਸਟਾਲ ਵਿਧੀ ਲਈ ਸਾਫ਼-ਸੁਥਰੀ ਹਟਾਉਣ ਪ੍ਰਕਿਰਿਆ                                          | `docs/guides/UNINSTALL.md`                 |
+| ਦਸਤਾਵੇਜ਼                                                      | <img width="2000" height="0" alt=""> ਇਹ ਕਿਸ ਸਵਾਲ ਦਾ ਜਵਾਬ ਦਿੰਦਾ ਹੈ        | ਫ਼ਾਈਲ                                       |
+| ----------------------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------ |
+| [ਦਸਤਾਵੇਜ਼ ਇੰਡੈਕਸ](../../README.md)                              | ਪੂਰੇ ਦਸਤਾਵੇਜ਼ ਸੈੱਟ ਦਾ ਨੈਵੀਗੇਟ ਕੀਤਾ ਜਾ ਸਕਣ ਵਾਲਾ ਇੰਡੈਕਸ, ਉਦੇਸ਼ ਅਨੁਸਾਰ ਸਮੂਹਬੱਧ           | `docs/README.md`                           |
+| [ਤੁਰੰਤ ਸ਼ੁਰੂਆਤ ਗਾਈਡ](docs/getting-started/QUICK-START.md)        | ਇੰਸਟਾਲ ਕਰੋ, ਯੋਗ ਪ੍ਰੋਵਾਈਡਰ ਨਾਲ ਕਨੈਕਟ ਕਰੋ ਅਤੇ ਆਪਣੀ IDE ਨੂੰ OmniRoute ਵੱਲ ਨਿਰਦੇਸ਼ਿਤ ਕਰੋ | `docs/getting-started/QUICK-START.md`      |
+| [ਪ੍ਰੋਵਾਈਡਰ ਗਾਈਡ](docs/getting-started/PROVIDERS-GUIDE.md)     | ਪ੍ਰੋਵਾਈਡਰ ਕੀ ਹੁੰਦਾ ਹੈ ਅਤੇ AI ਮਾਡਲਾਂ ਨੂੰ OmniRoute ਨਾਲ ਕਿਵੇਂ ਕਨੈਕਟ ਕਰਨਾ ਹੈ           | `docs/getting-started/PROVIDERS-GUIDE.md`  |
+| [ਮੁਫ਼ਤ ਟੀਅਰ ਗਾਈਡ](docs/getting-started/FREE-TIERS-GUIDE.md)   | ਪ੍ਰੋਵਾਈਡਰ ਦੀ ਮੁਫ਼ਤ ਪਹੁੰਚ ਕਿਵੇਂ ਕੰਮ ਕਰਦੀ ਹੈ ਅਤੇ ਇਸਨੂੰ ਜ਼ਿੰਮੇਵਾਰੀ ਨਾਲ ਕਿਵੇਂ ਜੋੜਨਾ ਹੈ         | `docs/getting-started/FREE-TIERS-GUIDE.md` |
+| [Auto-Combo ਗਾਈਡ](docs/getting-started/AUTO-COMBO-GUIDE.md) | ਹਰ ਬੇਨਤੀ ਲਈ ਮਾਡਲ ਚੁਣਨ ਦੀ ਜ਼ਿੰਮੇਵਾਰੀ OmniRoute ਨੂੰ ਦੇਣ ਬਾਰੇ ਸ਼ੁਰੂਆਤੀ ਜਾਣ-ਪਛਾਣ       | `docs/getting-started/AUTO-COMBO-GUIDE.md` |
+| [ਵੈੱਬ ਕੁਕੀ ਪ੍ਰੋਵਾਈਡਰ](docs/getting-started/WEB-COOKIE-GUIDE.md)  | API key ਦੀ ਬਜਾਏ ਆਪਣੇ ਮੌਜੂਦਾ ਬ੍ਰਾਊਜ਼ਰ ਸੈਸ਼ਨ ਰਾਹੀਂ AI ਸੇਵਾ ਦੀ ਵਰਤੋਂ ਕਰੋ              | `docs/getting-started/WEB-COOKIE-GUIDE.md` |
+| [Self-Host ਗਾਈਡ](../../getting-started/SELF_HOST_GUIDE.md)  | Docker Compose ਨਾਲ ਪੰਜ ਮਿੰਟਾਂ ਵਿੱਚ self-hosted ਡਿਪਲੌਇਮੈਂਟ                     | `docs/getting-started/SELF_HOST_GUIDE.md`  |
+| [ਯੂਜ਼ਰ ਗਾਈਡ](docs/guides/USER_GUIDE.md)                       | ਪ੍ਰੋਵਾਈਡਰ, ਕੰਬੋ, CLI ਇੰਟੀਗ੍ਰੇਸ਼ਨ ਅਤੇ ਡਿਪਲੌਇਮੈਂਟ                                    | `docs/guides/USER_GUIDE.md`                |
+| [ਸੈੱਟਅੱਪ ਗਾਈਡ](docs/guides/SETUP_GUIDE.md)                     | ਹਰ ਇੰਸਟਾਲ ਵਿਧੀ, CLI ਟੂਲ ਕਨਫ਼ਿਗਰੇਸ਼ਨ, MCP/A2A ਸੈੱਟਅੱਪ ਅਤੇ ਟਾਈਮਆਊਟ ਟਿਊਨਿੰਗ         | `docs/guides/SETUP_GUIDE.md`               |
+| [ਫ਼ੀਚਰ ਗੈਲਰੀ](docs/guides/FEATURES.md)                        | ਡੈਸ਼ਬੋਰਡ ਦੇ ਹਰ ਭਾਗ ਦਾ ਦ੍ਰਿਸ਼ਟੀਗਤ ਦੌਰਾ                                         | `docs/guides/FEATURES.md`                  |
+| [ਟੀਅਰ](docs/guides/TIERS.md)                                | ਰੂਟਿੰਗ ਲਈ ਪ੍ਰੋਵਾਈਡਰਾਂ ਨੂੰ ਤਿੰਨ ਆਰਥਿਕ ਟੀਅਰਾਂ ਵਿੱਚ ਕਿਵੇਂ ਸਮੂਹਬੱਧ ਕੀਤਾ ਜਾਂਦਾ ਹੈ           | `docs/guides/TIERS.md`                     |
+| [ਸਮੱਸਿਆ-ਨਿਵਾਰਣ](docs/guides/TROUBLESHOOTING.md)              | ਆਮ ਸਮੱਸਿਆਵਾਂ ਅਤੇ ਉਨ੍ਹਾਂ ਦੇ ਹੱਲ, ਇੰਸਟਾਲ ਚੇਤਾਵਨੀਆਂ ਸਮੇਤ                             | `docs/guides/TROUBLESHOOTING.md`           |
+| [ਅਣਇੰਸਟਾਲ ਗਾਈਡ](docs/guides/UNINSTALL.md)                    | ਹਰ ਇੰਸਟਾਲ ਵਿਧੀ ਲਈ ਸਾਫ਼-ਸੁਥਰੀ ਹਟਾਉਣ ਪ੍ਰਕਿਰਿਆ                                | `docs/guides/UNINSTALL.md`                 |
 
 <a id="docs-deploy"></a>
+
+<a id="if-you-are-deploying-or-operating-a-server"></a>
 
 ### ਜੇ ਤੁਸੀਂ ਸਰਵਰ ਡਿਪਲੌਇ ਜਾਂ ਚਲਾ ਰਹੇ ਹੋ
 
 ਲੈਪਟਾਪ, VPS, ਕੰਟੇਨਰ ਪਲੇਟਫਾਰਮ ਜਾਂ ਫ਼ੋਨ ਉੱਤੇ OmniRoute ਚਲਾਓ ਅਤੇ ਇਸਨੂੰ ਕੌਂਫ਼ਿਗਰ ਕਰੋ। ਵਿਸ਼ਾ: **ਇੰਸਟਾਲ, ਡਿਪਲੌਇ ਅਤੇ ਕੌਂਫ਼ਿਗਰ ਕਰੋ**।
 
-| <img width="2000" height="0" alt=""> ਦਸਤਾਵੇਜ਼                       | ਇਹ ਕਿਸ ਸਵਾਲ ਦਾ ਜਵਾਬ ਦਿੰਦਾ ਹੈ                                                             | ਫ਼ਾਈਲ                                     |
-| ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ----------------------------------------- |
-| [Docker ਗਾਈਡ](docs/guides/DOCKER_GUIDE.md)                          | Docker ਚਲਾਉਣਾ, Compose ਪ੍ਰੋਫ਼ਾਈਲਾਂ, Caddy HTTPS, ਟਨਲ ਅਤੇ ਇਮੇਜ ਟੈਗ                        | `docs/guides/DOCKER_GUIDE.md`             |
-| [Podman ਗਾਈਡ](contrib/podman/README.md)                             | Podman compose ਅਤੇ Quadlet systemd ਇੰਟੀਗ੍ਰੇਸ਼ਨ, SELinux ਨੋਟਸ                             | `contrib/podman/README.md`                |
-| [Headless Linux VPS ਬੰਡਲ](contrib/vps/README.md)                    | ਡੈਸਕਟਾਪ ਤੋਂ ਬਿਨਾਂ Linux VPS ਉੱਤੇ ਪ੍ਰਕਾਸ਼ਿਤ ਸਰਵਰ ਇਮੇਜ ਚਲਾਉਣਾ                              | `contrib/vps/README.md`                   |
-| [Windows ਸਹਾਇਕ](contrib/windows/README.md)                          | Windows ਸਰੋਤ ਚੈੱਕਆਉਟ ਤੋਂ OmniRoute ਚਲਾਉਣ ਲਈ ਡਬਲ-ਕਲਿੱਕ ਸਕ੍ਰਿਪਟਾਂ                          | `contrib/windows/README.md`               |
-| [VM ਡਿਪਲੌਇਮੈਂਟ](docs/ops/VM_DEPLOYMENT_GUIDE.md)                    | VM + nginx + Cloudflare ਡਿਪਲੌਇਮੈਂਟ, ਸ਼ੁਰੂ ਤੋਂ ਅੰਤ ਤੱਕ                                    | `docs/ops/VM_DEPLOYMENT_GUIDE.md`         |
-| [Fly.io ਡਿਪਲੌਇਮੈਂਟ](docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md)            | ਸਥਾਈ ਸਟੋਰੇਜ ਨਾਲ Fly.io ਉੱਤੇ ਡਿਪਲੌਇ ਕਰੋ                                                   | `docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md`     |
-| [Kubernetes ਡਿਪਲੌਇਮੈਂਟ](docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md)    | k3s ਅਤੇ k8s ਲਈ Kustomize ਓਵਰਲੇਅ, ਨਾਲ ਹੀ ਇੱਕ Helm ਚਾਰਟ                                    | `docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md` |
-| [Headless ਮੋਡ](docs/guides/HEADLESS.md)                             | ਡੈਸ਼ਬੋਰਡ ਤੋਂ ਬਿਨਾਂ ਸਿਰਫ਼ `/v1/*` ਪ੍ਰੌਕਸੀ ਚਲਾਉਣਾ                                          | `docs/guides/HEADLESS.md`                 |
-| [Electron ਡੈਸਕਟਾਪ ਗਾਈਡ](docs/guides/ELECTRON_GUIDE.md)              | Windows, macOS ਅਤੇ Linux ਲਈ ਡੈਸਕਟਾਪ ਐਪ                                                   | `docs/guides/ELECTRON_GUIDE.md`           |
-| [Electron ਐਪ ਸਰੋਤ](electron/README.md)                              | ਡੈਸਕਟਾਪ ਰੈਪਰ ਕਿਵੇਂ ਬਣਾਇਆ ਅਤੇ ਪੈਕੇਜ ਕੀਤਾ ਜਾਂਦਾ ਹੈ                                         | `electron/README.md`                      |
-| [Termux ਗਾਈਡ](docs/guides/TERMUX_GUIDE.md)                          | Android ਉੱਤੇ OmniRoute ਨੂੰ Headless ਸਰਵਰ ਵਜੋਂ ਚਲਾਉਣਾ                                     | `docs/guides/TERMUX_GUIDE.md`             |
-| [PWA ਗਾਈਡ](docs/guides/PWA_GUIDE.md)                                | ਡੈਸ਼ਬੋਰਡ ਨੂੰ Progressive Web App ਵਜੋਂ ਇੰਸਟਾਲ ਕਰਨਾ                                        | `docs/guides/PWA_GUIDE.md`                |
-| [ਲੋਕਲ Ollama + Docker](docs/guides/LOCAL_OLLAMA_DOCKER.md)          | ਹੋਸਟ ਉੱਤੇ ਚੱਲ ਰਹੇ Ollama ਨਾਲ Docker ਵਿੱਚ OmniRoute                                       | `docs/guides/LOCAL_OLLAMA_DOCKER.md`      |
-| [Docker Model Runner](docs/guides/DOCKER_MODEL_RUNNER.md)           | Docker Model Runner ਨੂੰ ਲੋਕਲ ਪ੍ਰੋਵਾਈਡਰ ਵਜੋਂ ਵਰਤਣਾ                                        | `docs/guides/DOCKER_MODEL_RUNNER.md`      |
-| [ਬ੍ਰਾਊਜ਼ਰ-ਲੌਗਇਨ ਕੰਟੇਨਰ](docker/vnc-browser/README.md)               | ਉਹਨਾਂ ਪ੍ਰੋਵਾਈਡਰਾਂ ਲਈ ਅਲੱਗ ਕੀਤਾ ਬ੍ਰਾਊਜ਼ਰ ਜਿਨ੍ਹਾਂ ਨੂੰ ਇੰਟਰਐਕਟਿਵ ਵੈੱਬ ਲੌਗਇਨ ਦੀ ਲੋੜ ਹੁੰਦੀ ਹੈ | `docker/vnc-browser/README.md`            |
-| [ਰਿਮੋਟ ਮੋਡ](docs/guides/REMOTE-MODE.md)                             | ਸਕੋਪ ਕੀਤੇ ਟੋਕਨਾਂ ਨਾਲ ਆਪਣੇ ਲੈਪਟਾਪ CLI ਤੋਂ ਰਿਮੋਟ OmniRoute ਚਲਾਉਣਾ                          | `docs/guides/REMOTE-MODE.md`              |
-| [ਟਨਲ ਗਾਈਡ](docs/ops/TUNNELS_GUIDE.md)                               | ਟਨਲਾਂ ਰਾਹੀਂ ਲੋਕਲ ਸਰਵਰ ਨੂੰ ਜਨਤਕ ਤੌਰ ’ਤੇ ਉਪਲਬਧ ਕਰਵਾਉਣਾ                                     | `docs/ops/TUNNELS_GUIDE.md`               |
-| [Redis ਪ੍ਰੋਡਕਸ਼ਨ ਕੌਂਫ਼ਿਗਰੇਸ਼ਨ](docs/ops/REDIS_PRODUCTION_CONFIG.md) | ਕੈਸ਼ਾਂ, ਅਫ਼ਿਨਿਟੀ ਅਤੇ ਮਲਟੀ-ਇੰਸਟੈਂਸ ਸੈਟਅੱਪਾਂ ਲਈ ਵਿਕਲਪਿਕ Redis                              | `docs/ops/REDIS_PRODUCTION_CONFIG.md`     |
-| [ਡੇਟਾਬੇਸ ਗਾਈਡ](docs/ops/DATABASE_GUIDE.md)                          | ਸਕੀਮਾ, ਮਾਈਗ੍ਰੇਸ਼ਨ ਅਤੇ ਡੇਟਾਬੇਸ ਕਾਰਵਾਈਆਂ                                                   | `docs/ops/DATABASE_GUIDE.md`              |
-| [SQLite ਰਨਟਾਈਮ](docs/ops/SQLITE_RUNTIME.md)                         | ਸਟਾਰਟਅੱਪ ਵੇਲੇ SQLite ਡਰਾਈਵਰ ਕਿਵੇਂ ਹੱਲ ਕੀਤਾ ਜਾਂਦਾ ਹੈ                                      | `docs/ops/SQLITE_RUNTIME.md`              |
-| [ਵਾਤਾਵਰਣ ਵੇਰੀਏਬਲ](docs/reference/ENVIRONMENT.md)                    | ਹਰ `.env` ਵੇਰੀਏਬਲ ਅਤੇ ਇਸਦੀ ਡਿਫ਼ਾਲਟ ਵੈਲਿਊ                                                 | `docs/reference/ENVIRONMENT.md`           |
-| [ਫ਼ੀਚਰ ਫ਼ਲੈਗ](docs/reference/FEATURE_FLAGS.md)                      | ਰਨਟਾਈਮ ਟੌਗਲ ਅਤੇ ਉਨ੍ਹਾਂ ਨੂੰ ਬਦਲਣ ਦਾ ਤਰੀਕਾ                                                 | `docs/reference/FEATURE_FLAGS.md`         |
-| [ਪ੍ਰਬੰਧਨ ਪ੍ਰਮਾਣਿਕਤਾ](docs/guides/MANAGEMENT-AUTH.md)                | ਉਹ ਚਾਰ ਕ੍ਰੈਡੈਂਸ਼ੀਅਲ ਪਰਿਵਾਰ ਜੋ ਪ੍ਰਬੰਧਨ ਰੂਟਾਂ ਨੂੰ ਅਧਿਕਾਰਤ ਕਰ ਸਕਦੇ ਹਨ                       | `docs/guides/MANAGEMENT-AUTH.md`          |
-| [i18n ਗਾਈਡ](docs/guides/I18N.md)                                    | 67-ਭਾਸ਼ਾ ਸਹਾਇਤਾ, ਅਨੁਵਾਦ ਵਰਕਫ਼ਲੋ ਅਤੇ RTL                                                  | `docs/guides/I18N.md`                     |
+| <img width="2000" height="0" alt=""> ਦਸਤਾਵੇਜ਼                    | ਇਹ ਕਿਸ ਸਵਾਲ ਦਾ ਜਵਾਬ ਦਿੰਦਾ ਹੈ                                            | ਫ਼ਾਈਲ                                      |
+| -------------------------------------------------------------- | --------------------------------------------------------------------- | ----------------------------------------- |
+| [Docker ਗਾਈਡ](docs/guides/DOCKER_GUIDE.md)                     | Docker ਚਲਾਉਣਾ, Compose ਪ੍ਰੋਫ਼ਾਈਲਾਂ, Caddy HTTPS, ਟਨਲ ਅਤੇ ਇਮੇਜ ਟੈਗ            | `docs/guides/DOCKER_GUIDE.md`             |
+| [Podman ਗਾਈਡ](../../../contrib/podman/README.md)               | Podman compose ਅਤੇ Quadlet systemd ਇੰਟੀਗ੍ਰੇਸ਼ਨ, SELinux ਨੋਟਸ                | `contrib/podman/README.md`                |
+| [Headless Linux VPS ਬੰਡਲ](../../../contrib/vps/README.md)       | ਡੈਸਕਟਾਪ ਤੋਂ ਬਿਨਾਂ Linux VPS ਉੱਤੇ ਪ੍ਰਕਾਸ਼ਿਤ ਸਰਵਰ ਇਮੇਜ ਚਲਾਉਣਾ                    | `contrib/vps/README.md`                   |
+| [Windows ਸਹਾਇਕ](../../../contrib/windows/README.md)            | Windows ਸਰੋਤ ਚੈੱਕਆਉਟ ਤੋਂ OmniRoute ਚਲਾਉਣ ਲਈ ਡਬਲ-ਕਲਿੱਕ ਸਕ੍ਰਿਪਟਾਂ               | `contrib/windows/README.md`               |
+| [VM ਡਿਪਲੌਇਮੈਂਟ](docs/ops/VM_DEPLOYMENT_GUIDE.md)                  | VM + nginx + Cloudflare ਡਿਪਲੌਇਮੈਂਟ, ਸ਼ੁਰੂ ਤੋਂ ਅੰਤ ਤੱਕ                           | `docs/ops/VM_DEPLOYMENT_GUIDE.md`         |
+| [Fly.io ਡਿਪਲੌਇਮੈਂਟ](docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md)          | ਸਥਾਈ ਸਟੋਰੇਜ ਨਾਲ Fly.io ਉੱਤੇ ਡਿਪਲੌਇ ਕਰੋ                                      | `docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md`     |
+| [Kubernetes ਡਿਪਲੌਇਮੈਂਟ](../../ops/KUBERNETES_DEPLOYMENT_GUIDE.md) | k3s ਅਤੇ k8s ਲਈ Kustomize ਓਵਰਲੇਅ, ਨਾਲ ਹੀ ਇੱਕ Helm ਚਾਰਟ                    | `docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md` |
+| [Headless ਮੋਡ](../../guides/HEADLESS.md)                        | ਡੈਸ਼ਬੋਰਡ ਤੋਂ ਬਿਨਾਂ ਸਿਰਫ਼ `/v1/*` ਪ੍ਰੌਕਸੀ ਚਲਾਉਣਾ                                | `docs/guides/HEADLESS.md`                 |
+| [Electron ਡੈਸਕਟਾਪ ਗਾਈਡ](docs/guides/ELECTRON_GUIDE.md)          | Windows, macOS ਅਤੇ Linux ਲਈ ਡੈਸਕਟਾਪ ਐਪ                                  | `docs/guides/ELECTRON_GUIDE.md`           |
+| [Electron ਐਪ ਸਰੋਤ](../../../electron/README.md)                 | ਡੈਸਕਟਾਪ ਰੈਪਰ ਕਿਵੇਂ ਬਣਾਇਆ ਅਤੇ ਪੈਕੇਜ ਕੀਤਾ ਜਾਂਦਾ ਹੈ                               | `electron/README.md`                      |
+| [Termux ਗਾਈਡ](docs/guides/TERMUX_GUIDE.md)                     | Android ਉੱਤੇ OmniRoute ਨੂੰ Headless ਸਰਵਰ ਵਜੋਂ ਚਲਾਉਣਾ                        | `docs/guides/TERMUX_GUIDE.md`             |
+| [PWA ਗਾਈਡ](docs/guides/PWA_GUIDE.md)                           | ਡੈਸ਼ਬੋਰਡ ਨੂੰ Progressive Web App ਵਜੋਂ ਇੰਸਟਾਲ ਕਰਨਾ                             | `docs/guides/PWA_GUIDE.md`                |
+| [ਲੋਕਲ Ollama + Docker](../../guides/LOCAL_OLLAMA_DOCKER.md)     | ਹੋਸਟ ਉੱਤੇ ਚੱਲ ਰਹੇ Ollama ਨਾਲ Docker ਵਿੱਚ OmniRoute                          | `docs/guides/LOCAL_OLLAMA_DOCKER.md`      |
+| [Docker Model Runner](../../guides/DOCKER_MODEL_RUNNER.md)     | Docker Model Runner ਨੂੰ ਲੋਕਲ ਪ੍ਰੋਵਾਈਡਰ ਵਜੋਂ ਵਰਤਣਾ                            | `docs/guides/DOCKER_MODEL_RUNNER.md`      |
+| [ਬ੍ਰਾਊਜ਼ਰ-ਲੌਗਇਨ ਕੰਟੇਨਰ](../../../docker/vnc-browser/README.md)      | ਉਹਨਾਂ ਪ੍ਰੋਵਾਈਡਰਾਂ ਲਈ ਅਲੱਗ ਕੀਤਾ ਬ੍ਰਾਊਜ਼ਰ ਜਿਨ੍ਹਾਂ ਨੂੰ ਇੰਟਰਐਕਟਿਵ ਵੈੱਬ ਲੌਗਇਨ ਦੀ ਲੋੜ ਹੁੰਦੀ ਹੈ | `docker/vnc-browser/README.md`            |
+| [ਰਿਮੋਟ ਮੋਡ](docs/guides/REMOTE-MODE.md)                          | ਸਕੋਪ ਕੀਤੇ ਟੋਕਨਾਂ ਨਾਲ ਆਪਣੇ ਲੈਪਟਾਪ CLI ਤੋਂ ਰਿਮੋਟ OmniRoute ਚਲਾਉਣਾ                | `docs/guides/REMOTE-MODE.md`              |
+| [ਟਨਲ ਗਾਈਡ](docs/ops/TUNNELS_GUIDE.md)                          | ਟਨਲਾਂ ਰਾਹੀਂ ਲੋਕਲ ਸਰਵਰ ਨੂੰ ਜਨਤਕ ਤੌਰ ’ਤੇ ਉਪਲਬਧ ਕਰਵਾਉਣਾ                         | `docs/ops/TUNNELS_GUIDE.md`               |
+| [Redis ਪ੍ਰੋਡਕਸ਼ਨ ਕੌਂਫ਼ਿਗਰੇਸ਼ਨ](docs/ops/REDIS_PRODUCTION_CONFIG.md)    | ਕੈਸ਼ਾਂ, ਅਫ਼ਿਨਿਟੀ ਅਤੇ ਮਲਟੀ-ਇੰਸਟੈਂਸ ਸੈਟਅੱਪਾਂ ਲਈ ਵਿਕਲਪਿਕ Redis                      | `docs/ops/REDIS_PRODUCTION_CONFIG.md`     |
+| [ਡੇਟਾਬੇਸ ਗਾਈਡ](docs/ops/DATABASE_GUIDE.md)                       | ਸਕੀਮਾ, ਮਾਈਗ੍ਰੇਸ਼ਨ ਅਤੇ ਡੇਟਾਬੇਸ ਕਾਰਵਾਈਆਂ                                       | `docs/ops/DATABASE_GUIDE.md`              |
+| [SQLite ਰਨਟਾਈਮ](docs/ops/SQLITE_RUNTIME.md)                    | ਸਟਾਰਟਅੱਪ ਵੇਲੇ SQLite ਡਰਾਈਵਰ ਕਿਵੇਂ ਹੱਲ ਕੀਤਾ ਜਾਂਦਾ ਹੈ                           | `docs/ops/SQLITE_RUNTIME.md`              |
+| [ਵਾਤਾਵਰਣ ਵੇਰੀਏਬਲ](docs/reference/ENVIRONMENT.md)                | ਹਰ `.env` ਵੇਰੀਏਬਲ ਅਤੇ ਇਸਦੀ ਡਿਫ਼ਾਲਟ ਵੈਲਿਊ                                  | `docs/reference/ENVIRONMENT.md`           |
+| [ਫ਼ੀਚਰ ਫ਼ਲੈਗ](docs/reference/FEATURE_FLAGS.md)                    | ਰਨਟਾਈਮ ਟੌਗਲ ਅਤੇ ਉਨ੍ਹਾਂ ਨੂੰ ਬਦਲਣ ਦਾ ਤਰੀਕਾ                                    | `docs/reference/FEATURE_FLAGS.md`         |
+| [ਪ੍ਰਬੰਧਨ ਪ੍ਰਮਾਣਿਕਤਾ](docs/guides/MANAGEMENT-AUTH.md)              | ਉਹ ਚਾਰ ਕ੍ਰੈਡੈਂਸ਼ੀਅਲ ਪਰਿਵਾਰ ਜੋ ਪ੍ਰਬੰਧਨ ਰੂਟਾਂ ਨੂੰ ਅਧਿਕਾਰਤ ਕਰ ਸਕਦੇ ਹਨ                 | `docs/guides/MANAGEMENT-AUTH.md`          |
+| [i18n ਗਾਈਡ](../../guides/I18N.md)                              | 67-ਭਾਸ਼ਾ ਸਹਾਇਤਾ, ਅਨੁਵਾਦ ਵਰਕਫ਼ਲੋ ਅਤੇ RTL                                    | `docs/guides/I18N.md`                     |
 
 <a id="docs-routing"></a>
+
+<a id="if-you-want-to-control-how-requests-are-routed"></a>
 
 ### ਜੇ ਤੁਸੀਂ ਇਹ ਨਿਯੰਤਰਿਤ ਕਰਨਾ ਚਾਹੁੰਦੇ ਹੋ ਕਿ ਬੇਨਤੀਆਂ ਕਿਵੇਂ ਰੂਟ ਕੀਤੀਆਂ ਜਾਂਦੀਆਂ ਹਨ
 
 ਕੰਬੋ, ਰਣਨੀਤੀਆਂ, ਫ਼ਾਲਬੈਕ ਅਤੇ ਤਿੰਨ ਲਚਕੀਲੇਪਣ ਮਕੈਨਿਜ਼ਮ। ਵਿਸ਼ਾ: **ਰੂਟਿੰਗ, ਕੰਬੋ ਅਤੇ ਲਚਕੀਲਾਪਣ**।
 
-| <img width="2000" height="0" alt=""> ਦਸਤਾਵੇਜ਼                            | ਇਹ ਕਿਸਦਾ ਜਵਾਬ ਦਿੰਦਾ ਹੈ                                                                             | ਫ਼ਾਈਲ                                           |
-| ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| [ਆਟੋ-ਕੰਬੋ ਇੰਜਣ](docs/routing/AUTO-COMBO.md)                              | ਸਕੋਰਿੰਗ ਕਾਰਕ, ਰਣਨੀਤੀਆਂ, ਮੋਡ ਪੈਕ ਅਤੇ ਸਵੈ-ਉਪਚਾਰ                                                      | `docs/routing/AUTO-COMBO.md`                    |
-| [ਸਬਸਕ੍ਰਿਪਸ਼ਨ-ਪਹਿਲਾਂ ਰਾਊਟਿੰਗ](docs/routing/SUBSCRIPTION_LADDER.md)        | ਭੁਗਤਾਨ ਵਾਲੇ ਕਨੈਕਸ਼ਨਾਂ ਤੋਂ ਪਹਿਲਾਂ ਪਲਾਨ ਵਿੱਚ ਸ਼ਾਮਲ ਕਨੈਕਸ਼ਨਾਂ ਨੂੰ ਤਰਜੀਹ ਦਿਓ                           | `docs/routing/SUBSCRIPTION_LADDER.md`           |
-| [STRICT_ZERO_COST](docs/routing/STRICT_ZERO_COST.md)                     | ਕਿਸੇ ਵੀ ਅਜਿਹੇ ਟਾਰਗੇਟ ਨੂੰ ਅਸਵੀਕਾਰ ਕਰੋ ਜੋ ਤਸਦੀਕਯੋਗ ਤੌਰ ’ਤੇ ਮੁਫ਼ਤ ਨਹੀਂ ਹੈ                             | `docs/routing/STRICT_ZERO_COST.md`              |
-| [ਕੋਟਾ ਸਾਂਝਾ ਇੰਜਣ](docs/routing/QUOTA_SHARE.md)                           | ਸਾਂਝੇ ਖਾਤੇ ਦੇ ਸਮਾਂ-ਅਧਾਰਿਤ ਕੋਟੇ ਨੂੰ ਕੁੰਜੀਆਂ ਵਿੱਚ ਵੰਡੋ                                               | `docs/routing/QUOTA_SHARE.md`                   |
-| [API-ਕੁੰਜੀ ਕਨੈਕਸ਼ਨ ਤਰਜੀਹ](docs/routing/API_KEY_CONNECTION_PREFERENCE.md) | ਹਰ ਪ੍ਰੋਜੈਕਟ ਨੂੰ ਫ਼ਾਲਬੈਕ ਸਮੇਤ ਉਸਦੇ ਆਪਣੇ ਪ੍ਰਾਇਮਰੀ ਖਾਤੇ ’ਤੇ ਰਾਊਟ ਕਰੋ                                  | `docs/routing/API_KEY_CONNECTION_PREFERENCE.md` |
-| [ਮਾਡਲ ਪ੍ਰਦਰਸ਼ਨ allow/deny ਸੂਚੀ](docs/routing/MODEL_EXPOSURE_LIST.md)     | ਇਹ ਚੁਣੋ ਕਿ `/v1/models` ਕਿਹੜੇ ਮਾਡਲਾਂ ਦਾ ਇਸ਼ਤਿਹਾਰ ਦਿੰਦਾ ਹੈ                                          | `docs/routing/MODEL_EXPOSURE_LIST.md`           |
-| [ਮਾਡਲ ਇੰਟੈਲੀਜੈਂਸ](docs/routing/MODEL_INTELLIGENCE.md)                    | ਰਾਊਟਿੰਗ ਦੁਆਰਾ ਵਰਤਿਆ ਜਾਣ ਵਾਲਾ ਭੀੜ-ਸਰੋਤ ELO ਗੁਣਵੱਤਾ ਸੰਕੇਤ                                            | `docs/routing/MODEL_INTELLIGENCE.md`            |
-| [ਰੀਜ਼ਨਿੰਗ ਰਾਊਟਿੰਗ](docs/routing/REASONING_ROUTING.md)                    | ਰੀਜ਼ਨਿੰਗ ਦੀਆਂ ਲੋੜਾਂ ਦੇ ਆਧਾਰ ’ਤੇ ਰਾਊਟ ਕਰਨ ਵਾਲੇ ਨਿਯਮ                                                 | `docs/routing/REASONING_ROUTING.md`             |
+| <img width="2000" height="0" alt=""> ਦਸਤਾਵੇਜ਼                           | ਇਹ ਕਿਸਦਾ ਜਵਾਬ ਦਿੰਦਾ ਹੈ                                                       | ਫ਼ਾਈਲ                                            |
+| --------------------------------------------------------------------- | -------------------------------------------------------------------------- | ----------------------------------------------- |
+| [ਆਟੋ-ਕੰਬੋ ਇੰਜਣ](docs/routing/AUTO-COMBO.md)                               | ਸਕੋਰਿੰਗ ਕਾਰਕ, ਰਣਨੀਤੀਆਂ, ਮੋਡ ਪੈਕ ਅਤੇ ਸਵੈ-ਉਪਚਾਰ                                     | `docs/routing/AUTO-COMBO.md`                    |
+| [ਸਬਸਕ੍ਰਿਪਸ਼ਨ-ਪਹਿਲਾਂ ਰਾਊਟਿੰਗ](docs/routing/SUBSCRIPTION_LADDER.md)         | ਭੁਗਤਾਨ ਵਾਲੇ ਕਨੈਕਸ਼ਨਾਂ ਤੋਂ ਪਹਿਲਾਂ ਪਲਾਨ ਵਿੱਚ ਸ਼ਾਮਲ ਕਨੈਕਸ਼ਨਾਂ ਨੂੰ ਤਰਜੀਹ ਦਿਓ                  | `docs/routing/SUBSCRIPTION_LADDER.md`           |
+| [STRICT_ZERO_COST](docs/routing/STRICT_ZERO_COST.md)                  | ਕਿਸੇ ਵੀ ਅਜਿਹੇ ਟਾਰਗੇਟ ਨੂੰ ਅਸਵੀਕਾਰ ਕਰੋ ਜੋ ਤਸਦੀਕਯੋਗ ਤੌਰ ’ਤੇ ਮੁਫ਼ਤ ਨਹੀਂ ਹੈ                   | `docs/routing/STRICT_ZERO_COST.md`              |
+| [ਕੋਟਾ ਸਾਂਝਾ ਇੰਜਣ](docs/routing/QUOTA_SHARE.md)                           | ਸਾਂਝੇ ਖਾਤੇ ਦੇ ਸਮਾਂ-ਅਧਾਰਿਤ ਕੋਟੇ ਨੂੰ ਕੁੰਜੀਆਂ ਵਿੱਚ ਵੰਡੋ                                      | `docs/routing/QUOTA_SHARE.md`                   |
+| [API-ਕੁੰਜੀ ਕਨੈਕਸ਼ਨ ਤਰਜੀਹ](../../routing/API_KEY_CONNECTION_PREFERENCE.md) | ਹਰ ਪ੍ਰੋਜੈਕਟ ਨੂੰ ਫ਼ਾਲਬੈਕ ਸਮੇਤ ਉਸਦੇ ਆਪਣੇ ਪ੍ਰਾਇਮਰੀ ਖਾਤੇ ’ਤੇ ਰਾਊਟ ਕਰੋ                        | `docs/routing/API_KEY_CONNECTION_PREFERENCE.md` |
+| [ਮਾਡਲ ਪ੍ਰਦਰਸ਼ਨ allow/deny ਸੂਚੀ](docs/routing/MODEL_EXPOSURE_LIST.md)     | ਇਹ ਚੁਣੋ ਕਿ `/v1/models` ਕਿਹੜੇ ਮਾਡਲਾਂ ਦਾ ਇਸ਼ਤਿਹਾਰ ਦਿੰਦਾ ਹੈ                         | `docs/routing/MODEL_EXPOSURE_LIST.md`           |
+| [ਮਾਡਲ ਇੰਟੈਲੀਜੈਂਸ](../../routing/MODEL_INTELLIGENCE.md)                    | ਰਾਊਟਿੰਗ ਦੁਆਰਾ ਵਰਤਿਆ ਜਾਣ ਵਾਲਾ ਭੀੜ-ਸਰੋਤ ELO ਗੁਣਵੱਤਾ ਸੰਕੇਤ                           | `docs/routing/MODEL_INTELLIGENCE.md`            |
+| [ਰੀਜ਼ਨਿੰਗ ਰਾਊਟਿੰਗ](docs/routing/REASONING_ROUTING.md)                    | ਰੀਜ਼ਨਿੰਗ ਦੀਆਂ ਲੋੜਾਂ ਦੇ ਆਧਾਰ ’ਤੇ ਰਾਊਟ ਕਰਨ ਵਾਲੇ ਨਿਯਮ                                 | `docs/routing/REASONING_ROUTING.md`             |
 | [ਰੀਜ਼ਨਿੰਗ ਰੀਪਲੇ](docs/routing/REASONING_REPLAY.md)                       | ਫ਼ਾਲੋ-ਅੱਪ ਟਰਨਾਂ ’ਤੇ ਜਿਨ੍ਹਾਂ ਪ੍ਰੋਵਾਈਡਰਾਂ ਨੂੰ ਇਸਦੀ ਲੋੜ ਹੁੰਦੀ ਹੈ, ਉਨ੍ਹਾਂ ਨੂੰ ਰੀਜ਼ਨਿੰਗ ਸਮੱਗਰੀ ਮੁੜ ਚਲਾਓ | `docs/routing/REASONING_REPLAY.md`              |
-| [ਨਿਰਧਾਰਿਤ ਰਾਊਟਿੰਗ](docs/routing/DETERMINISTIC_ROUTING.md)                | ਸਵੈ-ਹੋਸਟ ਕੀਤੇ ਐਂਟਰੀ ਲਈ ਨਿਰਧਾਰਿਤ ਰਣਨੀਤੀਆਂ                                                           | `docs/routing/DETERMINISTIC_ROUTING.md`         |
-| [ਸਵੈ-ਹੋਸਟ ਕੀਤੀ OpenAI ਐਂਟਰੀ](docs/routing/SELF_HOSTED_OPENAI_ENTRY.md)   | `/v1/chat/completions` ਨੂੰ ਆਪਣੇ OpenAI-ਅਨੁਕੂਲ ਸਰਵਰਾਂ ’ਤੇ ਰਾਊਟ ਕਰੋ                                  | `docs/routing/SELF_HOSTED_OPENAI_ENTRY.md`      |
-| [ਵੈਧ ਖਾਲੀ ਟਰਨ](docs/routing/EMPTY_TURNS.md)                              | ਦ੍ਰਿਸ਼ਮਾਨ ਟੈਕਸਟ ਤੋਂ ਬਿਨਾਂ ਅਸਿਸਟੈਂਟ ਟਰਨ ਕਿਵੇਂ ਸੁਰੱਖਿਅਤ ਰੱਖੇ ਜਾਂਦੇ ਹਨ                                | `docs/routing/EMPTY_TURNS.md`                   |
-| [ਚਾਓਸ ਮੋਡ](docs/guides/CHAOS-MODE.md)                                    | ਇੱਕੋ ਸਮੇਂ ਇੱਕ ਟਾਸਕ ਕਈ ਪ੍ਰੋਵਾਈਡਰਾਂ ਨੂੰ ਭੇਜੋ                                                         | `docs/guides/CHAOS-MODE.md`                     |
-| [ਥਿੰਕਿੰਗ ਬਜਟ](docs/guides/THINKING_BUDGET.md)                            | ਪ੍ਰੋਵਾਈਡਰਾਂ ਤੱਕ ਜਾਂਦੇ ਸਮੇਂ ਕਲਾਇੰਟ ਦੇ ਥਿੰਕਿੰਗ ਅਤੇ ਰੀਜ਼ਨਿੰਗ ਪੈਰਾਮੀਟਰ ਮੁੜ ਲਿਖੋ                        | `docs/guides/THINKING_BUDGET.md`                |
-| [ਲਚਕੀਲਾਪਣ ਗਾਈਡ](docs/architecture/RESILIENCE_GUIDE.md)                   | ਸਰਕਿਟ ਬ੍ਰੇਕਰ, ਕਨੈਕਸ਼ਨ ਕੂਲਡਾਊਨ ਅਤੇ ਮਾਡਲ ਲੌਕਆਊਟ                                                      | `docs/architecture/RESILIENCE_GUIDE.md`         |
-| [ਅਨੁਕੂਲ ਰਾਊਟਿੰਗ](docs/architecture/ADAPTIVE_ROUTING.md)                  | ਰਾਊਟਿੰਗ ਇਵੈਂਟ, ਗੁਣਵੱਤਾ ਫੀਡਬੈਕ ਅਤੇ ਵਿਆਖਿਆਯੋਗਤਾ                                                      | `docs/architecture/ADAPTIVE_ROUTING.md`         |
-| [ਦਾਖ਼ਲਾ ਲੇਨ](docs/architecture/admission-lanes.md)                       | ਦੋ ਲੇਨ ਪ੍ਰਣਾਲੀਆਂ, ਹਰ ਇੱਕ ਨੂੰ ਕੀ ਗੇਟ ਕਰਦਾ ਹੈ ਅਤੇ ਉਹ ਕਿੱਥੇ ਰਿਪੋਰਟ ਕਰਦੀਆਂ ਹਨ                          | `docs/architecture/admission-lanes.md`          |
-| [ਰਾਊਟਿੰਗ ਨੀਤੀ](docs/OMNIROUTE_ROUTING_POLICY.md)                         | ਐਲੋਕੇਸ਼ਨ, ਸਿਹਤ, ਕੋਟਾ ਅਤੇ ਲੈਟੈਂਸੀ ਨਿਯਮ ਕਿਸ ਕ੍ਰਮ ਵਿੱਚ ਲਾਗੂ ਹੁੰਦੇ ਹਨ                                  | `docs/OMNIROUTE_ROUTING_POLICY.md`              |
-| [ਪ੍ਰੋਵਾਈਡਰ ਫ਼ੇਲਓਵਰ](docs/OMNIROUTE_PROVIDER_FAILOVER.md)                 | ਰੀਟ੍ਰਾਈ ਫ਼ੈਸਲਿਆਂ ਤੋਂ ਪਹਿਲਾਂ ਅਸਫਲਤਾਵਾਂ ਨੂੰ ਕਿਵੇਂ ਵਰਗੀਕ੍ਰਿਤ ਕੀਤਾ ਜਾਂਦਾ ਹੈ                            | `docs/OMNIROUTE_PROVIDER_FAILOVER.md`           |
-| [ਐਲੋਕੇਸ਼ਨ ਹੈਂਡਆਫ਼](docs/OMNIROUTE_ALLOCATION_HANDOFF.md)                 | ਐਲੋਕੇਸ਼ਨ ਬਨਾਮ ਪ੍ਰੋਵਾਈਡਰ ਕੋਟਾ                                                                       | `docs/OMNIROUTE_ALLOCATION_HANDOFF.md`          |
+| [ਨਿਰਧਾਰਿਤ ਰਾਊਟਿੰਗ](../../routing/DETERMINISTIC_ROUTING.md)             | ਸਵੈ-ਹੋਸਟ ਕੀਤੇ ਐਂਟਰੀ ਲਈ ਨਿਰਧਾਰਿਤ ਰਣਨੀਤੀਆਂ                                        | `docs/routing/DETERMINISTIC_ROUTING.md`         |
+| [ਸਵੈ-ਹੋਸਟ ਕੀਤੀ OpenAI ਐਂਟਰੀ](../../routing/SELF_HOSTED_OPENAI_ENTRY.md)  | `/v1/chat/completions` ਨੂੰ ਆਪਣੇ OpenAI-ਅਨੁਕੂਲ ਸਰਵਰਾਂ ’ਤੇ ਰਾਊਟ ਕਰੋ                  | `docs/routing/SELF_HOSTED_OPENAI_ENTRY.md`      |
+| [ਵੈਧ ਖਾਲੀ ਟਰਨ](../../routing/EMPTY_TURNS.md)                           | ਦ੍ਰਿਸ਼ਮਾਨ ਟੈਕਸਟ ਤੋਂ ਬਿਨਾਂ ਅਸਿਸਟੈਂਟ ਟਰਨ ਕਿਵੇਂ ਸੁਰੱਖਿਅਤ ਰੱਖੇ ਜਾਂਦੇ ਹਨ                        | `docs/routing/EMPTY_TURNS.md`                   |
+| [ਚਾਓਸ ਮੋਡ](docs/guides/CHAOS-MODE.md)                                  | ਇੱਕੋ ਸਮੇਂ ਇੱਕ ਟਾਸਕ ਕਈ ਪ੍ਰੋਵਾਈਡਰਾਂ ਨੂੰ ਭੇਜੋ                                             | `docs/guides/CHAOS-MODE.md`                     |
+| [ਥਿੰਕਿੰਗ ਬਜਟ](docs/guides/THINKING_BUDGET.md)                           | ਪ੍ਰੋਵਾਈਡਰਾਂ ਤੱਕ ਜਾਂਦੇ ਸਮੇਂ ਕਲਾਇੰਟ ਦੇ ਥਿੰਕਿੰਗ ਅਤੇ ਰੀਜ਼ਨਿੰਗ ਪੈਰਾਮੀਟਰ ਮੁੜ ਲਿਖੋ                  | `docs/guides/THINKING_BUDGET.md`                |
+| [ਲਚਕੀਲਾਪਣ ਗਾਈਡ](docs/architecture/RESILIENCE_GUIDE.md)                | ਸਰਕਿਟ ਬ੍ਰੇਕਰ, ਕਨੈਕਸ਼ਨ ਕੂਲਡਾਊਨ ਅਤੇ ਮਾਡਲ ਲੌਕਆਊਟ                                     | `docs/architecture/RESILIENCE_GUIDE.md`         |
+| [ਅਨੁਕੂਲ ਰਾਊਟਿੰਗ](docs/architecture/ADAPTIVE_ROUTING.md)                  | ਰਾਊਟਿੰਗ ਇਵੈਂਟ, ਗੁਣਵੱਤਾ ਫੀਡਬੈਕ ਅਤੇ ਵਿਆਖਿਆਯੋਗਤਾ                                      | `docs/architecture/ADAPTIVE_ROUTING.md`         |
+| [ਦਾਖ਼ਲਾ ਲੇਨ](docs/architecture/admission-lanes.md)                      | ਦੋ ਲੇਨ ਪ੍ਰਣਾਲੀਆਂ, ਹਰ ਇੱਕ ਨੂੰ ਕੀ ਗੇਟ ਕਰਦਾ ਹੈ ਅਤੇ ਉਹ ਕਿੱਥੇ ਰਿਪੋਰਟ ਕਰਦੀਆਂ ਹਨ                | `docs/architecture/admission-lanes.md`          |
+| [ਰਾਊਟਿੰਗ ਨੀਤੀ](docs/OMNIROUTE_ROUTING_POLICY.md)                       | ਐਲੋਕੇਸ਼ਨ, ਸਿਹਤ, ਕੋਟਾ ਅਤੇ ਲੈਟੈਂਸੀ ਨਿਯਮ ਕਿਸ ਕ੍ਰਮ ਵਿੱਚ ਲਾਗੂ ਹੁੰਦੇ ਹਨ                        | `docs/OMNIROUTE_ROUTING_POLICY.md`              |
+| [ਪ੍ਰੋਵਾਈਡਰ ਫ਼ੇਲਓਵਰ](docs/OMNIROUTE_PROVIDER_FAILOVER.md)                  | ਰੀਟ੍ਰਾਈ ਫ਼ੈਸਲਿਆਂ ਤੋਂ ਪਹਿਲਾਂ ਅਸਫਲਤਾਵਾਂ ਨੂੰ ਕਿਵੇਂ ਵਰਗੀਕ੍ਰਿਤ ਕੀਤਾ ਜਾਂਦਾ ਹੈ                   | `docs/OMNIROUTE_PROVIDER_FAILOVER.md`           |
+| [ਐਲੋਕੇਸ਼ਨ ਹੈਂਡਆਫ਼](docs/OMNIROUTE_ALLOCATION_HANDOFF.md)                    | ਐਲੋਕੇਸ਼ਨ ਬਨਾਮ ਪ੍ਰੋਵਾਈਡਰ ਕੋਟਾ                                                     | `docs/OMNIROUTE_ALLOCATION_HANDOFF.md`          |
 
 <a id="docs-usage"></a>
+
+<a id="if-you-want-to-track-spend-and-quota"></a>
 
 ### ਜੇ ਤੁਸੀਂ ਖ਼ਰਚ ਅਤੇ ਕੋਟਾ ਟ੍ਰੈਕ ਕਰਨਾ ਚਾਹੁੰਦੇ ਹੋ
 
 ਲਾਗਤ ਦਾ ਅਨੁਮਾਨ, ਕੋਟਾ ਟ੍ਰੈਕਿੰਗ, ਟੀਮ ਬਜਟ ਅਤੇ ਮੁਫ਼ਤ-ਟੀਅਰ ਡੇਟਾ। ਵਿਸ਼ਾ: **ਵਰਤੋਂ, ਕੋਟਾ ਅਤੇ ਲਾਗਤ**।
 
-| <img width="2000" height="0" alt=""> ਦਸਤਾਵੇਜ਼                               | ਇਹ ਕਿਸ ਦਾ ਜਵਾਬ ਦਿੰਦਾ ਹੈ                                                   | ਫ਼ਾਈਲ                                      |
-| --------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------ |
-| [ਲਾਗਤ ਅਤੇ ਖ਼ਰਚ ਟ੍ਰੈਕਿੰਗ](docs/guides/COST_TRACKING.md)                      | ਬੇਨਤੀ ਦੀ ਲਾਗਤ ਦਾ ਅੰਦਾਜ਼ਾ, ਰਿਕਾਰਡ ਅਤੇ ਰਿਪੋਰਟ ਕਿਵੇਂ ਕੀਤਾ ਜਾਂਦਾ ਹੈ           | `docs/guides/COST_TRACKING.md`             |
-| [ਵਰਤੋਂ, ਕੋਟਾ ਅਤੇ ਖ਼ਰਚ](docs/guides/USAGE_QUOTA_GUIDE.md)                    | ਵਰਤੋਂ ਵਿਸ਼ਲੇਸ਼ਣ, ਕੋਟਾ ਕਾਰਡ ਅਤੇ ਪ੍ਰਤੀ-ਕੁੰਜੀ ਸੀਮਾਵਾਂ                        | `docs/guides/USAGE_QUOTA_GUIDE.md`         |
-| [ਟੀਮ ਲਾਗਤ ਕੇਂਦਰ](docs/guides/TEAM_COST_CENTERS.md)                          | ਸਾਂਝੇ ਬਜਟਾਂ ਨਾਲ ਕੁੰਜੀਆਂ ਨੂੰ ਇੱਕ ਬਿਲਿੰਗ ਮਾਲਕ ਦੇ ਅਧੀਨ ਸਮੂਹਬੱਧ ਕਰਨਾ          | `docs/guides/TEAM_COST_CENTERS.md`         |
-| [ਕੁੰਜੀ ਟੈਂਪਲੇਟ](docs/guides/KEY-TEMPLATES.md)                               | API ਕੁੰਜੀ ਸੈਟਿੰਗਾਂ ਦੇ ਦੁਬਾਰਾ ਵਰਤੇ ਜਾ ਸਕਣ ਵਾਲੇ, ਸੀਕ੍ਰੇਟ-ਰਹਿਤ ਸਨੈਪਸ਼ਾਟ      | `docs/guides/KEY-TEMPLATES.md`             |
-| [ਕੈਸ਼ ਕੀਤੇ ਇਨਪੁੱਟ ਦੀ ਰਿਪੋਰਟਿੰਗ](docs/ops/CACHED_INPUT_REPORTING.md)         | ਕੈਸ਼-ਰੀਡ ਟੋਕਨ ਵਿਸ਼ਲੇਸ਼ਣ ਵਿੱਚ ਕਿਵੇਂ ਦਿਖਾਏ ਜਾਂਦੇ ਹਨ                         | `docs/ops/CACHED_INPUT_REPORTING.md`       |
-| [ਕੋਟਾ ਟੈਲੀਮੈਟਰੀ](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                         | ਪ੍ਰਦਾਤਾ ਕੋਟਾ ਟੈਲੀਮੈਟਰੀ ਬਨਾਮ ਲੇਖਾ-ਜੋਖਾ                                     | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
-| [ਮੁਫ਼ਤ ਟੀਅਰ ਅਤੇ ਮੁਫ਼ਤ-ਟੋਕਨ ਬਜਟ](docs/reference/FREE_TIERS.md)               | ਪ੍ਰਕਾਸ਼ਿਤ ਕੋਟੇ ਵਾਲੇ 26 ਪੂਲ ਅਤੇ ਮੁਫ਼ਤ ਪਹੁੰਚ ਵਾਲੀਆਂ ਕੈਟਾਲਾਗ ਦੀਆਂ 296 ਕਤਾਰਾਂ | `docs/reference/FREE_TIERS.md`             |
-| [ਮੁਫ਼ਤ ਪ੍ਰਦਾਤਾ ਰੈਂਕਿੰਗ](docs/guides/FREE_PROVIDER_RANKINGS.md)              | ਮੁਫ਼ਤ ਪ੍ਰਦਾਤਾਵਾਂ ਲਈ Arena ELO ਰੈਂਕਿੰਗ ਅਤੇ ਅਸਲ-ਟ੍ਰੈਫ਼ਿਕ ਭਰੋਸੇਯੋਗਤਾ         | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
-| [ਨਿਗਰਾਨੀ ਅਤੇ ਅਬਜ਼ਰਵੇਬਿਲਿਟੀ](docs/ops/MONITORING_GUIDE.md)                   | ਹੈਲਥ ਐਂਡਪੌਇੰਟ, ਮੈਟ੍ਰਿਕਸ ਅਤੇ ਲੌਗ                                           | `docs/ops/MONITORING_GUIDE.md`             |
-| [ਨਿਗਰਾਨੀ ਅਤੇ ਲਾਗਤਾਂ ਦੀ ਨੈਵੀਗੇਸ਼ਨ](docs/architecture/MONITORING_SECTIONS.md) | ਨਿਗਰਾਨੀ ਅਤੇ ਲਾਗਤ ਪੰਨਿਆਂ ਦੀ ਬਣਤਰ                                           | `docs/architecture/MONITORING_SECTIONS.md` |
+| <img width="2000" height="0" alt=""> ਦਸਤਾਵੇਜ਼                            | ਇਹ ਕਿਸ ਦਾ ਜਵਾਬ ਦਿੰਦਾ ਹੈ                                      | ਫ਼ਾਈਲ                                       |
+| ---------------------------------------------------------------------- | ---------------------------------------------------------- | ------------------------------------------ |
+| [ਲਾਗਤ ਅਤੇ ਖ਼ਰਚ ਟ੍ਰੈਕਿੰਗ](docs/guides/COST_TRACKING.md)                      | ਬੇਨਤੀ ਦੀ ਲਾਗਤ ਦਾ ਅੰਦਾਜ਼ਾ, ਰਿਕਾਰਡ ਅਤੇ ਰਿਪੋਰਟ ਕਿਵੇਂ ਕੀਤਾ ਜਾਂਦਾ ਹੈ     | `docs/guides/COST_TRACKING.md`             |
+| [ਵਰਤੋਂ, ਕੋਟਾ ਅਤੇ ਖ਼ਰਚ](docs/guides/USAGE_QUOTA_GUIDE.md)                    | ਵਰਤੋਂ ਵਿਸ਼ਲੇਸ਼ਣ, ਕੋਟਾ ਕਾਰਡ ਅਤੇ ਪ੍ਰਤੀ-ਕੁੰਜੀ ਸੀਮਾਵਾਂ                    | `docs/guides/USAGE_QUOTA_GUIDE.md`         |
+| [ਟੀਮ ਲਾਗਤ ਕੇਂਦਰ](../../guides/TEAM_COST_CENTERS.md)                      | ਸਾਂਝੇ ਬਜਟਾਂ ਨਾਲ ਕੁੰਜੀਆਂ ਨੂੰ ਇੱਕ ਬਿਲਿੰਗ ਮਾਲਕ ਦੇ ਅਧੀਨ ਸਮੂਹਬੱਧ ਕਰਨਾ        | `docs/guides/TEAM_COST_CENTERS.md`         |
+| [ਕੁੰਜੀ ਟੈਂਪਲੇਟ](../../guides/KEY-TEMPLATES.md)                              | API ਕੁੰਜੀ ਸੈਟਿੰਗਾਂ ਦੇ ਦੁਬਾਰਾ ਵਰਤੇ ਜਾ ਸਕਣ ਵਾਲੇ, ਸੀਕ੍ਰੇਟ-ਰਹਿਤ ਸਨੈਪਸ਼ਾਟ    | `docs/guides/KEY-TEMPLATES.md`             |
+| [ਕੈਸ਼ ਕੀਤੇ ਇਨਪੁੱਟ ਦੀ ਰਿਪੋਰਟਿੰਗ](../../ops/CACHED_INPUT_REPORTING.md)          | ਕੈਸ਼-ਰੀਡ ਟੋਕਨ ਵਿਸ਼ਲੇਸ਼ਣ ਵਿੱਚ ਕਿਵੇਂ ਦਿਖਾਏ ਜਾਂਦੇ ਹਨ                     | `docs/ops/CACHED_INPUT_REPORTING.md`       |
+| [ਕੋਟਾ ਟੈਲੀਮੈਟਰੀ](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                       | ਪ੍ਰਦਾਤਾ ਕੋਟਾ ਟੈਲੀਮੈਟਰੀ ਬਨਾਮ ਲੇਖਾ-ਜੋਖਾ                            | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
+| [ਮੁਫ਼ਤ ਟੀਅਰ ਅਤੇ ਮੁਫ਼ਤ-ਟੋਕਨ ਬਜਟ](docs/reference/FREE_TIERS.md)                | ਪ੍ਰਕਾਸ਼ਿਤ ਕੋਟੇ ਵਾਲੇ 34 ਪੂਲ ਅਤੇ ਮੁਫ਼ਤ ਪਹੁੰਚ ਵਾਲੀਆਂ ਕੈਟਾਲਾਗ ਦੀਆਂ 369 ਕਤਾਰਾਂ | `docs/reference/FREE_TIERS.md`             |
+| [ਮੁਫ਼ਤ ਪ੍ਰਦਾਤਾ ਰੈਂਕਿੰਗ](docs/guides/FREE_PROVIDER_RANKINGS.md)               | ਮੁਫ਼ਤ ਪ੍ਰਦਾਤਾਵਾਂ ਲਈ Arena ELO ਰੈਂਕਿੰਗ ਅਤੇ ਅਸਲ-ਟ੍ਰੈਫ਼ਿਕ ਭਰੋਸੇਯੋਗਤਾ        | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
+| [ਨਿਗਰਾਨੀ ਅਤੇ ਅਬਜ਼ਰਵੇਬਿਲਿਟੀ](docs/ops/MONITORING_GUIDE.md)                 | ਹੈਲਥ ਐਂਡਪੌਇੰਟ, ਮੈਟ੍ਰਿਕਸ ਅਤੇ ਲੌਗ                                    | `docs/ops/MONITORING_GUIDE.md`             |
+| [ਨਿਗਰਾਨੀ ਅਤੇ ਲਾਗਤਾਂ ਦੀ ਨੈਵੀਗੇਸ਼ਨ](docs/architecture/MONITORING_SECTIONS.md) | ਨਿਗਰਾਨੀ ਅਤੇ ਲਾਗਤ ਪੰਨਿਆਂ ਦੀ ਬਣਤਰ                               | `docs/architecture/MONITORING_SECTIONS.md` |
 
 <a id="docs-providers"></a>
+
+<a id="if-you-are-connecting-a-specific-provider"></a>
 
 ### ਜੇ ਤੁਸੀਂ ਕਿਸੇ ਖ਼ਾਸ ਪ੍ਰਦਾਤਾ ਨਾਲ ਕਨੈਕਟ ਕਰ ਰਹੇ ਹੋ
 
 ਖ਼ਾਸ ਸੈਟਅੱਪ ਵਾਲੇ ਪ੍ਰਦਾਤਾਵਾਂ ਲਈ ਪ੍ਰਦਾਤਾ ਕੈਟਾਲਾਗ ਅਤੇ ਗਾਈਡ। ਵਿਸ਼ਾ: **ਪ੍ਰਦਾਤਾ**।
 
-| <img width="2000" height="0" alt=""> ਦਸਤਾਵੇਜ਼                                   | ਇਹ ਕਿਸ ਸਵਾਲ ਦਾ ਜਵਾਬ ਦਿੰਦਾ ਹੈ                                               | ਫ਼ਾਈਲ                                              |
-| ------------------------------------------------------------------------------- | -------------------------------------------------------------------------- | -------------------------------------------------- |
-| [Provider Reference](docs/reference/PROVIDER_REFERENCE.md)                      | ਰਜਿਸਟਰ ਕੀਤੇ ਹਰ ਪ੍ਰੋਵਾਈਡਰ ਦਾ ਤਿਆਰ ਕੀਤਾ ਕੈਟਾਲਾਗ                              | `docs/reference/PROVIDER_REFERENCE.md`             |
-| [ਹਟਾਏ ਗਏ ਪ੍ਰੋਵਾਈਡਰ](docs/reference/REMOVED_PROVIDERS.md)                        | ਓਪਰੇਟਰ ਦੀ ਬੇਨਤੀ 'ਤੇ ਹਟਾਏ ਗਏ ਪ੍ਰੋਵਾਈਡਰ                                      | `docs/reference/REMOVED_PROVIDERS.md`              |
-| [Provider Plugin Manifest](docs/reference/PROVIDER_PLUGIN_MANIFEST.md)          | JSON-ਸੁਰੱਖਿਅਤ ਪ੍ਰੋਵਾਈਡਰ ਸਮਰੱਥਾ ਮੈਨੀਫੈਸਟ                                    | `docs/reference/PROVIDER_PLUGIN_MANIFEST.md`       |
-| [Claude Code (OAuth)](docs/providers/CLAUDE_CODE.md)                            | Claude Code ਖਾਤੇ ਰਾਹੀਂ Claude ਮਾਡਲ ਸਰਵ ਕਰਨਾ                                | `docs/providers/CLAUDE_CODE.md`                    |
-| [Claude Code setup token](docs/providers/CLAUDE_CODE_SETUP_TOKEN.md)            | `claude setup-token` ਟੋਕਨ ਨਾਲ ਕਨੈਕਟ ਕਰਨਾ                                   | `docs/providers/CLAUDE_CODE_SETUP_TOKEN.md`        |
-| [Claude Web](docs/providers/CLAUDE_WEB.md)                                      | ਪ੍ਰਮਾਣਿਤ claude.ai ਸੈਸ਼ਨ ਰਾਹੀਂ OpenAI-ਫਾਰਮੈਟ ਬੇਨਤੀਆਂ                       | `docs/providers/CLAUDE_WEB.md`                     |
-| [ChatGPT Web (Codex)](docs/providers/CHATGPT_WEB.md)                            | ChatGPT Web ਰਾਹੀਂ Codex Responses ਟਰਨਾਂ ਨੂੰ ਬ੍ਰਿਜ ਕਰਨਾ                     | `docs/providers/CHATGPT_WEB.md`                    |
-| [ChatGPT Web persistent CDP profile](docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md) | ਸਥਾਈ Chrome DevTools ਪ੍ਰੋਫ਼ਾਈਲ ਦੀ ਮੁੜ ਵਰਤੋਂ ਕਰਨਾ                           | `docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md`        |
-| [Codex App-Server provider](docs/guides/CODEX-APP-SERVER-PROVIDER.md)           | OmniRoute ਰਾਹੀਂ OpenAI Codex ਵਰਤਣ ਦੇ ਦੋ ਤਰੀਕੇ                              | `docs/guides/CODEX-APP-SERVER-PROVIDER.md`         |
-| [GitHub Copilot](docs/providers/GITHUB-COPILOT.md)                              | ਪ੍ਰਯੋਗਾਤਮਕ Copilot ਪ੍ਰੋਵਾਈਡਰ ਅਤੇ ਇਸ ਦੀਆਂ ਨੀਤੀ-ਸੰਬੰਧੀ ਸੀਮਾਵਾਂ               | `docs/providers/GITHUB-COPILOT.md`                 |
-| [Microsoft 365 Copilot](docs/providers/COPILOT-M365.md)                         | Microsoft 365 Copilot ਰਾਹੀਂ OpenAI-ਫਾਰਮੈਟ ਬੇਨਤੀਆਂ                          | `docs/providers/COPILOT-M365.md`                   |
-| [Cursor API key and CLI](docs/providers/CURSOR-API-KEY-AND-CLI.md)              | IDE ਸੈਸ਼ਨ ਤੋਂ ਬਿਨਾਂ Cursor ਨੂੰ OmniRoute ਦੇ ਪਿੱਛੇ ਰੱਖਣਾ                    | `docs/providers/CURSOR-API-KEY-AND-CLI.md`         |
-| [Cursor in Docker](docs/providers/CURSOR-DOCKER.md)                             | OmniRoute ਕੰਟੇਨਰ ਵਿੱਚ ਚੱਲਣ ਵੇਲੇ Cursor ਪ੍ਰੋਵਾਈਡਰ ਸੈਟਅੱਪ                    | `docs/providers/CURSOR-DOCKER.md`                  |
-| [Cursor image generation](docs/providers/CURSOR_IMAGE.md)                       | `/v1/images/generations` 'ਤੇ Cursor ਪਲਾਨ ਦੀਆਂ ਤਸਵੀਰਾਂ                      | `docs/providers/CURSOR_IMAGE.md`                   |
-| [Zed in Docker](docs/providers/ZED-DOCKER.md)                                   | OmniRoute ਕੰਟੇਨਰ ਵਿੱਚ ਚੱਲਣ ਵੇਲੇ Zed ਖਾਤਾ ਇੰਪੋਰਟ                            | `docs/providers/ZED-DOCKER.md`                     |
-| [Antigravity onboarding](docs/guides/ANTIGRAVITY-ONBOARDING.md)                 | Google One AI (Antigravity) ਖਾਤਿਆਂ ਨੂੰ ਕਨੈਕਟ ਕਰਨਾ                          | `docs/guides/ANTIGRAVITY-ONBOARDING.md`            |
-| [Kiro setup](docs/guides/KIRO_SETUP.md)                                         | Kiro (AWS-ਹੋਸਟ ਕੀਤਾ ਕੋਡਿੰਗ ਸਹਾਇਕ) ਖਾਤੇ ਜੋੜਨਾ                               | `docs/guides/KIRO_SETUP.md`                        |
-| [AgentRouter](docs/providers/AGENTROUTER.md)                                    | AgentRouter Anthropic-ਅਨੁਕੂਲ ਰਿਲੇਅ ਸੈਟ ਅੱਪ ਕਰਨਾ                            | `docs/providers/AGENTROUTER.md`                    |
-| [Alibaba and Qwen families](docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md)   | Alibaba ਅਤੇ Qwen ਪ੍ਰੋਵਾਈਡਰ ਪਰਿਵਾਰਾਂ ਨੂੰ ਕਿਵੇਂ ਵੰਡਿਆ ਗਿਆ ਹੈ                 | `docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md` |
-| [ChatPlayground](docs/providers/CHATPLAYGROUND.md)                              | ChatPlayground ਦੇ Azure, LMSYS ਅਤੇ Perplexity ਐਂਡਪੌਇੰਟਾਂ ਰਾਹੀਂ ਰੂਟ ਕਰਨਾ    | `docs/providers/CHATPLAYGROUND.md`                 |
-| [Demon Route](docs/providers/DEMON_ROUTE.md)                                    | ਬਾਹਰੋਂ ਹੋਸਟ ਕੀਤਾ OpenAI-ਅਨੁਕੂਲ ਗੇਟਵੇ                                       | `docs/providers/DEMON_ROUTE.md`                    |
-| [MiniMax Code](docs/providers/MINIMAX_CODE.md)                                  | ਪ੍ਰਬੰਧਿਤ MiniMax ਸਬਸਕ੍ਰਿਪਸ਼ਨ ਗੇਟਵੇ ਰਾਹੀਂ ਚੈਟ ਰੂਟ ਕਰਨਾ                      | `docs/providers/MINIMAX_CODE.md`                   |
-| [Replicate and Cerebrium](docs/providers/REPLICATE-CEREBRIUM.md)                | Free-LLM ਡਾਇਰੈਕਟਰੀ ਤੋਂ ਜੋੜੇ ਗਏ ਚੈਟ ਪ੍ਰੋਵਾਈਡਰ                               | `docs/providers/REPLICATE-CEREBRIUM.md`            |
-| [Grok Build OAuth media](docs/providers/grok-cli-media.md)                      | Grok Build ਕਨੈਕਸ਼ਨ ਰਾਹੀਂ ਤਸਵੀਰਾਂ, ਵੀਡੀਓ ਅਤੇ ਭਾਸ਼ਣ                          | `docs/providers/grok-cli-media.md`                 |
-| [Grok image generation](docs/guides/GROK_IMAGES.md)                             | `/v1/images/generations` 'ਤੇ Grok ਤਸਵੀਰਾਂ                                  | `docs/guides/GROK_IMAGES.md`                       |
-| [ZCode image input](docs/ops/ZCODE_IMAGES.md)                                   | ZCode ਐਗਜ਼ਿਕਿਊਟਰ ਲਈ ਨੇਟਿਵ ਤਸਵੀਰ ਬਲਾਕ                                       | `docs/ops/ZCODE_IMAGES.md`                         |
-| [Devin Claude Bridge](docs/DEVIN_CLAUDE_BRIDGE.md)                              | OmniRoute ਦੇ Anthropic endpoint ਰਾਹੀਂ ਅਸਲ Claude Code runtime ਚਲਾਓ         | `docs/DEVIN_CLAUDE_BRIDGE.md`                      |
-| [fal native APIs](docs/integrations/FAL_NATIVE.md)                              | ਚੋਣਵਾਂ fal ਮਲਟੀਮੋਡਲ ਮਾਡਲ APIs                                              | `docs/integrations/FAL_NATIVE.md`                  |
-| [Custom JSON API nodes](docs/guides/CUSTOM_JSON_API.md)                         | ਉਹ JSON endpoints ਕਨੈਕਟ ਕਰੋ ਜੋ OpenAI format ਵਿੱਚ ਗੱਲ ਨਹੀਂ ਕਰਦੇ            | `docs/guides/CUSTOM_JSON_API.md`                   |
-| [Import providers from CSV or JSON](docs/providers/CSV-IMPORT.md)               | ਇੱਕ ਫ਼ਾਈਲ ਤੋਂ ਕਈ API-key connections ਬਣਾਓ                                  | `docs/providers/CSV-IMPORT.md`                     |
-| [Browser Session Sync extension](docs/guides/SESSION-SYNC-EXTENSION.md)         | web-provider sessions ਨੂੰ ਸਮਕਾਲੀ ਰੱਖੋ                                      | `docs/guides/SESSION-SYNC-EXTENSION.md`            |
-| [Session Sync extension source](contrib/session-sync/README.md)                 | Chrome extension ਅਤੇ loopback bridge ਜੋ session cookies ਨੂੰ ਸਮਕਾਲੀ ਕਰਦੇ ਹਨ | `contrib/session-sync/README.md`                   |
-| [Validate a custom model](docs/guides/MODEL-VALIDATION.md)                      | ਮਾਡਲ ਜੋੜਨ ਤੋਂ ਪਹਿਲਾਂ `omniroute models test-add` ਚਲਾਓ                      | `docs/guides/MODEL-VALIDATION.md`                  |
+| <img width="2000" height="0" alt=""> ਦਸਤਾਵੇਜ਼                                      | ਇਹ ਕਿਸ ਸਵਾਲ ਦਾ ਜਵਾਬ ਦਿੰਦਾ ਹੈ                                            | ਫ਼ਾਈਲ                                               |
+| -------------------------------------------------------------------------------- | --------------------------------------------------------------------- | -------------------------------------------------- |
+| [Provider Reference](docs/reference/PROVIDER_REFERENCE.md)                       | ਰਜਿਸਟਰ ਕੀਤੇ ਹਰ ਪ੍ਰੋਵਾਈਡਰ ਦਾ ਤਿਆਰ ਕੀਤਾ ਕੈਟਾਲਾਗ                             | `docs/reference/PROVIDER_REFERENCE.md`             |
+| [ਹਟਾਏ ਗਏ ਪ੍ਰੋਵਾਈਡਰ](docs/reference/REMOVED_PROVIDERS.md)                           | ਓਪਰੇਟਰ ਦੀ ਬੇਨਤੀ 'ਤੇ ਹਟਾਏ ਗਏ ਪ੍ਰੋਵਾਈਡਰ                                      | `docs/reference/REMOVED_PROVIDERS.md`              |
+| [Provider Plugin Manifest](docs/reference/PROVIDER_PLUGIN_MANIFEST.md)           | JSON-ਸੁਰੱਖਿਅਤ ਪ੍ਰੋਵਾਈਡਰ ਸਮਰੱਥਾ ਮੈਨੀਫੈਸਟ                                      | `docs/reference/PROVIDER_PLUGIN_MANIFEST.md`       |
+| [Claude Code (OAuth)](../../providers/CLAUDE_CODE.md)                            | Claude Code ਖਾਤੇ ਰਾਹੀਂ Claude ਮਾਡਲ ਸਰਵ ਕਰਨਾ                             | `docs/providers/CLAUDE_CODE.md`                    |
+| [Claude Code setup token](../../providers/CLAUDE_CODE_SETUP_TOKEN.md)            | `claude setup-token` ਟੋਕਨ ਨਾਲ ਕਨੈਕਟ ਕਰਨਾ                                | `docs/providers/CLAUDE_CODE_SETUP_TOKEN.md`        |
+| [Claude Web](docs/providers/CLAUDE_WEB.md)                                       | ਪ੍ਰਮਾਣਿਤ claude.ai ਸੈਸ਼ਨ ਰਾਹੀਂ OpenAI-ਫਾਰਮੈਟ ਬੇਨਤੀਆਂ                         | `docs/providers/CLAUDE_WEB.md`                     |
+| [ChatGPT Web (Codex)](docs/providers/CHATGPT_WEB.md)                             | ChatGPT Web ਰਾਹੀਂ Codex Responses ਟਰਨਾਂ ਨੂੰ ਬ੍ਰਿਜ ਕਰਨਾ                     | `docs/providers/CHATGPT_WEB.md`                    |
+| [ChatGPT Web persistent CDP profile](../../guides/CHATGPT-WEB-PERSISTENT-CDP.md) | ਸਥਾਈ Chrome DevTools ਪ੍ਰੋਫ਼ਾਈਲ ਦੀ ਮੁੜ ਵਰਤੋਂ ਕਰਨਾ                            | `docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md`        |
+| [Codex App-Server provider](docs/guides/CODEX-APP-SERVER-PROVIDER.md)            | OmniRoute ਰਾਹੀਂ OpenAI Codex ਵਰਤਣ ਦੇ ਦੋ ਤਰੀਕੇ                             | `docs/guides/CODEX-APP-SERVER-PROVIDER.md`         |
+| [GitHub Copilot](../../providers/GITHUB-COPILOT.md)                              | ਪ੍ਰਯੋਗਾਤਮਕ Copilot ਪ੍ਰੋਵਾਈਡਰ ਅਤੇ ਇਸ ਦੀਆਂ ਨੀਤੀ-ਸੰਬੰਧੀ ਸੀਮਾਵਾਂ                   | `docs/providers/GITHUB-COPILOT.md`                 |
+| [Microsoft 365 Copilot](docs/providers/COPILOT-M365.md)                          | Microsoft 365 Copilot ਰਾਹੀਂ OpenAI-ਫਾਰਮੈਟ ਬੇਨਤੀਆਂ                         | `docs/providers/COPILOT-M365.md`                   |
+| [Cursor API key and CLI](docs/providers/CURSOR-API-KEY-AND-CLI.md)               | IDE ਸੈਸ਼ਨ ਤੋਂ ਬਿਨਾਂ Cursor ਨੂੰ OmniRoute ਦੇ ਪਿੱਛੇ ਰੱਖਣਾ                          | `docs/providers/CURSOR-API-KEY-AND-CLI.md`         |
+| [Cursor in Docker](docs/providers/CURSOR-DOCKER.md)                              | OmniRoute ਕੰਟੇਨਰ ਵਿੱਚ ਚੱਲਣ ਵੇਲੇ Cursor ਪ੍ਰੋਵਾਈਡਰ ਸੈਟਅੱਪ                         | `docs/providers/CURSOR-DOCKER.md`                  |
+| [Cursor image generation](docs/providers/CURSOR_IMAGE.md)                        | `/v1/images/generations` 'ਤੇ Cursor ਪਲਾਨ ਦੀਆਂ ਤਸਵੀਰਾਂ                    | `docs/providers/CURSOR_IMAGE.md`                   |
+| [Zed in Docker](docs/providers/ZED-DOCKER.md)                                    | OmniRoute ਕੰਟੇਨਰ ਵਿੱਚ ਚੱਲਣ ਵੇਲੇ Zed ਖਾਤਾ ਇੰਪੋਰਟ                               | `docs/providers/ZED-DOCKER.md`                     |
+| [Antigravity onboarding](docs/guides/ANTIGRAVITY-ONBOARDING.md)                  | Google One AI (Antigravity) ਖਾਤਿਆਂ ਨੂੰ ਕਨੈਕਟ ਕਰਨਾ                         | `docs/guides/ANTIGRAVITY-ONBOARDING.md`            |
+| [Kiro setup](docs/guides/KIRO_SETUP.md)                                          | Kiro (AWS-ਹੋਸਟ ਕੀਤਾ ਕੋਡਿੰਗ ਸਹਾਇਕ) ਖਾਤੇ ਜੋੜਨਾ                               | `docs/guides/KIRO_SETUP.md`                        |
+| [AgentRouter](docs/providers/AGENTROUTER.md)                                     | AgentRouter Anthropic-ਅਨੁਕੂਲ ਰਿਲੇਅ ਸੈਟ ਅੱਪ ਕਰਨਾ                            | `docs/providers/AGENTROUTER.md`                    |
+| [Alibaba and Qwen families](docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md)    | Alibaba ਅਤੇ Qwen ਪ੍ਰੋਵਾਈਡਰ ਪਰਿਵਾਰਾਂ ਨੂੰ ਕਿਵੇਂ ਵੰਡਿਆ ਗਿਆ ਹੈ                      | `docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md` |
+| [ChatPlayground](../../providers/CHATPLAYGROUND.md)                              | ChatPlayground ਦੇ Azure, LMSYS ਅਤੇ Perplexity ਐਂਡਪੌਇੰਟਾਂ ਰਾਹੀਂ ਰੂਟ ਕਰਨਾ       | `docs/providers/CHATPLAYGROUND.md`                 |
+| [Demon Route](../../providers/DEMON_ROUTE.md)                                    | ਬਾਹਰੋਂ ਹੋਸਟ ਕੀਤਾ OpenAI-ਅਨੁਕੂਲ ਗੇਟਵੇ                                         | `docs/providers/DEMON_ROUTE.md`                    |
+| [MiniMax Code](../../providers/MINIMAX_CODE.md)                                  | ਪ੍ਰਬੰਧਿਤ MiniMax ਸਬਸਕ੍ਰਿਪਸ਼ਨ ਗੇਟਵੇ ਰਾਹੀਂ ਚੈਟ ਰੂਟ ਕਰਨਾ                          | `docs/providers/MINIMAX_CODE.md`                   |
+| [Replicate and Cerebrium](../../providers/REPLICATE-CEREBRIUM.md)                | Free-LLM ਡਾਇਰੈਕਟਰੀ ਤੋਂ ਜੋੜੇ ਗਏ ਚੈਟ ਪ੍ਰੋਵਾਈਡਰ                                  | `docs/providers/REPLICATE-CEREBRIUM.md`            |
+| [Grok Build OAuth media](../../providers/grok-cli-media.md)                      | Grok Build ਕਨੈਕਸ਼ਨ ਰਾਹੀਂ ਤਸਵੀਰਾਂ, ਵੀਡੀਓ ਅਤੇ ਭਾਸ਼ਣ                           | `docs/providers/grok-cli-media.md`                 |
+| [Grok image generation](../../guides/GROK_IMAGES.md)                             | `/v1/images/generations` 'ਤੇ Grok ਤਸਵੀਰਾਂ                               | `docs/guides/GROK_IMAGES.md`                       |
+| [ZCode image input](../../ops/ZCODE_IMAGES.md)                                   | ZCode ਐਗਜ਼ਿਕਿਊਟਰ ਲਈ ਨੇਟਿਵ ਤਸਵੀਰ ਬਲਾਕ                                    | `docs/ops/ZCODE_IMAGES.md`                         |
+| [Devin Claude Bridge](docs/DEVIN_CLAUDE_BRIDGE.md)                               | OmniRoute ਦੇ Anthropic endpoint ਰਾਹੀਂ ਅਸਲ Claude Code runtime ਚਲਾਓ      | `docs/DEVIN_CLAUDE_BRIDGE.md`                      |
+| [fal native APIs](../../integrations/FAL_NATIVE.md)                              | ਚੋਣਵਾਂ fal ਮਲਟੀਮੋਡਲ ਮਾਡਲ APIs                                            | `docs/integrations/FAL_NATIVE.md`                  |
+| [Custom JSON API nodes](docs/guides/CUSTOM_JSON_API.md)                          | ਉਹ JSON endpoints ਕਨੈਕਟ ਕਰੋ ਜੋ OpenAI format ਵਿੱਚ ਗੱਲ ਨਹੀਂ ਕਰਦੇ              | `docs/guides/CUSTOM_JSON_API.md`                   |
+| [Import providers from CSV or JSON](docs/providers/CSV-IMPORT.md)                | ਇੱਕ ਫ਼ਾਈਲ ਤੋਂ ਕਈ API-key connections ਬਣਾਓ                                 | `docs/providers/CSV-IMPORT.md`                     |
+| [Browser Session Sync extension](../../guides/SESSION-SYNC-EXTENSION.md)         | web-provider sessions ਨੂੰ ਸਮਕਾਲੀ ਰੱਖੋ                                     | `docs/guides/SESSION-SYNC-EXTENSION.md`            |
+| [Session Sync extension source](../../../contrib/session-sync/README.md)         | Chrome extension ਅਤੇ loopback bridge ਜੋ session cookies ਨੂੰ ਸਮਕਾਲੀ ਕਰਦੇ ਹਨ | `contrib/session-sync/README.md`                   |
+| [Validate a custom model](../../guides/MODEL-VALIDATION.md)                      | ਮਾਡਲ ਜੋੜਨ ਤੋਂ ਪਹਿਲਾਂ `omniroute models test-add` ਚਲਾਓ                     | `docs/guides/MODEL-VALIDATION.md`                  |
 
 <a id="docs-compression"></a>
+
+<a id="if-you-want-to-save-tokens-or-add-context"></a>
 
 ### ਜੇ ਤੁਸੀਂ tokens ਬਚਾਉਣਾ ਜਾਂ context ਜੋੜਨਾ ਚਾਹੁੰਦੇ ਹੋ
 
 Prompt compression engines, context sources ਅਤੇ persistent memory। ਵਿਸ਼ਾ: **Compression, context ਅਤੇ memory**।
 
-| <img width="2000" height="0" alt=""> ਦਸਤਾਵੇਜ਼                                | ਇਹ ਕਿਸਦਾ ਜਵਾਬ ਦਿੰਦਾ ਹੈ                                                   | ਫ਼ਾਈਲ                                            |
-| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------ |
-| [Compression Guide](docs/compression/COMPRESSION_GUIDE.md)                   | Modes, triggers ਅਤੇ proactive compression pipeline                       | `docs/compression/COMPRESSION_GUIDE.md`          |
-| [Compression Engines](docs/compression/COMPRESSION_ENGINES.md)               | Engine contracts, stacked pipelines ਅਤੇ dashboard/API/MCP surfaces       | `docs/compression/COMPRESSION_ENGINES.md`        |
-| [RTK Compression](docs/compression/RTK_COMPRESSION.md)                       | Command-output compression, filters ਅਤੇ raw-output recovery              | `docs/compression/RTK_COMPRESSION.md`            |
-| [Compression Rules Format](docs/compression/COMPRESSION_RULES_FORMAT.md)     | Caveman ਅਤੇ RTK ਲਈ JSON rule-pack schemas                                | `docs/compression/COMPRESSION_RULES_FORMAT.md`   |
-| [Compression Language Packs](docs/compression/COMPRESSION_LANGUAGE_PACKS.md) | Language detection ਅਤੇ Caveman rule-pack authoring                       | `docs/compression/COMPRESSION_LANGUAGE_PACKS.md` |
-| [Extending Compression](docs/compression/EXTENDING_COMPRESSION.md)           | Pipeline ਵਿੱਚ ਆਪਣਾ engine ਜਾਂ step ਜੋੜੋ                                  | `docs/compression/EXTENDING_COMPRESSION.md`      |
-| [Delegated Context Editing](docs/compression/CONTEXT_EDITING.md)             | Anthropic ਨੂੰ ਸੌਂਪਿਆ ਗਿਆ ਕੇਵਲ-Claude context management                  | `docs/compression/CONTEXT_EDITING.md`            |
-| [Memory](docs/frameworks/MEMORY.md)                                          | FTS5 ਅਤੇ vectors ਨਾਲ persistent conversational memory                    | `docs/frameworks/MEMORY.md`                      |
-| [Local Corpus context](docs/frameworks/LOCAL_CORPUS_CONTEXT.md)              | ਟੈਕਸਟ ਫ਼ਾਈਲਾਂ ਵਾਲੀ ਇੱਕ ਮਨਜ਼ੂਰਸ਼ੁਦਾ directory ਨੂੰ context ਵਜੋਂ ਉਪਲਬਧ ਕਰਾਓ | `docs/frameworks/LOCAL_CORPUS_CONTEXT.md`        |
-| [Notion context](docs/frameworks/NOTION_CONTEXT.md)                          | Notion workspace ਨੂੰ context source ਵਜੋਂ ਵਰਤੋ                            | `docs/frameworks/NOTION_CONTEXT.md`              |
-| [Obsidian context](docs/frameworks/OBSIDIAN_CONTEXT.md)                      | Obsidian vault ਨੂੰ context source ਵਜੋਂ ਵਰਤੋ                              | `docs/frameworks/OBSIDIAN_CONTEXT.md`            |
+| <img width="2000" height="0" alt=""> ਦਸਤਾਵੇਜ਼                                  | ਇਹ ਕਿਸਦਾ ਜਵਾਬ ਦਿੰਦਾ ਹੈ                                              | ਫ਼ਾਈਲ                                             |
+| ---------------------------------------------------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------ |
+| [Compression Guide](docs/compression/COMPRESSION_GUIDE.md)                   | Modes, triggers ਅਤੇ proactive compression pipeline                 | `docs/compression/COMPRESSION_GUIDE.md`          |
+| [Compression Engines](docs/compression/COMPRESSION_ENGINES.md)               | Engine contracts, stacked pipelines ਅਤੇ dashboard/API/MCP surfaces | `docs/compression/COMPRESSION_ENGINES.md`        |
+| [RTK Compression](docs/compression/RTK_COMPRESSION.md)                       | Command-output compression, filters ਅਤੇ raw-output recovery        | `docs/compression/RTK_COMPRESSION.md`            |
+| [Compression Rules Format](docs/compression/COMPRESSION_RULES_FORMAT.md)     | Caveman ਅਤੇ RTK ਲਈ JSON rule-pack schemas                          | `docs/compression/COMPRESSION_RULES_FORMAT.md`   |
+| [Compression Language Packs](docs/compression/COMPRESSION_LANGUAGE_PACKS.md) | Language detection ਅਤੇ Caveman rule-pack authoring                 | `docs/compression/COMPRESSION_LANGUAGE_PACKS.md` |
+| [Extending Compression](docs/compression/EXTENDING_COMPRESSION.md)           | Pipeline ਵਿੱਚ ਆਪਣਾ engine ਜਾਂ step ਜੋੜੋ                               | `docs/compression/EXTENDING_COMPRESSION.md`      |
+| [Delegated Context Editing](docs/compression/CONTEXT_EDITING.md)             | Anthropic ਨੂੰ ਸੌਂਪਿਆ ਗਿਆ ਕੇਵਲ-Claude context management                | `docs/compression/CONTEXT_EDITING.md`            |
+| [Memory](docs/frameworks/MEMORY.md)                                          | FTS5 ਅਤੇ vectors ਨਾਲ persistent conversational memory              | `docs/frameworks/MEMORY.md`                      |
+| [Local Corpus context](docs/frameworks/LOCAL_CORPUS_CONTEXT.md)              | ਟੈਕਸਟ ਫ਼ਾਈਲਾਂ ਵਾਲੀ ਇੱਕ ਮਨਜ਼ੂਰਸ਼ੁਦਾ directory ਨੂੰ context ਵਜੋਂ ਉਪਲਬਧ ਕਰਾਓ      | `docs/frameworks/LOCAL_CORPUS_CONTEXT.md`        |
+| [Notion context](docs/frameworks/NOTION_CONTEXT.md)                          | Notion workspace ਨੂੰ context source ਵਜੋਂ ਵਰਤੋ                          | `docs/frameworks/NOTION_CONTEXT.md`              |
+| [Obsidian context](docs/frameworks/OBSIDIAN_CONTEXT.md)                      | Obsidian vault ਨੂੰ context source ਵਜੋਂ ਵਰਤੋ                            | `docs/frameworks/OBSIDIAN_CONTEXT.md`            |
 
 <a id="docs-cli"></a>
+
+<a id="if-you-use-a-coding-tool-or-the-omniroute-cli"></a>
 
 ### ਜੇ ਤੁਸੀਂ coding tool ਜਾਂ omniroute CLI ਵਰਤਦੇ ਹੋ
 
 Coding CLIs ਅਤੇ editors ਨੂੰ configure ਕਰੋ, ਅਤੇ `omniroute` command ਵਰਤੋ। ਵਿਸ਼ਾ: **CLI tools ਅਤੇ coding agents**।
 
-| <img width="2000" height="0" alt=""> ਦਸਤਾਵੇਜ਼                       | ਇਹ ਕਿਸ ਸਵਾਲ ਦਾ ਜਵਾਬ ਦਿੰਦਾ ਹੈ                                     | ਫ਼ਾਈਲ                                         |
-| ------------------------------------------------------------------- | ---------------------------------------------------------------- | --------------------------------------------- |
-| [CLI ਇੰਟੀਗ੍ਰੇਸ਼ਨ](docs/guides/CLI-INTEGRATIONS.md)                  | ਹਰ ਸਮਰਥਿਤ ਟੂਲ ਲਈ `setup-*`, `configure` ਅਤੇ `run`                | `docs/guides/CLI-INTEGRATIONS.md`             |
-| [CLI ਟੂਲ ਹਵਾਲਾ](docs/reference/CLI-TOOLS.md)                        | ਕੋਡਿੰਗ CLI ਅਤੇ ਐਡੀਟਰਾਂ ਲਈ ਹਰ ਟੂਲ ਦੇ ਸੈੱਟਅੱਪ ਨੋਟ                  | `docs/reference/CLI-TOOLS.md`                 |
-| [Claude Code ਸੰਰਚਨਾ](docs/guides/CLAUDE-CODE-CONFIGURATION.md)      | Claude Code ਨੂੰ ਸਥਾਨਕ ਜਾਂ ਰਿਮੋਟ OmniRoute ਵੱਲ ਇਸ਼ਾਰਾ ਕਰਨਾ        | `docs/guides/CLAUDE-CODE-CONFIGURATION.md`    |
-| [Codex CLI ਸੰਰਚਨਾ](docs/guides/CODEX-CLI-CONFIGURATION.md)          | OmniRoute ਨੂੰ ਬੈਕਐਂਡ ਵਜੋਂ ਵਰਤ ਕੇ Codex CLI ਦੀ ਵਰਤੋਂ ਕਰਨਾ         | `docs/guides/CODEX-CLI-CONFIGURATION.md`      |
-| [OpenCode ਇੰਟੀਗ੍ਰੇਸ਼ਨ](docs/frameworks/OPENCODE.md)                 | OpenCode, OmniRoute ਦੇ ਕੈਟਾਲਾਗ ਨੂੰ ਕਿਵੇਂ ਪੜ੍ਹਦਾ ਹੈ               | `docs/frameworks/OPENCODE.md`                 |
-| [OpenCode v2 ਪਲੱਗਇਨ](docs/guides/OPENCODE-V2-PLUGIN.md)             | `@omniroute/opencode-plugin-v2` ਨੂੰ ਇੰਸਟਾਲ ਅਤੇ ਸੰਰਚਿਤ ਕਰਨਾ       | `docs/guides/OPENCODE-V2-PLUGIN.md`           |
-| [opencode-plugin-v2 ਪੈਕੇਜ](@omniroute/opencode-plugin-v2/README.md) | OpenCode v2 ਪਲੱਗਇਨ ਲਈ ਪੈਕੇਜ README                               | `@omniroute/opencode-plugin-v2/README.md`     |
-| [opencode-plugin ਪੈਕੇਜ](@omniroute/opencode-plugin/README.md)       | OpenCode v1 ਪਲੱਗਇਨ ਲਈ ਪੈਕੇਜ README                               | `@omniroute/opencode-plugin/README.md`        |
-| [opencode-provider ਪੈਕੇਜ](@omniroute/opencode-provider/README.md)   | OpenCode ਲਈ ਪੁਰਾਤਨ ਸੰਰਚਨਾ ਜਨਰੇਟਰ                                 | `@omniroute/opencode-provider/README.md`      |
-| [OpenCode ਸੈਸ਼ਨ ਪਛਾਣ](docs/reference/OPENCODE-SESSION-IDENTITY.md)  | OpenCode ਦੇ ਗੱਲਬਾਤ ਆਈਡੀ ਵੱਖ-ਵੱਖ ਟਰਨਾਂ ਦੌਰਾਨ ਕਿਵੇਂ ਕਾਇਮ ਰਹਿੰਦੇ ਹਨ | `docs/reference/OPENCODE-SESSION-IDENTITY.md` |
-| [VS Code Copilot Chat (OmniCopilot)](docs/guides/VSCODE-COPILOT.md) | VS Code ਦੇ ਮੂਲ Copilot Chat ਚੋਣਕਾਰ ਵਿੱਚ OmniRoute ਮਾਡਲ           | `docs/guides/VSCODE-COPILOT.md`               |
-| [CLI ਸਹਾਇਕ](docs/guides/CLI-COMPANION.md)                           | CLI ਲਈ ਸਿਰਫ਼-ਕਾਪੀ ਡੈਸ਼ਬੋਰਡ ਸਹਾਇਕ                                 | `docs/guides/CLI-COMPANION.md`                |
-| [CLI ਮਾਡਲ ਕੈਟਾਲਾਗ](docs/guides/CLI-MANUAL-MODELS.md)                | CLI ਤੋਂ ਕੈਟਾਲਾਗ ਪੜ੍ਹਨਾ ਅਤੇ ਮੈਨੂਅਲ ਮਾਡਲ ਮੈਟਾਡਾਟਾ ਪ੍ਰਬੰਧਿਤ ਕਰਨਾ    | `docs/guides/CLI-MANUAL-MODELS.md`            |
-| [CLI ਲਾਂਚ ਕਾਂਟ੍ਰੈਕਟ](docs/guides/CLI-LAUNCH-CONTRACTS.md)           | CLI ਆਈਡੀ, ਲਾਂਚ ਅਤੇ ਸੰਰਚਨਾ ਲਈ ਸਾਂਝਾ ਮੈਨੀਫੈਸਟ                      | `docs/guides/CLI-LAUNCH-CONTRACTS.md`         |
-| [CLI ਸਮੋਕ ਟੈਸਟ](docs/guides/CLI-SMOKE-TESTS.md)                     | ਇੰਸਟਾਲ ਕੀਤੇ ਕੋਡਿੰਗ CLI ਲਈ ਅਲੱਗ ਕੀਤਾ ਹਾਰਨੈੱਸ                      | `docs/guides/CLI-SMOKE-TESTS.md`              |
-| [CLI ਸੰਰਚਨਾ ਪ੍ਰੀਵਿਊ](docs/security/CLI-CONFIGURATION.md)            | ਸੰਰਚਨਾ ਪ੍ਰੀਵਿਊ ਅਤੇ ਲਿਖਤਾਂ ਨੂੰ ਕਿਵੇਂ ਅਧਿਕਾਰਿਤ ਕੀਤਾ ਜਾਂਦਾ ਹੈ       | `docs/security/CLI-CONFIGURATION.md`          |
-| [CLI ਮਸ਼ੀਨ-ID ਟੋਕਨ](docs/security/CLI_TOKEN.md)                     | CLI ਕਮਾਂਡਾਂ ਸਥਾਨਕ ਪ੍ਰਬੰਧਨ API ਨਾਲ ਪ੍ਰਮਾਣਿਤ ਕਿਵੇਂ ਹੁੰਦੀਆਂ ਹਨ      | `docs/security/CLI_TOKEN.md`                  |
+| <img width="2000" height="0" alt=""> ਦਸਤਾਵੇਜ਼                                | ਇਹ ਕਿਸ ਸਵਾਲ ਦਾ ਜਵਾਬ ਦਿੰਦਾ ਹੈ                             | ਫ਼ਾਈਲ                                          |
+| -------------------------------------------------------------------------- | ------------------------------------------------------ | --------------------------------------------- |
+| [CLI ਇੰਟੀਗ੍ਰੇਸ਼ਨ](docs/guides/CLI-INTEGRATIONS.md)                             | ਹਰ ਸਮਰਥਿਤ ਟੂਲ ਲਈ `setup-*`, `configure` ਅਤੇ `run`        | `docs/guides/CLI-INTEGRATIONS.md`             |
+| [CLI ਟੂਲ ਹਵਾਲਾ](docs/reference/CLI-TOOLS.md)                                | ਕੋਡਿੰਗ CLI ਅਤੇ ਐਡੀਟਰਾਂ ਲਈ ਹਰ ਟੂਲ ਦੇ ਸੈੱਟਅੱਪ ਨੋਟ                  | `docs/reference/CLI-TOOLS.md`                 |
+| [Claude Code ਸੰਰਚਨਾ](docs/guides/CLAUDE-CODE-CONFIGURATION.md)              | Claude Code ਨੂੰ ਸਥਾਨਕ ਜਾਂ ਰਿਮੋਟ OmniRoute ਵੱਲ ਇਸ਼ਾਰਾ ਕਰਨਾ    | `docs/guides/CLAUDE-CODE-CONFIGURATION.md`    |
+| [Codex CLI ਸੰਰਚਨਾ](docs/guides/CODEX-CLI-CONFIGURATION.md)                  | OmniRoute ਨੂੰ ਬੈਕਐਂਡ ਵਜੋਂ ਵਰਤ ਕੇ Codex CLI ਦੀ ਵਰਤੋਂ ਕਰਨਾ        | `docs/guides/CODEX-CLI-CONFIGURATION.md`      |
+| [OpenCode ਇੰਟੀਗ੍ਰੇਸ਼ਨ](docs/frameworks/OPENCODE.md)                            | OpenCode, OmniRoute ਦੇ ਕੈਟਾਲਾਗ ਨੂੰ ਕਿਵੇਂ ਪੜ੍ਹਦਾ ਹੈ             | `docs/frameworks/OPENCODE.md`                 |
+| [OpenCode v2 ਪਲੱਗਇਨ](docs/guides/OPENCODE-V2-PLUGIN.md)                     | `@omniroute/opencode-plugin-v2` ਨੂੰ ਇੰਸਟਾਲ ਅਤੇ ਸੰਰਚਿਤ ਕਰਨਾ  | `docs/guides/OPENCODE-V2-PLUGIN.md`           |
+| [opencode-plugin-v2 ਪੈਕੇਜ](../../../@omniroute/opencode-plugin-v2/README.md) | OpenCode v2 ਪਲੱਗਇਨ ਲਈ ਪੈਕੇਜ README                        | `@omniroute/opencode-plugin-v2/README.md`     |
+| [opencode-plugin ਪੈਕੇਜ](../../../@omniroute/opencode-plugin/README.md)       | OpenCode v1 ਪਲੱਗਇਨ ਲਈ ਪੈਕੇਜ README                        | `@omniroute/opencode-plugin/README.md`        |
+| [opencode-provider ਪੈਕੇਜ](../../../@omniroute/opencode-provider/README.md)   | OpenCode ਲਈ ਪੁਰਾਤਨ ਸੰਰਚਨਾ ਜਨਰੇਟਰ                          | `@omniroute/opencode-provider/README.md`      |
+| [OpenCode ਸੈਸ਼ਨ ਪਛਾਣ](../../reference/OPENCODE-SESSION-IDENTITY.md)          | OpenCode ਦੇ ਗੱਲਬਾਤ ਆਈਡੀ ਵੱਖ-ਵੱਖ ਟਰਨਾਂ ਦੌਰਾਨ ਕਿਵੇਂ ਕਾਇਮ ਰਹਿੰਦੇ ਹਨ | `docs/reference/OPENCODE-SESSION-IDENTITY.md` |
+| [VS Code Copilot Chat (OmniCopilot)](docs/guides/VSCODE-COPILOT.md)        | VS Code ਦੇ ਮੂਲ Copilot Chat ਚੋਣਕਾਰ ਵਿੱਚ OmniRoute ਮਾਡਲ     | `docs/guides/VSCODE-COPILOT.md`               |
+| [CLI ਸਹਾਇਕ](../../guides/CLI-COMPANION.md)                                 | CLI ਲਈ ਸਿਰਫ਼-ਕਾਪੀ ਡੈਸ਼ਬੋਰਡ ਸਹਾਇਕ                           | `docs/guides/CLI-COMPANION.md`                |
+| [CLI ਮਾਡਲ ਕੈਟਾਲਾਗ](../../guides/CLI-MANUAL-MODELS.md)                       | CLI ਤੋਂ ਕੈਟਾਲਾਗ ਪੜ੍ਹਨਾ ਅਤੇ ਮੈਨੂਅਲ ਮਾਡਲ ਮੈਟਾਡਾਟਾ ਪ੍ਰਬੰਧਿਤ ਕਰਨਾ    | `docs/guides/CLI-MANUAL-MODELS.md`            |
+| [CLI ਲਾਂਚ ਕਾਂਟ੍ਰੈਕਟ](docs/guides/CLI-LAUNCH-CONTRACTS.md)                      | CLI ਆਈਡੀ, ਲਾਂਚ ਅਤੇ ਸੰਰਚਨਾ ਲਈ ਸਾਂਝਾ ਮੈਨੀਫੈਸਟ                  | `docs/guides/CLI-LAUNCH-CONTRACTS.md`         |
+| [CLI ਸਮੋਕ ਟੈਸਟ](../../guides/CLI-SMOKE-TESTS.md)                             | ਇੰਸਟਾਲ ਕੀਤੇ ਕੋਡਿੰਗ CLI ਲਈ ਅਲੱਗ ਕੀਤਾ ਹਾਰਨੈੱਸ                   | `docs/guides/CLI-SMOKE-TESTS.md`              |
+| [CLI ਸੰਰਚਨਾ ਪ੍ਰੀਵਿਊ](../../security/CLI-CONFIGURATION.md)                    | ਸੰਰਚਨਾ ਪ੍ਰੀਵਿਊ ਅਤੇ ਲਿਖਤਾਂ ਨੂੰ ਕਿਵੇਂ ਅਧਿਕਾਰਿਤ ਕੀਤਾ ਜਾਂਦਾ ਹੈ       | `docs/security/CLI-CONFIGURATION.md`          |
+| [CLI ਮਸ਼ੀਨ-ID ਟੋਕਨ](docs/security/CLI_TOKEN.md)                              | CLI ਕਮਾਂਡਾਂ ਸਥਾਨਕ ਪ੍ਰਬੰਧਨ API ਨਾਲ ਪ੍ਰਮਾਣਿਤ ਕਿਵੇਂ ਹੁੰਦੀਆਂ ਹਨ      | `docs/security/CLI_TOKEN.md`                  |
 
 <a id="docs-api"></a>
+
+<a id="if-you-are-building-against-the-api"></a>
 
 ### ਜੇ ਤੁਸੀਂ API ਦੇ ਆਧਾਰ 'ਤੇ ਬਣਾ ਰਹੇ ਹੋ
 
 HTTP API, OpenAPI, MCP, A2A, ACP ਅਤੇ ਕਲਾਉਡ ਏਜੰਟ। ਵਿਸ਼ਾ: **APIs ਅਤੇ ਏਜੰਟ ਪ੍ਰੋਟੋਕੋਲ**।
 
-| <img width="2000" height="0" alt=""> ਦਸਤਾਵੇਜ਼                   | ਇਹ ਕਿਸਦਾ ਜਵਾਬ ਦਿੰਦਾ ਹੈ                                          | ਫ਼ਾਈਲ                                      |
-| --------------------------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------ |
-| [API ਹਵਾਲਾ](docs/reference/API_REFERENCE.md)                    | ਜਨਤਕ `/v1` ਸਰਫ਼ੇਸ ਅਤੇ ਸਭ ਤੋਂ ਵੱਧ ਵਰਤੇ ਜਾਣ ਵਾਲੇ ਪ੍ਰਬੰਧਨ ਐਂਡਪੌਇੰਟ | `docs/reference/API_REFERENCE.md`          |
-| [OpenAPI ਵਿਸ਼ੇਸ਼ਣ](docs/openapi.yaml)                           | ਮਸ਼ੀਨ-ਪੜ੍ਹਨਯੋਗ OpenAPI 3.1 ਵਿਸ਼ੇਸ਼ਣ                             | `docs/openapi.yaml`                        |
-| [OpenAI ਅਨੁਕੂਲਤਾ](docs/reference/OPENAI_COMPATIBILITY.md)       | `/v1` ਉੱਤੇ OpenAI-ਆਕਾਰ ਵਾਲਾ ਕਲਾਇੰਟ API                          | `docs/reference/OPENAI_COMPATIBILITY.md`   |
-| [Embeddings ਰਨਬੁੱਕ](docs/reference/EMBEDDINGS.md)               | `POST /v1/embeddings` ਲਈ ਓਪਰੇਟਰ ਨੋਟਸ                            | `docs/reference/EMBEDDINGS.md`             |
-| [ਤੁਰੰਤ ਸ਼ੁਰੂਆਤ ਕੋਡ ਉਦਾਹਰਨਾਂ](examples/quickstart/README.md)     | ਕਾਪੀ-ਪੇਸਟ ਕਰਨ ਯੋਗ Python, Node.js, PHP ਅਤੇ cURL ਸਕ੍ਰਿਪਟਾਂ       | `examples/quickstart/README.md`            |
-| [Relay ਬੈਕਐਂਡ ਰਣਨੀਤੀ](docs/reference/RELAY_BACKEND_STRATEGY.md) | `/api/v1/relay/chat/completions` ਲਈ ਤਿੰਨ relay ਮੋਡ              | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
-| [Relay ਸਮੱਸਿਆ-ਨਿਵਾਰਣ](docs/reference/RELAY_TROUBLESHOOTING.md)  | Vercel, Deno ਅਤੇ Cloudflare relay ਸਮੱਸਿਆਵਾਂ                     | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
-| [MCP ਸਰਵਰ ਗਾਈਡ](docs/frameworks/MCP-SERVER.md)                  | ਇੰਸਟਾਲੇਸ਼ਨ, ਟ੍ਰਾਂਸਪੋਰਟ ਅਤੇ 110-ਟੂਲ ਹਵਾਲਾ                        | `docs/frameworks/MCP-SERVER.md`            |
-| [MCP ਸਰਵਰ README](open-sse/mcp-server/README.md)                | 110 MCP ਟੂਲ, IDE ਕਨਫ਼ਿਗਰੇਸ਼ਨ, Python/TS/Go ਕਲਾਇੰਟ               | `open-sse/mcp-server/README.md`            |
-| [MarkItDown MCP](docs/integrations/MARKITDOWN_MCP.md)           | ਦਸਤਾਵੇਜ਼-ਤੋਂ-Markdown MCP ਸਰਵਰ ਇੰਟੀਗ੍ਰੇਸ਼ਨ                      | `docs/integrations/MARKITDOWN_MCP.md`      |
-| [ਇੰਟੀਗ੍ਰੇਸ਼ਨਾਂ ਦਾ ਇੰਡੈਕਸ](docs/integrations/README.md)          | OmniRoute ਨਾਲ ਇੰਟੀਗ੍ਰੇਟ ਹੋਣ ਵਾਲੀਆਂ ਬਾਹਰੀ ਸੇਵਾਵਾਂ ਅਤੇ ਟੂਲ        | `docs/integrations/README.md`              |
-| [A2A ਸਰਵਰ ਗਾਈਡ](docs/frameworks/A2A-SERVER.md)                  | ਏਜੰਟ ਕਾਰਡ, ਟਾਸਕ, ਸਕਿੱਲ ਅਤੇ ਸਟ੍ਰੀਮਿੰਗ                            | `docs/frameworks/A2A-SERVER.md`            |
-| [A2A ਸਰਵਰ README](src/lib/a2a/README.md)                        | JSON-RPC 2.0 ਪ੍ਰੋਟੋਕੋਲ, ਸਕਿੱਲ ਅਤੇ ਟਾਸਕ ਪ੍ਰਬੰਧਨ                  | `src/lib/a2a/README.md`                    |
-| [ਏਜੰਟ ਪ੍ਰੋਟੋਕੋਲ ਗਾਈਡ](docs/frameworks/AGENT_PROTOCOLS_GUIDE.md) | A2A, ACP ਜਾਂ ਕਲਾਊਡ ਏਜੰਟ ਕਦੋਂ ਵਰਤਣੇ ਹਨ                           | `docs/frameworks/AGENT_PROTOCOLS_GUIDE.md` |
-| [ACP](docs/frameworks/ACP.md)                                   | ਏਜੰਟ ਕਲਾਇੰਟ ਪ੍ਰੋਟੋਕੋਲ ਰਜਿਸਟਰੀ ਅਤੇ CLI ਲਾਂਚਰ                     | `docs/frameworks/ACP.md`                   |
-| [ਕਲਾਊਡ ਏਜੰਟ](docs/frameworks/CLOUD_AGENT.md)                    | Codex Cloud, Cursor, Devin ਅਤੇ Jules ਦਾ ਆਰਕੇਸਟ੍ਰੇਸ਼ਨ            | `docs/frameworks/CLOUD_AGENT.md`           |
-| [AgentBridge](docs/frameworks/AGENTBRIDGE.md)                   | IDE ਏਜੰਟ HTTPS ਟ੍ਰੈਫ਼ਿਕ ਨੂੰ OmniRoute ਰਾਹੀਂ ਮੁੜ-ਰੂਟ ਕਰੋ         | `docs/frameworks/AGENTBRIDGE.md`           |
+| <img width="2000" height="0" alt=""> ਦਸਤਾਵੇਜ਼                   | ਇਹ ਕਿਸਦਾ ਜਵਾਬ ਦਿੰਦਾ ਹੈ                                 | ਫ਼ਾਈਲ                                       |
+| ------------------------------------------------------------- | ---------------------------------------------------- | ------------------------------------------ |
+| [API ਹਵਾਲਾ](docs/reference/API_REFERENCE.md)                  | ਜਨਤਕ `/v1` ਸਰਫ਼ੇਸ ਅਤੇ ਸਭ ਤੋਂ ਵੱਧ ਵਰਤੇ ਜਾਣ ਵਾਲੇ ਪ੍ਰਬੰਧਨ ਐਂਡਪੌਇੰਟ   | `docs/reference/API_REFERENCE.md`          |
+| [OpenAPI ਵਿਸ਼ੇਸ਼ਣ](../../openapi.yaml)                           | ਮਸ਼ੀਨ-ਪੜ੍ਹਨਯੋਗ OpenAPI 3.1 ਵਿਸ਼ੇਸ਼ਣ                        | `docs/openapi.yaml`                        |
+| [OpenAI ਅਨੁਕੂਲਤਾ](../../reference/OPENAI_COMPATIBILITY.md)      | `/v1` ਉੱਤੇ OpenAI-ਆਕਾਰ ਵਾਲਾ ਕਲਾਇੰਟ API                  | `docs/reference/OPENAI_COMPATIBILITY.md`   |
+| [Embeddings ਰਨਬੁੱਕ](docs/reference/EMBEDDINGS.md)               | `POST /v1/embeddings` ਲਈ ਓਪਰੇਟਰ ਨੋਟਸ                   | `docs/reference/EMBEDDINGS.md`             |
+| [ਤੁਰੰਤ ਸ਼ੁਰੂਆਤ ਕੋਡ ਉਦਾਹਰਨਾਂ](../../../examples/quickstart/README.md) | ਕਾਪੀ-ਪੇਸਟ ਕਰਨ ਯੋਗ Python, Node.js, PHP ਅਤੇ cURL ਸਕ੍ਰਿਪਟਾਂ | `examples/quickstart/README.md`            |
+| [Relay ਬੈਕਐਂਡ ਰਣਨੀਤੀ](docs/reference/RELAY_BACKEND_STRATEGY.md) | `/api/v1/relay/chat/completions` ਲਈ ਤਿੰਨ relay ਮੋਡ     | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
+| [Relay ਸਮੱਸਿਆ-ਨਿਵਾਰਣ](docs/reference/RELAY_TROUBLESHOOTING.md) | Vercel, Deno ਅਤੇ Cloudflare relay ਸਮੱਸਿਆਵਾਂ             | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
+| [MCP ਸਰਵਰ ਗਾਈਡ](docs/frameworks/MCP-SERVER.md)                | ਇੰਸਟਾਲੇਸ਼ਨ, ਟ੍ਰਾਂਸਪੋਰਟ ਅਤੇ 129-ਟੂਲ ਹਵਾਲਾ                     | `docs/frameworks/MCP-SERVER.md`            |
+| [MCP Server README](../../../open-sse/mcp-server/README.md)   | MCP ਟੂਲ, IDE ਕਾਨਫਿਗਰੇਸ਼ਨ, Python/TS/Go ਕਲਾਇੰਟ            | `open-sse/mcp-server/README.md`            |
+| [MarkItDown MCP](../../integrations/MARKITDOWN_MCP.md)        | ਦਸਤਾਵੇਜ਼-ਤੋਂ-Markdown MCP ਸਰਵਰ ਇੰਟੀਗ੍ਰੇਸ਼ਨ                   | `docs/integrations/MARKITDOWN_MCP.md`      |
+| [ਇੰਟੀਗ੍ਰੇਸ਼ਨਾਂ ਦਾ ਇੰਡੈਕਸ](../../integrations/README.md)              | OmniRoute ਨਾਲ ਇੰਟੀਗ੍ਰੇਟ ਹੋਣ ਵਾਲੀਆਂ ਬਾਹਰੀ ਸੇਵਾਵਾਂ ਅਤੇ ਟੂਲ      | `docs/integrations/README.md`              |
+| [A2A ਸਰਵਰ ਗਾਈਡ](docs/frameworks/A2A-SERVER.md)                | ਏਜੰਟ ਕਾਰਡ, ਟਾਸਕ, ਸਕਿੱਲ ਅਤੇ ਸਟ੍ਰੀਮਿੰਗ                      | `docs/frameworks/A2A-SERVER.md`            |
+| [A2A ਸਰਵਰ README](../../../src/lib/a2a/README.md)             | JSON-RPC 2.0 ਪ੍ਰੋਟੋਕੋਲ, ਸਕਿੱਲ ਅਤੇ ਟਾਸਕ ਪ੍ਰਬੰਧਨ               | `src/lib/a2a/README.md`                    |
+| [ਏਜੰਟ ਪ੍ਰੋਟੋਕੋਲ ਗਾਈਡ](docs/frameworks/AGENT_PROTOCOLS_GUIDE.md)    | A2A, ACP ਜਾਂ ਕਲਾਊਡ ਏਜੰਟ ਕਦੋਂ ਵਰਤਣੇ ਹਨ                     | `docs/frameworks/AGENT_PROTOCOLS_GUIDE.md` |
+| [ACP](docs/frameworks/ACP.md)                                 | ਏਜੰਟ ਕਲਾਇੰਟ ਪ੍ਰੋਟੋਕੋਲ ਰਜਿਸਟਰੀ ਅਤੇ CLI ਲਾਂਚਰ                  | `docs/frameworks/ACP.md`                   |
+| [ਕਲਾਊਡ ਏਜੰਟ](docs/frameworks/CLOUD_AGENT.md)                   | Codex Cloud, Cursor, Devin ਅਤੇ Jules ਦਾ ਆਰਕੇਸਟ੍ਰੇਸ਼ਨ      | `docs/frameworks/CLOUD_AGENT.md`           |
+| [AgentBridge](docs/frameworks/AGENTBRIDGE.md)                 | IDE ਏਜੰਟ HTTPS ਟ੍ਰੈਫ਼ਿਕ ਨੂੰ OmniRoute ਰਾਹੀਂ ਮੁੜ-ਰੂਟ ਕਰੋ        | `docs/frameworks/AGENTBRIDGE.md`           |
 
 <a id="docs-extend"></a>
+
+<a id="if-you-want-to-extend-omniroute-or-watch-its-traffic"></a>
 
 ### ਜੇ ਤੁਸੀਂ OmniRoute ਨੂੰ ਵਿਸਤਾਰਨਾ ਜਾਂ ਇਸਦੇ ਟ੍ਰੈਫ਼ਿਕ ਦੀ ਨਿਗਰਾਨੀ ਕਰਨਾ ਚਾਹੁੰਦੇ ਹੋ
 
 ਪਲੱਗਇਨ, ਸਕਿੱਲ, ਏਮਬੈਡ ਕੀਤੀਆਂ ਸੇਵਾਵਾਂ, ਵੈਬਹੁੱਕ, ਐਕਸਪੋਰਟ ਅਤੇ ਸਟੂਡੀਓ। ਵਿਸ਼ਾ: **ਵਿਸਤਾਰ ਅਤੇ ਨਿਗਰਾਨੀ**۔
 
-| <img width="2000" height="0" alt=""> ਦਸਤਾਵੇਜ਼                 | ਇਹ ਕਿਸ ਦਾ ਜਵਾਬ ਦਿੰਦਾ ਹੈ                                         | ਫ਼ਾਈਲ                                    |
-| ------------------------------------------------------------- | --------------------------------------------------------------- | ---------------------------------------- |
-| [ਪਲੱਗਇਨ ਮਾਰਕੀਟਪਲੇਸ](docs/frameworks/PLUGIN_MARKETPLACE.md)    | ਖੁਦ-ਨਿਰਭਰ ਸਰਵਰ ਪਲੱਗਇਨ ਅਤੇ ਉਨ੍ਹਾਂ ਨੂੰ ਇੰਸਟਾਲ ਕਰਨ ਦਾ ਤਰੀਕਾ        | `docs/frameworks/PLUGIN_MARKETPLACE.md`  |
-| [CLI ਪਲੱਗਇਨ ਸਿਸਟਮ](docs/frameworks/PLUGINS.md)                | `omniroute` CLI ਨੂੰ `omniroute-cmd-*` ਪਲੱਗਇਨਾਂ ਨਾਲ ਵਿਸਤਾਰੋ      | `docs/frameworks/PLUGINS.md`             |
-| [ਪਲੱਗਇਨ SDK](docs/frameworks/PLUGIN_SDK.md)                   | ਪਲੱਗਇਨ API ਹਵਾਲਾ                                                | `docs/frameworks/PLUGIN_SDK.md`          |
-| [Langfuse ਪਲੱਗਇਨ ਉਦਾਹਰਨ](examples/plugins/langfuse/README.md) | ਹਰ ਰੂਟ ਕੀਤੇ completion ਲਈ Langfuse ਟ੍ਰੇਸ ਜਾਰੀ ਕਰੋ               | `examples/plugins/langfuse/README.md`    |
-| [Skills ਫ੍ਰੇਮਵਰਕ](docs/frameworks/SKILLS.md)                  | ਮਾਡਲਾਂ ਅਤੇ ਓਪਰੇਟਰਾਂ ਲਈ ਦੁਬਾਰਾ ਵਰਤਣਯੋਗ ਸਮਰੱਥਾਵਾਂ                 | `docs/frameworks/SKILLS.md`              |
-| [Agent Skills ਕੈਟਾਲਾਗ](docs/frameworks/AGENT-SKILLS.md)       | ਉਹ SKILL.md ਫ਼ਾਈਲਾਂ ਜੋ ਏਜੰਟਾਂ ਨੂੰ OmniRoute ਵਰਤਣਾ ਸਿਖਾਉਂਦੀਆਂ ਹਨ | `docs/frameworks/AGENT-SKILLS.md`        |
-| [Embedded Services](docs/frameworks/EMBEDDED-SERVICES.md)     | ਸਾਈਡਕਾਰ ਟੂਲ ਜਿਨ੍ਹਾਂ ਨੂੰ OmniRoute ਇੰਸਟਾਲ ਅਤੇ ਨਿਗਰਾਨੀ ਕਰਦਾ ਹੈ    | `docs/frameworks/EMBEDDED-SERVICES.md`   |
-| [ਰਾਊਟਰ ਬੈਕਐਂਡ](docs/architecture/ROUTER_BACKENDS.md)          | native, Bifrost, CLIProxy ਅਤੇ ਹੋਰ ਬੈਕਐਂਡਾਂ ਲਈ ਕਾਂਟ੍ਰੈਕਟ         | `docs/architecture/ROUTER_BACKENDS.md`   |
-| [Webhooks](docs/frameworks/WEBHOOKS.md)                       | ਪਲੇਟਫਾਰਮ ਇਵੈਂਟਾਂ ਉੱਤੇ HTTP ਵੈੱਬਹੁੱਕ                             | `docs/frameworks/WEBHOOKS.md`            |
-| [ਲੌਗ ਐਕਸਪੋਰਟ](docs/frameworks/LOG-EXPORT.md)                  | ਕਾਲ ਲੌਗਾਂ ਨੂੰ ਐਨਾਲਿਟਿਕਸ ਸਟੋਰਾਂ ਵਿੱਚ ਲਗਾਤਾਰ ਐਕਸਪੋਰਟ ਕਰਨਾ         | `docs/frameworks/LOG-EXPORT.md`          |
-| [Evals](docs/frameworks/EVALS.md)                             | ਰਾਊਟਿੰਗ ਅਤੇ ਮਾਡਲ ਗੁਣਵੱਤਾ ਦਾ ਬੈਂਚਮਾਰਕ                            | `docs/frameworks/EVALS.md`               |
-| [ਟ੍ਰੈਫ਼ਿਕ ਇੰਸਪੈਕਟਰ](docs/frameworks/TRAFFIC_INSPECTOR.md)     | LLM-ਜਾਗਰੂਕ HTTPS ਟ੍ਰੈਫ਼ਿਕ ਡੀਬੱਗਰ                                | `docs/frameworks/TRAFFIC_INSPECTOR.md`   |
-| [Playground Studio](docs/frameworks/PLAYGROUND_STUDIO.md)     | ਡੈਸ਼ਬੋਰਡ ਪਲੇਗ੍ਰਾਊਂਡ                                             | `docs/frameworks/PLAYGROUND_STUDIO.md`   |
-| [Search Tools Studio](docs/frameworks/SEARCH_TOOLS_STUDIO.md) | ਇੱਕੋ ਸਟੂਡੀਓ ਵਿੱਚ ਵੈੱਬ ਖੋਜ ਅਤੇ ਫੈਚ ਪ੍ਰਦਾਤਾ                       | `docs/frameworks/SEARCH_TOOLS_STUDIO.md` |
-| [Radar](docs/frameworks/RADAR.md)                             | ਚੋਣਵਾਂ ਸਾਈਨ ਕੀਤਾ ਮੁਫ਼ਤ-ਮਾਡਲ ਕੈਟਾਲਾਗ ਓਵਰਲੇ                       | `docs/frameworks/RADAR.md`               |
-| [Gamification](docs/frameworks/GAMIFICATION.md)               | ਸਥਾਨਕ XP, ਸਟ੍ਰੀਕਾਂ ਅਤੇ ਲੀਡਰਬੋਰਡ                                 | `docs/frameworks/GAMIFICATION.md`        |
+| <img width="2000" height="0" alt=""> ਦਸਤਾਵੇਜ਼                           | ਇਹ ਕਿਸ ਦਾ ਜਵਾਬ ਦਿੰਦਾ ਹੈ                                  | ਫ਼ਾਈਲ                                     |
+| --------------------------------------------------------------------- | ------------------------------------------------------ | ---------------------------------------- |
+| [ਪਲੱਗਇਨ ਮਾਰਕੀਟਪਲੇਸ](docs/frameworks/PLUGIN_MARKETPLACE.md)              | ਖੁਦ-ਨਿਰਭਰ ਸਰਵਰ ਪਲੱਗਇਨ ਅਤੇ ਉਨ੍ਹਾਂ ਨੂੰ ਇੰਸਟਾਲ ਕਰਨ ਦਾ ਤਰੀਕਾ       | `docs/frameworks/PLUGIN_MARKETPLACE.md`  |
+| [CLI ਪਲੱਗਇਨ ਸਿਸਟਮ](docs/frameworks/PLUGINS.md)                         | `omniroute` CLI ਨੂੰ `omniroute-cmd-*` ਪਲੱਗਇਨਾਂ ਨਾਲ ਵਿਸਤਾਰੋ  | `docs/frameworks/PLUGINS.md`             |
+| [ਪਲੱਗਇਨ SDK](docs/frameworks/PLUGIN_SDK.md)                            | ਪਲੱਗਇਨ API ਹਵਾਲਾ                                        | `docs/frameworks/PLUGIN_SDK.md`          |
+| [Langfuse ਪਲੱਗਇਨ ਉਦਾਹਰਨ](../../../examples/plugins/langfuse/README.md) | ਹਰ ਰੂਟ ਕੀਤੇ completion ਲਈ Langfuse ਟ੍ਰੇਸ ਜਾਰੀ ਕਰੋ           | `examples/plugins/langfuse/README.md`    |
+| [Skills ਫ੍ਰੇਮਵਰਕ](docs/frameworks/SKILLS.md)                            | ਮਾਡਲਾਂ ਅਤੇ ਓਪਰੇਟਰਾਂ ਲਈ ਦੁਬਾਰਾ ਵਰਤਣਯੋਗ ਸਮਰੱਥਾਵਾਂ                | `docs/frameworks/SKILLS.md`              |
+| [Agent Skills ਕੈਟਾਲਾਗ](docs/frameworks/AGENT-SKILLS.md)                | ਉਹ SKILL.md ਫ਼ਾਈਲਾਂ ਜੋ ਏਜੰਟਾਂ ਨੂੰ OmniRoute ਵਰਤਣਾ ਸਿਖਾਉਂਦੀਆਂ ਹਨ | `docs/frameworks/AGENT-SKILLS.md`        |
+| [Embedded Services](docs/frameworks/EMBEDDED-SERVICES.md)             | ਸਾਈਡਕਾਰ ਟੂਲ ਜਿਨ੍ਹਾਂ ਨੂੰ OmniRoute ਇੰਸਟਾਲ ਅਤੇ ਨਿਗਰਾਨੀ ਕਰਦਾ ਹੈ   | `docs/frameworks/EMBEDDED-SERVICES.md`   |
+| [ਰਾਊਟਰ ਬੈਕਐਂਡ](docs/architecture/ROUTER_BACKENDS.md)                    | native, Bifrost, CLIProxy ਅਤੇ ਹੋਰ ਬੈਕਐਂਡਾਂ ਲਈ ਕਾਂਟ੍ਰੈਕਟ        | `docs/architecture/ROUTER_BACKENDS.md`   |
+| [Webhooks](docs/frameworks/WEBHOOKS.md)                               | ਪਲੇਟਫਾਰਮ ਇਵੈਂਟਾਂ ਉੱਤੇ HTTP ਵੈੱਬਹੁੱਕ                              | `docs/frameworks/WEBHOOKS.md`            |
+| [ਲੌਗ ਐਕਸਪੋਰਟ](docs/frameworks/LOG-EXPORT.md)                            | ਕਾਲ ਲੌਗਾਂ ਨੂੰ ਐਨਾਲਿਟਿਕਸ ਸਟੋਰਾਂ ਵਿੱਚ ਲਗਾਤਾਰ ਐਕਸਪੋਰਟ ਕਰਨਾ        | `docs/frameworks/LOG-EXPORT.md`          |
+| [Evals](docs/frameworks/EVALS.md)                                     | ਰਾਊਟਿੰਗ ਅਤੇ ਮਾਡਲ ਗੁਣਵੱਤਾ ਦਾ ਬੈਂਚਮਾਰਕ                         | `docs/frameworks/EVALS.md`               |
+| [ਟ੍ਰੈਫ਼ਿਕ ਇੰਸਪੈਕਟਰ](docs/frameworks/TRAFFIC_INSPECTOR.md)                  | LLM-ਜਾਗਰੂਕ HTTPS ਟ੍ਰੈਫ਼ਿਕ ਡੀਬੱਗਰ                            | `docs/frameworks/TRAFFIC_INSPECTOR.md`   |
+| [Playground Studio](docs/frameworks/PLAYGROUND_STUDIO.md)             | ਡੈਸ਼ਬੋਰਡ ਪਲੇਗ੍ਰਾਊਂਡ                                          | `docs/frameworks/PLAYGROUND_STUDIO.md`   |
+| [Search Tools Studio](docs/frameworks/SEARCH_TOOLS_STUDIO.md)         | ਇੱਕੋ ਸਟੂਡੀਓ ਵਿੱਚ ਵੈੱਬ ਖੋਜ ਅਤੇ ਫੈਚ ਪ੍ਰਦਾਤਾ                        | `docs/frameworks/SEARCH_TOOLS_STUDIO.md` |
+| [Radar](docs/frameworks/RADAR.md)                                     | ਚੋਣਵਾਂ ਸਾਈਨ ਕੀਤਾ ਮੁਫ਼ਤ-ਮਾਡਲ ਕੈਟਾਲਾਗ ਓਵਰਲੇ                    | `docs/frameworks/RADAR.md`               |
+| [Gamification](docs/frameworks/GAMIFICATION.md)                       | ਸਥਾਨਕ XP, ਸਟ੍ਰੀਕਾਂ ਅਤੇ ਲੀਡਰਬੋਰਡ                            | `docs/frameworks/GAMIFICATION.md`        |
 
 <a id="docs-network"></a>
+
+<a id="if-you-route-upstream-traffic-through-proxies"></a>
 
 ### ਜੇ ਤੁਸੀਂ ਅੱਪਸਟ੍ਰੀਮ ਟ੍ਰੈਫ਼ਿਕ ਨੂੰ ਪ੍ਰਾਕਸੀ ਰਾਹੀਂ ਰੂਟ ਕਰਦੇ ਹੋ
 
 ਆਊਟਬਾਊਂਡ ਪ੍ਰਾਕਸੀਆਂ, ਪ੍ਰਾਕਸੀ ਪੂਲ ਅਤੇ ਐਗ੍ਰੈੱਸ ਕੰਟਰੋਲ। ਵਿਸ਼ਾ: **ਪ੍ਰਾਕਸੀਆਂ ਅਤੇ ਨੈੱਟਵਰਕ**।
 
-| <img width="2000" height="0" alt=""> ਦਸਤਾਵੇਜ਼                      | ਇਹ ਕਿਸ ਦਾ ਜਵਾਬ ਦਿੰਦਾ ਹੈ                                | ਫ਼ਾਈਲ                                |
-| ------------------------------------------------------------------ | ------------------------------------------------------ | ------------------------------------ |
-| [ਪ੍ਰਾਕਸੀ ਗਾਈਡ](docs/ops/PROXY_GUIDE.md)                            | ਅੱਪਸਟ੍ਰੀਮ ਟ੍ਰੈਫ਼ਿਕ ਲਈ HTTP, HTTPS ਅਤੇ SOCKS5 ਪ੍ਰਾਕਸੀਆਂ | `docs/ops/PROXY_GUIDE.md`            |
-| [ਨਾਮਿਤ ਬਲਕ ਪ੍ਰਾਕਸੀ ਇੰਪੋਰਟ](docs/ops/PROXY_BULK_IMPORT.md)          | ਇੱਕੋ ਵਾਰ ਕਈ ਨਾਮਿਤ ਪ੍ਰਾਕਸੀਆਂ ਪੇਸਟ ਕਰੋ                   | `docs/ops/PROXY_BULK_IMPORT.md`      |
-| [ਪ੍ਰਾਕਸੀ ਪੇਲੋਡ ਟ੍ਰੈਫ਼ਿਕ](docs/ops/PROXY_PAYLOAD_TRAFFIC.md)        | ਹਰੇਕ ਪ੍ਰਾਕਸੀ ਲਈ ਅੱਪਲੋਡ ਅਤੇ ਡਾਊਨਲੋਡ ਪੇਲੋਡ ਕਾਊਂਟਰ        | `docs/ops/PROXY_PAYLOAD_TRAFFIC.md`  |
-| [ਸਥਾਨਕ ਪ੍ਰਾਕਸੀ-ਕੋਰ ਕਨਫ਼ਿਗਰੇਸ਼ਨ](docs/routing/PROXY_CORE_CONFIG.md) | ਸਬਸਕ੍ਰਿਪਸ਼ਨ ਤੋਂ ਸਥਾਨਕ ਕੋਰ ਕਨਫ਼ਿਗਰੇਸ਼ਨ ਤਿਆਰ ਕਰੋ         | `docs/routing/PROXY_CORE_CONFIG.md`  |
-| [ਮੁਫ਼ਤ ਪ੍ਰਾਕਸੀਆਂ API](docs/reference/FREE_PROXIES_API.md)          | ਚੁਣਿਆ ਹੋਇਆ ਮੁਫ਼ਤ ਪ੍ਰਾਕਸੀ ਪੂਲ ਅਤੇ ਇਸਦੀ API              | `docs/reference/FREE_PROXIES_API.md` |
-| [ਐਗ੍ਰੈੱਸ IP ਫੈਮਿਲੀ ਨੀਤੀ](docs/security/EGRESS_POLICY.md)           | ਹਰੇਕ ਪ੍ਰਾਕਸੀ ਲਈ IPv4 ਜਾਂ IPv6 ਲਾਜ਼ਮੀ ਕਰੋ               | `docs/security/EGRESS_POLICY.md`     |
+| <img width="2000" height="0" alt=""> ਦਸਤਾਵੇਜ਼                    | ਇਹ ਕਿਸ ਦਾ ਜਵਾਬ ਦਿੰਦਾ ਹੈ                          | ਫ਼ਾਈਲ                                 |
+| -------------------------------------------------------------- | ---------------------------------------------- | ------------------------------------ |
+| [ਪ੍ਰਾਕਸੀ ਗਾਈਡ](docs/ops/PROXY_GUIDE.md)                         | ਅੱਪਸਟ੍ਰੀਮ ਟ੍ਰੈਫ਼ਿਕ ਲਈ HTTP, HTTPS ਅਤੇ SOCKS5 ਪ੍ਰਾਕਸੀਆਂ | `docs/ops/PROXY_GUIDE.md`            |
+| [ਨਾਮਿਤ ਬਲਕ ਪ੍ਰਾਕਸੀ ਇੰਪੋਰਟ](../../ops/PROXY_BULK_IMPORT.md)        | ਇੱਕੋ ਵਾਰ ਕਈ ਨਾਮਿਤ ਪ੍ਰਾਕਸੀਆਂ ਪੇਸਟ ਕਰੋ                 | `docs/ops/PROXY_BULK_IMPORT.md`      |
+| [ਪ੍ਰਾਕਸੀ ਪੇਲੋਡ ਟ੍ਰੈਫ਼ਿਕ](../../ops/PROXY_PAYLOAD_TRAFFIC.md)         | ਹਰੇਕ ਪ੍ਰਾਕਸੀ ਲਈ ਅੱਪਲੋਡ ਅਤੇ ਡਾਊਨਲੋਡ ਪੇਲੋਡ ਕਾਊਂਟਰ         | `docs/ops/PROXY_PAYLOAD_TRAFFIC.md`  |
+| [ਸਥਾਨਕ ਪ੍ਰਾਕਸੀ-ਕੋਰ ਕਨਫ਼ਿਗਰੇਸ਼ਨ](../../routing/PROXY_CORE_CONFIG.md) | ਸਬਸਕ੍ਰਿਪਸ਼ਨ ਤੋਂ ਸਥਾਨਕ ਕੋਰ ਕਨਫ਼ਿਗਰੇਸ਼ਨ ਤਿਆਰ ਕਰੋ          | `docs/routing/PROXY_CORE_CONFIG.md`  |
+| [ਮੁਫ਼ਤ ਪ੍ਰਾਕਸੀਆਂ API](docs/reference/FREE_PROXIES_API.md)          | ਚੁਣਿਆ ਹੋਇਆ ਮੁਫ਼ਤ ਪ੍ਰਾਕਸੀ ਪੂਲ ਅਤੇ ਇਸਦੀ API             | `docs/reference/FREE_PROXIES_API.md` |
+| [ਐਗ੍ਰੈੱਸ IP ਫੈਮਿਲੀ ਨੀਤੀ](docs/security/EGRESS_POLICY.md)           | ਹਰੇਕ ਪ੍ਰਾਕਸੀ ਲਈ IPv4 ਜਾਂ IPv6 ਲਾਜ਼ਮੀ ਕਰੋ            | `docs/security/EGRESS_POLICY.md`     |
 
 <a id="docs-security"></a>
+
+<a id="if-you-are-reviewing-security"></a>
 
 ### ਜੇ ਤੁਸੀਂ ਸੁਰੱਖਿਆ ਦੀ ਸਮੀਖਿਆ ਕਰ ਰਹੇ ਹੋ
 
 ਪ੍ਰਮਾਣੀਕਰਨ, ਗਾਰਡਰੇਲ, ਹਾਰਡਨਿੰਗ ਅਤੇ ਸਪਲਾਈ ਚੇਨ। ਵਿਸ਼ਾ: **ਸੁਰੱਖਿਆ ਅਤੇ ਅਨੁਪਾਲਨਾ**।
 
-| <img width="2000" height="0" alt=""> ਦਸਤਾਵੇਜ਼                     | ਇਹ ਕਿਸਦਾ ਜਵਾਬ ਦਿੰਦਾ ਹੈ                                                | ਫ਼ਾਈਲ                                     |
-| ----------------------------------------------------------------- | --------------------------------------------------------------------- | ----------------------------------------- |
-| [ਸੁਰੱਖਿਆ ਨੀਤੀ](SECURITY.md)                                       | ਕਮਜ਼ੋਰੀਆਂ ਦੀ ਰਿਪੋਰਟਿੰਗ ਅਤੇ ਸਮਰਥਿਤ ਵਰਜਨ                                | `SECURITY.md`                             |
-| [ਗਾਰਡਰੇਲਜ਼](docs/security/GUARDRAILS.md)                          | PII, prompt-injection ਅਤੇ modality ਗਾਰਡਰੇਲਜ਼                          | `docs/security/GUARDRAILS.md`             |
-| [Inference auth posture](docs/security/INFERENCE_AUTH_POSTURE.md) | `/v1/models` ਅਤੇ inference endpoints ਨੂੰ ਕਿਵੇਂ ਨਿਯੰਤਰਿਤ ਕੀਤਾ ਜਾਂਦਾ ਹੈ | `docs/security/INFERENCE_AUTH_POSTURE.md` |
-| [Authorization Guide](docs/architecture/AUTHZ_GUIDE.md)           | route-aware, fail-closed authorization pipeline                       | `docs/architecture/AUTHZ_GUIDE.md`        |
-| [Route guard tiers](docs/security/ROUTE_GUARD_TIERS.md)           | management routes ਲਈ ਸੁਰੱਖਿਆ ਦੀਆਂ ਤਿੰਨ ਪੱਧਰੀਆਂ                        | `docs/security/ROUTE_GUARD_TIERS.md`      |
-| [Entra ID SSO](docs/security/ENTRA_SSO.md)                        | client API ਲਈ Microsoft Entra ID tokens                               | `docs/security/ENTRA_SSO.md`              |
-| [CORS](docs/security/CORS.md)                                     | ਕਿਹੜੇ browser origins responses ਪੜ੍ਹ ਸਕਦੇ ਹਨ                          | `docs/security/CORS.md`                   |
-| [Compliance & Audit](docs/security/COMPLIANCE.md)                 | administrative ਅਤੇ provider actions ਲਈ audit records                  | `docs/security/COMPLIANCE.md`             |
-| [Stealth Guide](docs/security/STEALTH_GUIDE.md)                   | TLS ਅਤੇ header fingerprint handling                                   | `docs/security/STEALTH_GUIDE.md`          |
-| [MITM TPROXY decrypt](docs/security/MITM-TPROXY-DECRYPT.md)       | proxy settings ਨੂੰ ਨਜ਼ਰਅੰਦਾਜ਼ ਕਰਨ ਵਾਲੇ CLIs ਲਈ transparent capture    | `docs/security/MITM-TPROXY-DECRYPT.md`    |
-| [Ban detection](docs/security/BAN_DETECTION.md)                   | upstream errors ਤੋਂ account bans ਦੀ ਪਛਾਣ                              | `docs/security/BAN_DETECTION.md`          |
-| [AgentRouter WAF](docs/security/AGENTROUTER_WAF.md)               | agentrouter upstream ਉੱਤੇ keyword-based content filter                | `docs/security/AGENTROUTER_WAF.md`        |
-| [Error sanitization](docs/security/ERROR_SANITIZATION.md)         | stack traces ਨੂੰ responses ਤੋਂ ਬਾਹਰ ਰੱਖਣਾ                             | `docs/security/ERROR_SANITIZATION.md`     |
-| [Public credentials](docs/security/PUBLIC_CREDS.md)               | public upstream OAuth values ਨੂੰ ਕਿਵੇਂ embed ਕੀਤਾ ਜਾਂਦਾ ਹੈ            | `docs/security/PUBLIC_CREDS.md`           |
-| [Supply chain](docs/security/SUPPLY_CHAIN.md)                     | npm ਅਤੇ Docker ਲਈ provenance ਅਤੇ integrity gates                      | `docs/security/SUPPLY_CHAIN.md`           |
-| [Socket.dev findings](docs/security/SOCKET_DEV_FINDINGS.md)       | supply-chain findings ਲਈ maintainer attestation                       | `docs/security/SOCKET_DEV_FINDINGS.md`    |
-| [LTS security baseline](docs/security/LTS_SECURITY_BASELINE.md)   | v3.9.x LTS line ਲਈ security preparation                               | `docs/security/LTS_SECURITY_BASELINE.md`  |
+| <img width="2000" height="0" alt=""> ਦਸਤਾਵੇਜ਼                        | ਇਹ ਕਿਸਦਾ ਜਵਾਬ ਦਿੰਦਾ ਹੈ                                          | ਫ਼ਾਈਲ                                      |
+| ------------------------------------------------------------------ | ------------------------------------------------------------- | ----------------------------------------- |
+| [ਸੁਰੱਖਿਆ ਨੀਤੀ](SECURITY.md)                                          | ਕਮਜ਼ੋਰੀਆਂ ਦੀ ਰਿਪੋਰਟਿੰਗ ਅਤੇ ਸਮਰਥਿਤ ਵਰਜਨ                              | `SECURITY.md`                             |
+| [ਗਾਰਡਰੇਲਜ਼](docs/security/GUARDRAILS.md)                             | PII, prompt-injection ਅਤੇ modality ਗਾਰਡਰੇਲਜ਼                     | `docs/security/GUARDRAILS.md`             |
+| [Inference auth posture](../../security/INFERENCE_AUTH_POSTURE.md) | `/v1/models` ਅਤੇ inference endpoints ਨੂੰ ਕਿਵੇਂ ਨਿਯੰਤਰਿਤ ਕੀਤਾ ਜਾਂਦਾ ਹੈ | `docs/security/INFERENCE_AUTH_POSTURE.md` |
+| [Authorization Guide](docs/architecture/AUTHZ_GUIDE.md)            | route-aware, fail-closed authorization pipeline               | `docs/architecture/AUTHZ_GUIDE.md`        |
+| [Route guard tiers](docs/security/ROUTE_GUARD_TIERS.md)            | management routes ਲਈ ਸੁਰੱਖਿਆ ਦੀਆਂ ਤਿੰਨ ਪੱਧਰੀਆਂ                      | `docs/security/ROUTE_GUARD_TIERS.md`      |
+| [Entra ID SSO](../../security/ENTRA_SSO.md)                        | client API ਲਈ Microsoft Entra ID tokens                       | `docs/security/ENTRA_SSO.md`              |
+| [CORS](docs/security/CORS.md)                                      | ਕਿਹੜੇ browser origins responses ਪੜ੍ਹ ਸਕਦੇ ਹਨ                     | `docs/security/CORS.md`                   |
+| [Compliance & Audit](docs/security/COMPLIANCE.md)                  | administrative ਅਤੇ provider actions ਲਈ audit records           | `docs/security/COMPLIANCE.md`             |
+| [Stealth Guide](docs/security/STEALTH_GUIDE.md)                    | TLS ਅਤੇ header fingerprint handling                            | `docs/security/STEALTH_GUIDE.md`          |
+| [MITM TPROXY decrypt](docs/security/MITM-TPROXY-DECRYPT.md)        | proxy settings ਨੂੰ ਨਜ਼ਰਅੰਦਾਜ਼ ਕਰਨ ਵਾਲੇ CLIs ਲਈ transparent capture  | `docs/security/MITM-TPROXY-DECRYPT.md`    |
+| [Ban detection](docs/security/BAN_DETECTION.md)                    | upstream errors ਤੋਂ account bans ਦੀ ਪਛਾਣ                        | `docs/security/BAN_DETECTION.md`          |
+| [AgentRouter WAF](docs/security/AGENTROUTER_WAF.md)                | agentrouter upstream ਉੱਤੇ keyword-based content filter          | `docs/security/AGENTROUTER_WAF.md`        |
+| [Error sanitization](docs/security/ERROR_SANITIZATION.md)          | stack traces ਨੂੰ responses ਤੋਂ ਬਾਹਰ ਰੱਖਣਾ                          | `docs/security/ERROR_SANITIZATION.md`     |
+| [Public credentials](docs/security/PUBLIC_CREDS.md)                | public upstream OAuth values ਨੂੰ ਕਿਵੇਂ embed ਕੀਤਾ ਜਾਂਦਾ ਹੈ          | `docs/security/PUBLIC_CREDS.md`           |
+| [Supply chain](docs/security/SUPPLY_CHAIN.md)                      | npm ਅਤੇ Docker ਲਈ provenance ਅਤੇ integrity gates                | `docs/security/SUPPLY_CHAIN.md`           |
+| [Socket.dev findings](docs/security/SOCKET_DEV_FINDINGS.md)        | supply-chain findings ਲਈ maintainer attestation               | `docs/security/SOCKET_DEV_FINDINGS.md`    |
+| [LTS security baseline](../../security/LTS_SECURITY_BASELINE.md)   | v3.9.x LTS line ਲਈ security preparation                       | `docs/security/LTS_SECURITY_BASELINE.md`  |
 
 <a id="docs-internals"></a>
+
+<a id="if-you-want-to-understand-the-code"></a>
 
 ### ਜੇ ਤੁਸੀਂ code ਨੂੰ ਸਮਝਣਾ ਚਾਹੁੰਦੇ ਹੋ
 
 ਸਿਸਟਮ ਕਿਵੇਂ ਤਿਆਰ ਕੀਤਾ ਗਿਆ ਹੈ ਅਤੇ ਇਸਨੂੰ ਕਿਵੇਂ ਬਦਲਣਾ ਹੈ। ਵਿਸ਼ਾ: **Architecture ਅਤੇ internals**।
 
-| <img width="2000" height="0" alt=""> ਦਸਤਾਵੇਜ਼                                 | ਇਹ ਕਿਸਦਾ ਜਵਾਬ ਦਿੰਦਾ ਹੈ                         | ਫ਼ਾਈਲ                                               |
-| ----------------------------------------------------------------------------- | ---------------------------------------------- | --------------------------------------------------- |
+| <img width="2000" height="0" alt=""> ਦਸਤਾਵੇਜ਼                                   | ਇਹ ਕਿਸਦਾ ਜਵਾਬ ਦਿੰਦਾ ਹੈ                          | ਫ਼ਾਈਲ                                                |
+| ----------------------------------------------------------------------------- | --------------------------------------------- | --------------------------------------------------- |
 | [Architecture](docs/architecture/ARCHITECTURE.md)                             | System architecture, data flow ਅਤੇ internals   | `docs/architecture/ARCHITECTURE.md`                 |
-| [Codebase Documentation](docs/architecture/CODEBASE_DOCUMENTATION.md)         | repository ਵਿੱਚ ਮੌਜੂਦ ਚੀਜ਼ਾਂ ਦਾ walkthrough    | `docs/architecture/CODEBASE_DOCUMENTATION.md`       |
-| [Repository Map](docs/architecture/REPOSITORY_MAP.md)                         | code ਦਾ ਹਰ ਹਿੱਸਾ ਕਿੱਥੇ ਮੌਜੂਦ ਹੈ                | `docs/architecture/REPOSITORY_MAP.md`               |
-| [open-sse architecture](docs/frameworks/OPEN_SSE_ARCHITECTURE.md)             | streaming engine workspace                     | `docs/frameworks/OPEN_SSE_ARCHITECTURE.md`          |
-| [Modification scenarios](docs/architecture/MODIFICATION_SCENARIOS.md)         | ਆਮ ਤਬਦੀਲੀਆਂ ਲਈ ਕਦਮ-ਦਰ-ਕਦਮ recipes              | `docs/architecture/MODIFICATION_SCENARIOS.md`       |
+| [Codebase Documentation](docs/architecture/CODEBASE_DOCUMENTATION.md)         | repository ਵਿੱਚ ਮੌਜੂਦ ਚੀਜ਼ਾਂ ਦਾ walkthrough        | `docs/architecture/CODEBASE_DOCUMENTATION.md`       |
+| [Repository Map](docs/architecture/REPOSITORY_MAP.md)                         | code ਦਾ ਹਰ ਹਿੱਸਾ ਕਿੱਥੇ ਮੌਜੂਦ ਹੈ                     | `docs/architecture/REPOSITORY_MAP.md`               |
+| [open-sse architecture](docs/frameworks/OPEN_SSE_ARCHITECTURE.md)             | streaming engine workspace                    | `docs/frameworks/OPEN_SSE_ARCHITECTURE.md`          |
+| [Modification scenarios](../../architecture/MODIFICATION_SCENARIOS.md)        | ਆਮ ਤਬਦੀਲੀਆਂ ਲਈ ਕਦਮ-ਦਰ-ਕਦਮ recipes              | `docs/architecture/MODIFICATION_SCENARIOS.md`       |
 | [Design System](docs/architecture/DESIGN_SYSTEM.md)                           | visual identity ਅਤੇ vendored UI kit            | `docs/architecture/DESIGN_SYSTEM.md`                |
-| [Persistence boundary ADR](docs/architecture/persistence-backend-boundary.md) | `src/lib/db/` ਦੇ ਪਿੱਛੇ pluggable persistence   | `docs/architecture/persistence-backend-boundary.md` |
-| [Cluster decisions](docs/architecture/cluster-decisions.md)                   | optional sidecar profiles ਲਈ proposal          | `docs/architecture/cluster-decisions.md`            |
+| [Persistence boundary ADR](docs/architecture/persistence-backend-boundary.md) | `src/lib/db/` ਦੇ ਪਿੱਛੇ pluggable persistence     | `docs/architecture/persistence-backend-boundary.md` |
+| [Cluster decisions](docs/architecture/cluster-decisions.md)                   | optional sidecar profiles ਲਈ proposal         | `docs/architecture/cluster-decisions.md`            |
 | [OmniRoute vs alternatives](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)     | ਹੋਰ open-source routers ਨਾਲ feature comparison | `docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`      |
-| [Diagrams](docs/diagrams/README.md)                                           | Mermaid sources ਅਤੇ exported SVGs              | `docs/diagrams/README.md`                           |
+| [Diagrams](../../diagrams/README.md)                                          | Mermaid sources ਅਤੇ exported SVGs              | `docs/diagrams/README.md`                           |
 
 <a id="docs-project"></a>
+
+<a id="if-you-want-to-contribute"></a>
 
 ### ਜੇ ਤੁਸੀਂ ਯੋਗਦਾਨ ਦੇਣਾ ਚਾਹੁੰਦੇ ਹੋ
 
 ਕੰਮ project ਵਿੱਚ ਕਿਵੇਂ ਸ਼ਾਮਲ ਹੁੰਦਾ ਹੈ ਅਤੇ releases ਕਿਵੇਂ ਤਿਆਰ ਕੀਤੀਆਂ ਜਾਂਦੀਆਂ ਹਨ। ਵਿਸ਼ਾ: **Contributing, quality ਅਤੇ releases**।
 
-| <img width="2000" height="0" alt=""> ਦਸਤਾਵੇਜ਼                            | ਇਹ ਕਿਸ ਦਾ ਜਵਾਬ ਦਿੰਦਾ ਹੈ                                  | ਫ਼ਾਈਲ                                            |
-| ------------------------------------------------------------------------ | -------------------------------------------------------- | ------------------------------------------------ |
-| [ਯੋਗਦਾਨ](CONTRIBUTING.md)                                                | ਵਿਕਾਸ ਸੈਟਅੱਪ ਅਤੇ ਦਿਸ਼ਾ-ਨਿਰਦੇਸ਼                           | `CONTRIBUTING.md`                                |
-| [ਆਚਾਰ ਸੰਹਿਤਾ](CODE_OF_CONDUCT.md)                                        | ਯੋਗਦਾਨਕਰਤਾ ਸਮਝੌਤਾ                                        | `CODE_OF_CONDUCT.md`                             |
-| [ਬਦਲਾਅ-ਸੂਚੀ](CHANGELOG.md)                                               | ਹਰ ਵਰਜਨ ਦਾ ਰਿਲੀਜ਼ ਇਤਿਹਾਸ                                 | `CHANGELOG.md`                                   |
-| [ਰੋਡਮੈਪ](ROADMAP.md)                                                     | v3.9.0 LTS ਅਤੇ ਇਸ ਤੋਂ ਅੱਗੇ ਦੇ ਯੋਜਿਤ ਪੜਾਅ                 | `ROADMAP.md`                                     |
-| [ਡਿਵੈਲਪਰ ਵਾਤਾਵਰਣ](docs/DEVELOPER-ENVIRONMENT.md)                         | ਵਿਕਾਸ ਦੌਰਾਨ ਸਥਾਨਕ `.env` ਦਾ ਵਿਹਾਰ ਅਤੇ ਸੀਕ੍ਰੇਟ            | `docs/DEVELOPER-ENVIRONMENT.md`                  |
-| [ਯੋਗਦਾਨ ਦਾ ਸੁਨਹਿਰੀ ਮਾਰਗ](docs/ops/CONTRIBUTION_GOLDEN_PATH.md)           | PR ਲਈ ਸਭ ਤੋਂ ਛੋਟਾ ਭਰੋਸੇਯੋਗ ਵਿਕਾਸ ਚੱਕਰ                    | `docs/ops/CONTRIBUTION_GOLDEN_PATH.md`           |
-| [ਬ੍ਰਾਂਚਿੰਗ ਅਤੇ ਰਿਲੀਜ਼ ਮਾਡਲ](docs/ops/BRANCHING_MODEL.md)                 | PR ਕਿੱਥੇ ਭੇਜੇ ਜਾਂਦੇ ਹਨ ਅਤੇ `main` ਅਤੇ ਟੈਗਾਂ ਦਾ ਕੀ ਅਰਥ ਹੈ | `docs/ops/BRANCHING_MODEL.md`                    |
-| [ਵਰਕਟ੍ਰੀ ਇਕਾਂਤਕਰਨ](docs/ops/WORKTREE_ISOLATION.md)                       | ਹਰ ਕੰਮ ਲਈ ਇੱਕ ਵਰਕਟ੍ਰੀ ਅਤੇ ਬ੍ਰਾਂਚ                         | `docs/ops/WORKTREE_ISOLATION.md`                 |
-| [ਸਖ਼ਤ ਨਿਯਮ](docs/ops/HARD_RULES_DETAIL.md)                               | ਪ੍ਰੋਜੈਕਟ ਦੇ ਸਖ਼ਤ ਨਿਯਮਾਂ ਦਾ ਪੂਰਾ ਪਾਠ ਅਤੇ ਤਰਕ              | `docs/ops/HARD_RULES_DETAIL.md`                  |
-| [main ਲਈ ਬ੍ਰਾਂਚ ਸੁਰੱਖਿਆ](docs/ops/BRANCH_PROTECTION_MAIN.md)             | ਲੋੜੀਂਦੀਆਂ ਸੁਰੱਖਿਆ ਸੈਟਿੰਗਾਂ                               | `docs/ops/BRANCH_PROTECTION_MAIN.md`             |
-| [Omni Queue](docs/ops/OMNI_QUEUE.md)                                     | ਪ੍ਰੋਜੈਕਟ ਦੀ ਆਪਣੀ ਮਰਜ ਕਤਾਰ                                | `docs/ops/OMNI_QUEUE.md`                         |
-| [ਮਰਜ ਟ੍ਰੇਨ ਰਨਬੁੱਕ](docs/ops/MERGE_TRAIN.md)                              | ਮਰਜ ਕਤਾਰ ਅਤੇ ਹੱਥੋਂ ਕੀਤੀ ਜਾਣ ਵਾਲੀ ਮਰਜ-ਟ੍ਰੇਨ ਪ੍ਰਕਿਰਿਆ      | `docs/ops/MERGE_TRAIN.md`                        |
-| [Relay ਇੰਟੀਗ੍ਰੇਸ਼ਨ ਕਤਾਰ](docs/ops/RELAY_INTEGRATION_QUEUE.md)            | ਪਹਿਲਾਂ ਤੋਂ ਬਣੀਆਂ ਇੰਟੀਗ੍ਰੇਸ਼ਨਾਂ ਲਈ ਚੋਣਵੀਂ ਕਤਾਰ ਦਾ ਨਿਯਮ    | `docs/ops/RELAY_INTEGRATION_QUEUE.md`            |
-| [ਕੁਆਲਿਟੀ ਗੇਟ](docs/architecture/QUALITY_GATES.md)                        | ਹਰ CI ਕੁਆਲਿਟੀ ਗੇਟ                                        | `docs/architecture/QUALITY_GATES.md`             |
-| [ਕੁਆਲਿਟੀ-ਗੇਟ ਪਲੇਬੁੱਕ](docs/ops/QUALITY_GATE_PLAYBOOK.md)                 | ਗੇਟ ਸਿਸਟਮ ਲਈ ਮੁਲਾਂਕਣ ਅਤੇ ਦੁਹਰਾਈ ਮਾਰਗਦਰਸ਼ਿਕ               | `docs/ops/QUALITY_GATE_PLAYBOOK.md`              |
-| [ਕੁਆਲਿਟੀ ਸਬੂਤ ਇਕਰਾਰਨਾਮਾ](docs/architecture/QUALITY_EVIDENCE_CONTRACT.md) | ਰਿਲੀਜ਼-ਮਨਜ਼ੂਰੀ ਰਿਪੋਰਟ ਦਾ ਵਰਜਨਬੱਧ ਫਾਰਮੈਟ                  | `docs/architecture/QUALITY_EVIDENCE_CONTRACT.md` |
-| [ਕਵਰੇਜ ਯੋਜਨਾ](docs/ops/COVERAGE_PLAN.md)                                 | ਟੈਸਟ ਕਵਰੇਜ ਰਣਨੀਤੀ                                        | `docs/ops/COVERAGE_PLAN.md`                      |
-| [ਬਿਲਡ ਚੇਤਾਵਨੀਆਂ](docs/ops/BUILD_WARNINGS.md)                             | ਉਮੀਦ ਕੀਤੀਆਂ ਬਿਲਡ ਚੇਤਾਵਨੀਆਂ ਅਤੇ Bun ਸਮੱਸਿਆ-ਨਿਵਾਰਣ         | `docs/ops/BUILD_WARNINGS.md`                     |
-| [ਰਿਲੀਜ਼ ਜਾਂਚ-ਸੂਚੀ](docs/ops/RELEASE_CHECKLIST.md)                        | ਰਿਲੀਜ਼ ਤੋਂ ਪਹਿਲਾਂ ਦੀਆਂ ਪ੍ਰਮਾਣੀਕਰਨ ਪੜਾਵਾਂ                 | `docs/ops/RELEASE_CHECKLIST.md`                  |
-| [Release-Green](docs/ops/RELEASE_GREEN.md)                               | ਕਤਾਰ ਅਤੇ ਰਿਲੀਜ਼ ਬ੍ਰਾਂਚ ਨੂੰ ਗ੍ਰੀਨ ਰੱਖੋ                    | `docs/ops/RELEASE_GREEN.md`                      |
-| [ਰਿਲੀਜ਼ ਰਣਨੀਤੀ](docs/ops/RELEASE_STRATEGY.md)                            | LTS ਰੇਲ, ਚੈਨਲ ਅਤੇ ਲੇਬਲ                                   | `docs/ops/RELEASE_STRATEGY.md`                   |
-| [3.9.0 LTS GO/NO-GO](docs/ops/LTS_GO_NO_GO.md)                           | v3.8.59 ਦੇ ਅੰਤ ਵਿੱਚ ਮੇਨਟੇਨਰ ਦੀ ਫ਼ੈਸਲਾ ਜਾਂਚ-ਸੂਚੀ          | `docs/ops/LTS_GO_NO_GO.md`                       |
-| [ਕਾਰਗੁਜ਼ਾਰੀ ਬੇਸਲਾਈਨ](docs/ops/PERF_BASELINE.md)                          | LTS ਰੇਲ ਲਈ ਦੁਹਰਾਈ ਜਾ ਸਕਣ ਵਾਲੀ ਕਾਰਗੁਜ਼ਾਰੀ ਬੇਸਲਾਈਨ         | `docs/ops/PERF_BASELINE.md`                      |
-| [ਹੋਮੋਲੋਗੇਸ਼ਨ ਸੂਟ](docs/ops/HOMOLOGATION.md)                              | ਅਸਲ-ਵਾਤਾਵਰਣ E2E ਪ੍ਰਮਾਣੀਕਰਨ                               | `docs/ops/HOMOLOGATION.md`                       |
-| [ਰਨਰ ਬਾਕਸ ਕਾਰਵਾਈਆਂ](docs/ops/RUNNER_BOX.md)                              | ਸਵੈ-ਹੋਸਟ ਕੀਤੀਆਂ CI ਰਨਰ ਕਾਰਵਾਈਆਂ                          | `docs/ops/RUNNER_BOX.md`                         |
+| <img width="2000" height="0" alt=""> ਦਸਤਾਵੇਜ਼                             | ਇਹ ਕਿਸ ਦਾ ਜਵਾਬ ਦਿੰਦਾ ਹੈ                         | ਫ਼ਾਈਲ                                             |
+| ----------------------------------------------------------------------- | --------------------------------------------- | ------------------------------------------------ |
+| [ਯੋਗਦਾਨ](CONTRIBUTING.md)                                                | ਵਿਕਾਸ ਸੈਟਅੱਪ ਅਤੇ ਦਿਸ਼ਾ-ਨਿਰਦੇਸ਼                      | `CONTRIBUTING.md`                                |
+| [ਆਚਾਰ ਸੰਹਿਤਾ](CODE_OF_CONDUCT.md)                                        | ਯੋਗਦਾਨਕਰਤਾ ਸਮਝੌਤਾ                               | `CODE_OF_CONDUCT.md`                             |
+| [ਬਦਲਾਅ-ਸੂਚੀ](CHANGELOG.md)                                               | ਹਰ ਵਰਜਨ ਦਾ ਰਿਲੀਜ਼ ਇਤਿਹਾਸ                       | `CHANGELOG.md`                                   |
+| [ਰੋਡਮੈਪ](../../../ROADMAP.md)                                             | v3.9.0 LTS ਅਤੇ ਇਸ ਤੋਂ ਅੱਗੇ ਦੇ ਯੋਜਿਤ ਪੜਾਅ             | `ROADMAP.md`                                     |
+| [ਡਿਵੈਲਪਰ ਵਾਤਾਵਰਣ](docs/DEVELOPER-ENVIRONMENT.md)                         | ਵਿਕਾਸ ਦੌਰਾਨ ਸਥਾਨਕ `.env` ਦਾ ਵਿਹਾਰ ਅਤੇ ਸੀਕ੍ਰੇਟ     | `docs/DEVELOPER-ENVIRONMENT.md`                  |
+| [ਯੋਗਦਾਨ ਦਾ ਸੁਨਹਿਰੀ ਮਾਰਗ](docs/ops/CONTRIBUTION_GOLDEN_PATH.md)            | PR ਲਈ ਸਭ ਤੋਂ ਛੋਟਾ ਭਰੋਸੇਯੋਗ ਵਿਕਾਸ ਚੱਕਰ                | `docs/ops/CONTRIBUTION_GOLDEN_PATH.md`           |
+| [ਬ੍ਰਾਂਚਿੰਗ ਅਤੇ ਰਿਲੀਜ਼ ਮਾਡਲ](docs/ops/BRANCHING_MODEL.md)                     | PR ਕਿੱਥੇ ਭੇਜੇ ਜਾਂਦੇ ਹਨ ਅਤੇ `main` ਅਤੇ ਟੈਗਾਂ ਦਾ ਕੀ ਅਰਥ ਹੈ | `docs/ops/BRANCHING_MODEL.md`                    |
+| [ਵਰਕਟ੍ਰੀ ਇਕਾਂਤਕਰਨ](../../ops/WORKTREE_ISOLATION.md)                       | ਹਰ ਕੰਮ ਲਈ ਇੱਕ ਵਰਕਟ੍ਰੀ ਅਤੇ ਬ੍ਰਾਂਚ                    | `docs/ops/WORKTREE_ISOLATION.md`                 |
+| [ਸਖ਼ਤ ਨਿਯਮ](../../ops/HARD_RULES_DETAIL.md)                              | ਪ੍ਰੋਜੈਕਟ ਦੇ ਸਖ਼ਤ ਨਿਯਮਾਂ ਦਾ ਪੂਰਾ ਪਾਠ ਅਤੇ ਤਰਕ           | `docs/ops/HARD_RULES_DETAIL.md`                  |
+| [main ਲਈ ਬ੍ਰਾਂਚ ਸੁਰੱਖਿਆ](docs/ops/BRANCH_PROTECTION_MAIN.md)                | ਲੋੜੀਂਦੀਆਂ ਸੁਰੱਖਿਆ ਸੈਟਿੰਗਾਂ                            | `docs/ops/BRANCH_PROTECTION_MAIN.md`             |
+| [Omni Queue](../../ops/OMNI_QUEUE.md)                                   | ਪ੍ਰੋਜੈਕਟ ਦੀ ਆਪਣੀ ਮਰਜ ਕਤਾਰ                        | `docs/ops/OMNI_QUEUE.md`                         |
+| [ਮਰਜ ਟ੍ਰੇਨ ਰਨਬੁੱਕ](docs/ops/MERGE_TRAIN.md)                                 | ਮਰਜ ਕਤਾਰ ਅਤੇ ਹੱਥੋਂ ਕੀਤੀ ਜਾਣ ਵਾਲੀ ਮਰਜ-ਟ੍ਰੇਨ ਪ੍ਰਕਿਰਿਆ  | `docs/ops/MERGE_TRAIN.md`                        |
+| [Relay ਇੰਟੀਗ੍ਰੇਸ਼ਨ ਕਤਾਰ](../../ops/RELAY_INTEGRATION_QUEUE.md)              | ਪਹਿਲਾਂ ਤੋਂ ਬਣੀਆਂ ਇੰਟੀਗ੍ਰੇਸ਼ਨਾਂ ਲਈ ਚੋਣਵੀਂ ਕਤਾਰ ਦਾ ਨਿਯਮ    | `docs/ops/RELAY_INTEGRATION_QUEUE.md`            |
+| [ਕੁਆਲਿਟੀ ਗੇਟ](docs/architecture/QUALITY_GATES.md)                         | ਹਰ CI ਕੁਆਲਿਟੀ ਗੇਟ                               | `docs/architecture/QUALITY_GATES.md`             |
+| [ਕੁਆਲਿਟੀ-ਗੇਟ ਪਲੇਬੁੱਕ](docs/ops/QUALITY_GATE_PLAYBOOK.md)                     | ਗੇਟ ਸਿਸਟਮ ਲਈ ਮੁਲਾਂਕਣ ਅਤੇ ਦੁਹਰਾਈ ਮਾਰਗਦਰਸ਼ਿਕ          | `docs/ops/QUALITY_GATE_PLAYBOOK.md`              |
+| [ਕੁਆਲਿਟੀ ਸਬੂਤ ਇਕਰਾਰਨਾਮਾ](../../architecture/QUALITY_EVIDENCE_CONTRACT.md) | ਰਿਲੀਜ਼-ਮਨਜ਼ੂਰੀ ਰਿਪੋਰਟ ਦਾ ਵਰਜਨਬੱਧ ਫਾਰਮੈਟ             | `docs/architecture/QUALITY_EVIDENCE_CONTRACT.md` |
+| [ਕਵਰੇਜ ਯੋਜਨਾ](docs/ops/COVERAGE_PLAN.md)                                  | ਟੈਸਟ ਕਵਰੇਜ ਰਣਨੀਤੀ                               | `docs/ops/COVERAGE_PLAN.md`                      |
+| [ਬਿਲਡ ਚੇਤਾਵਨੀਆਂ](../../ops/BUILD_WARNINGS.md)                             | ਉਮੀਦ ਕੀਤੀਆਂ ਬਿਲਡ ਚੇਤਾਵਨੀਆਂ ਅਤੇ Bun ਸਮੱਸਿਆ-ਨਿਵਾਰਣ   | `docs/ops/BUILD_WARNINGS.md`                     |
+| [ਰਿਲੀਜ਼ ਜਾਂਚ-ਸੂਚੀ](docs/ops/RELEASE_CHECKLIST.md)                          | ਰਿਲੀਜ਼ ਤੋਂ ਪਹਿਲਾਂ ਦੀਆਂ ਪ੍ਰਮਾਣੀਕਰਨ ਪੜਾਵਾਂ             | `docs/ops/RELEASE_CHECKLIST.md`                  |
+| [Release-Green](docs/ops/RELEASE_GREEN.md)                              | ਕਤਾਰ ਅਤੇ ਰਿਲੀਜ਼ ਬ੍ਰਾਂਚ ਨੂੰ ਗ੍ਰੀਨ ਰੱਖੋ                  | `docs/ops/RELEASE_GREEN.md`                      |
+| [ਰਿਲੀਜ਼ ਰਣਨੀਤੀ](../../ops/RELEASE_STRATEGY.md)                           | LTS ਰੇਲ, ਚੈਨਲ ਅਤੇ ਲੇਬਲ                            | `docs/ops/RELEASE_STRATEGY.md`                   |
+| [3.9.0 LTS GO/NO-GO](../../ops/LTS_GO_NO_GO.md)                         | v3.8.59 ਦੇ ਅੰਤ ਵਿੱਚ ਮੇਨਟੇਨਰ ਦੀ ਫ਼ੈਸਲਾ ਜਾਂਚ-ਸੂਚੀ        | `docs/ops/LTS_GO_NO_GO.md`                       |
+| [ਕਾਰਗੁਜ਼ਾਰੀ ਬੇਸਲਾਈਨ](../../ops/PERF_BASELINE.md)                           | LTS ਰੇਲ ਲਈ ਦੁਹਰਾਈ ਜਾ ਸਕਣ ਵਾਲੀ ਕਾਰਗੁਜ਼ਾਰੀ ਬੇਸਲਾਈਨ   | `docs/ops/PERF_BASELINE.md`                      |
+| [ਹੋਮੋਲੋਗੇਸ਼ਨ ਸੂਟ](docs/ops/HOMOLOGATION.md)                                   | ਅਸਲ-ਵਾਤਾਵਰਣ E2E ਪ੍ਰਮਾਣੀਕਰਨ                     | `docs/ops/HOMOLOGATION.md`                       |
+| [ਰਨਰ ਬਾਕਸ ਕਾਰਵਾਈਆਂ](docs/ops/RUNNER_BOX.md)                              | ਸਵੈ-ਹੋਸਟ ਕੀਤੀਆਂ CI ਰਨਰ ਕਾਰਵਾਈਆਂ                   | `docs/ops/RUNNER_BOX.md`                         |
 
 <a id="docs-records"></a>
+
+<a id="if-you-are-looking-for-asset-notes"></a>
 
 ### ਜੇ ਤੁਸੀਂ ਐਸੈੱਟ ਨੋਟ ਲੱਭ ਰਹੇ ਹੋ
 
 `docs/` ਵਿੱਚ ਰੱਖੇ ਚਿੱਤਰ ਐਸੈੱਟਾਂ ਬਾਰੇ ਨੋਟ। ਵਿਸ਼ਾ: **ਕਾਰਜਕਾਰੀ ਰਿਕਾਰਡ**।
 
-| ਦਸਤਾਵੇਜ਼                                 | <img width="2000" height="0" alt=""> ਇਹ ਕਿਸ ਦਾ ਜਵਾਬ ਦਿੰਦਾ ਹੈ | ਫ਼ਾਈਲ                         |
-| ---------------------------------------- | ------------------------------------------------------------ | ----------------------------- |
-| [ਝੰਡਾ ਆਈਕਨ](docs/assets/flags/README.md) | ਭਾਸ਼ਾ ਚੋਣਕਾਰ ਵੱਲੋਂ ਵਰਤੇ ਜਾਣ ਵਾਲੇ ਦੇਸ਼ਾਂ ਦੇ ਝੰਡੇ              | `docs/assets/flags/README.md` |
+| ਦਸਤਾਵੇਜ਼                                   | <img width="2000" height="0" alt=""> ਇਹ ਕਿਸ ਦਾ ਜਵਾਬ ਦਿੰਦਾ ਹੈ | ਫ਼ਾਈਲ                          |
+| ---------------------------------------- | ---------------------------------------------------------- | ----------------------------- |
+| [ਝੰਡਾ ਆਈਕਨ](../../assets/flags/README.md) | ਭਾਸ਼ਾ ਚੋਣਕਾਰ ਵੱਲੋਂ ਵਰਤੇ ਜਾਣ ਵਾਲੇ ਦੇਸ਼ਾਂ ਦੇ ਝੰਡੇ                         | `docs/assets/flags/README.md` |
 
 <br/>
 
@@ -1796,9 +1901,13 @@ HTTP API, OpenAPI, MCP, A2A, ACP ਅਤੇ ਕਲਾਉਡ ਏਜੰਟ। ਵ�
 
 <div align="center">
 
+<a id="top-contributors"></a>
+
 # ਪ੍ਰਮੁੱਖ ਯੋਗਦਾਨਕਰਤਾ
 
 > OmniRoute ਨੂੰ ਇੱਕ ਜੋਸ਼ੀਲੇ ਓਪਨ-ਸੋਰਸ ਭਾਈਚਾਰੇ ਨੇ ਆਕਾਰ ਦਿੱਤਾ ਹੈ। ਇਨ੍ਹਾਂ ਵਿਅਕਤੀਆਂ ਨੇ ਅਜਿਹੇ ਬੇਮਿਸਾਲ ਯੋਗਦਾਨ ਦਿੱਤੇ ਹਨ ਜੋ ਪ੍ਰੋਜੈਕਟ ਦੀ ਗੁਣਵੱਤਾ, ਸਥਿਰਤਾ ਅਤੇ ਪਹੁੰਚ 'ਤੇ ਸਿੱਧਾ ਪ੍ਰਭਾਵ ਪਾਉਂਦੇ ਹਨ। **ਧੰਨਵਾਦ।**
+
+<a id="external-contributors-by-merged-pull-requests"></a>
 
 ### ਮਰਜ ਕੀਤੇ ਪੁਲ ਰਿਕਵੈਸਟਾਂ ਅਨੁਸਾਰ ਬਾਹਰੀ ਯੋਗਦਾਨਕਰਤਾ
 
@@ -1827,6 +1936,8 @@ HTTP API, OpenAPI, MCP, A2A, ACP ਅਤੇ ਕਲਾਉਡ ਏਜੰਟ। ਵ�
 </table>
 
 <sub>2026-11-16 15:55:12 UTC ਨੂੰ <code>release/v3.8.54</code> ਉੱਤੇ ਜਨਗਣਨਾ ਕੀਤੀ ਗਈ ਅਤੇ 2026-11-17 00:12 UTC ਤੱਕ ਹੋਏ ਬਾਅਦ ਦੇ ਮਰਜਾਂ ਲਈ ਮੁੜ ਜਾਂਚ ਕੀਤੀ ਗਈ। ਪੰਨਿਆਂ ਵਿੱਚ ਵੰਡੀ GitHub GraphQL ਜਨਗਣਨਾ ਵਿੱਚ ਕੁੱਲ 10,685 ਮਰਜ ਕੀਤੇ PR ਸ਼ਾਮਲ ਹਨ: ਰਿਪੋਜ਼ਟਰੀ ਮਾਲਕ ਵੱਲੋਂ 4,399, Dependabot ਵੱਲੋਂ 249, ਹੋਰ bots/apps ਵੱਲੋਂ 6, ਅਤੇ <b>922 ਵੱਖ-ਵੱਖ ਯੋਗਦਾਨਕਰਤਾਵਾਂ ਵੱਲੋਂ 6,031 ਬਾਹਰੀ PR</b>। “ਬਦਲੀਆਂ ਲਾਈਨਾਂ” GitHub ਦੇ additions + deletions ਹਨ, ਜੋ ਇਸ ਸਾਰਣੀ ਵਿੱਚ ਗਿਣੇ ਗਏ ਹਰ PR ਲਈ 2026-11-17 ਨੂੰ ਪੜ੍ਹੇ ਗਏ ਸਨ, ਅਤੇ ਇਨ੍ਹਾਂ ਵਿੱਚ generated files, lockfiles, catalogs, translations ਅਤੇ documentation ਸ਼ਾਮਲ ਹਨ; ਇਹ churn ਹੈ, authored LOC ਨਹੀਂ। ਇਸ ਸਾਰਣੀ ਦੇ 2,716 PR ਵਿੱਚੋਂ 46 ਵਿੱਚ GitHub diffs 500,000 ਲਾਈਨਾਂ ਤੋਂ ਵੱਧ ਦੱਸੇ ਗਏ ਹਨ (ਉਦਾਹਰਨ ਲਈ #13399, ਜੋ ਇੱਕ provider addition ਹੈ, ਵਿੱਚ 2,347 ਬਦਲੀਆਂ ਫ਼ਾਈਲਾਂ ਦਰਜ ਹਨ), ਜਿਸ ਕਾਰਨ ਉੱਪਰ ਦਿੱਤੇ ਕਈ ਕੁੱਲ ਵੱਧ ਗਏ ਹਨ। ਬਰਾਬਰ ਨਤੀਜਿਆਂ ਵਾਲਿਆਂ ਨੂੰ ਇਕੱਠੇ ਰੈਂਕ ਦਿੱਤਾ ਗਿਆ ਹੈ।</sub>
+
+<a id="github-attributed-commits"></a>
 
 ### GitHub-ਨਿਰਧਾਰਤ ਕਮਿਟਸ
 
@@ -1975,6 +2086,8 @@ HTTP API, OpenAPI, MCP, A2A, ACP ਅਤੇ ਕਲਾਉਡ ਏਜੰਟ। ਵ�
 
 <br/>
 
+<a id="sponsors"></a>
+
 ## ਪ੍ਰਾਯੋਜਕ
 
 <div align="center">
@@ -2096,6 +2209,8 @@ HTTP API, OpenAPI, MCP, A2A, ACP ਅਤੇ ਕਲਾਉਡ ਏਜੰਟ। ਵ�
 
 <div align="center">
 
+<a id="1200-contributors"></a>
+
 ## 1,200+ ਯੋਗਦਾਨਕਰਤਾ
 
 </div>
@@ -2103,6 +2218,8 @@ HTTP API, OpenAPI, MCP, A2A, ACP ਅਤੇ ਕਲਾਉਡ ਏਜੰਟ। ਵ�
 [![Contributors](https://contrib.rocks/image?repo=cheaper-inference/OmniRoute&max=1317&columns=20&anon=1)](https://github.com/cheaper-inference/OmniRoute/graphs/contributors)
 
 <sub>2026-11-17 ਨੂੰ <code>release/v3.8.54</code> ਕਮਿਟ <code>a9539085bd</code> (13,520 ਕਮਿਟ, ਪੂਰਾ ਇਤਿਹਾਸ) ਉੱਤੇ ਆਡਿਟ ਕੀਤਾ ਗਿਆ: <b>1,317 ਸਧਾਰਣ ਕੀਤੀਆਂ ਮਨੁੱਖੀ Git ਪਛਾਣਾਂ</b> — 943 ਕਮਿਟ ਲੇਖਕਾਂ ਵਜੋਂ ਦਿਖਾਈ ਦਿੰਦੇ ਹਨ (ਮੈਂਟੇਨਰ ਸਮੇਤ) ਅਤੇ 374 ਸਿਰਫ਼ ਸਪਸ਼ਟ <code>Co-authored-by</code> ਟ੍ਰੇਲਰਾਂ ਵਿੱਚ ਹਨ। ਇਸ ਗਿਣਤੀ ਵਿੱਚ <code>.mailmap</code> ਲਾਗੂ ਕੀਤਾ ਜਾਂਦਾ ਹੈ, ਈ-ਮੇਲ ਪਤਿਆਂ ਦੀ ਤੁਲਨਾ ਕੇਸ-ਇਨਸੈਂਸਿਟਿਵ ਢੰਗ ਨਾਲ ਕੀਤੀ ਜਾਂਦੀ ਹੈ, ਅੰਕੀ ਅਤੇ ਸਧਾਰਣ GitHub noreply ਪਤਿਆਂ ਨੂੰ ਸਿਰਫ਼ ਉਦੋਂ ਜੋੜਿਆ ਜਾਂਦਾ ਹੈ ਜਦੋਂ ਉਹ ਇੱਕੋ ਹੈਂਡਲ ਦਰਸਾਉਂਦੇ ਹੋਣ, 138 ਬੌਟ/ਏਜੰਟ/ਸੇਵਾ/ਪਲੇਸਹੋਲਡਰ ਪਛਾਣਾਂ ਅਤੇ ਉਹ ਟ੍ਰੇਲਰ ਮੁੱਲ ਹਟਾਏ ਜਾਂਦੇ ਹਨ ਜੋ ਈ-ਮੇਲ ਪਤੇ ਨਹੀਂ ਹਨ, ਅਤੇ ਸਿਰਫ਼ ਡਿਸਪਲੇ ਨਾਮ ਇੱਕੋ ਹੋਣ ਕਰਕੇ ਆਮ ਈ-ਮੇਲ ਪਤਿਆਂ ਨੂੰ ਇਕੱਠਾ ਨਹੀਂ ਕੀਤਾ ਜਾਂਦਾ। ਪਿਛਲਾ ਅੰਕ ( <code>1c7135e0fb</code> ਉੱਤੇ 1,074) ਉਸ ਇਤਿਹਾਸ ਉੱਤੇ ਮਾਪਿਆ ਗਿਆ ਸੀ ਜਿਸ ਵਿੱਚ ਉਸ ਕਮਿਟ ਦੇ 12,041 ਵਿੱਚੋਂ ਸਿਰਫ਼ 7,972 ਕਮਿਟ ਸਨ; <code>1c7135e0fb</code> ਦੇ ਪੂਰੇ ਇਤਿਹਾਸ ਉੱਤੇ ਇਸ ਵਿਧੀ ਨੂੰ ਦੁਬਾਰਾ ਚਲਾਉਣ ਨਾਲ 1,235 ਮਿਲਦੇ ਹਨ, ਇਸ ਲਈ ਉਸ ਤੋਂ ਬਾਅਦ ਦਾ ਵਾਧਾ ਨਵੇਂ ਯੋਗਦਾਨਕਰਤਾਵਾਂ ਕਰਕੇ ਹੈ, ਨਾ ਕਿ ਕਿਸੇ ਢਿੱਲੀ ਵਿਧੀ ਕਰਕੇ। ਉੱਪਰ ਦਿੱਤੀ ਤਸਵੀਰ GitHub Contributors API ਤੋਂ ਲਈ ਗਈ ਹੈ (944 ਪਛਾਣਾਂ) ਅਤੇ Git ਦੀ ਗਿਣਤੀ ਨਾਲੋਂ ਘੱਟ ਚਿਹਰੇ ਦਿਖਾਉਂਦੀ ਹੈ।</sub>
+
+<a id="how-to-contribute"></a>
 
 ### ਯੋਗਦਾਨ ਕਿਵੇਂ ਦੇਣਾ ਹੈ
 
@@ -2115,6 +2232,8 @@ HTTP API, OpenAPI, MCP, A2A, ACP ਅਤੇ ਕਲਾਉਡ ਏਜੰਟ। ਵ�
 
 ਵਿਸਤ੍ਰਿਤ ਦਿਸ਼ਾ-ਨਿਰਦੇਸ਼ਾਂ ਲਈ [CONTRIBUTING.md](CONTRIBUTING.md) ਵੇਖੋ।
 
+<a id="releasing-a-new-version"></a>
+
 ### ਨਵਾਂ ਵਰਜਨ ਜਾਰੀ ਕਰਨਾ
 
 ```bash
@@ -2126,6 +2245,8 @@ gh release create "v${VERSION}" --title "v${VERSION}" --generate-notes
 <br/>
 
 <div align="center">
+
+<a id="stars"></a>
 
 ## ਸਿਤਾਰੇ
 
@@ -2156,11 +2277,15 @@ gh release create "v${VERSION}" --title "v${VERSION}" --generate-notes
 
 <br/>
 
+<a id="acknowledgments"></a>
+
 ## ਧੰਨਵਾਦ
 
 OmniRoute ਦਿੱਗਜਾਂ ਦੇ ਮੋਢਿਆਂ ਉੱਤੇ ਖੜ੍ਹਾ ਹੈ। ਇਸਦੀ ਸ਼ੁਰੂਆਤ **[9router](https://github.com/decolua/9router)** ਦੇ ਇੱਕ fork ਅਤੇ Go ਪ੍ਰੋਜੈਕਟ **[CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI)** ਦੇ TypeScript ਪੋਰਟ ਵਜੋਂ ਹੋਈ — ਅਤੇ ਇਸ ਤੋਂ ਬਾਅਦ ਹੇਠਾਂ ਦਿੱਤੇ ਹਰ subsystem ਨੂੰ ਉਸ open-source ਪ੍ਰੋਜੈਕਟ ਤੋਂ ਪ੍ਰੇਰਣਾ ਮਿਲੀ ਜੋ ਉਸ ਮੰਜ਼ਿਲ ਤੱਕ ਪਹਿਲਾਂ ਪਹੁੰਚਿਆ ਸੀ। ਹਰ ਇੱਕ ਨੇ OmniRoute ਦੇ ਇੱਕ ਠੋਸ ਹਿੱਸੇ ਨੂੰ ਆਕਾਰ ਦਿੱਤਾ। ਇਹ ਸਾਡਾ ਉਨ੍ਹਾਂ ਸਾਰਿਆਂ ਲਈ ਧੰਨਵਾਦ ਹੈ। 🙏
 
 > ⭐ star counts ਦੀ GitHub's REST API ਰਾਹੀਂ 16 ਨਵੰਬਰ, 2026 ਨੂੰ ਪੁਸ਼ਟੀ ਕੀਤੀ ਗਈ — ਜਾ ਕੇ ਇਨ੍ਹਾਂ ਪ੍ਰੋਜੈਕਟਾਂ ਨੂੰ star ਦਿਓ। Counts ਉਸ ਮਿਤੀ ਦਾ ਸਹੀ snapshot ਹਨ ਅਤੇ ਕੁਦਰਤੀ ਤੌਰ ’ਤੇ ਬਦਲਦੇ ਰਹਿਣਗੇ। ਉਸ ਮਿਤੀ ਨੂੰ GrokBridge ਨੇ HTTP 404 ਵਾਪਸ ਕੀਤਾ; ਇਸਦਾ attribution ਬਰਕਰਾਰ ਰੱਖਿਆ ਗਿਆ ਹੈ।
+
+<a id="lineage--gateway"></a>
 
 ### ਵਿਰਾਸਤ ਅਤੇ gateway
 
@@ -2182,6 +2307,8 @@ OmniRoute ਦਿੱਗਜਾਂ ਦੇ ਮੋਢਿਆਂ ਉੱਤੇ ਖੜ੍
   <tr><td nowrap><b><a href="https://github.com/lianying1716/GrokBridge">GrokBridge</a></b></td><td align="center">—</td><td>ਮੂਲ Grok Web implementation ਨਾਲ ਇਸ ਦੇ HTTP/browser upstream design ਲਈ ਸਲਾਹ ਕੀਤੀ ਗਈ; ਇਸ ਦਾ direct HTTP path GrokProxy ਤੋਂ ਲਿਆ ਗਿਆ ਹੈ, ਇਸ ਲਈ ਕਿਸੇ independent code port ਦਾ ਦਾਅਵਾ ਨਹੀਂ ਕੀਤਾ ਜਾਂਦਾ।</td></tr>
 </table>
 
+<a id="context--token-compression--engines"></a>
+
 ### Context ਅਤੇ token compression — engines
 
 <table>
@@ -2195,6 +2322,8 @@ OmniRoute ਦਿੱਗਜਾਂ ਦੇ ਮੋਢਿਆਂ ਉੱਤੇ ਖੜ੍
   <tr><td nowrap><b><a href="https://github.com/DietrichGebert/ponytail">ponytail</a></b></td><td align="center">191,931</td><td>ਵਾਇਰਲ "ਆਲਸੀ ਸੀਨੀਅਰ ਡਿਵੈਲਪਰ" YAGNI-coder ਹੁਨਰ — ਇਸ ਨੇ ਸਾਡੀ <b>less-code</b> Output Style ਨੂੰ ਪ੍ਰੇਰਿਤ ਕੀਤਾ: ਸਭ ਤੋਂ ਛੋਟੀ ਕੰਮਕਾਜੀ ਤਬਦੀਲੀ ਲਈ ਦਿਸ਼ਾ-ਨਿਰਦੇਸ਼, ਜੋ _ਤਿਆਰ ਕੀਤੇ ਗਏ_ ਕੋਡ ਨੂੰ ਘਟਾਉਂਦਾ ਹੈ (Caveman ਦੀ ਸੰਖੇਪ ਗੱਥਾ ਦਾ output-axis ਸਹਿਯੋਗੀ)।</td></tr>
   <tr><td nowrap><b><a href="https://github.com/ayghri/i-have-adhd">i-have-adhd</a></b></td><td align="center">61,370</td><td>ਇਸ ਦੀ action-first, ADHD-ਅਨੁਕੂਲ ਜਵਾਬ-ਸ਼ੈਲੀ ਨੂੰ ਪੰਜ ਭਾਸ਼ਾਵਾਂ ਵਿੱਚ OmniRoute ਦੀ ਸੰਖੇਪ output style ਵਿੱਚ ਢਾਲਿਆ ਗਿਆ।</td></tr>
 </table>
+
+<a id="compact-formats-token-research--code-aware-tooling"></a>
 
 ### ਸੰਖੇਪ ਫ਼ਾਰਮੈਟ, ਟੋਕਨ ਖੋਜ ਅਤੇ ਕੋਡ-ਜਾਗਰੂਕ ਟੂਲਿੰਗ
 
@@ -2215,6 +2344,8 @@ OmniRoute ਦਿੱਗਜਾਂ ਦੇ ਮੋਢਿਆਂ ਉੱਤੇ ਖੜ੍
   <tr><td nowrap><b><a href="https://github.com/dsherret/ts-morph">ts-morph</a></b></td><td align="center">6,229</td><td>TypeScript Compiler API toolkit — ਇਸ ਨੇ string, template ਅਤੇ regex literals ਨੂੰ ਸੁਰੱਖਿਅਤ ਰੱਖਣ ਵਾਲੇ ਸਾਡੇ parser-based comment removal ਨੂੰ ਪ੍ਰੇਰਿਤ ਕੀਤਾ।</td></tr>
 </table>
 
+<a id="memory--rag"></a>
+
 ### ਮੈਮੋਰੀ ਅਤੇ RAG
 
 <table>
@@ -2224,6 +2355,8 @@ OmniRoute ਦਿੱਗਜਾਂ ਦੇ ਮੋਢਿਆਂ ਉੱਤੇ ਖੜ੍
   <tr><td nowrap><b><a href="https://github.com/onestardao/WFGY">WFGY</a></b></td><td align="center">1,805</td><td>16 ਵਾਰ-ਵਾਰ ਆਉਣ ਵਾਲੇ RAG/LLM ਫੇਲ੍ਹ ਹੋਣ ਦੇ ਢੰਗਾਂ ਦੀ ProblemMap ਟੈਕਸੋਨੋਮੀ — ਸਾਡੀ ਟਰਬਲਸ਼ੂਟਿੰਗ ਗਾਈਡ ਵਿੱਚ ਸਾਂਝੀ ਸ਼ਬਦਾਵਲੀ।</td></tr>
 </table>
 
+<a id="traffic-inspection-mitm--transparent-proxy"></a>
+
 ### ਟ੍ਰੈਫ਼ਿਕ ਜਾਂਚ, MITM ਅਤੇ ਪਾਰਦਰਸ਼ੀ ਪ੍ਰਾਕਸੀ
 
 <table>
@@ -2231,6 +2364,8 @@ OmniRoute ਦਿੱਗਜਾਂ ਦੇ ਮੋਢਿਆਂ ਉੱਤੇ ਖੜ੍
   <tr><td nowrap><b><a href="https://github.com/chouzz/llm-interceptor">llm-interceptor</a></b></td><td align="center">83</td><td>ਕੋਡਿੰਗ-ਅਸਿਸਟੈਂਟ ↔ LLM ਟ੍ਰੈਫ਼ਿਕ ਦੀ MITM ਇੰਟਰਸੈਪਸ਼ਨ/ਵਿਸ਼ਲੇਸ਼ਣ ਨੇ ਸ਼ੁਰੂਆਤੀ Traffic Inspector ਲੋੜਾਂ ਨੂੰ ਪ੍ਰਭਾਵਿਤ ਕੀਤਾ। ਪਹਿਲਾਂ ਤੋਂ ਡਿਰਾਈਵ ਕੀਤੇ ਚਾਰ ਮੋਡੀਊਲ — SSE ਮਰਜਿੰਗ, ਗੱਲਬਾਤ ਨਾਰਮਲਾਈਜ਼ੇਸ਼ਨ, ਸੀਕ੍ਰੇਟ ਮਾਸਕਿੰਗ ਅਤੇ ਹੈਡਰ ਸੈਨੀਟਾਈਜ਼ੇਸ਼ਨ — ਹੁਣ ਜਨਤਕ ਪ੍ਰੋਟੋਕੋਲ ਮਿਆਰਾਂ ਦੇ ਆਧਾਰ ’ਤੇ ਸੁਤੰਤਰ ਕਲੀਨ-ਰੂਮ ਇੰਪਲੀਮੈਂਟੇਸ਼ਨਾਂ ਨਾਲ ਬਦਲ ਦਿੱਤੇ ਗਏ ਹਨ। ਦੋ host-passthrough ਸਤਹਾਂ (<code>passthrough.ts</code> ਅਤੇ <code>_internal/bypass.cjs</code>) OmniRoute ਦੀਆਂ ਅੰਦਰੂਨੀ ਇੰਪਲੀਮੈਂਟੇਸ਼ਨਾਂ ਵਜੋਂ ਸੁਤੰਤਰ ਤੌਰ ’ਤੇ ਵਰਗੀਕ੍ਰਿਤ ਰਹਿੰਦੀਆਂ ਹਨ; ਇਸ ਬਦਲਾਅ ਦੇ ਹਿੱਸੇ ਵਜੋਂ ਉਨ੍ਹਾਂ ਨੂੰ ਦੁਬਾਰਾ ਨਹੀਂ ਲਿਖਿਆ ਗਿਆ।</td></tr>
   <tr><td nowrap><b><a href="https://github.com/InterceptSuite/ProxyBridge">ProxyBridge</a></b></td><td align="center">7,138</td><td>ਪ੍ਰਤੀ-ਪ੍ਰੋਸੈਸ ਪਾਰਦਰਸ਼ੀ ਪ੍ਰਾਕਸੀ ਰਾਊਟਿੰਗ — ਇਸ ਨੇ ਸਾਡੇ ਕ੍ਰੈਸ਼-ਸੇਫ਼ MITM ਟੀਅਰਡਾਊਨ, ਸਾਕਟ idle-timeouts, <code>/proc</code> ਪ੍ਰੋਸੈਸ ਐਟ੍ਰਿਬਿਊਸ਼ਨ ਅਤੇ TPROXY ਕੈਪਚਰ ਨੂੰ ਪ੍ਰੇਰਿਤ ਕੀਤਾ।</td></tr>
 </table>
+
+<a id="model-data-observability--ui"></a>
 
 ### ਮਾਡਲ ਡਾਟਾ, ਆਬਜ਼ਰਵੇਬਿਲਿਟੀ ਅਤੇ UI
 
@@ -2245,12 +2380,16 @@ OmniRoute ਦਿੱਗਜਾਂ ਦੇ ਮੋਢਿਆਂ ਉੱਤੇ ਖੜ੍
   <tr><td nowrap><b><a href="https://github.com/lipis/flag-icons">flag-icons</a></b></td><td align="center">12,532</td><td>README ਭਾਸ਼ਾ ਚੋਣਕਾਰ ਵੱਲੋਂ ਵਰਤੇ ਜਾਣ ਵਾਲੇ MIT-ਲਾਇਸੰਸਸ਼ੁਦਾ SVG ਝੰਡੇ ਪ੍ਰਦਾਨ ਕਰਦਾ ਹੈ।</td></tr>
 </table>
 
+<a id="security"></a>
+
 ### ਸੁਰੱਖਿਆ
 
 <table>
   <tr><th align="left">ਪ੍ਰੋਜੈਕਟ</th><th align="center">⭐</th><th align="left">ਇਸ ਨੇ OmniRoute ਨੂੰ ਕਿਵੇਂ ਪ੍ਰੇਰਿਤ ਕੀਤਾ</th></tr>
   <tr><td nowrap><b><a href="https://github.com/tldrsec/awesome-secure-defaults">awesome-secure-defaults</a></b></td><td align="center">724</td><td>ਡਿਫ਼ਾਲਟ ਰੂਪ ਵਿੱਚ ਸੁਰੱਖਿਅਤ ਲਾਇਬ੍ਰੇਰੀਆਂ ਦੀ ਚੁਣੀ ਹੋਈ ਸੂਚੀ ਜੋ ਸਾਡੀਆਂ ਸੁਰੱਖਿਆ ਚੋਣਾਂ (Helmet.js, DOMPurify, ssrf-req-filter, safe-regex, Google Tink) ਨੂੰ ਦਿਸ਼ਾ ਦਿੰਦੀ ਹੈ।</td></tr>
 </table>
+
+<a id="complementary-tools"></a>
 
 ### ਪੂਰਕ ਟੂਲ
 
@@ -2263,9 +2402,11 @@ OmniRoute ਦਿੱਗਜਾਂ ਦੇ ਮੋਢਿਆਂ ਉੱਤੇ ਖੜ੍
   <tr><td nowrap><b><a href="https://github.com/steipete/CodexBar">CodexBar</a></b></td><td align="center">23,182</td><td>Grok Build ਕੋਟਾ ਸਤਹ ਦੀ ਪਛਾਣ ਕੀਤੀ; ਇਸ ਤੋਂ ਬਾਅਦ OmniRoute ਨੇ ਲਾਈਵ ਵਾਇਰ ਫ਼ਾਰਮੈਟ ਦੀ ਸੁਤੰਤਰ ਤੌਰ ’ਤੇ ਪੁਸ਼ਟੀ ਕਰਕੇ ਉਸ ਨੂੰ ਠੀਕ ਕੀਤਾ।</td></tr>
 </table>
 
+<a id="license"></a>
+
 ## ਲਾਇਸੈਂਸ
 
-MIT License - ਵੇਰਵਿਆਂ ਲਈ [LICENSE](LICENSE) ਵੇਖੋ।
+MIT License - ਵੇਰਵਿਆਂ ਲਈ [LICENSE](../../../LICENSE) ਵੇਖੋ।
 
 ---
 
@@ -2273,7 +2414,7 @@ MIT License - ਵੇਰਵਿਆਂ ਲਈ [LICENSE](LICENSE) ਵੇਖੋ।
 
 **[⬆ ਸਿਖਰ 'ਤੇ ਵਾਪਸ ਜਾਓ](#omniroute--the-free-ai-gateway)** · ਓਪਨ-ਸੋਰਸ AI ਭਾਈਚਾਰੇ ਲਈ ❤️ ਨਾਲ ਬਣਾਇਆ ਗਿਆ।
 
-<sub><a href="https://github.com/diegosouzapw">Diego Souza</a> ਵੱਲੋਂ ਬਣਾਇਆ ਗਿਆ · OmniRoute v3.8.56 · Node ≥22.22.2 · MIT License · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub><a href="https://github.com/diegosouzapw">Diego Souza</a> ਵੱਲੋਂ ਬਣਾਇਆ ਗਿਆ · OmniRoute v3.8.57 · Node ≥22.22.2 · MIT ਲਾਇਸੰਸ · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- ਭਾਈਚਾਰਕ ਪ੍ਰਸ਼ਨ ਅਤੇ ਉੱਤਰ ਲਈ GitHub Discussions ਸਮਰੱਥ ਕੀਤੀਆਂ ਗਈਆਂ ਹਨ -->

@@ -10,8 +10,9 @@ import { isBackgroundServicesDisabled } from "@/lib/env/backgroundServices";
 import { getEffectiveUsageHistoryRetentionDays } from "@/lib/usage/usageHistoryRetention";
 
 import { DATA_DIR, DB_BACKUPS_DIR, getDbInstance } from "./core";
-import { invalidateConnectionSpeedCache } from "./readCache";
+import { invalidateConnectionSpeedCache } from "./cacheInvalidation";
 import { bumpAvailabilityCacheVersion } from "./stateReset";
+import { pruneExpiredDashboardSessions } from "./dashboardSessions";
 import { deleteAgentSessionMessagesBefore } from "./agentSessionMessages";
 import { removeStaleBackupTemps, removeStaleSnapshotTemps } from "./backupRetention";
 import { getUserDatabaseSettings } from "./databaseSettings";
@@ -36,6 +37,7 @@ import {
   type DeleteByPeriodTarget,
 } from "./cleanup/usagePurge";
 import { archiveAndDeleteUsageHistoryBefore } from "./cleanup/usageArchive";
+import { runRetentionPassExclusive } from "./cleanup/retentionPassGate";
 import { ensureCompressionRunTelemetryTable } from "./compressionRunTelemetry";
 import { WINDOW_MS } from "@/lib/quota/dimensions";
 import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
@@ -792,7 +794,7 @@ export async function cleanupAgenticConversations(): Promise<CleanupResult> {
 /**
  * Run all cleanup functions if auto-cleanup is enabled.
  */
-export async function runAutoCleanup(): Promise<{
+async function runAutoCleanupUnlocked(): Promise<{
   totalDeleted: number;
   totalErrors: number;
   results: Record<string, CleanupResult>;
@@ -839,6 +841,14 @@ export async function runAutoCleanup(): Promise<{
   console.log(`[Cleanup] Auto-cleanup complete: ${totalDeleted} deleted, ${totalErrors} errors`);
 
   return { totalDeleted, totalErrors, results };
+}
+
+export async function runAutoCleanup(): Promise<{
+  totalDeleted: number;
+  totalErrors: number;
+  results: Record<string, CleanupResult>;
+}> {
+  return runRetentionPassExclusive(runAutoCleanupUnlocked);
 }
 
 /**
@@ -1300,6 +1310,12 @@ let _cleanupSchedulerTimer: ReturnType<typeof setInterval> | null = null;
  */
 export async function runScheduledCleanupPass(phase: "startup" | "periodic"): Promise<void> {
   const label = phase === "startup" ? "Startup" : "Periodic";
+  // Not a retention choice, so it runs with auto-cleanup off too.
+  try {
+    pruneExpiredDashboardSessions();
+  } catch (pruneErr) {
+    console.error(`[Cleanup] ${label} removal of expired dashboard sessions failed:`, pruneErr);
+  }
   const result = await runAutoCleanup();
   if (result.totalDeleted > 0) {
     console.log(`[Cleanup] ${label} cleanup freed ${result.totalDeleted} rows.`);

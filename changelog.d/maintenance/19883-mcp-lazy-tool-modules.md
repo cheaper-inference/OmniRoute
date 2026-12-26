@@ -1,1 +1,0 @@
-- **perf(mcp):** Lazy-load the skills, memory, compression and session-pool chains in MCP tool modules, and bound the lockout policy cache to 1000 entries ([#19883](https://github.com/cheaper-inference/OmniRoute/pull/19883))

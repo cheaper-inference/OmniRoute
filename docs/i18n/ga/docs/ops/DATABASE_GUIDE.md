@@ -324,14 +324,14 @@ CREATE INDEX IF NOT EXISTS idx_combos_priority ON combos(priority);
 
 ---
 
-## Criptiú Sonraí ar Diosca
+## Criptiú ag an gcuid eile
 
-Déantar réimsí íogaire (eochracha API, comharthaí OAuth, teaghráin cheangail) a chriptiú ar diosca le **AES-256-GCM**.
+Criptítear réimsí íogaire (eochracha API, comharthaí OAuth, teaghráin naisc) ar fos le húsáid**AES-256-GCM** .
 
-### Conas a Oibríonn Sé
+### Conas a Oibríonn sé
 
 ```ts
-// src/lib/db/encryption.ts (simplithe)
+// src/lib/db/encryption.ts (simplified)
 const key = deriveKeyFromPassphrase(passphrase, salt);
 const iv = randomBytes(12);
 const cipher = createCipheriv("aes-256-gcm", key, iv);
@@ -340,34 +340,37 @@ const authTag = cipher.getAuthTag();
 return { encrypted, iv, authTag };
 ```
 
-### An Áit a nÚsáidtear É
+### Cá n-Úsáidtear é
 
 - `provider_connections.api_key` — criptithe ag leibhéal an fheidhmchláir
 - `provider_connections.access_token`, `refresh_token`, `id_token` — criptithe ag leibhéal an fheidhmchláir
-- Iontrálacha `key_value` ina bhfuil `namespace = "secrets"` — criptithe ag leibhéal an fheidhmchláir
-- `proxy_registry.auth` — criptithe ag leibhéal an fheidhmchláir (má tá sé ann)
+- iontrálacha `key_value` le `namespace = "secrets"` — criptithe ag leibhéal an fheidhmchláir
+- `proxy_registry.password` — criptithe ag leibhéal an fheidhmchláir
+- `webhooks.secret` — criptithe ag leibhéal an fheidhmchláir (an eochair a bhfuil an síniú gréasán déanta léi)
+
+Criptítear pasfhocail seachfhreastalaí agus rúin chuga gréasáin nuair a shábháiltear iad le `STORAGE_ENCRYPTION_KEY` set. Ní athscríobhtar sraitheanna a sábháladh sular socraíodh an eochair ag am tosaithe: fanann siad mar ghnáththéacs go dtí go ndéantar iad a chur in eagar agus a shábháil arís, agus leanann siad ag obair idir an dá linn. Chun seanra a chriptiú, oscail an seachfhreastalaí nó an cuaille gréasáin sa deais agus sábháil arís é.
 
 ### Eochair Chriptithe
 
-Díorthaítear an eochair chriptithe ó **phasfhrása** (socraithe tríd an athróg timpeallachta `STORAGE_ENCRYPTION_KEY`) agus ó **shalann** (stóráilte sa bhunachar sonraí). Tá an dá cheann riachtanach chun na sonraí a dhíchriptiú.
+Díorthaítear an eochair criptithe ó a** pasfhrása** (socraithe trí `STORAGE_ENCRYPTION_KEY` env var) agus a** salann** (stóráilte sa DB). Éilítear ar an dá cheann sonraí a dhíchriptiú.
 
 ```bash
-# Gin pasfhrása slán
+# Generate a secure passphrase
 openssl rand -hex 32
 
-# Socraigh in .env
-STORAGE_ENCRYPTION_KEY=<d'eochair>
+# Set in .env
+STORAGE_ENCRYPTION_KEY=<your-key>
 ```
 
-> **Ríthábhachtach**: Má chailltear an eochair chriptithe, caillfear rochtain ar na sonraí criptithe go léir. **Déan cóip chúltaca den eochair ar leithligh ón mbunachar sonraí**.
+> **Criticiúil** : Má chailleann tú an eochair criptithe, ciallaíonn sé go gcailltear rochtain ar na sonraí criptithe go léir.** Cúltaca an eochair ar leithligh ón mbunachar sonraí** .
 
-### Na Rudaí NACH bhfuil Criptithe
+### Cad atá NOT Criptithe
 
-Ar chúiseanna feidhmíochta, stóráiltear na nithe seo a leanas mar ghnáth-théacs:
+Ar chúiseanna feidhmíochta, stóráiltear iad seo a leanas i ngnáth-théacs:
 
-- Ainmneacha taispeána soláthraithe
-- Sainmhínithe samhlacha (poiblí cheana)
-- Rialacha ródúcháin
+- Ainmneacha taispeána an tsoláthraí
+- Sainmhínithe múnla (poiblí cheana féin)
+- Rialacha ródú
 - Taifid úsáide (gan PII)
 
 ---

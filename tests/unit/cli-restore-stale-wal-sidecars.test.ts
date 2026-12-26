@@ -15,6 +15,7 @@ import {
 const ORIGINAL_ENV = {
   DATA_DIR: process.env.DATA_DIR,
   OMNIROUTE_BASE_URL: process.env.OMNIROUTE_BASE_URL,
+  PORT: process.env.PORT,
 };
 const skip = betterSqlite3Available() ? false : BETTER_SQLITE3_SKIP_REASON;
 
@@ -64,6 +65,7 @@ function withDataDir(fn: (dataDir: string, backupDir: string) => Promise<void>) 
     const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-cli-restore-wal-"));
     process.env.DATA_DIR = dataDir;
     process.env.OMNIROUTE_BASE_URL = "http://127.0.0.1:9"; // nothing listens: the server is down
+    process.env.PORT = "9";
     const backupDir = path.join(dataDir, "backups", "omniroute-backup-b1");
     fs.mkdirSync(backupDir, { recursive: true });
     fs.writeFileSync(
@@ -193,19 +195,19 @@ test(
     const before = fs.readFileSync(live);
     const wal = fs.readFileSync(`${live}-wal`);
     let ready = false;
-    const server = http.createServer((_req, res) => {
-      res.writeHead(ready ? 200 : 503).end("{}");
-    });
-    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-    process.env.OMNIROUTE_BASE_URL = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+    const server = http.createServer((_req, res) => res.end("{}"));
 
     const stdin = new PassThrough();
     const stdinDescriptor = Object.getOwnPropertyDescriptor(process, "stdin");
     Object.defineProperty(process, "stdin", { value: stdin, configurable: true });
-    // Readline resumes input for the prompt; make the health check pass before answering.
+    // Readline resumes input for the prompt; start the server before answering.
     stdin.once("resume", () => {
-      ready = true;
-      stdin.end("yes\n");
+      server.listen(0, "127.0.0.1", () => {
+        const { port } = server.address() as { port: number };
+        process.env.OMNIROUTE_BASE_URL = `http://127.0.0.1:${port}`;
+        ready = true;
+        stdin.end("yes\n");
+      });
     });
     try {
       assert.equal(await runRestoreCommand("b1", {}), 1);

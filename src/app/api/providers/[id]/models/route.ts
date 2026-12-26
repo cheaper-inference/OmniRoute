@@ -306,6 +306,8 @@ export async function GET(
         projectRosebudCatalog(await discoverRosebud(id), { chatOnly, excludeHidden })
       );
     }
+    // A connection pointed at another server is not bound by the vendor's shutdown dates.
+    const ownBaseUrl = asRecord(connection.providerSpecificData).baseUrl;
     const usesCuratedModelsOnly = providerUsesCuratedModelsOnly(provider);
     const isDotHoosh = provider === "dothoosh";
     if (provider === "chatgpt") return buildChatGptModelsResponse(connection, excludeHidden);
@@ -358,7 +360,7 @@ export async function GET(
     const buildResponse = (payload: any, statusConfig?: ResponseInit) => {
       if (payload.models && Array.isArray(payload.models)) {
         payload.models = mergeCustomModels(payload.models);
-        payload.models = filterModelsForRoute(provider, payload.models, chatOnly);
+        payload.models = filterModelsForRoute(provider, payload.models, chatOnly, ownBaseUrl);
       }
       if (excludeHidden && payload.models && Array.isArray(payload.models)) {
         payload.models = payload.models.filter(
@@ -424,17 +426,21 @@ export async function GET(
       : filterModelsForRoute(
           provider,
           await getCachedDiscoveredModels(provider, connectionId),
-          chatOnly
+          chatOnly,
+          ownBaseUrl
         );
 
     // Check for synced models from ANY connection of this provider.
     // When sync has been performed (even on a different connection),
     // use the synced list as the authoritative source instead of static models.
+    // Arena has no remote list, so refreshing it means reading the registry again: the
+    // synced copy would only return the previous import.
+    const readsRegistry =
+      usesCuratedModelsOnly || isDotHoosh || (refresh && provider === "lmarena");
     let providerSyncedModels: ReturnType<typeof toDiscoveryCatalogModel>[] | null = null;
     try {
-      const allSynced =
-        usesCuratedModelsOnly || isDotHoosh ? [] : await getSyncedAvailableModels(provider);
-      const selectableSynced = filterModelsForRoute(provider, allSynced, chatOnly);
+      const allSynced = readsRegistry ? [] : await getSyncedAvailableModels(provider);
+      const selectableSynced = filterModelsForRoute(provider, allSynced, chatOnly, ownBaseUrl);
       if (selectableSynced.length > 0) {
         providerSyncedModels = selectableSynced.map((model) => toDiscoveryCatalogModel(model));
       }
@@ -580,7 +586,8 @@ export async function GET(
       const discoveredModels = await persistNonEmptyDiscoveredModels(
         provider,
         connectionId,
-        models
+        models,
+        ownBaseUrl
       );
       if (discoveredModels.length > 0) {
         // #6976 — merge curated embedding/rerank specialty entries (e.g.

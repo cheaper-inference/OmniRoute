@@ -201,40 +201,41 @@ OmniRoute የቶክን ብዛቶችን በሞዴሉ የዋጋ ተመኖች በ�
 
 ## CLI
 
-የOmniRoute CLI የወጪ፣ የአጠቃቀም እና የዋጋ ትዕዛዞችን ያቀርባል (በ
-[`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs) ውስጥ የተመዘገቡ)።
+OmniRoute's CLI ወጪን፣ አጠቃቀምን እና የዋጋ አሰጣጥ ትዕዛዞችን ያጋልጣል (በ [`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs) ውስጥ የተመዘገበ)።
 
 ### `omniroute cost`
 
-ከ`/api/usage/analytics` የተጠቃለለ የወጪ ሪፖርት።
+የወጪ ሪፖርት ከ `/api/usage/analytics` ተደምሮ።
 
 ```bash
-omniroute cost                          # ያለፉት 30d፣ በአቅራቢ የተመደበ
-omniroute cost --period 7d              # ያለፉት 7 ቀናት
-omniroute cost --group-by model         # በ provider | model | combo | api-key | day መድብ
+omniroute cost                          # last 30d, grouped by provider
+omniroute cost --period 7d              # last 7 days
+omniroute cost --group-by model         # group by provider | model | combo | api-key | day
 omniroute cost --since 2026-06-01 --until 2026-06-13
 omniroute cost --api-key <key> --limit 50
 ```
 
-ዓምዶች፦ ቡድን፣ ጥያቄዎች፣ የገቡ/የወጡ ቶከኖች፣ ወጪ (USD) እና ከጠቅላላው ያለው %። በመጨረሻ
-አጠቃላይ ድምር መስመር ይታተማል (በ`--quiet` ወይም `--output json` ይታገዳል)።
+አምዶች፡ ቡድን፣ ጥያቄዎች፣ ማስመሰያዎች in/out፣ ወጪ (USD) እና % ከጠቅላላ። አንድ ግራንድ ድምር መስመር መጨረሻ ላይ ታትሟል (በ `--quiet` ወይም `--output json` የታፈነ)።
 
 ### `omniroute usage`
 
 ```bash
-omniroute usage analytics --period 30d [--provider <id>]   # የእያንዳንዱ አቅራቢ የወጪ ማጠቃለያ
+omniroute usage analytics --period 30d [--provider <id>]   # per-provider cost summary
 omniroute usage logs [--limit 100] [--follow] [--api-key <k>] [--search <q>]
 omniroute usage quota [--provider <id>] [--check]
+omniroute usage agy [--json]
 omniroute usage utilization [--api-key <k>]
 omniroute usage history [--limit 100]
 omniroute usage proxy-logs [--limit 100]
 
-# በጀቶች
+# Budgets
 omniroute usage budget list
 omniroute usage budget get [scope]
 omniroute usage budget set <amount> [--scope global] [--period monthly]
 omniroute usage budget reset [scope]
 ```
+
+ወደ Antigravity CLI በሚገቡበት ማሽን ላይ `omniroute usage agy` ያሂዱ። [የኮታ ዘገባውን](https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.22) ከ `agy usage` ያስተላልፋል። ሁለቱም `--json` እና `--output json` የቤተኛ JSON ምላሽ ይመለሳሉ። ሪፖርቱ የዚያ አካባቢያዊ CLI የገባው መለያ ነው። ለተገዙ የክሬዲት ሒሳቦች፣ ቤተኛ [`/credits` ፓነልን](https://antigravity.google/docs/cli/commands/credits/) ይክፈቱ። የብድር አጠቃቀም መርጦ መግባት ነው። የእቅድ ኮታዎ ካለቀ በኋላ ክሬዲቶችን ለማውጣት ብቁ የሆነ የግል መለያ [`useG1Credits`](https://antigravity.google/docs/cli/credits/#settings-configuration) በ Antigravity CLI ቅንብሮች ውስጥ ያንቁ።
 
 ### `omniroute pricing`
 
@@ -247,8 +248,7 @@ omniroute pricing defaults show
 omniroute pricing defaults set [--input <p>] [--output <p>] [--cache-read <p>] [--cache-write <p>]
 ```
 
-> `pricing defaults show` `GET /api/pricing/defaults`ን ያነባል። በምትኩ የእያንዳንዱን ሞዴል
-> ዋጋ ለማርትዕ፣ የ**ዋጋ አወጣጥ** ዳሽቦርድ ገጽን ወይም `PATCH /api/pricing`ን ይጠቀሙ።
+> `pricing defaults show` ያነባል `GET /api/pricing/defaults`. በምትኩ የሞዴል ዋጋዎችን ለማርትዕ፣ ይጠቀሙ** የዋጋ አሰጣጥ** ዳሽቦርድ ገጽ ወይም `PATCH /api/pricing`.
 
 ---
 

@@ -54,8 +54,10 @@ import {
 import { useAvailability } from "./useAvailability";
 import {
   useConfirmedAvailabilityChange,
+  useReenableQuotaChecks,
   useSaveQuotaWindowThresholds,
 } from "./useConfirmedAvailabilityChange";
+import { getQuotaCheckOptOutState } from "@/lib/providers/quotaPreflightOptOut";
 import { useCachedQuotaPolling } from "./useCachedQuotaPolling";
 import { useQuotaClock } from "./useQuotaClock";
 import { useAutomaticQuotaRequests } from "./useAutomaticQuotaRequests";
@@ -411,6 +413,7 @@ export default function ProviderLimits({
     refreshAvailability
   );
   const saveQuotaWindowThresholds = useSaveQuotaWindowThresholds(confirmAvailabilityChange);
+  const reenableQuotaChecks = useReenableQuotaChecks(confirmAvailabilityChange);
   const beginAppServerReset = useCallback(
     (connectionId: string) =>
       beginAppServerResetObservation(appServerCacheFloorsRef.current, connectionId),
@@ -940,6 +943,10 @@ export default function ProviderLimits({
     );
   }
 
+  const cutoffOptOut = cutoffModalConn
+    ? getQuotaCheckOptOutState(cutoffModalConn.providerSpecificData)
+    : null;
+
   return (
     <div className="flex flex-col gap-4">
       {/* Header */}
@@ -1121,6 +1128,7 @@ export default function ProviderLimits({
           lastRefreshedAt={lastRefreshedAt}
           emailsVisible={emailsVisible}
           providerLabels={providerLabels}
+          now={clockNow}
           renderInlineQuotaSummary={(quota) => renderInlineQuotaSummary(quota.quotas)}
           onRefresh={refreshProvider}
           onOpenCutoff={(conn) => {
@@ -1178,19 +1186,49 @@ export default function ProviderLimits({
           current={cutoffModalConn.quotaWindowThresholds || null}
           providerDefaults={providerWindowDefaults[cutoffModalConn.provider] || {}}
           globalDefaultPercent={globalThresholdDefault}
+          quotaPreflightDisabled={cutoffOptOut?.quotaPreflightDisabled}
+          limitPolicyDisabled={cutoffOptOut?.limitPolicyDisabled}
+          onReenableQuotaChecks={
+            cutoffOptOut?.hasAnyOptOut
+              ? async () => {
+                  const connId = cutoffModalConn.id;
+                  const patch = cutoffOptOut.reenablePatch;
+                  await reenableQuotaChecks(connId, patch);
+                  setCutoffModalConn((prev: any) => {
+                    if (!prev || prev.id !== connId) return prev;
+                    const nextPsd = { ...(prev.providerSpecificData || {}) };
+                    for (const [key, value] of Object.entries(patch)) {
+                      if (value === null) delete nextPsd[key];
+                      else nextPsd[key] = value;
+                    }
+                    return { ...prev, providerSpecificData: nextPsd };
+                  });
+                }
+              : undefined
+          }
           onSave={async (patch) => {
-            await saveQuotaWindowThresholds(cutoffModalConn.id, patch);
+            const connId = cutoffModalConn.id;
+            await saveQuotaWindowThresholds(connId, patch);
             setCutoffModalConn((prev: any) => {
-              if (!prev) return prev;
+              if (!prev || prev.id !== connId) return prev;
               if (patch === null) return { ...prev, quotaWindowThresholds: null };
               const next = { ...(prev.quotaWindowThresholds || {}) };
               for (const [k, v] of Object.entries(patch)) {
                 if (v === null) delete next[k];
                 else next[k] = v;
               }
+              const nextPsd = { ...(prev.providerSpecificData || {}) };
+              if (
+                Object.values(patch).some((v) => typeof v === "number") &&
+                Object.keys(next).length > 0 &&
+                nextPsd.quotaPreflightEnabled === false
+              ) {
+                delete nextPsd.quotaPreflightEnabled;
+              }
               return {
                 ...prev,
                 quotaWindowThresholds: Object.keys(next).length === 0 ? null : next,
+                providerSpecificData: nextPsd,
               };
             });
           }}

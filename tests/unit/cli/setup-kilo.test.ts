@@ -35,9 +35,12 @@ test("buildKiloAuth falls back to a placeholder key", () => {
 });
 
 test("buildKiloVscodeSettings sets kilocode.customProvider + defaultModel, preserving others", () => {
-  const s = buildKiloVscodeSettings(
-    { "editor.fontSize": 14 },
-    { apiKey: "k", baseUrl: "http://vps:20128/v1", model: "glm/glm-5.2" }
+  const s = JSON.parse(
+    buildKiloVscodeSettings('{ "editor.fontSize": 14 }', {
+      apiKey: "k",
+      baseUrl: "http://vps:20128/v1",
+      model: "glm/glm-5.2",
+    })
   );
   assert.equal(s["editor.fontSize"], 14);
   assert.equal(s["kilocode.customProvider"].name, "OmniRoute");

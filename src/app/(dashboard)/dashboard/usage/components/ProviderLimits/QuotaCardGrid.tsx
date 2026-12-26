@@ -31,6 +31,8 @@ interface Props {
   lastRefreshedAt: Record<string, string | undefined>;
   emailsVisible: boolean;
   providerLabels: Record<string, string>;
+  /** Shared page clock (epoch ms) so every card countdown follows one refreshed clock. */
+  now: number;
   renderInlineQuotaSummary?: (quota: any) => ReactNode;
   onRefresh: (id: string, provider: string) => void;
   onOpenCutoff: (connection: any) => void;
@@ -231,6 +233,7 @@ function ProviderQuotaSection({
   lastRefreshedAt,
   emailsVisible,
   providerLabels,
+  now,
   onRefresh,
   onOpenCutoff,
   onOpenResetCredits,
@@ -278,6 +281,7 @@ function ProviderQuotaSection({
               refreshedAt={lastRefreshedAt[conn.id]}
               emailsVisible={emailsVisible}
               providerLabel={providerLabels[conn.provider] || conn.provider}
+              now={now}
               onRefresh={() => onRefresh(conn.id, conn.provider)}
               onOpenCutoff={() => onOpenCutoff(conn)}
               onOpenResetCredits={() => onOpenResetCredits?.(conn.id, conn.provider)}
@@ -304,6 +308,7 @@ export default function QuotaCardGrid({
   lastRefreshedAt,
   emailsVisible,
   providerLabels,
+  now,
   renderInlineQuotaSummary: _renderInlineQuotaSummary,
   onRefresh,
   onOpenCutoff,
@@ -341,6 +346,7 @@ export default function QuotaCardGrid({
       refreshedAt={lastRefreshedAt[conn.id]}
       emailsVisible={emailsVisible}
       providerLabel={providerLabels[conn.provider] || conn.provider}
+      now={now}
       onRefresh={() => onRefresh(conn.id, conn.provider)}
       onOpenCutoff={() => onOpenCutoff(conn)}
       onOpenResetCredits={() => onOpenResetCredits?.(conn.id, conn.provider)}
@@ -426,6 +432,7 @@ export default function QuotaCardGrid({
                 lastRefreshedAt={lastRefreshedAt}
                 emailsVisible={emailsVisible}
                 providerLabels={providerLabels}
+                now={now}
                 onRefresh={onRefresh}
                 onOpenCutoff={onOpenCutoff}
                 onOpenResetCredits={onOpenResetCredits}
