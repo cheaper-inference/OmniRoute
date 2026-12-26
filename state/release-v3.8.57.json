@@ -3,23 +3,23 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b75",
+    "batchId": "b76",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b75-cc2439271460",
-    "candidateSha": "cc2439271460604a642d446bdf0e609d0d5380fc",
-    "baseSha": "6b0c41717edc5e6040707ee7d581e74298c3fefb",
-    "treeSha": "c6b84389318232ac70e7af2f15831386179ff289",
+    "candidateRef": "omni-queue/release-v3.8.57/b76-6cf6325a7eea",
+    "candidateSha": "6cf6325a7eea883c7fdd73c09375073d6af43ec6",
+    "baseSha": "cc2439271460604a642d446bdf0e609d0d5380fc",
+    "treeSha": "b59636eaf2d1c835898379e760189a6c84e858c6",
     "prs": [
       {
-        "n": 24125,
-        "head": "05345100b5e64e4cbcf73bbd70f8657df0e3158f",
-        "title": "fix(translator): emit native tool_search_call for Chat-downgraded providers",
-        "author": "Gauravchaudhary76",
-        "labeledAt": "2026-12-26T21:41:25Z"
+        "n": 24231,
+        "head": "5b0ccb97d4c86632ce20553a6c7e412a52813fca",
+        "title": "fix(resilience): exempt breaker-open refusals from the account cooldown / model lock gate",
+        "author": "jjxyxsjr",
+        "labeledAt": "2026-12-26T21:48:18Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-26T21:48:30.162Z",
+    "stage": "testing",
+    "startedAt": "2026-12-26T22:09:09.386Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "8445a09aef6eb94525c2ed7e56d070495967e971",
@@ -58,11 +58,24 @@
         "title": "fix(combo): exclude tool-call-only models from auto routing",
         "author": "fabioKoruja00",
         "labeledAt": "2026-12-26T21:14:26Z"
+      },
+      {
+        "n": 24125,
+        "head": "05345100b5e64e4cbcf73bbd70f8657df0e3158f",
+        "title": "fix(translator): emit native tool_search_call for Chat-downgraded providers",
+        "author": "Gauravchaudhary76",
+        "labeledAt": "2026-12-26T21:41:25Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "cc2439271460604a642d446bdf0e609d0d5380fc",
+      "ref": "omni-queue/release-v3.8.57/b75-cc2439271460",
+      "status": "green",
+      "startedAt": "2026-12-26T21:48:30.162Z",
+      "signatures": []
+    },
     {
       "baseSha": "6b0c41717edc5e6040707ee7d581e74298c3fefb",
       "ref": "omni-queue/release-v3.8.57/b74-6b0c41717edc",
@@ -125,13 +138,6 @@
       "status": "green",
       "startedAt": "2026-12-26T17:20:49.037Z",
       "signatures": []
-    },
-    {
-      "baseSha": "e4c07c2a7bb9fcf97457b51fcad48bd1eb909c75",
-      "ref": "omni-queue/release-v3.8.57/b61-e4c07c2a7bb9",
-      "status": "green",
-      "startedAt": "2026-12-26T16:59:57.873Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -140,52 +146,13 @@
   "counters": {
     "batchSeq": 76,
     "ciRuns": 78,
-    "landedPrs": 208,
-    "landedBatches": 64,
+    "landedPrs": 209,
+    "landedBatches": 65,
     "redBatches": 12,
     "bisections": 1,
     "culprits": 3
   },
   "history": [
-    {
-      "at": "2026-12-25T23:12:20.130Z",
-      "type": "land-blessed",
-      "batchId": "b25",
-      "prs": [
-        24054,
-        24069,
-        23949,
-        23971,
-        23684,
-        23925,
-        24056,
-        24057,
-        24059,
-        24065
-      ],
-      "sha": "b30777c66e49adb7e47e457d24be9c9031cf1dc9",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51862370045"
-    },
-    {
-      "at": "2026-12-25T23:12:23.409Z",
-      "type": "landed",
-      "batchId": "b25",
-      "prs": [
-        24054,
-        24069,
-        23949,
-        23971,
-        23684,
-        23925,
-        24056,
-        24057,
-        24059,
-        24065
-      ],
-      "sha": "b30777c66e49adb7e47e457d24be9c9031cf1dc9",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51862370045"
-    },
     {
       "at": "2026-12-25T23:13:45.937Z",
       "type": "batch-started",
@@ -3298,78 +3265,30 @@
       ],
       "sha": "cc2439271460604a642d446bdf0e609d0d5380fc",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52016776219"
-    }
-  ],
-  "updatedAt": "2026-12-26T22:16:52.196Z",
-  "batchWindow": 11,
-  "lastFullReadAt": "2026-12-26T22:08:28.617Z",
-  "stack": [
+    },
     {
-      "batchId": "b76",
-      "candidateRef": "omni-queue/release-v3.8.57/b76-6cf6325a7eea",
-      "candidateSha": "6cf6325a7eea883c7fdd73c09375073d6af43ec6",
-      "baseSha": "cc2439271460604a642d446bdf0e609d0d5380fc",
-      "compareSha": "8445a09aef6eb94525c2ed7e56d070495967e971",
-      "treeSha": "b59636eaf2d1c835898379e760189a6c84e858c6",
+      "at": "2026-12-26T22:16:54.188Z",
+      "type": "land-blessed",
+      "batchId": "b75",
       "prs": [
-        {
-          "n": 24231,
-          "head": "5b0ccb97d4c86632ce20553a6c7e412a52813fca",
-          "title": "fix(resilience): exempt breaker-open refusals from the account cooldown / model lock gate",
-          "author": "jjxyxsjr",
-          "labeledAt": "2026-12-26T21:48:18Z"
-        }
+        24125
       ],
-      "chainPrs": [
-        {
-          "n": 24239,
-          "head": "d150db1baffe8944b6d4a00d403fe9e3e3064e1c",
-          "title": "fix(cli): keep custom models in bounded Codex Desktop catalogs",
-          "author": "fabioKoruja00",
-          "labeledAt": "2026-12-26T20:06:36Z"
-        },
-        {
-          "n": 24242,
-          "head": "b170b478ec202007bbcf92c8495199f13581e64c",
-          "title": "chore(check): translate the dead-code and CodeQL gates into English",
-          "author": "drdixit",
-          "labeledAt": "2026-12-26T20:31:39Z"
-        },
-        {
-          "n": 24248,
-          "head": "6529f10bb545f939e849ba702161e2ae91a7f849",
-          "title": "ci: raise Integration Tests and Lint job timeouts to 20 min",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-26T20:36:35Z"
-        },
-        {
-          "n": 23993,
-          "head": "db278e78bb707d1c86fb5bb3563f095bb7ce8a89",
-          "title": "fix(images): native Agnes Image 2.5 reference edits and safe quota fallback",
-          "author": "MehranMazhar",
-          "labeledAt": "2026-12-26T21:11:01Z"
-        },
-        {
-          "n": 24241,
-          "head": "5c01613f6ceba0725743b090a0162fa50c639cd1",
-          "title": "fix(combo): exclude tool-call-only models from auto routing",
-          "author": "fabioKoruja00",
-          "labeledAt": "2026-12-26T21:14:26Z"
-        },
-        {
-          "n": 24125,
-          "head": "05345100b5e64e4cbcf73bbd70f8657df0e3158f",
-          "title": "fix(translator): emit native tool_search_call for Chat-downgraded providers",
-          "author": "Gauravchaudhary76",
-          "labeledAt": "2026-12-26T21:41:25Z"
-        }
+      "sha": "cc2439271460604a642d446bdf0e609d0d5380fc",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52016776219"
+    },
+    {
+      "at": "2026-12-26T22:16:57.731Z",
+      "type": "landed",
+      "batchId": "b75",
+      "prs": [
+        24125
       ],
-      "startedAt": "2026-12-26T22:09:09.386Z",
-      "status": "testing"
+      "sha": "cc2439271460604a642d446bdf0e609d0d5380fc",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52016776219"
     }
   ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-26T22:16:52.195Z"
-  }
+  "updatedAt": "2026-12-26T22:17:07.708Z",
+  "batchWindow": 11,
+  "lastFullReadAt": "2026-12-26T22:17:03.702Z"
 }
