@@ -20,12 +20,13 @@ export function getRangeEndIso(endDate: string | null): string | null {
 }
 
 export function getRangeStartIso(range: string, viewerTimeZone: string | null): string | null {
-  if (range !== "ytd" && !Object.hasOwn(ROLLING_DAYS, range)) return null;
   const timeZone = viewerTimeZone ?? "UTC";
   const now = toDisplayDateTime(new Date(), timeZone);
-  const start =
-    range === "ytd"
-      ? `${now.slice(0, 4)}-01-01T00:00:00.000`
-      : `${shiftDateKey(now.slice(0, 10), -ROLLING_DAYS[range])}${now.slice(10)}`;
+  let start: string;
+  if (range === "ytd") start = `${now.slice(0, 4)}-01-01T00:00:00.000`;
+  else if (range === "mtd") start = `${now.slice(0, 7)}-01T00:00:00.000`;
+  else if (Object.hasOwn(ROLLING_DAYS, range)) {
+    start = `${shiftDateKey(now.slice(0, 10), -ROLLING_DAYS[range])}${now.slice(10)}`;
+  } else return null;
   return fromDisplayDateTime(start, timeZone).toISOString();
 }

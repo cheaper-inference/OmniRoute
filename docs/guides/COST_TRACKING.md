@@ -203,7 +203,8 @@ What it shows:
   cost/request, and share-of-total %.
 - **Token usage** — total / input / output tokens and input:output ratio.
 - **Routing efficiency** — fallback count, fallback rate, and requested-model coverage.
-- **Monthly forecast** — projects month-end spend from the recent daily average.
+- **Monthly forecast** — the spend of this month so far, plus the recent daily average for
+  each day left in the month.
 - **Period comparison** — % change between the first and second half of the window.
 - **Charts** — daily cost trend, provider share (pie), top providers, top models, cost
   by API key, cost by account, weekly usage pattern, and an activity heatmap.
