@@ -1,10 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { PageHeader } from "@omniroute/ui-kit/page-header";
 import {
   Table,
   TableBody,
@@ -17,6 +15,7 @@ import {
 import type { RadarIntelFeed } from "@/lib/radar/intelFeedSchema";
 import { Card } from "@/shared/components";
 import Button from "@/shared/components/Button";
+import RadarSubpageHeader from "../RadarSubpageHeader";
 
 interface IntelMeta {
   version: string;
@@ -88,18 +87,10 @@ export default function RadarIntelPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
-        compact
-        breadcrumbs={
-          <Link
-            href="/dashboard/radar"
-            className="text-sm text-text-muted hover:text-text-main transition-colors"
-          >
-            ← {t("backToRadar")}
-          </Link>
-        }
+      <RadarSubpageHeader
         title={t("title")}
         description={t("subtitle")}
+        backLabel={t("backToRadar")}
         actions={
           <Button variant="outline" onClick={() => void sync()} disabled={syncing}>
             {syncing ? t("syncing") : t("refresh")}

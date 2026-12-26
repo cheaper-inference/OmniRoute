@@ -2,8 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { PageHeader } from "@omniroute/ui-kit/page-header";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import type { ComboBuilderOptionsPayload } from "@/lib/combos/builderOptions";
@@ -14,6 +12,7 @@ import {
 } from "@/lib/radar/comboSuggestions";
 import { Card } from "@/shared/components";
 import Button from "@/shared/components/Button";
+import RadarSubpageHeader from "../RadarSubpageHeader";
 
 interface RadarCatalogPayload {
   entries?: MergedEntry[];
@@ -120,18 +119,10 @@ export default function RadarCombosPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
-        compact
-        breadcrumbs={
-          <Link
-            href="/dashboard/radar"
-            className="text-sm text-text-muted hover:text-text-main transition-colors"
-          >
-            ← {t("backToRadar")}
-          </Link>
-        }
+      <RadarSubpageHeader
         title={t("title")}
         description={t("subtitle")}
+        backLabel={t("backToRadar")}
       />
 
       {error && <div className="p-3 rounded-lg bg-error/10 text-error text-sm">{error}</div>}
