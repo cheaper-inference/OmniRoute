@@ -157,6 +157,10 @@ export async function runWithProxyContext(
     opts?.requireAssignedProxy === true || requiredProxyContext.getStore() === true;
   if (requireAssignedProxy && !resolvedProxyUrl)
     throw new Error("Required proxy context unavailable");
+  // A context alone cannot enforce egress when the runtime skipped the fetch patch.
+  // Reject before entering a strict edit callback rather than exposing its inputs.
+  if (requireAssignedProxy && !patchState.isPatched)
+    throw new Error("Required proxy transport unavailable");
 
   // The caller must opt in, and the runtime feature flag must also be enabled.
   // This fallback changes egress IP, so upgrades must not silently turn it on.
