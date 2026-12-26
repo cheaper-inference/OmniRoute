@@ -174,6 +174,25 @@ test.describe("buildDynamicRerankProvider URL spelling", () => {
       "http://10.10.50.19:8888/v1/rerank"
     );
   });
+
+  test("bare service-name hosts get /v1/rerank appended (the endpoint lives in the path)", () => {
+    // `http://rerank` / `http://reranks` are valid local provider node hosts; the
+    // whole-string spelling test used to match the hostname and leave the URL verbatim,
+    // so the request hit `/` and the /rerank 404 fallback never applied.
+    assert.equal(buildDynamicRerankProvider(node("http://rerank")).baseUrl, "http://rerank/v1/rerank");
+    assert.equal(
+      buildDynamicRerankProvider(node("http://reranks")).baseUrl,
+      "http://reranks/v1/rerank"
+    );
+    assert.equal(
+      buildDynamicRerankProvider(node("http://rerank/")).baseUrl,
+      "http://rerank/v1/rerank"
+    );
+    assert.equal(
+      buildDynamicRerankProvider(node("http://reranks/")).baseUrl,
+      "http://reranks/v1/rerank"
+    );
+  });
 });
 
 test.describe("selectRerankProviderNodes", () => {

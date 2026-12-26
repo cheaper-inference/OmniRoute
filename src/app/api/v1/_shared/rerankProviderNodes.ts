@@ -47,13 +47,28 @@ export interface DynamicRerankProvider {
  * spelling such as DashScope-compatible gateways' …/reranks) is used as-is — appending
  * /v1/rerank there would produce a doubled path (…/v1/reranks/v1/rerank) that 404s.
  */
+/**
+ * Whether a base URL already points at a rerank endpoint. The test runs on the parsed
+ * URL *path*, never on the whole string: a bare service-name host (`http://rerank`,
+ * `http://reranks` — both valid local provider node hosts) would otherwise match on the
+ * hostname itself and the request would hit `/` instead of `/v1/rerank`. Unparseable
+ * base URLs keep the historical whole-string spelling.
+ */
+function hasExplicitRerankPath(baseUrl: string): boolean {
+  try {
+    return /\/reranks?$/.test(new URL(baseUrl).pathname.replace(/\/+$/, ""));
+  } catch {
+    return /\/reranks?$/.test(baseUrl);
+  }
+}
+
 export function buildDynamicRerankProvider(node: RerankProviderNodeRow): DynamicRerankProvider {
   if (!node.prefix || !node.baseUrl || !node.id) {
     throw new Error("Invalid provider_node: missing id, prefix or baseUrl");
   }
   const stripped = node.baseUrl.replace(/\/+$/, "");
   // Explicit rerank endpoint wins verbatim; anything else gets /v1/rerank appended.
-  if (/\/reranks?$/.test(stripped)) {
+  if (hasExplicitRerankPath(stripped)) {
     return {
       id: node.prefix,
       baseUrl: stripped,
