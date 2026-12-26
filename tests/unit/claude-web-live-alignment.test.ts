@@ -48,30 +48,32 @@ afterEach(() => {
 });
 
 describe("Claude Web live request alignment", () => {
-  it("uses the current Claude Web Opus 5 high/auto defaults", () => {
+  // contract changed: claude-web serves only the models it lists; the always-on thinking
+  // contract moved from Opus 5 to Haiku 5.5, whose picker preselects medium (bootstrap, 2026-12-07).
+  it("uses the current Claude Web Haiku 5.5 medium/auto defaults", () => {
     const payload = transformToClaude(
       { messages: [{ role: "user", content: "Hello" }] },
-      "claude-opus-5"
+      "claude-haiku-5-5"
     );
 
-    assert.equal(payload.effort, "high");
+    assert.equal(payload.effort, "medium");
     assert.equal(payload.thinking_mode, "auto");
   });
 
-  it("keeps Opus 5 thinking on auto when the caller selects an effort", () => {
+  it("keeps Haiku 5.5 thinking on auto when the caller selects an effort", () => {
     const payload = transformToClaude(
       {
         messages: [{ role: "user", content: "Think carefully" }],
         reasoning_effort: "max",
       },
-      "claude-opus-5"
+      "claude-haiku-5-5"
     );
 
     assert.equal(payload.effort, "max");
     assert.equal(payload.thinking_mode, "auto");
   });
 
-  it("does not apply the Opus 5 thinking contract to other Claude Web models", () => {
+  it("does not apply the always-on thinking contract to Sonnet 5", () => {
     const payload = transformToClaude(
       { messages: [{ role: "user", content: "Hello" }] },
       "claude-sonnet-5"
@@ -81,17 +83,19 @@ describe("Claude Web live request alignment", () => {
     assert.equal(payload.thinking_mode, "off");
   });
 
-  it("maps an explicit reasoning effort to Claude Web extended thinking", () => {
+  // contract changed: the claude.ai picker offers no extended mode for any listed model;
+  // Sonnet 5 switches its thinking on as auto once an effort is asked for.
+  it("maps an explicit reasoning effort to Claude Web auto thinking", () => {
     const payload = transformToClaude(
       {
         messages: [{ role: "user", content: "Think carefully" }],
         reasoning_effort: "high",
       },
-      "claude-opus-4-8"
+      "claude-sonnet-5"
     );
 
     assert.equal(payload.effort, "high");
-    assert.equal(payload.thinking_mode, "extended");
+    assert.equal(payload.thinking_mode, "auto");
   });
 
   it("uses the shared browser fingerprint and the new-chat referer", async () => {
@@ -109,7 +113,7 @@ describe("Claude Web live request alignment", () => {
     });
 
     const result = await new ClaudeWebExecutor().execute({
-      model: "claude-opus-4-8",
+      model: "claude-haiku-5-5",
       body: { messages: [{ role: "user", content: "Hello" }] },
       stream: true,
       credentials: {
@@ -152,7 +156,7 @@ describe("Claude Web live request alignment", () => {
     });
 
     const result = await new ClaudeWebExecutor().execute({
-      model: "claude-sonnet-5",
+      model: "claude-haiku-5-5",
       body: { messages: [{ role: "user", content: "Hello" }] },
       stream: true,
       credentials: { cookie: "sessionKey=fake-session; cf_clearance=fake-clearance" },
@@ -190,7 +194,7 @@ describe("Claude Web live request alignment", () => {
     });
 
     const result = await new ClaudeWebExecutor().execute({
-      model: "claude-sonnet-5",
+      model: "claude-haiku-5-5",
       body: { messages: [{ role: "user", content: "Hello" }] },
       stream: true,
       credentials: { cookie: "sessionKey=fake-session; cf_clearance=fake-clearance" },
@@ -232,7 +236,7 @@ describe("Claude Web live request alignment", () => {
     });
 
     const result = await new ClaudeWebExecutor().execute({
-      model: "claude-sonnet-5",
+      model: "claude-haiku-5-5",
       body: { messages: [{ role: "user", content: "Hello" }] },
       stream: true,
       credentials: { cookie: "sessionKey=expired-session" },
@@ -264,7 +268,7 @@ describe("Claude Web live request alignment", () => {
     }));
 
     const result = await new ClaudeWebExecutor().execute({
-      model: "claude-sonnet-5",
+      model: "claude-haiku-5-5",
       body: { messages: [{ role: "user", content: "Hello" }] },
       stream: true,
       credentials: {

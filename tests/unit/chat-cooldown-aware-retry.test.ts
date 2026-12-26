@@ -110,6 +110,15 @@ test("handleChat does not probe Claude Web repeatedly after an upstream 429", as
         body: null,
       };
     }
+    // The registered executor reads the build stamp from the claude.ai page first.
+    if (url === "https://claude.ai/new") {
+      return {
+        status: 200,
+        headers: new Headers({ "Content-Type": "text/html" }),
+        text: "<!doctype html><html></html>",
+        body: null,
+      };
+    }
 
     completionCalls += 1;
     return {
@@ -123,7 +132,7 @@ test("handleChat does not probe Claude Web repeatedly after an upstream 429", as
   const response = await handleChat(
     buildRequest({
       body: {
-        model: "claude-web/claude-opus-5",
+        model: "claude-web/claude-haiku-5-5",
         stream: false,
         messages: [{ role: "user", content: "do not retry a Claude Web 429" }],
       },

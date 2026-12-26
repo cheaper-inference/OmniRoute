@@ -184,7 +184,9 @@
     "quota": {
       "description": "Visa användning av leverantörskvot",
       "provider": "Filtrera efter leverantörs-ID",
-      "check": "Visa om kvoten är tillgänglig för en ny begäran"
+      "check": "Visa om kvoten är tillgänglig för en ny begäran",
+      "subscriptionWindows": "Cachad prenumeration Windows",
+      "subscriptionWindowReset": "{window}: {percentRemaining}% (återställ {resetAt})"
     },
     "agy": {
       "description": "Visa kvot för det lokalt inloggade Antigravity CLI kontot",
@@ -1394,5 +1396,14 @@
     "verifyOk": "alla installerade paket har verifierats",
     "verifyFailed": "{count} paket kunde inte verifieras",
     "noneInstalled": "inga valfria paket är installerade"
+  },
+  "uninstall": {
+    "description": "Avinstallera OmniRoute: stoppa PM2 processen och ta bort det globala npm-paketet",
+    "full": "Radera även datakatalogen efter att ha kopierat klientkonfigurationssäkerhetskopiorna ur den",
+    "yes": "Radera datakatalogen med --full utan att fråga",
+    "needsYes": "--full raderar {dataDir}. Kör kommandot igen med --yes för att bekräfta.",
+    "confirmFull": "Radera datakatalogen {dataDir}? Klientkonfigurationssäkerhetskopiorna kopieras ut först.",
+    "cancelled": "Avinstallationen avbröts. Ingenting ändrades.",
+    "failed": "Kunde inte köra avinstallationsprogrammet: {reason}"
   }
 }

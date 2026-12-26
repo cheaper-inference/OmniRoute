@@ -4,9 +4,9 @@
 
 ---
 
-> Model Context Protocol serveris ar 110 rīkiem maršrutēšanas, kešatmiņas, saspiešanas, atmiņas, prasmju, starpniekservera, pūla, Radar un konteksta avotu operācijām.
+> Model Context Protocol serveris ar 129 rīkiem maršrutēšanas, kešatmiņas, saspiešanas, atmiņas, prasmju, starpniekservera, pūla, Radar un konteksta avotu operācijām.
 >
-> Patiesības avots: `open-sse/mcp-server/server.ts` aprēķina **110 unikālus rīkus**, izmantojot `countUniqueMcpTools()`: 45 kanoniskās definīcijas (tostarp sešus CCR dzīves cikla rīkus, aģenta prasmju trio, `omniroute_radar_catalog` un `omniroute_x_search`), kā arī atmiņas (3), prasmju (4), GitHub prasmju (3), pūla (6), spēļošanas (8), spraudņu (8), Notion (6), Obsidian (22), lokālā korpusa (3) un divus tikai RTK paredzētus saspiešanas rīkus.
+> Patiesības avots: `open-sse/mcp-server/server.ts` saskaita atšķirīgus rīku nosaukumus ar `countUniqueMcpTools()`. Tas apvieno `schemas/tools.ts` kanoniskās definīcijas ar atmiņas, prasmēm, aģentu prasmēm, GitHub prasmēm, pūliņu, spēļu veidošanu, spraudni, Notion, Obsidian, lokālo korpusu, saspiešanu un Rosebud moduļiem. Rīks, kas definēts vairākos moduļos, tiek skaitīts vienu reizi. Pašreizējam numuram palaidiet `npm run facts -- --key=code.mcpTools` no avota kases.
 
 ## Uzstādīšana
 
@@ -50,6 +50,8 @@ MCP serveris atklāj trīs transporta veidus, kurus nodrošina viena un tā pati
 Aktīvā HTTP transportēšana (`sse` vai `streamable-http`) tiek atlasīta ar `mcpTransport` iestatījumu. Pārslēdzot transportu, tiek aizvērtas esošās sesijas citā transportā.
 
 ### Attālā piekļuve (pārvaldīt tvēruma apiešanu)
+
+[Rosebud īpašumam un spēļu rīkiem](../providers/ROSEBUD.md) ir nepieciešami pārvaldības akreditācijas dati un vietējais vai LAN zvanītājs. Ir spēkā arī API atslēgas savienojuma ierobežojumi.
 
 `/api/mcp/*` atrodas LOCAL_ONLY līmenī (`src/server/authz/routeGuard.ts`). Maršruta aizsargs atpazīst atpakaļcilpas un uzticamus privātā LAN līdziniekus. Citi klienti var sasniegt transportēšanu, kad ir iespējots konfigurētais `/api/mcp/` apvedceļš un viņi uzrāda `Authorization: Bearer <api-key>` ar `mcp:connect`, `manage` vai `admin`. Šo apiešanu var apmierināt arī autentificēta informācijas paneļa sesija.
 
@@ -238,7 +240,7 @@ Pilnu katalogu un informāciju par to, kā ārējie aģenti to izmanto, skatiet 
 
 ## Saistītie ietvari (v3.8.0)
 
-Iepriekš minētais MCP rīku inventārs (110 unikāli rīki, aprēķināts ar `countUniqueMcpTools()`) ir apzināti ierobežots līdz izpildlaika maršrutēšanas/kešatmiņas/saspiešanas/atmiņas/prasmju/starpniekservera/konteksta avota darbībām. Divi blakus ietvari tiek piegādāti kopā ar MCP serveri v3.8.0 versijā un ir dokumentēti atsevišķi:
+Iepriekš minētais MCP rīku krājums (ko uzskaita ar `countUniqueMcpTools()`) ir apzināti tvērums izpildlaika routing/cache/compression/memory/skills/proxy/context-source operācijām. Divas blakus esošās sistēmas tiek piegādātas kopā ar MCP serveri v3.8.0 un tiek dokumentētas atsevišķi:
 
 ### Mākoņa aģenti
 
@@ -425,7 +427,7 @@ MCP rīku, uzvedņu un resursu reģistri reģistrēšanas/saraksta izveides laik
 
 Apraksta saspiešana samazina katra rīka metadatus; **rīku kardinalitātes samazināšana** iet vēl vienu soli tālāk, samazinot _kopējo paziņoto rīku skaitu_. Mazāka rīku skaita reklamēšana `tools/list` manifestā samazina katra pieprasījuma marķieru izmaksas, ko klienta modelis maksā par rīku katalogu (“5. slāņa” saspiešana). Implementācija ir tīrs, bezstāvokļa filtrs failā `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`), kas pievienots reģistrācijas ciklam funkcijā `createMcpServer()` (`open-sse/mcp-server/server.ts`).
 
-**Pēc izvēles, pēc noklusējuma izslēgts.** Filtrs darbojas tikai tad, ja ir iestatīts vismaz viens no diviem vides mainīgajiem; ja neviens nav iestatīts, visi 110 rīki tiek paziņoti bez izmaiņām.
+**Pēc izvēles, pēc noklusējuma izslēgts.** Filtrs darbojas tikai tad, ja ir iestatīts vismaz viens no diviem vides mainīgajiem; ja neviens nav iestatīts, visi 129 rīki tiek paziņoti bez izmaiņām.
 
 | Mainīgais        | Režīms                                                                                                       |
 | :--------------- | :----------------------------------------------------------------------------------------------------------- |

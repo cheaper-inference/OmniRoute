@@ -70,6 +70,30 @@ function savedCodexSnapshotMatches(
   );
 }
 
+function normalizeDisplayName(displayName?: string): string | null {
+  return typeof displayName === "string" && displayName.trim() ? displayName.trim() : null;
+}
+
+function normalizeWindowSeconds(windowSeconds?: number | null): number | null {
+  return typeof windowSeconds === "number" && Number.isFinite(windowSeconds) && windowSeconds > 0
+    ? windowSeconds
+    : null;
+}
+
+function snapshotWindowMetadataMatches(
+  priorWindow: QuotaInfo | undefined,
+  normalized: QuotaInfo
+): boolean {
+  if (!priorWindow) return true;
+  return (
+    priorWindow.fractionReported === normalized.fractionReported &&
+    normalizeDisplayName(priorWindow.displayName) ===
+      normalizeDisplayName(normalized.displayName) &&
+    normalizeWindowSeconds(priorWindow.windowSeconds) ===
+      normalizeWindowSeconds(normalized.windowSeconds)
+  );
+}
+
 /**
  * #4438 stays unchanged for other providers. Codex also needs a fresh durable fact:
  * a warm cache timestamp does not prove its deduplicated snapshot survived restart.
@@ -78,18 +102,16 @@ function quotaWindowSnapshotIsCurrent(
   connectionId: string,
   provider: string,
   windowKey: string,
-  remainingPercentage: number,
+  normalized: QuotaInfo,
   windowExhausted: boolean,
   fractionReported: boolean,
-  reportedFlag: boolean | undefined,
-  resetAt: string | null,
   prior: QuotaCacheEntry | null,
   codexSnapshots: { current?: ReturnType<typeof getLatestQuotaSnapshotsForConnection> }
 ): boolean {
   const priorWindow = prior?.quotas?.[windowKey];
   if (
-    quotaSnapshotChanged(prior, windowKey, remainingPercentage, windowExhausted) ||
-    (priorWindow !== undefined && priorWindow.fractionReported !== reportedFlag)
+    quotaSnapshotChanged(prior, windowKey, normalized.remainingPercentage, windowExhausted) ||
+    !snapshotWindowMetadataMatches(priorWindow, normalized)
   )
     return false;
   if (provider !== "codex" || !fractionReported) return true;
@@ -97,21 +119,29 @@ function quotaWindowSnapshotIsCurrent(
   return savedCodexSnapshotMatches(
     codexSnapshots.current,
     windowKey,
-    remainingPercentage,
+    normalized.remainingPercentage,
     windowExhausted,
-    resetAt
+    normalized.resetAt
   );
 }
 
 /** Interpretation-only snapshot metadata; the Codex owner epoch is opaque, never credentials. */
 function quotaSnapshotMetadata(
   codexOwnerEpoch: string | null,
-  fractionReported: boolean
+  fractionReported: boolean,
+  displayName?: string,
+  windowSeconds?: number | null
 ): string | null {
-  if (!codexOwnerEpoch && fractionReported) return null;
+  const cleanDisplayName = normalizeDisplayName(displayName);
+  const cleanWindowSeconds = normalizeWindowSeconds(windowSeconds);
+  if (!codexOwnerEpoch && fractionReported && !cleanDisplayName && cleanWindowSeconds === null) {
+    return null;
+  }
   return JSON.stringify({
     ...(!fractionReported ? { fractionReported: false } : {}),
     ...(codexOwnerEpoch ? { codexOwnerEpoch } : {}),
+    ...(cleanDisplayName ? { displayName: cleanDisplayName } : {}),
+    ...(cleanWindowSeconds !== null ? { windowSeconds: cleanWindowSeconds } : {}),
   });
 }
 
@@ -158,11 +188,9 @@ function persistOneQuotaWindow(
       connectionId,
       provider,
       windowKey,
-      remainingPercentage,
+      normalized,
       windowExhausted,
       fractionReported,
-      normalized.fractionReported,
-      normalized.resetAt,
       prior,
       codexSnapshots
     )
@@ -178,7 +206,12 @@ function persistOneQuotaWindow(
       next_reset_at: normalized.resetAt,
       window_duration_ms: entry.windowDurationMs ?? null,
       // Persist only the interpretation, never the raw provider payload.
-      raw_data: quotaSnapshotMetadata(codexOwnerEpoch, fractionReported),
+      raw_data: quotaSnapshotMetadata(
+        codexOwnerEpoch,
+        fractionReported,
+        normalized.displayName,
+        normalized.windowSeconds
+      ),
     });
   } catch (error) {
     console.error("[quotaCache] Failed to save snapshot:", error);

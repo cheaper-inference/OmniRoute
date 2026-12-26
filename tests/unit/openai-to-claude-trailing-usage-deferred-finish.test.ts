@@ -53,6 +53,7 @@ test("usage-only choices-empty chunk updates Claude usage without emitting a con
 
   assert.equal(events, null);
   assert.deepEqual(state.usage, {
+    prompt_tokens: 6103,
     input_tokens: 3,
     output_tokens: 16,
     cache_read_input_tokens: 6000,
@@ -377,19 +378,14 @@ const CACHE_READ_CASES: Array<[name: string, details: Record<string, unknown>, e
     ["flat legacy zero", { cached_tokens: 0 }, 0],
     ["flat legacy positive numeric string", { cached_tokens: "20" }, 20],
     [
-      "flat legacy zero before positive Claude count",
-      { cached_tokens: 0, cache_read_input_tokens: 20 },
-      0,
-    ],
-    [
       "flat legacy positive before Responses detail",
       { cached_tokens: 20, input_tokens_details: { cached_tokens: 7 } },
       20,
     ],
     [
-      "Chat detail zero before a positive flat counter",
+      "Chat detail zero allows a positive flat counter",
       { prompt_tokens_details: { cached_tokens: 0 }, cached_tokens: 20 },
-      0,
+      20,
     ],
     ["legacy numeric-string zero is not measured", { cached_tokens: "0" }],
     [
@@ -398,6 +394,25 @@ const CACHE_READ_CASES: Array<[name: string, details: Record<string, unknown>, e
       20,
     ],
     ["positive count", { prompt_tokens_details: { cached_tokens: 43264 } }, 43264],
+    [
+      "flat Chat positive takes precedence over Responses and Claude aliases",
+      {
+        cached_tokens: 20,
+        input_tokens_details: { cached_tokens: 7 },
+        cache_read_input_tokens: 99,
+      },
+      20,
+    ],
+    [
+      "a compatibility zero does not mask a valid positive",
+      { cached_tokens: 0, cache_read_input_tokens: 20 },
+      20,
+    ],
+    [
+      "oversized read is bounded by the prompt",
+      { prompt_tokens_details: { cached_tokens: "60000" } },
+      50000,
+    ],
     ["omitted count", { prompt_tokens_details: {}, input_tokens_details: {} }],
     [
       "invalid counts",
@@ -408,12 +423,19 @@ const CACHE_READ_CASES: Array<[name: string, details: Record<string, unknown>, e
       },
     ],
     [
-      "valid fallback after invalid count",
+      "zero fallback alongside an invalid count is unknown",
       {
         prompt_tokens_details: { cached_tokens: NaN },
         input_tokens_details: { cached_tokens: 0 },
       },
-      0,
+    ],
+    [
+      "positive fallback after invalid count",
+      {
+        prompt_tokens_details: { cached_tokens: NaN },
+        input_tokens_details: { cached_tokens: 24 },
+      },
+      24,
     ],
   ];
 
@@ -432,10 +454,13 @@ for (const [name, details, expected] of CACHE_READ_CASES) {
       state
     );
     const usage = {
+      prompt_tokens: 50000,
       input_tokens: 50000 - (expected ?? 0),
       output_tokens: 7,
       ...(expected === undefined ? {} : { cache_read_input_tokens: expected }),
     };
+    const clientUsage = { ...usage } as Record<string, unknown>;
+    delete clientUsage.prompt_tokens;
 
     const response = translateNonStreamingResponse(
       {
@@ -445,28 +470,23 @@ for (const [name, details, expected] of CACHE_READ_CASES) {
       FORMATS.OPENAI,
       FORMATS.CLAUDE
     );
-    assert.deepEqual(response.usage, usage, "JSON");
+    assert.deepEqual(response.usage, clientUsage, "JSON");
     assert.deepEqual(state.usage, usage, "SSE state");
     assert.deepEqual(
       events.find((event) => event.type === "message_delta")?.usage,
-      usage,
+      clientUsage,
       "SSE wire"
     );
   });
 }
 
-test("later stream chunks without a usage block do not erase a reported zero", () => {
+test("later chunks without usage retain an explicit cache-read zero", () => {
   const state = createState();
   const events = collectEvents(
     [
       {
         choices: [{ index: 0, delta: { content: "OK" }, finish_reason: null }],
-        usage: {
-          prompt_tokens: 100,
-          completion_tokens: 7,
-          cached_tokens: 0,
-          cache_read_input_tokens: 20,
-        },
+        usage: { prompt_tokens: 100, completion_tokens: 7, cached_tokens: 0 },
       },
       { choices: [{ index: 0, delta: {}, finish_reason: "stop" }] },
       null,
@@ -480,24 +500,18 @@ test("later stream chunks without a usage block do not erase a reported zero", (
   });
 });
 
-test("shared cache-read evidence preserves wire-specific clamping", () => {
+test("shared cache-read evidence bounds the count on both wires", () => {
   const usage = { prompt_tokens: 100, completion_tokens: 7, cached_tokens: 101 };
+  const expected = { input_tokens: 0, output_tokens: 7, cache_read_input_tokens: 100 };
   const state = createState();
   collectEvents([{ choices: [], usage }], state);
-  assert.deepEqual(state.usage, {
-    input_tokens: 0,
-    output_tokens: 7,
-    cache_read_input_tokens: 101,
-  });
+  // Internal accounting retains the full (bounded) prompt; the Claude wire does not.
+  assert.deepEqual(state.usage, { ...expected, prompt_tokens: 100 });
 
   const response = translateNonStreamingResponse(
     { choices: [{ message: { content: "OK" }, finish_reason: "stop" }], usage },
     FORMATS.OPENAI,
     FORMATS.CLAUDE
   );
-  assert.deepEqual(response.usage, {
-    input_tokens: 0,
-    output_tokens: 7,
-    cache_read_input_tokens: 100,
-  });
+  assert.deepEqual(response.usage, expected);
 });

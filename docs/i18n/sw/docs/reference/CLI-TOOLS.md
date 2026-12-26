@@ -50,19 +50,19 @@ omniroute setup-codex        omniroute setup-claude       omniroute setup-openco
 omniroute setup-cline        omniroute setup-kilo         omniroute setup-continue
 omniroute setup-cursor       omniroute setup-roo          omniroute setup-crush
 omniroute setup-goose        omniroute setup-qwen         omniroute setup-aider
-omniroute setup-5dive        omniroute setup-zed
-omniroute setup-whycodes
+omniroute setup-5dive        omniroute setup-zed          omniroute setup-whycodes
+omniroute setup-omp
 ```
 
-Kila mmoja anakubali `--remote <url> --api-key <key>` (sanidi zana ya ndani dhidi ya OmniRoute ya mbali ), `--dry-run` (hakiki bila kuandika), na `--port`. Zana zisizo na muundo wa ugunduzi otomatiki (Cline, Kilo, Roo, Goose, Aider, Qwen, 5dive, WhyCodes) huchukua `--model <id>` (na `--yes` kwa mikimbio zisizoingiliana). `setup-5dive` ndio kichocheo kimoja ambacho hakiandiki chini ya `$HOME`: inasanidi kundi la wakala wa 5dive kwa kuandika wasifu wa uthibitisho unaomilikiwa na mizizi kwenye seva pangishi ya meli, kwa hivyo inatekeleza tena `sudo` na haina hali yake ya mbali. Ili kuzindua CLI na env sahihi iliyochomwa na hakuna usanidi ulioandikwa hata kidogo, tumia kizindua `omniroute run <target>` cha kawaida (claude, codex, aider, goose, opencode, qwen, gemini, whycodes - shabaha na lakabu hutoka kwa `bin/cli/cli-manifest.mjs`); vizindua vya urithi kwa kila chombo `omniroute launch` ( Msimbo wa Claude ) na `omniroute launch-codex` (Codex) vinaendelea kupatikana. Gemini CLI ni ya uzinduzi pekee: ni shabaha `omniroute run` lakini haina kichocheo cha `setup-*`/`configure`.
+Kila mmoja anakubali `--remote <url> --api-key <key>` (sanidi zana ya ndani dhidi ya OmniRoute ya mbali ), `--dry-run` (hakiki bila kuandika), na `--port`. Zana zisizo na muundo wa ugunduzi otomatiki (Cline, Kilo, Roo, Goose, Aider, Qwen, 5dive, WhyCodes) huchukua `--model <id>` (na `--yes` kwa mikimbio zisizoingiliana). `setup-5dive` ndio kichocheo kimoja ambacho hakiandiki chini ya `$HOME`: inasanidi kundi la wakala wa 5dive kwa kuandika wasifu wa uthibitisho unaomilikiwa na mizizi kwenye seva pangishi ya meli, kwa hivyo inatekeleza tena `sudo` na haina hali yake ya mbali. Ili kuzindua CLI na env ya kulia iliyodungwa na hakuna usanidi ulioandikwa hata kidogo, tumia kizindua `omniroute run <target>` cha kawaida (claude, codex, aider, goose, opencode, qwen, gemini, whycodes, omp — targets na lakabu hutoka `bin/cli/cli-manifest.mjs`); vizindua vya urithi kwa kila chombo `omniroute launch` ( Msimbo wa Claude ) na `omniroute launch-codex` (Codex) bado vinapatikana. Gemini CLI ni ya uzinduzi pekee: ni shabaha ya `omniroute run` lakini haina kichocheo cha `setup-*`/`configure`.
 
-> **Rejea kamili:** jedwali kuu - kile ambacho kila amri inaandika, kila bendera, ya ndani dhidi ya kijijini, na ni zana zipi zinazotaka kiambishi tamati `/v1` - huishi ndani** [Ushirikiano wa CLI](../guides/CLI-INTEGRATIONS.md)** .
+> **Rejea kamili:** jedwali kuu — kile kila amri inaandika, kila bendera, ya ndani dhidi ya kijijini, na ni zana gani zinazotaka kiambishi tamati cha `/v1` — kinaishi ndani** [Miunganisho CLI](../guides/CLI-INTEGRATIONS.md)** .
 
 ### Kuendesha hizi ndani ya chombo
 
-Amri `setup-*` iliyotekelezwa ndani ya kontena OmniRoute huandika kwenye nyumba ya kontena yenyewe, ambayo hakuna mwenyeji CLI anayesoma na ambayo hutoweka na kontena. OmniRoute hugundua hilo na kutoka `2` na maagizo badala ya kuandika. Njia mbili zinazotumika mbele - sakinisha CLI kwenye seva pangishi na `omniroute connect` kwenye kontena, au funga dirs za usanidi na uweke `CLI_CONFIG_HOME` (wasifu `host` ). Kila amri ya `setup-*`, pamoja na `omniroute configure` na `omniroute config set`, inakubali `--allow-container-write` wakati wa kusanidi CLIs ya chombo ndicho ulichomaanisha; `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` hufanya vivyo hivyo kwa seva. Tazama [Mwongozo wa Docker → Inasanidi zana za CLI za mwenyeji](../guides/DOCKER_GUIDE.md#configuring-host-cli-tools-when-omniroute-runs-in-docker).
+Amri `setup-*` iliyotekelezwa ndani ya kontena OmniRoute huandika kwenye nyumba ya kontena yenyewe, ambayo hakuna mwenyeji CLI anayesoma na ambayo hutoweka na kontena. OmniRoute hugundua hilo na kutoka `2` na maagizo badala ya kuandika. Njia mbili zinazotumika mbele — kusakinisha CLI kwenye seva pangishi na `omniroute connect` kwenye kontena, au funga dirs za usanidi na uweke `CLI_CONFIG_HOME` (wasifu wa `host` wa kutunga). Kila amri ya `setup-*`, pamoja na `omniroute configure` na `omniroute config set`, inakubali `--allow-container-write` wakati wa kusanidi CLIs ya chombo ndicho ulichomaanisha; `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` hufanya vivyo hivyo kwa seva. Tazama [Mwongozo wa Docker → Inasanidi zana za CLI za mwenyeji](../guides/DOCKER_GUIDE.md#configuring-host-cli-tools-when-omniroute-runs-in-docker).
 
-Dashibodi ya** tumia mwisho** (`POST /api/cli-tools/apply`) hutekeleza mlinzi sawa: kwenye chombo, maandishi ambayo lengo lake halijafungwa kutoka kwa majibu ya mwenyeji.**`422`** na `containerEphemeralTarget: true`, maandishi ya hitilafu salama na - kwa zana zilizo na kichocheo cha mwenyeji (claude, codex, opencode, cline, kilo, endelea) - `hostSetupCommand` (km `omniroute setup-opencode`) ili kuendeshwa kwa seva pangishi badala yake; hakuna kilichoandikwa. `dryRun: true` huendelea kufanya kazi katika modi ya kontena na hurejesha onyesho la kukagua + njia inayolengwa bila kugusa diski. Onyesho la kukagua maudhui sio usanidi unaobeba kitambulisho ili kunakili au kuleta. Omba na ingizo asilia tool/base URL/API key/model kwenye seva pangishi, au tumia amri iliyoonyeshwa ya usanidi wa upande wa mpangishi. Tazama [usalama wa usanidi wa CLI](../security/CLI-CONFIGURATION.md) kwa kichwa cha onyesho la kukagua na ombi la mkataba. Tabia hii ni ya kimakusudi na imelindwa na `tests/unit/api/cli-tools/apply-container-guard.test.ts` - kamwe "usirekebishe" 422 kwa kuondoa mlinzi.
+Dashibodi ya** tumia mwisho** (`POST /api/cli-tools/apply`) hutekeleza mlinzi sawa: kwenye chombo, maandishi ambayo lengo lake halijafungwa kutoka kwa majibu ya mwenyeji.**`422`** na `containerEphemeralTarget: true`, maandishi ya hitilafu salama na — kwa zana zilizo na kichocheo cha mwenyeji (claude, codex, opencode, cline, kilo, endelea) — a `hostSetupCommand` (km `omniroute setup-opencode`) ili kuendeshwa kwenye seva pangishi badala yake; hakuna kilichoandikwa. `dryRun: true` huendelea kufanya kazi katika hali ya kontena na hurejesha onyesho la kukagua upya njia inayolengwa ya + bila kugusa diski. Onyesho la kukagua maudhui sio usanidi unaobeba kitambulisho ili kunakili au kuleta. Omba na ingizo asilia tool/base URL/API key/model kwenye seva pangishi, au tumia amri iliyoonyeshwa ya usanidi wa upande wa mwenyeji. Tazama [usalama wa usanidi wa CLI](../security/CLI-CONFIGURATION.md) kwa kichwa cha hakikisho na mkataba wa ombi. Tabia hii ni ya kimakusudi na kirejeshi-kilindwa na `tests/unit/api/cli-tools/apply-container-guard.test.ts` — kamwe "hairekebishe" 422 kwa kuondoa mlinzi.
 
 ---
 
@@ -337,6 +337,9 @@ cargo install smelt  # Rust-based
 # Pi coding agent
 npm install -g --ignore-scripts @earendil-works/pi-coding-agent
 
+# Oh My Pi (omp)
+npm install -g @oh-my-pi/pi-coding-agent
+
 # jcode
 # see https://github.com/1jehuang/jcode for install
 ```
@@ -386,7 +389,7 @@ mkdir -p ~/.claude && cat > ~/.claude/settings.json << EOF
 EOF
 ```
 
-Tumia mzizi uliounganishwa wa lango la Anthropic kwa Msimbo wa Claude. Usiambatishe `/v1` hapa.
+Tumia mzizi uliounganishwa wa lango la Anthropic kwa Msimbo wa Claude. Usiongeze `/v1` hapa.
 
 **Mtihani:** `claude "say hello"`
 
@@ -446,9 +449,67 @@ EOF
 
 ---
 
+#### Oh My Pi (omp)
+
+[Oh My Pi](https://github.com/can1357/oh-my-pi) ni wakala wa mwisho wa usimbaji ambaye husoma watoa huduma wanaolingana na OpenAI kutoka `~/.omp/agent/models.yml`. Kichocheo cha kiotomatiki ni `omniroute setup-omp` (pia kinaweza kufikiwa kama `omniroute configure omp`, ambayo huongeza kiteua mfano wa kila jukumu kwanza). Inaandika faili mbili chini ya `~/.omp/agent/`:
+
+- `models.yml` — block `providers.omniroute` yenye `api: openai-completions`, `baseUrl` ikijumuisha `/v1`, `authHeader: true`, `apiKey: OMNIROUTE_API_KEY` (kigeu cha kubadilisha mazingira NAME — thamani muhimu haitui kwenye diski) na usanidi wa ugunduzi uliopangwa, kwa hivyo miundo ya katalogi itaonekana kiotomatiki. Watoa huduma waliopo wanahifadhiwa, `models.json` ya urithi inahamishwa hadi `models.yml` (haijafungwa kamwe), na `models.yml` isiyoweza kutambulika inakataliwa badala ya kuandikwa.
+- `config.yml` — hiari `modelRoles` kuunganisha. Majukumu uliyochagua pekee ndiyo yameandikwa; majukumu ambayo hayajachaguliwa na vitufe vya mipangilio isiyohusiana hubaki bila kuguswa.
+
+**Sakinisha** (chagua moja; mbinu rasmi kutoka [oh-my-pi](https://github.com/can1357/oh-my-pi) ):
+
+```bash
+# macOS / Linux
+curl -fsSL https://omp.sh/install | sh
+
+# Homebrew
+brew install can1357/tap/omp
+
+# bun (recommended) or npm
+bun install -g @oh-my-pi/pi-coding-agent
+npm install -g @oh-my-pi/pi-coding-agent
+
+# Windows (PowerShell)
+irm https://omp.sh/install.ps1 | iex
+```
+
+Majukumu kumi na jinsi ya kubandika kila moja (thamani ni `omniroute/<id>` na kiambishi tamati cha `:thinking` cha hiari; marejeleo ya `@alias` yanakubaliwa na kunukuliwa katika YAML):
+
+| Jukumu    | Ibandike nayo                          |
+| --------- | -------------------------------------- |
+| `default` | `--model <id>` (au `--role default=…`) |
+| `smol`    | `--role smol=<id>`                     |
+| `slow`    | `--role slow=<id>`                     |
+| `vision`  | `--role vision=<id>`                   |
+| `plan`    | `--role plan=<id>`                     |
+| `memory`  | `--role memory=<id>`                   |
+| `commit`  | `--role commit=<id>`                   |
+| `tiny`    | `--role tiny=<id>`                     |
+| `task`    | `--role task=<id>`                     |
+| `advisor` | `--role advisor=<id>`                  |
+
+`--roles-all` inapeana uteuzi wa `--model` kwa kila jukumu katika pasi moja. `--dry-run` hakiki faili zote mbili bila kuandika; nakala rudufu ya `models.yml` (na ya `config.yml` wakati majukumu yanapounganishwa ndani yake) huandikwa kabla ya kila ubatilishaji (`--no-backup` hutoka).
+
+**Thibitisha:**
+
+```bash
+omniroute setup-omp --dry-run --model <id>          # preview, writes nothing
+omp models omniroute                                # list discovered OmniRoute models
+```
+
+**Mtihani:** `omp -p "reply with the single word OK"` (au `omniroute run omp --model glm/glm-5.2 -- -p "reply OK"` kwa uzinduzi wa bila kuandika dhidi ya nyumba OMP iliyotengwa ya kutupa).
+
+**Utatuzi wa matatizo:**
+
+- **Urejesho wa kimya kimya:** ikiwa `models.yml` ni batili, omp huweka watoa huduma wake waliojengewa ndani bila hitilafu — run `omp models omniroute`; orodha tupu inamaanisha mtoaji wa OmniRoute hakupakiwa. Endesha `omniroute setup-omp` tena ili kutengeneza.
+- `omniroute run omp` haiandiki chochote cha kudumu: inaboresha nyumba ya OMP iliyotengwa kwa muda (iliyoondolewa wakati wa kutoka) na inasugua vigeuzo vinavyokinzana vya `OPENAI_*` / `ANTHROPIC_*` kutoka kwa mazingira ya mtoto.
+- **Omp anaona nini:** ugunduzi huangazia `/v1/models` ya OmniRoute moja-kwa-moja, kwa hivyo kiteuzi cha `/model` huorodhesha kila muundo ambao seva huorodhesha — ikijumuisha katalogi za image/no-auth na lakabu za mchanganyiko. Mchanganyiko na watoa huduma ambao katalogi yao haiachi `max_output_tokens` (kwa mfano `grok-cli`) huonyesha chaguo-msingi za omp za viwango vya juu na vya kufikiria. Punguza orodha kwa `omp models find <pattern>` na majukumu ya pini kwa uwazi; ubatilishaji wa `models:` ulioratibiwa kwa kila mtoaji bado unaheshimiwa ikiwa utaongeza moja kwa mkono.
+
+---
+
 #### Wakala wa Usimbaji wa Pi
 
-Sakinisha kifurushi rasmi cha Wakala wa Usimbaji wa Pi na `npm install -g --ignore-scripts @earendil-works/pi-coding-agent`. Pi husoma watoa huduma maalum kutoka `~/.pi/agent/models.json`; weka `PI_CODING_AGENT_DIR` kusogeza saraka nzima ya wakala. Dashibodi inafuata ubatilishaji huo. Pi haigundui miundo kutoka kwa sehemu maalum za mwisho, kwa hivyo OmniRoute huandika muundo uliochaguliwa katika `models[]` kwa kutumia `openai-completions` API ya Pi na sehemu ya mwisho ya OmniRoute OpenAI-patanifu `/v1`.
+Sakinisha kifurushi rasmi cha Wakala wa Usimbaji wa Pi na `npm install -g --ignore-scripts @earendil-works/pi-coding-agent`. Pi husoma watoa huduma maalum kutoka `~/.pi/agent/models.json`; weka `PI_CODING_AGENT_DIR` kusogeza saraka nzima ya wakala. Dashibodi inafuata ubatilishaji huo. Pi haigundui miundo kutoka kwa miisho maalum, kwa hivyo OmniRoute huandika modeli iliyochaguliwa katika `models[]` kwa kutumia `openai-completions` API ya Pi na sehemu ya mwisho ya OmniRoute OpenAI-patanifu `/v1`.
 
 Katika**CLI Zana → Pi** , chagua sehemu ya mwisho, ufunguo wa API na muundo, kagua onyesho la kuchungulia la mtoa huduma, kisha utumie. Onyesho la kukagua ni kipande cha mtoa huduma: unganisha `providers.omniroute` kwenye `models.json` yako iliyopo wakati wa kusanidi Pi mwenyewe ili watoa huduma wengine na mipangilio ibaki sawa.
 
@@ -592,196 +653,178 @@ Kwa ajili ya**Kiro IDE** programu ya desktop, tumia mwisho wa MITM uliofunuliwa 
 
 ---
 
-## 10. CLI ya Ndani ya OmniRoute
+## 10. OmniRoute CLI ya ndani
 
-Faili tekelezi ya `omniroute` hutoa amri za mzunguko wa maisha wa seva, usanidi, uchunguzi, na usimamizi wa watoa huduma. Sehemu ya kuanzia: `bin/omniroute.mjs`.
+`omniroute` binary hutoa amri kwa mzunguko wa maisha ya seva, usanidi, uchunguzi, na usimamizi wa mtoaji. Mahali pa kuingia: `bin/omniroute.mjs`.
 
 ```bash
-omniroute                              # Anzisha seva (mlango chaguo-msingi 20128)
-omniroute setup                        # Msaidizi shirikishi wa usanidi
-omniroute doctor                       # Kagua usanidi, DB, milango, mazingira ya utekelezaji
-omniroute providers list               # Miunganisho ya watoa huduma iliyosanidiwa
-omniroute providers test-all           # Jaribu kila muunganisho unaotumika
-omniroute reset-password               # Weka upya nenosiri la msimamizi
-omniroute logs                         # Tiririsha kumbukumbu za maombi
-omniroute health                       # Hali ya kina (vikatiza mzunguko, akiba, kumbukumbu)
-omniroute --version                    # Chapisha toleo
-omniroute --help                       # Onyesha amri zote
+omniroute                              # Start server (default port 20128)
+omniroute setup                        # Interactive setup wizard
+omniroute doctor                       # Check config, DB, ports, runtime
+omniroute providers list               # Configured provider connections
+omniroute providers test-all           # Test every active connection
+omniroute reset-password               # Reset the admin password
+omniroute logs                         # Stream request logs
+omniroute health                       # Detailed health (breakers, cache, memory)
+omniroute --version                    # Print version
+omniroute --help                       # Show all commands
 ```
 
-### Usanidi na Uanzishaji
+### Kuanzisha na Kuanzisha
 
 ```bash
-omniroute setup                        # Msaidizi shirikishi wa usanidi
-omniroute setup --non-interactive      # Hali ya CI/otomatiki (husoma vigezo vya mazingira + bendera)
-omniroute setup --password '<value>'   # Weka nenosiri la msimamizi moja kwa moja
+omniroute setup                        # Interactive setup wizard
+omniroute setup --non-interactive      # CI/automation mode (reads env vars + flags)
+omniroute setup --password '<value>'   # Set admin password directly
 omniroute setup --add-provider \
   --provider openai \
   --api-key '<value>' \
-  --test-provider                      # Ongeza na ujaribu mtoa huduma kwa hatua moja
+  --test-provider                      # Add and test a provider in one shot
 ```
 
-Vigezo vya mazingira vinavyotambuliwa kwa usanidi usio shirikishi:
+Vigezo vya mazingira vinavyotambuliwa kwa usanidi usioingiliana:
 
-| Kigezo              | Kusudi                                                                                  |
-| ------------------- | --------------------------------------------------------------------------------------- |
-| `OMNIROUTE_API_KEY` | Ufunguo wa API wa mtoa huduma (umeunganishwa na `--api-key` kupitia Commander `.env()`) |
-| `DATA_DIR`          | Batilisha saraka ya data ya OmniRoute                                                   |
+| Var                 | Kusudi                                                                     |
+| ------------------- | -------------------------------------------------------------------------- |
+| `OMNIROUTE_API_KEY` | Ufunguo wa mtoaji API (umefungwa kwa `--api-key` kupitia Kamanda `.env()`) |
+| `DATA_DIR`          | Batilisha saraka ya data OmniRoute                                         |
 
-Ingizo lingine lote lisilo shirikishi hupitishwa kama bendera, si vigezo vya mazingira:
-`--password`, `--provider`, `--provider-name`, `--provider-base-url`, `--default-model`
-(tazama chaguo za `omniroute setup` hapo juu).
+Ingizo zingine zote zisizoingiliana hupitishwa kama bendera, sio anuwai za mazingira: `--password`, `--provider`, `--provider-name`, `--provider-base-url`, `--default-model` (tazama chaguo za `omniroute setup` hapo juu).
 
 ### Uchunguzi
 
 ```bash
-omniroute doctor                       # Kagua usanidi, DB, milango, mazingira ya utekelezaji, kumbukumbu, na uhai
-omniroute doctor --json                # JSON inayoweza kusomwa na mashine
-omniroute doctor --no-liveness         # Ruka uchunguzi wa afya wa HTTP
-omniroute doctor --host 0.0.0.0        # Batilisha hosti ya ukaguzi wa uhai
-omniroute doctor --liveness-url <url>  # Batilisha URL kamili ya ncha-tumizi ya afya
+omniroute doctor                       # Check config, DB, ports, runtime, memory, liveness
+omniroute doctor --json                # Machine-readable JSON
+omniroute doctor --no-liveness         # Skip the HTTP health probe
+omniroute doctor --host 0.0.0.0        # Override liveness host
+omniroute doctor --liveness-url <url>  # Full health endpoint URL override
 ```
 
-Amri ya doctor huendesha ukaguzi huu: `Config`, `Database`, `Storage/encryption`,
-`Port availability`, `Node runtime`, `Native binary` (better-sqlite3),
-`Memory`, na `Server liveness`. Hutoka kwa msimbo usio sifuri ikiwa ukaguzi wowote ni `fail`.
+Daktari anaendesha hundi hizi: `Config`, `Database`, `Storage/encryption`, `Port availability`, `Node runtime`, `Native binary` (better-sqlite3), `Memory`, na `Server liveness`. Inatoka isiyo ya sifuri ikiwa hundi yoyote ni `fail`.
 
-### Usimamizi wa Watoa Huduma
+### Usimamizi wa Mtoa huduma
 
 ```bash
-omniroute providers available                       # Katalogi ya watoa huduma ya OmniRoute
-omniroute providers available --search openai       # Chuja katalogi kwa kitambulisho/jina/ibadala/kategoria
-omniroute providers available --category api-key    # Chuja kwa kategoria (api-key, oauth, free, ...)
-omniroute providers available --json                # JSON inayoweza kusomwa na mashine
+omniroute providers available                       # OmniRoute provider catalog
+omniroute providers available --search openai       # Filter catalog by id/name/alias/category
+omniroute providers available --category api-key    # Filter by category (api-key, oauth, free, ...)
+omniroute providers available --json                # Machine-readable JSON
 
-omniroute providers list                            # Miunganisho ya watoa huduma iliyosanidiwa
+omniroute providers list                            # Configured provider connections
 omniroute providers list --json
 
-omniroute providers test <id|name>                  # Jaribu muunganisho mmoja uliosanidiwa
-omniroute providers test-all                        # Jaribu kila muunganisho unaotumika
-omniroute providers validate                        # Uthibitishaji wa muundo wa ndani pekee
+omniroute providers test <id|name>                  # Test one configured connection
+omniroute providers test-all                        # Test every active connection
+omniroute providers validate                        # Local-only structural validation
 omniroute providers add <provider> --credential-env PROVIDER_KEY
 omniroute providers import ./providers.json --dry-run --json
-omniroute providers auth <provider>                 # Mtiririko uliopo wa OAuth
+omniroute providers auth <provider>                 # Existing OAuth flow
 omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` hutanguliza API na kwa hiyo hufanya kazi dhidi ya
-muktadha amilifu wa ndani au wa mbali. Ingizo la kitambulisho linapaswa kutumia
-`--credential-stdin` au `--credential-env`; `--dry-run --json` huripoti tu
-uwepo/muundo uliofichwa. `providers available` husoma katalogi ya OmniRoute;
-`providers list/test/test-all/validate` hudumisha tabia yake ya ndani ya SQLite na
-haihitaji seva iwe inaendeshwa.
+`providers add/import/auth/edit/remove` ni API-kwanza na kwa hivyo hufanya kazi dhidi ya muktadha amilifu wa ndani au wa mbali. Ingizo la kitambulisho linapaswa kutumia `--credential-stdin` au `--credential-env`; `--dry-run --json` inaripoti tu presence/shape. `providers available` inasoma katalogi ya OmniRoute ; `providers list/test/test-all/validate` huhifadhi tabia zao SQLite za ndani na hazihitaji seva kufanya kazi.
 
-Kwa nodi maalum inayooana na OpenAI au Anthropic, ambatisha vitambulisho kwenye
-kitambulisho cha nodi kilichorejeshwa na `omniroute nodes add`, ukitumia `omniroute keys add "$NODE_ID" --stdin`.
-Hili linahitaji seva inayoendeshwa na uthibitishaji wa usimamizi kwa muktadha amilifu.
-CLI hutumia `POST /api/providers`, ambayo huthibitisha nodi na kunakili mipangilio ya
-ncha-tumizi yake kwenye muunganisho. Nodi inayokosekana, hitilafu ya uidhinishaji, au seva
-isiyopatikana hurejesha hitilafu bila kuunda kitambulisho mbadala cha ndani.
+Kwa nodi maalum inayoendana na OpenAI au Anthropic, ambatisha vitambulisho kwenye nodi ID iliyorejeshwa na `omniroute nodes add`, kwa kutumia `omniroute keys add "$NODE_ID" --stdin`. Hii inahitaji seva inayoendesha na uthibitishaji wa usimamizi kwa muktadha amilifu. CLI hutumia `POST /api/providers`, ambayo inathibitisha nodi na kunakili mipangilio yake ya mwisho kwenye muunganisho. Nodi inayokosekana, kutofaulu kwa uidhinishaji, au seva isiyopatikana hurejesha hitilafu bila kuunda kitambulisho mbadala cha ndani.
 
-`nodes add --base-url` huweka ncha-tumizi ya nodi; ni tofauti na anwani ya seva
-katika `OMNIROUTE_BASE_URL`. Kwa faili za OpenAPI, tumia
-`omniroute openapi dump --format json --out ./openapi.json`; `--output` ya kimataifa
-huchagua uumbizaji wa onyesho la CLI, si jina la faili lengwa.
+`nodes add --base-url` huweka mwisho wa nodi; ni tofauti na anwani ya seva katika `OMNIROUTE_BASE_URL`. Kwa faili OpenAPI, tumia `omniroute openapi dump --format json --out ./openapi.json`; `--output` ya kimataifa huchagua umbizo la onyesho CLI, si jina la faili lengwa.
 
-### Urejeshaji na Uwekaji Upya
+### Urejeshaji & Weka Upya
 
 ```bash
-omniroute reset-password                # Weka upya nenosiri la msimamizi (pia: omniroute-reset-password)
-omniroute reset-encrypted-columns       # Onyesha onyo + jaribio kavu la kuweka upya vitambulisho vilivyosimbwa
-omniroute reset-encrypted-columns --force  # Kwa hakika, weka vitambulisho vilivyosimbwa kuwa null katika SQLite
+omniroute reset-password                # Reset the admin password (also: omniroute-reset-password)
+omniroute reset-encrypted-columns       # Show warning + dry-run for encrypted credential reset
+omniroute reset-encrypted-columns --force  # Actually null out encrypted credentials in SQLite
 ```
 
-### Uhamishaji wa Vitambulisho (⚠ shughulikia kwa uangalifu)
+### Usafirishaji wa Kitambulisho (⚠ shughulikia kwa uangalifu)
 
 ```bash
-omniroute auth export                                 # Onyesha onyo + hatua ya uthibitisho — hakuna ufikiaji wa DB
-omniroute auth export --force                          # Hamisha vitambulisho VYOTE VILIVYOSIMBULIWA vya miunganisho kwenda stdout kama JSON
-omniroute auth export --force --id <id>                 # Hamisha muunganisho unaolingana pekee
-omniroute auth export --force --format env               # Toa mistari ya OMNIROUTE_<PROVIDER>_<FIELD>=<value>
-omniroute auth export --force --out creds.json           # Andika kwenye faili (iliyoundwa kwa ruhusa za 0600)
+omniroute auth export                                 # Show warning + confirmation gate — no DB access
+omniroute auth export --force                          # Export ALL connections' DECRYPTED credentials to stdout as JSON
+omniroute auth export --force --id <id>                 # Export only the matching connection
+omniroute auth export --force --format env               # Emit OMNIROUTE_<PROVIDER>_<FIELD>=<value> lines
+omniroute auth export --force --out creds.json           # Write to a file (created with 0600 permissions)
 ```
 
-`auth export` ni ya **ndani ya mashine pekee** (husoma SQLite moja kwa moja, bila njia ya HTTP) na kwa makusudi huchapisha/huandika
-thamani za **maandishi wazi** za `apiKey`/`accessToken`/`refreshToken`/`idToken` — hicho ndicho kipengele, si
-hitilafu. Hakuna chochote kinachosomwa kutoka kwenye hifadhidata, wala kusimbuliwa, bila `--force`. Bango la onyo kwenye stderr
-huchapishwa kila mara kabla ya maandishi yoyote wazi kutolewa. Inahitaji `STORAGE_ENCRYPTION_KEY`
-iwe imewekwa. Sehemu ambayo imeshindikana kusimbuliwa (ufunguo wa zamani, maandishi yaliyosimbwa yaliyoharibika) huripotiwa kama
-`<field>DecryptFailed: true` badala ya kusitisha uhamishaji wote au kufichua hitilafu ya msingi.
+`auth export` ni** ndani-pekee** (kusoma SQLite moja kwa moja, hakuna njia ya HTTP ) na kwa makusudi prints/writes** maandishi wazi** `apiKey`/`accessToken`/`refreshToken`/`idToken` thamani — ambacho ndicho kipengele, si mdudu. Hakuna kitu kinachosomwa kutoka kwa hifadhidata, na hakuna kitu kilichosimbwa, bila `--force`. Bango la onyo la stderr kila mara huchapishwa kabla ya maandishi yoyote kuchapishwa. Inahitaji `STORAGE_ENCRYPTION_KEY` kuwekwa. Sehemu ambayo inashindwa kusimbua (ufunguo wa stale, maandishi ya siri yaliyoharibika) inaripotiwa kama `<field>DecryptFailed: true` badala ya kukomesha uhamishaji wote au kuvuja hitilafu ya msingi.
 
-### Amri nyingine ndogo
+### Amri ndogo zingine
 
-Hizi huchukulia kuwa seva ya OmniRoute inaendeshwa, isipokuwa pale ilipoelezwa vinginevyo:
+Hizi huchukua seva OmniRoute inayoendesha, isipokuwa imebainishwa vinginevyo:
 
 ```bash
-omniroute status                       # Hali ya kina ya wakati wa utekelezaji
-omniroute logs                         # Tiririsha kumbukumbu za maombi (--json, --search, --follow)
-omniroute config list                  # Onyesha zana za CLI zilizosanidiwa
+omniroute status                       # Comprehensive runtime status
+omniroute logs                         # Stream request logs (--json, --search, --follow)
+omniroute config list                  # Display configured CLI tools
+omniroute config disconnect claude     # Point Claude Code back to its own provider; works with OmniRoute stopped
+omniroute config disconnect codex      # Same for Codex
+omniroute config reconnect claude      # Point Claude Code back to OmniRoute from the saved settings; works with OmniRoute stopped
+omniroute config reconnect codex       # Same for Codex
 
-omniroute provider list                # Orodhesha watoa huduma wanaopatikana (jina mbadala la providers list)
-omniroute provider add                 # Sajili OmniRoute kama mtoa huduma kwenye zana
-omniroute keys add | list | remove     # Dhibiti funguo za API
-omniroute models [provider]            # Orodhesha modeli (--json, --search)
+omniroute provider list                # List available providers (alias of providers list)
+omniroute provider add                 # Register OmniRoute as a provider on a tool
+omniroute keys add | list | remove     # Manage API keys
+omniroute models [provider]            # List models (--json, --search)
 omniroute combo list | switch | create | delete
 
-omniroute backup                       # Tengeneza taswira ya usanidi + DB
-omniroute restore                      # Rejesha kutoka kwenye taswira ya awali
+omniroute backup                       # Snapshot config + DB
+omniroute restore                      # Restore from a previous snapshot
 
-omniroute health                       # Hali ya kina ya afya (vikatiza, akiba, kumbukumbu)
-omniroute quota                        # Matumizi ya mgao wa mtoa huduma
-omniroute cache                        # Hali ya akiba
-omniroute cache clear                  # Futa akiba za kisemantiki + sahihi
+omniroute health                       # Detailed health (breakers, cache, memory)
+omniroute quota                        # Provider quota usage
+omniroute cache                        # Cache status
+omniroute cache clear                  # Clear semantic + signature caches
 
-omniroute mcp status | restart         # Hali / uanzishaji upya wa seva ya MCP
-omniroute a2a status | card            # Hali ya seva ya A2A / kadi ya wakala
+omniroute mcp status | restart         # MCP server status / restart
+omniroute a2a status | card            # A2A server status / agent card
 
-omniroute tunnel list | create | stop  # Dhibiti vichuguu (cloudflare/tailscale/ngrok)
-omniroute env show | get <k> | set <k> <v>  # Kagua / weka vigeu vya mazingira (kwa muda)
+omniroute tunnel list | create | stop  # Manage tunnels (cloudflare/tailscale/ngrok)
+omniroute env show | get <k> | set <k> <v>  # Inspect / set env vars (temporary)
 
-omniroute test                         # Jaribio la haraka la muunganisho wa mtoa huduma
-omniroute update                       # Angalia masasisho
-omniroute completion                   # Tengeneza ukamilishaji wa shell
+omniroute test                         # Provider connectivity smoke test
+omniroute update                       # Check for updates
+omniroute completion                   # Generate shell completion
 ```
 
 ### Bendera za kawaida
 
-| Bendera             | Maelezo                                                        |
-| ------------------- | -------------------------------------------------------------- |
-| `--no-open`         | Usifungue kivinjari kiotomatiki wakati wa kuanza               |
-| `--port <n>`        | Badilisha port ya API (chaguo-msingi 20128)                    |
-| `--mcp`             | Endesha kama seva ya MCP kupitia stdio (kwa IDE)               |
-| `--non-interactive` | Hali ya CI (hakuna vidokezo; husoma kutoka env/bendera)        |
-| `--json`            | Towe la JSON linalosomeka na mashine (doctor, providers, n.k.) |
-| `--help`, `-h`      | Onyesha msaada mahususi wa amri                                |
-| `--version`, `-v`   | Chapisha toleo lililosakinishwa                                |
+| Bendera             | Maelezo                                                                    |
+| ------------------- | -------------------------------------------------------------------------- |
+| `--no-open`         | Usifungue kivinjari kiotomatiki unapoanza                                  |
+| `--port <n>`        | Batilisha bandari API (chaguomsingi 20128)                                 |
+| `--mcp`             | Endesha kama seva ya MCP juu ya stdio (kwa IDEs)                           |
+| `--non-interactive` | CI mode (hakuna maongozi; inasoma kutoka env/flags)                        |
+| `--json`            | Pato la JSON linaloweza kusomeka kwa mashine (daktari, watoa huduma, n.k.) |
+| `--help`, `-h`      | Onyesha usaidizi mahususi wa amri                                          |
+| `--version`, `-v`   | Chapisha toleo lililosakinishwa                                            |
 
 ---
 
-## Endpointi za API Zinazopatikana
+## Inapatikana API Endpoints
 
-| Endpointi                  | Maelezo                              | Tumia Kwa                             |
-| -------------------------- | ------------------------------------ | ------------------------------------- |
-| `/v1/chat/completions`     | Gumzo la kawaida (watoa huduma wote) | Zana zote za kisasa                   |
-| `/v1/responses`            | API ya majibu (muundo wa OpenAI)     | Codex, mitiririko ya kazi ya mawakala |
-| `/v1/completions`          | Ukamilishaji wa maandishi wa zamani  | Zana za zamani zinazotumia `prompt:`  |
-| `/v1/embeddings`           | Upachikaji wa maandishi              | RAG, utafutaji                        |
-| `/v1/images/generations`   | Uundaji wa picha                     | GPT-Image, Flux, n.k.                 |
-| `/v1/audio/speech`         | Maandishi-kuwa-matamshi              | ElevenLabs, OpenAI TTS                |
-| `/v1/audio/transcriptions` | Matamshi-kuwa-maandishi              | Deepgram, AssemblyAI                  |
+| Mwisho                     | Maelezo                              | Tumia Kwa                            |
+| -------------------------- | ------------------------------------ | ------------------------------------ |
+| `/v1/chat/completions`     | Gumzo la kawaida (watoa huduma wote) | Zana zote za kisasa                  |
+| `/v1/responses`            | Majibu API (umbizo la OpenAI )       | Codex, mtiririko wa kikali           |
+| `/v1/completions`          | Ukamilishaji wa maandishi ya urithi  | Zana za zamani zinazotumia `prompt:` |
+| `/v1/embeddings`           | Upachikaji wa maandishi              | RAG, tafuta                          |
+| `/v1/images/generations`   | Uzalishaji wa picha                  | GPT-Image, Flux, nk.                 |
+| `/v1/audio/speech`         | Maandishi-kwa-hotuba                 | ElevenLabs, OpenAI TTS               |
+| `/v1/audio/transcriptions` | Hotuba-kwa-maandishi                 | Deepgram, AssemblyAI                 |
 
-Mifano iliyo tayari kubandikwa yenye URL ya OmniRoute iliyowekewa tokeni:
+Mifano iliyo tayari kubandika iliyo na ishara OmniRoute URL:
 
 ```txt
-Mfano wa tokeni: sk-a3ab3c080beaee3a-69f4a4-070d71af
+Token example: sk-your-omniroute-api-key
 
-Msingi wa kawaida wa OpenAI: http://localhost:20128/v1
-Miundo ya VS Code: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/models
-Gumzo la VS Code: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/chat/completions
-Majibu ya VS Code: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/responses
-Lebo za Ollama: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/api/tags
-Gumzo la Ollama: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/api/chat
+Standard OpenAI base: http://localhost:20128/v1
+VS Code models: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/models
+VS Code chat: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/chat/completions
+VS Code responses: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/responses
+Ollama tags: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/api/tags
+Ollama chat: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/api/chat
 ```
 
 ---

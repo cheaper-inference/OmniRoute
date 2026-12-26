@@ -163,6 +163,46 @@ test("Gemini -> Claude stream: absent prompt field preserves earlier cache usage
   });
 });
 
+test("Gemini -> Claude stream: a later snapshot without candidatesTokenCount counts thoughts once", () => {
+  const state = {};
+  geminiToClaudeResponse(
+    {
+      candidates: [{ content: { parts: [{ text: "a" }] } }],
+      usageMetadata: { promptTokenCount: 1000, candidatesTokenCount: 10, thoughtsTokenCount: 5 },
+    },
+    state
+  );
+  const result = geminiToClaudeResponse(
+    {
+      candidates: [{ content: { parts: [{ text: "b" }] }, finishReason: "STOP" }],
+      usageMetadata: { promptTokenCount: 1000, thoughtsTokenCount: 5 },
+    },
+    state
+  );
+  const usage = result.find((event) => event.type === "message_delta").usage;
+  assert.equal(usage.output_tokens, 15);
+});
+
+test("Gemini -> Claude stream: a later snapshot without thoughtsTokenCount keeps the thought tokens", () => {
+  const state = {};
+  geminiToClaudeResponse(
+    {
+      candidates: [{ content: { parts: [{ text: "a" }] } }],
+      usageMetadata: { promptTokenCount: 1000, candidatesTokenCount: 5, thoughtsTokenCount: 14 },
+    },
+    state
+  );
+  const result = geminiToClaudeResponse(
+    {
+      candidates: [{ content: { parts: [{ text: "b" }] }, finishReason: "STOP" }],
+      usageMetadata: { promptTokenCount: 1000, candidatesTokenCount: 10 },
+    },
+    state
+  );
+  const usage = result.find((event) => event.type === "message_delta").usage;
+  assert.equal(usage.output_tokens, 24);
+});
+
 test("Gemini -> Claude stream: explicit zero cache usage remains reported", () => {
   const result = geminiToClaudeResponse(
     {

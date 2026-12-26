@@ -117,11 +117,11 @@ activedefrag yes                     # auto‑defragment when fragmentation >10%
 
 ### 3. Docker Luo asetukset
 
-Tuotantomuodossa (`docker-compose.prod.yml`) käytetään `redis:8.6.2-alpine`. Lisätä:
+Tuotantomuodossa (`docker-compose.prod.yml`) käytetään `redis:8.8.5-alpine`. Lisätä:
 
 ```yaml
 redis:
-  image: redis:8.6.2-alpine
+  image: redis:8.8.5-alpine
   command:
     [
       "redis-server",
@@ -171,7 +171,7 @@ Tärkeimmät katsottavat mittarit:
 
 Kaikkien tässä käytettyjen palvelinten on suoritettava Lua-komentosarjat: nopeuden rajoitin on yksi `EVAL`. Palvelimella, jossa ei ole Luaa, `checkRateLimit()` kirjaa `[RATE_LIMITER] Redis eval failed, falling back to in-memory rate limiting` ja laskee prosessikohtaisesti, joten jokainen replika panee rajoituksen voimaan itse. Opt-in jaettu istunto-affinity store (`OMNIROUTE_SESSION_AFFINITY_STORE=redis`) myös lukee ja päivittää nastat `EVAL` llä; ilman Luaa se kirjaa `[SESSION_AFFINITY] Redis error; falling back to SQLite.` ja jokainen replika säilyttää omat nastansa. Muut työkuormat käyttävät yksinkertaisia komentoja (`SET ... EX`, `GET`, `DEL`, `MGET`, `EXPIRE`, `INCRBYFLOAT`, tiivisteet ja joukot), ja semanttisen välimuistin Redis -taustaohjelma ei lähetä `FT.*` -komentoja.
 
-Testattu OmniRoute 3.8.52:lla: KiviDB 1.2.0 sen Lua-kuvalla (`kividb/kividb:v1.2.0-lua`). Nopeuden rajoitin (mukaan lukien toinen prosessi, joka jakaa laskurit), todennusvälimuisti, kiintiövarasto, lämmityskatkaisija, semanttinen välimuistisäilö ja `/v1/chat/completions` pyyntö chat-käsittelijän kautta läpäisivät 18 19 tarkistuksesta, jotka läpäisevät Redis 8.10.3:n. Se, joka eroaa: `INCRBYFLOAT` tallentaa `0.1 + 0.2` muodossa `0.30000000000000004`, missä Redis tallentaa `0.3` ( [kividbio/kividb#387](https://github.com/kividbio/kividb/issues/387) ). Kiintiökauppa jäsentää molemmat komennolla `parseFloat`, mutta nämä kaksi numeroa eroavat viimeisistä numeroista, joten täsmälleen kiintiön rajalle osuva vertailu voi tulla eri tavalla. Istuntosuhdekauppa ei ollut osa tätä ajoa. ( [asetukset](https://github.com/kividbio/kividb/blob/master/docs/integrations/omniroute.md), [tulokset](https://github.com/kividbio/kividb/tree/master/benchmarks/omniroute-compat) )
+Testattu OmniRoute 3.8.52:lla: KiviDB 1.2.0 sen Lua-kuvalla (`kividb/kividb:v1.2.0-lua`). Nopeuden rajoitin (mukaan lukien toinen prosessi, joka jakaa laskurit), todennusvälimuisti, kiintiövarasto, lämmityskatkaisija, semanttinen välimuistisäilö ja `/v1/chat/completions` pyyntö chat-käsittelijän kautta läpäisivät 18 19 tarkistuksesta, jotka läpäisevät Redis 8.10.3:n. Se, joka eroaa: `INCRBYFLOAT` tallentaa `0.1 + 0.2` muodossa `0.30000000000000004`, missä Redis tallentaa `0.3` ( [kividbio/kividb#387](https://github.com/kividbio/kividb/issues/387) ). Kiintiökauppa jäsentää molemmat komennolla `parseFloat`, mutta nämä kaksi numeroa eroavat viimeisistä numeroista, joten täsmälleen kiintiön rajalle osuva vertailu voi tulla eri tavalla. Istunto-affinity store ei ollut osa tätä ajoa. ( [asetukset](https://github.com/kividbio/kividb/blob/master/docs/integrations/omniroute.md), [tulokset](https://github.com/kividbio/kividb/tree/master/benchmarks/omniroute-compat) )
 
 ---
 
@@ -200,7 +200,7 @@ flowchart LR
 | `src/lib/db/apiKeys.ts`            | Todennus välimuisti — Redis→SQLite vara                                     |
 | `src/lib/quota/redisQuotaStore.ts` | Erillinen Redis asiakas valinnaista kiintiökauppaa varten                   |
 | `src/lib/quota/storeFactory.ts`    | Vaihtaa `sqlite` ja `redis` -kiintiöohjainten välillä                       |
-| `docker-compose.prod.yml`          | Prod Redis -säiliö (kuva `redis:8.6.2-alpine`)                              |
+| `docker-compose.prod.yml`          | Prod Redis -säiliö (kuva `redis:8.8.5-alpine`)                              |
 | `.env.example`                     | Redis env vars -dokumentaatio                                               |
 | `src/app/api/local/redis/`         | API -reitit kehittäjän kontin orkestrointiin                                |
 | `bin/cli/commands/redis.mjs`       | CLI -komennot dev-säilön orkestrointiin                                     |

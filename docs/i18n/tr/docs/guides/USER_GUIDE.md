@@ -593,28 +593,29 @@ post_install() {
 
 ### Ortam Değişkenleri
 
-| Değişken                                | Varsayılan                      | Tanım                                                                                                                                            |
-| --------------------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `JWT_SECRET`                            | _(otomatik olarak oluşturulan)_ | JWT imzalama sırrı — ilk çalıştırmada otomatik olarak oluşturulur ve `server.env` kalıcı olur; veri dizini geçici olduğunda açıkça ayarlayın     |
-| `INITIAL_PASSWORD`                      | _(ayarlanmadı)_                 | İlk giriş şifresi. npm/source kurulumları `CHANGEME` ile başlar: değiştirin. Ayarlanmadı: katılım sihirbazı                                      |
-| `DATA_DIR`                              | `~/.omniroute`                  | Veri dizini (db, kullanım, günlükler)                                                                                                            |
-| `PORT`                                  | çerçeve varsayılanı             | Servis portu (örneklerde `20128` )                                                                                                               |
-| `HOSTNAME`                              | çerçeve varsayılanı             | Ana makineyi bağlayın (Docker varsayılan olarak `0.0.0.0`)                                                                                       |
-| `NODE_ENV`                              | çalışma zamanı varsayılanı      | Dağıtım için `production` ayarlayın                                                                                                              |
-| `NEXT_PUBLIC_BASE_URL`                  | `http://localhost:20128`        | Genel taban URL kontrol paneline çıktı ve sunucuya sunuldu (eski `BASE_URL` yerini aldı)                                                         |
-| `NEXT_PUBLIC_CLOUD_URL`                 | `https://omniroute.dev`         | Bulut senkronizasyonu uç noktası tabanı URL (eski `CLOUD_URL` yerine geçer)                                                                      |
-| `API_KEY_SECRET`                        | _(otomatik olarak oluşturulan)_ | oluşturulan API anahtarları için HMAC sırrı — ilk çalıştırmada otomatik olarak oluşturulur ve `server.env` kalıcı olur                           |
-| `REQUIRE_API_KEY`                       | `false`                         | `/v1/*` Taşıyıcı API anahtarını zorunlu kıl                                                                                                      |
-| `ALLOW_API_KEY_REVEAL`                  | `false`                         | Kimliği doğrulanmış kontrol paneli kullanıcılarının talep üzerine depolanan API anahtar değerlerinin tamamını ortaya çıkarmasına izin ver        |
-| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES` | `70`                            | Önbelleğe alınmış Sağlayıcı Sınırları verileri için sunucu tarafı yenileme temposu; UI yenileme düğmeleri hala manuel senkronizasyonu tetikliyor |
-| `DISABLE_SQLITE_AUTO_BACKUP`            | `false`                         | writes/import/restore önce otomatik SQLite anlık görüntülerini devre dışı bırakın; manuel yedeklemeler hala çalışıyor                            |
-| `APP_LOG_TO_FILE`                       | `true`                          | Diske uygulama ve denetim günlüğü çıktısını etkinleştirir                                                                                        |
-| `AUTH_COOKIE_SECURE`                    | `false`                         | `Secure` kimlik doğrulama çerezini zorla ( HTTPS ters proxy'nin arkasında)                                                                       |
-| `CLOUDFLARED_BIN`                       | ayarsız                         | Yönetilen indirme yerine mevcut `cloudflared` ikili programını kullanın                                                                          |
-| `CLOUDFLARED_PROTOCOL`                  | `http2`                         | Yönetilen Hızlı Tüneller için aktarım (`http2`, `quic` veya `auto`)                                                                              |
-| `OMNIROUTE_MEMORY_MB`                   | `512`                           | MBNode.js yığın sınırı                                                                                                                           |
-| `PROMPT_CACHE_MAX_SIZE`                 | `50`                            | Maksimum istem önbellek girişleri                                                                                                                |
-| `SEMANTIC_CACHE_MAX_SIZE`               | `100`                           | Maksimum anlamsal önbellek girişi                                                                                                                |
+| Değişken                                       | Varsayılan                                              | Tanım                                                                                                                                                         |
+| ---------------------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `JWT_SECRET`                                   | _(otomatik olarak oluşturulan)_                         | JWT imzalama sırrı — ilk çalıştırmada otomatik olarak oluşturulur ve `server.env` kalıcı olur; veri dizini geçici olduğunda açıkça ayarlayın                  |
+| `INITIAL_PASSWORD`                             | _(ayarlanmadı)_                                         | İlk giriş şifresi. `.env.example` boş olduğundan npm/source yüklemeleri bir tane olmadan başlar ve katılım sihirbazı bunu ister                               |
+| `DATA_DIR`                                     | `~/.omniroute`                                          | Veri dizini (db, kullanım, günlükler)                                                                                                                         |
+| `PORT`                                         | çerçeve varsayılanı                                     | Servis portu (örneklerde `20128` )                                                                                                                            |
+| `HOSTNAME`                                     | çerçeve varsayılanı                                     | Ana makineyi bağlayın (Docker varsayılan olarak `0.0.0.0`)                                                                                                    |
+| `NODE_ENV`                                     | çalışma zamanı varsayılanı                              | Dağıtım için `production` ayarlayın                                                                                                                           |
+| `NEXT_PUBLIC_BASE_URL`                         | `http://localhost:20128`                                | Genel taban URL kontrol paneline çıktı ve sunucuya sunuldu (eski `BASE_URL` yerini aldı)                                                                      |
+| `NEXT_PUBLIC_CLOUD_URL`                        | `https://omniroute.dev`                                 | Bulut senkronizasyonu uç noktası tabanı URL (eski `CLOUD_URL` yerine geçer)                                                                                   |
+| `API_KEY_SECRET`                               | _(otomatik olarak oluşturulan)_                         | oluşturulan API anahtarları için HMAC sırrı — ilk çalıştırmada otomatik olarak oluşturulur ve `server.env` kalıcı olur                                        |
+| `REQUIRE_API_KEY`                              | `false`                                                 | `/v1/*` Taşıyıcı API anahtarını zorunlu kıl                                                                                                                   |
+| `ALLOW_API_KEY_REVEAL`                         | `false`                                                 | Kimliği doğrulanmış kontrol paneli kullanıcılarının talep üzerine depolanan API anahtar değerlerinin tamamını ortaya çıkarmasına izin ver                     |
+| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES`        | `70`                                                    | Önbelleğe alınmış Sağlayıcı Sınırları verileri için sunucu tarafı yenileme temposu; UI yenileme düğmeleri hala manuel senkronizasyonu tetikliyor              |
+| `PROVIDER_LIMITS_APIKEY_SYNC_INTERVAL_MINUTES` | _( `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES` takip eder)_ | API anahtarı (OAuth olmayan) bağlantılarda önbelleğe alınmış Sağlayıcı Sınırları verileri için sunucu tarafı yenileme ritmi; unset OAuth aralığını takip eder |
+| `DISABLE_SQLITE_AUTO_BACKUP`                   | `false`                                                 | writes/import/restore önce otomatik SQLite anlık görüntülerini devre dışı bırakın; manuel yedeklemeler hala çalışıyor                                         |
+| `APP_LOG_TO_FILE`                              | `true`                                                  | Diske uygulama ve denetim günlüğü çıktısını etkinleştirir                                                                                                     |
+| `AUTH_COOKIE_SECURE`                           | `false`                                                 | `Secure` kimlik doğrulama çerezini zorla ( HTTPS ters proxy'nin arkasında)                                                                                    |
+| `CLOUDFLARED_BIN`                              | ayarlanmamış                                            | Yönetilen indirme yerine mevcut `cloudflared` ikili programını kullanın                                                                                       |
+| `CLOUDFLARED_PROTOCOL`                         | `http2`                                                 | Yönetilen Hızlı Tüneller için aktarım (`http2`, `quic` veya `auto`)                                                                                           |
+| `OMNIROUTE_MEMORY_MB`                          | `512`                                                   | MBNode.js yığın sınırı                                                                                                                                        |
+| `PROMPT_CACHE_MAX_SIZE`                        | `50`                                                    | Maksimum istem önbellek girişleri                                                                                                                             |
+| `SEMANTIC_CACHE_MAX_SIZE`                      | `100`                                                   | Maksimum anlamsal önbellek girişi                                                                                                                             |
 
 Ortam değişkeni referansının tamamı için [README](../README.md) bakın.
 
@@ -651,7 +652,7 @@ Ortam değişkeni referansının tamamı için [README](../README.md) bakın.
 
 **xAI (`xai/`)** — Grok yerel: `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
 
-**Mistral (`mistral/`)** — AB tarafından barındırılan: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5`, `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral Codestral'ı 31.12.2026'da emekliye ayırdı; OmniRoute bu tarihten itibaren 410 ile reddediyor)
+**Mistral (`mistral/`)** — AB tarafından barındırılan: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5` (2027-04-30'da kullanımdan kaldırılır; `mistral/mistral-large-4` kullanın), `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral Codestral'ı 2026-12-31'de kullanımdan kaldırır; OmniRoute bu tarihten itibaren 410 ile reddeder)
 
 **Şaşkınlık (`pplx/`)** — Aramayla zenginleştirilmiş: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
 
@@ -719,6 +720,12 @@ Notlar:
 - OpenRouter ve OpenAI/Anthropic-compatible sağlayıcıları şuradan yönetilir:** Mevcut Modeller** sadece. Tümü manuel olarak ekleme, içe aktarma ve otomatik senkronizasyon aynı mevcut model listesinde yer alır; dolayısıyla bu sağlayıcılar için ayrı bir Özel Modeller bölümü yoktur.
 - **Özel Modeller** bölüm, yönetilen kullanılabilir model içe aktarmalarını göstermeyen sağlayıcılara yöneliktir.
 
+### Özel Mesajlar uç noktasına sahip yerleşik Anthropic
+
+Yerleşik göndermek için**Anthropic** Bir ağ geçidi üzerinden API anahtarı bağlantısı, bağlantıyı düzenleyin, seçin** Gelişmiş: temel URL geçersiz kıl** ve ağ geçidinin tam Mesajlar uç noktasını girin (örneğin `https://gateway.example/v1/messages?deployment=blue`. OmniRoute bu URL istekler ve bağlantı kontrolü için kullanır. Yalnızca sorguda `beta` parametresi olmadığında `beta=true` eklenir ve sorgunun geri kalanı yazıldığı gibi bırakılır, böylece imzalı bir URL çalışmaya devam eder. Ayrıştırılmayan veya `http` veya `https` olmayan bir URL, `api.anthropic.com` geri dönmek yerine isteği başarısız kılar.
+
+Uç nokta yalnızca API anahtarları için geçerlidir. Bu bağlantıdaki bir Claude OAuth belirteci (`sk-ant-oat…`), Anthropic kendi uç noktasını korur. Kurulum belirteçleri Claude Kodu sağlayıcısına aittir, bkz. [`claude setup-token` belirteciyle Claude Kodu](../providers/CLAUDE_CODE_SETUP_TOKEN.md).
+
 ### Özel OpenAI Uyumlu Sağlayıcılar
 
 OpenAI API (kendi kendine barındırılan bir proxy, vLLM, üçüncü taraf toplayıcı) konuşan herhangi bir ağ geçidi, kendi sağlayıcı düğümü olarak eklenebilir:
@@ -744,14 +751,16 @@ Farklı bir önek seçin (`mygw`, `acme-proxy`). Özel bir düğüme yapılan is
 
 #### Bağlantı başına ağ geçidi seçenekleri
 
-Bu anahtarlar bir bağlantının `providerSpecificData` gider (örneğin `PUT /api/providers/{id}` aracılığıyla):
+Bu anahtarlar bir bağlantının `providerSpecificData` gider (örneğin `PUT /api/providers/{id}` yoluyla):
 
 - `toolNameMaxLength` (tamsayı, 1–1024) —, ağ geçidinin uzun araç adlarını reddettiği OpenAI sohbet formatı uyumlu bağlantılar için. Daha uzun adlar kısa takma adlar olarak gönderilir ve yanıtta geri yüklenir. OpenAI, Azure OpenAI, Azure AI Foundry, Mistral, NVIDIA, OpenCode Zen/Go ve Muse Code zaten ayar olmadan 64 karakterin üzerinde takma adlara sahiptir. Bir bağlantı değeri, Azure OpenAI / Azure AI Foundry varsayılanının (daha katı bir ağ geçidinin arkasındaki bir Azure bağlantısı) yerini alır ve özel uyumlu bir düğüm için sınırı belirler; OpenAI, Mistral, NVIDIA, OpenCode Zen/Go ve Muse Code kayıt defteri sınırlarını korur ve bunu yok sayar.
 - `quotaEndpoint` — ağ geçidinin quota/credits uç noktası, kontrol paneli kota şeridi ve kotaya duyarlı yönlendirme için okunur. Hem OpenAI hem de Antropik uyumlu bağlantılarda çalışır; tam şekil `open-sse/services/usage/openaiCompatible.ts` belgelenmiştir.
+- `cache.cacheControlPassthrough`: LiteLLM veya Antropik uyumlu proxy'ler gibi bunları kabul eden yukarı akışlar için istemci `cache_control` işaretleyicilerini OpenAI biçimindeki isteklerde tutmak için `"openai-format"` olarak ayarlayın. Varsayılan olarak kapalıdır. OpenAI uyumlu bağlantılar aynı zamanda kontrol panelinde de bulunur.** Önbellek kontrolü geçişi** Bağlantı Ekle ve Düzenle iletişim kutularında. Bu seçenek tek başına yeterli değildir. İle** İstemci Önbellek Kontrolü** otomatik modda (varsayılan), işaretçiler yalnızca Claude Code istekleri için ve aşağıdaki örnekte olduğu gibi yalnızca bağlantı `cache.supportsPromptCaching` `true` olarak ayarladığında tutulur. Bunları her müşteriye saklamak için** Daima Koru** yerine. `PUT` `cache` nesnesinin tamamının yerini alır, bu nedenle her iki anahtarı da gönderin.
 
 ```json
 {
   "toolNameMaxLength": 64,
+  "cache": { "supportsPromptCaching": true, "cacheControlPassthrough": "openai-format" },
   "quotaEndpoint": {
     "url": "https://gateway.example.com/key/info",
     "auth": "bearer",
@@ -844,7 +853,7 @@ Sağlayıcıya göre türlerle (`chat`, `embedding`, `image`) gruplandırılmı�
 
 ### LLM Ağ Geçidi İstihbaratı (Faz 9)
 
-- **Anlamsal Önbellek** — Akış dışı, sıcaklık = 0 yanıtlarını otomatik olarak önbelleğe alır ( `X-OmniRoute-No-Cache: true` ile atlama)
+- **Anlamsal Önbellek** — Akış dışı, sıcaklık = 0 yanıtlarını otomatik olarak önbelleğe alır ( `X-OmniRoute-No-Cache: true` ile bypass)
 - **Bağımsızlık Talebi** — `Idempotency-Key` veya `X-Request-Id` başlığı aracılığıyla istekleri 5 saniye içinde tekilleştirir
 - **İlerleme Takibi** — `X-OmniRoute-Progress: true` başlığı aracılığıyla SSE `event: progress` olaylarını etkinleştirme
 
@@ -905,7 +914,7 @@ Harici oturum benzeşimi için (örneğin, ters proxy'lerin arkasındaki Claude 
 X-Session-Id: your-session-key
 ```
 
-OmniRoute ayrıca `x_session_id` kabul eder ve etkin oturum anahtarını `X-OmniRoute-Session-Id` döndürür.
+OmniRoute ayrıca `x_session_id` kabul eder ve etkili oturum anahtarını `X-OmniRoute-Session-Id` döndürür.
 
 Nginx kullanıyorsanız ve alt çizgi biçiminde başlıklar gönderiyorsanız şunları etkinleştirin:
 
@@ -1011,7 +1020,6 @@ OmniRoute sağlayıcı düzeyinde esnekliği beş bileşenle uygular:
    - **Temel Bekleme Süresi** — Yeniden denenebilir yukarı akış hataları için varsayılan bekleme süresi penceresi
    - **Yukarı Akış Yeniden Deneme İpuçlarını Kullan** — Sağlandığında yetkili `Retry-After` veya sıfırlama ipuçlarını onurlandırır
    - **Maksimum Geri Alma Adımları** — Tekrarlanan arızalar için maksimum üstel geri çekilme düzeyi
-
 3. **Sağlayıcı Devre Kesici** — Uçtan uca sağlayıcı hatalarını izler, yapılandırılmış uyarı eşiğinde performansı düşen bir sağlayıcıyı işaretler ve yapılandırılmış hata eşiğine ulaşıldığında kesiciyi açar:
    - **Bozunma Eşiği** — `DEGRADED` girmeden önce ardışık sağlayıcı hataları
    - **Arıza Eşiği** — `OPEN` girmeden önce ardışık sağlayıcı hataları
@@ -1029,7 +1037,7 @@ OmniRoute sağlayıcı düzeyinde esnekliği beş bileşenle uygular:
 
 5. **Hız Sınırı Otomatik Algılama** — Yukarı akış sağlayıcıları açık bekleme pencereleri döndürdüğünde, bu ipuçları, ayar etkinleştirildiğinde yerel bağlantı bekleme süresini geçersiz kılar.
 
-**Profesyonel İpucu:** Şunu kullanın:** Sağlık** Bir kesinti sonrasında canlı sağlayıcı kesicilerini incelemek ve sıfırlamak için sayfa. Dayanıklılık sayfası yalnızca yapılandırmayı değiştirir.
+**Profesyonel İpucu:** Kullanın** Sağlık** Bir kesinti sonrasında canlı sağlayıcı kesicilerini incelemek ve sıfırlamak için sayfa. Dayanıklılık sayfası yalnızca yapılandırmayı değiştirir.
 
 ---
 
@@ -1089,10 +1097,10 @@ General artık salt okunur günlük kaydını ve önbellek notlarını çoğaltm
 
 Şununla erişim:** Kontrol Paneli → Maliyetleri** .
 
-| Sekme             | Amaç                                                                                                                |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------- |
-| **Bütçe**         | daily/weekly/monthly bütçeleri ve gerçek zamanlı izleme ile API anahtarı başına harcama sınırlarını belirleyin      |
-| **Fiyatlandırma** | Sağlayıcı başına 1K input/output token başına — maliyeti model fiyatlandırma girişlerini görüntüleyin ve düzenleyin |
+| Sekme             | Amaç                                                                                                                  |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------- |
+| **Bütçe**         | daily/weekly/monthly bütçeleri ve gerçek zamanlı izleme ile API anahtarı başına harcama sınırlarını belirleyin        |
+| **Fiyatlandırma** | Sağlayıcı başına 1K input/output token başına — maliyetini model fiyatlandırma girişlerini görüntüleyin ve düzenleyin |
 
 ```bash
 # API: Set a budget
@@ -1138,7 +1146,7 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 
 **Metinden Konuşmaya (`POST /v1/audio/speech`)** sağlayıcılar:
 
-- `openai/` (tts-1, tts-1-hd)
+- `openai/` (OpenAI 2027-01-06'da konuşma modellerini kapatıyor)
 - `hyperbolic/`
 - `deepgram/` (Aura)
 - `nvidia/` (Saksağan TTS)
@@ -1170,11 +1178,11 @@ Kombinasyon başına dengelemeyi yapılandırın** Kontrol Paneli → Kombinasyo
 | **En Az Kullanılan**         | En az yeni isteğin bulunduğu modele yönlendirir (birleşik metrikleri kullanır) |
 | **Maliyet Optimize Edilmiş** | Mevcut en ucuz modele giden rotalar (fiyat tablosunu kullanır)                 |
 
-Genel kombo varsayılanları şurada ayarlanabilir:** Kontrol Paneli → Ayarları → Yönlendirme → Birleşik Varsayılanlar** . Birleşik hedef zaman aşımları, varsayılan olarak geçerli istek zaman aşımını devralır. Kullanmak** Hedef zaman aşımı (saniye)** kombo varsayılanlarında veya bireysel komboda yalnızca hedef başına daha kısa bir limitin daha hızlı geri dönüşü tetiklemesi gerektiğinde.
+Genel kombo varsayılanları şurada ayarlanabilir:** Kontrol Paneli → Ayarları → Yönlendirme → Birleşik Varsayılanlar** . Birleşik hedef zaman aşımları, varsayılan olarak geçerli istek zaman aşımını devralır. Kullanmak** Hedef zaman aşımı (saniye)** kombo varsayılanlarında veya bireysel komboda yalnızca hedef başına daha kısa bir sınırın daha hızlı geri dönüşü tetiklemesi gerektiğinde.
 
-Sıfır gecikmeli birleşik optimizasyonlar isteğe bağlıdır. Ayrılmak** Sıfır gecikmeli optimizasyonlar** bu gecikme özelliklerinin geri dönüş hedefleriyle yarışmasını, TTFT geçmişine dayalı hedefleri atlamasını veya geri dönüş isteklerini sıkıştırmasını önlemek için devre dışı bırakıldı; etkinleştirilmesi, yapılandırılmış korunmaya, tahmine dayalı TTFT atlamalarına ve routing/request doğruluğunu daha düşük kuyruk gecikmesi karşılığında değiştirmek için proaktif geri dönüş sıkıştırmasına olanak tanır.
+Sıfır gecikmeli birleşik optimizasyonlar isteğe bağlıdır. Ayrılmak** Sıfır gecikmeli optimizasyonlar** bu gecikme özelliklerinin geri dönüş hedefleriyle yarışmasını, TTFT geçmişine dayalı hedefleri atlamasını veya geri dönüş isteklerini sıkıştırmasını önlemek için devre dışı bırakıldı; etkinleştirilmesi, yapılandırılmış riskten korunma, tahmine dayalı TTFT atlamaları ve routing/request doğruluğunu daha düşük kuyruk gecikmesi karşılığında değiştirmek için proaktif geri dönüş sıkıştırmasına olanak tanır.
 
-Devre dışı bırakmak** Akıl yürütme belirteci arabelleği** yukarı akış sağlayıcıları katı `max_tokens` / `maxOutputTokens` sınırlarına ihtiyaç duyduğunda. Etkinleştirildiğinde, birleşik yönlendirme yalnızca bilinen çıkış sınırına sahip modeller için akıl yürütme modeli boşluğunu ekler ve güvenli ara belleğe alınmış değer bu sınırı aştığında istemci belirteci sınırını değiştirmeden bırakır. İstemci limiti zaten bilinen bir limitin üzerindeyse OmniRoute, yukarı akış isteğini göndermeden önce limiti bu limite sıkıştırır.
+Devre dışı bırakmak** Akıl yürütme belirteci arabelleği** yukarı akış sağlayıcıları katı `max_tokens` / `maxOutputTokens` sınırlarına ihtiyaç duyduğunda. Etkinleştirildiğinde, birleşik yönlendirme yalnızca bilinen çıkış sınırına sahip modeller için akıl yürütme modeli boşluğunu ekler ve güvenli ara belleğe alınmış değer bu sınırı aştığında istemci belirteci sınırını değiştirmeden bırakır. İstemci sınırı zaten bilinen bir sınırın üzerindeyse OmniRoute, yukarı akış isteğini göndermeden önce bunu bu sınıra sıkıştırır.
 
 ---
 
@@ -1182,32 +1190,32 @@ Devre dışı bırakmak** Akıl yürütme belirteci arabelleği** yukarı akış
 
 Şununla erişim:** Kontrol Paneli → Sağlık** . 6 kartla gerçek zamanlı sistem sağlığına genel bakış:
 
-| Kart                    | Ne Gösteriyor?                                                         |
-| ----------------------- | ---------------------------------------------------------------------- |
-| **Sistem Durumu**       | Çalışma süresi, sürüm, bellek kullanımı, veri dizini                   |
-| **Sağlayıcı Sağlığı**   | Genel sağlayıcı devre kesici çalışma zamanı durumu                     |
-| **Hız Limitleri**       | Hesap başına aktif bağlantı bekleme süreleri ve kalan süre             |
-| **Aktif Kilitlemeler**  | Etkin model kapsamlı kilitlemeler ve geçici hariç tutmalar             |
-| **İmza Önbelleği**      | Tekilleştirme önbellek istatistikleri (etkin anahtarlar, isabet oranı) |
-| **Gecikme Telemetrisi** | Sağlayıcı başına p50/p95/p99 gecikme toplamı                           |
+| Kart                    | Ne Gösteriyor?                                                              |
+| ----------------------- | --------------------------------------------------------------------------- |
+| **Sistem Durumu**       | Çalışma süresi, sürüm, bellek kullanımı, veri dizini                        |
+| **Sağlayıcı Sağlığı**   | Genel sağlayıcı devre kesici çalışma zamanı durumu                          |
+| **Hız Limitleri**       | Hesap başına aktif bağlantı bekleme süreleri ve kalan süre                  |
+| **Aktif Kilitlemeler**  | Etkin model kapsamlı kilitlemeler ve geçici hariç tutmalar                  |
+| **İmza Önbelleği**      | Veri tekilleştirme önbellek istatistikleri (etkin anahtarlar, isabet oranı) |
+| **Gecikme Telemetrisi** | Sağlayıcı başına p50/p95/p99 gecikme toplamı                                |
 
 **Profesyonel İpucu:** Sağlık sayfası her 10 saniyede bir otomatik olarak yenilenir. Hangi sağlayıcıların sorun yaşadığını belirlemek için devre kesici kartını kullanın.
 
 ---
 
-## 🤖 Otomatik Yönlendirme (Sıfır yapılandırma)
+## 🤖 Otomatik Yönlendirme (Sıfır Yapılandırma)
 
-OmniRoute, bağlı tüm sağlayıcılar arasından her istek için en iyi modeli seçen **puan odaklı bir otomatik yönlendiriciyle** birlikte gelir — yönetilmesi gereken bir kombinasyon yoktur. İsteği `auto/*` öneklerinden biriyle göndermeniz yeterlidir; OmniRoute gecikme süresi, maliyet, başarı oranı, bağlam uyumu, modelin göreve uygunluğu, son hatalar, kota ve devre kesici durumuna göre adayları puanlayarak anında sanal bir kombinasyon oluşturur.
+OmniRoute şununla birlikte gönderilir:** puan odaklı otomatik yönlendirici** bu, her bağlı sağlayıcıdaki her istek için en iyi modeli seçer — sürdürülmesi gereken bir kombinasyon yoktur. İsteği `auto/*` öneklerinden biriyle göndermeniz yeterlidir; OmniRoute anında sanal bir kombinasyon oluşturarak adayları gecikme, maliyet, başarı oranı, bağlam uyumu, göreve göre model uygunluğu, son arızalar, kota ve devre kesici durumuna göre puanlayacaktır.
 
-| Önek           | Optimizasyon hedefi                                                                                    |
-| -------------- | ------------------------------------------------------------------------------------------------------ |
-| `auto`         | Dengeli varsayılan (gecikme × maliyet × başarı oranı)                                                  |
-| `auto/coding`  | Kodlama görevleri: Claude, GPT-5, GLM, Kimi, Qwen Coder ve DeepSeek kodlama modellerini tercih eder    |
-| `auto/cheap`   | En düşük $/token, daha yüksek gecikmeyi kabul eder                                                     |
-| `auto/fast`    | En düşük gecikme, maliyeti dikkate almaz                                                               |
-| `auto/offline` | Yalnızca yerel sağlayıcılar (Ollama, vLLM, llama.cpp) — ağdan yalıtılmış kurulumlar için kullanışlıdır |
-| `auto/smart`   | Öncelik akıl yürütme kalitesindedir (Opus, GPT-5 xhigh, R1, GLM 5.1 reasoning)                         |
-| `auto/lkgp`    | "Bilinen Son İyi Sağlayıcı" — son başarılı sağlayıcıya sabitlenir, ardından kurallara geri döner       |
+| Önek           | Şunun için optimize eder:                                                                                                                  |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `auto`         | Dengeli varsayılan (gecikme × maliyeti × başarı oranı)                                                                                     |
+| `auto/coding`  | Kodlama görevleri: Claude, GPT-5, GLM, Kimi, Qwen Coder, DeepSeek coder'ları tercih eder                                                   |
+| `auto/cheap`   | En düşük $/token, daha yüksek gecikmeyi kabul eder                                                                                         |
+| `auto/fast`    | En düşük gecikme süresi, maliyeti göz ardı eder                                                                                            |
+| `auto/offline` | Kotayı ve oran sınırı boşluğunu (`offline-friendly` paketi) destekler. Yalnızca yerel değil: istekler hâlâ bağlı sağlayıcılarınıza gidiyor |
+| `auto/smart`   | Önce muhakeme kalitesi (Opus, GPT-5 xhigh, R1, GLM 5.1 muhakeme)                                                                           |
+| `auto/lkgp`    | "Bilinen Son İyi Sağlayıcı" —, son başarılı sağlayıcıya sabitlenir ve ardından kurallara geri döner                                        |
 
 Örnek:
 
@@ -1222,7 +1230,7 @@ curl -X POST http://localhost:20128/v1/chat/completions \
   }'
 ```
 
-Otomatik yönlendirici; puanlama ağırlıklarının nasıl ayarlanacağı, sağlayıcıların nasıl kara listeye alınacağı ve yönlendirme kararlarının **Dashboard → Auto Combo** bölümünde nasıl inceleneceği dâhil olmak üzere [AUTO-COMBO.md](../routing/AUTO-COMBO.md) dosyasında ayrıntılı olarak açıklanmaktadır.
+Otomatik yönlendirici, puanlama ağırlıklarının nasıl ayarlanacağı, sağlayıcıların kara listeye alınması ve yönlendirme kararlarının nasıl denetleneceği dahil olmak üzere [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — tam olarak açıklanmaktadır.** Kontrol Paneli → Otomatik Kombinasyon** .
 
 ---
 

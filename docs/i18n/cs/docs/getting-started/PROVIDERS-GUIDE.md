@@ -26,6 +26,23 @@ Představte si poskytovatele jako **mobilního operátora**. Stejně jako k tele
 Obecné pokyny k nastavení, omezení, řešení problémů a pokyny k ověřování specifické pro jednotlivé poskytovatele najdete v dokumentu **[WEB-COOKIE-GUIDE.md](./WEB-COOKIE-GUIDE.md)**.
 ---
 
+## kompatibilita Kimi API
+
+Otevřená platforma Moonshot API používá poskytovatele ID a předponu modelu `kimi`, například `kimi/k3`. Stávající požadavky `moonshot/...` stále fungují. Kimi Code, Kimi Code API-key a Kimi Web zůstávají oddělené integrace.
+
+Připojení klíče API kódu Kimi a kódu Kimi mohou také používat koncový bod odpovědí Kimi. Upravte připojení a nastavte** protokol API** na** Odpovědi kompatibilní** . Připojení bez této volby si ponechají svůj aktuální protokol.
+
+Při upgradu zachová migrace `20261115232030_canonical_kimi_provider` připojení IDs, pověření a vlastní základní URLs a zároveň sloučí uložená nastavení poskytovatele API, cíle směrování, pravidla přístupu a rozpočty poskytovatelů. Historické využití a protokoly hovorů uchovávají svá zaznamenaná jména. Explicitní nastavení Kimi vyhrávají běžné konflikty; ruční přepisy modelu si zachovávají prioritu. Rozpočty tokenů poskytovatele si zachovávají utracené využití a přísnější povolený limit. Zásady tokenů modelu nezávisle uchovávají přesné řetězce rozsahu, IDs, caps, plány, čítače a resetované protokoly. Nekompatibilní povolené plány resetování poskytovatele, konfliktní okna aktivních kvót Kimi nebo konflikt selektoru Chaos, který by rozšířil výběr účtu, atomicky zastaví migraci; vyřešit tyto konflikty před dalším pokusem o upgrade. Nečitelné dědictví JSON zůstává zachováno. Uložené přepsání chaosu pojmenované `kimi` nebo `moonshot` také zastaví migraci, když připojení ID odpovídá tomuto názvu a jiné připojení před upgradem používá stejný nezpracovaný název poskytovatele, včetně zakázaných přepsání a neaktivních připojení; před dalším pokusem přejmenujte kolidující připojení nebo vyřešte přepsání.
+
+Zjišťování modelu používá základní URL vybraného připojení, včetně koncových bodů CN. Jak streamoví, tak nonstreamoví klienti používají upstream SSE; nonstreamoví klienti přijímají JSON ve vyrovnávací paměti.
+
+## Poskytovatelé používají předponu
+
+Tito poskytovatelé používají připojení klíčem API a jejich modely chatu potřebují předponu poskytovatele:
+
+- **LunaRoute** (`lunaroute/` nebo `lr/`) pokrývá chat, odpovědi, zprávy, vkládání, přehodnocení, přepis zvuku, generování obrázků a úpravy obrázků pomocí jedné klávesy. Například `lunaroute/glm-5.3-flash` funguje na `/v1/chat/completions`. Úpravy obrázků akceptují až 4 referenční obrázky. Její rozhodovací modely jsou uvedeny v části [Typovaná rozhodnutí](../reference/API_REFERENCE.md#typed-decisions).
+- **ScaleDown** (`scaledown/`) nabízí `scaledown/summarize` a `scaledown/extract` na `/v1/chat/completions`.
+
 ## Rychlý start: Připojte svého prvního poskytovatele
 
 ### Volitelné nastavení bezplatných poskytovatelů při prvním spuštění

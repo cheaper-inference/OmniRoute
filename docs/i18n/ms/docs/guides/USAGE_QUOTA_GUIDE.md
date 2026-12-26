@@ -153,66 +153,66 @@ Bagi model tanpa data harga, OmniRoute akan **menganggarkan kos** menggunakan ka
 
 ## Pengagregatan Julat Tarikh
 
-Modul `usageAnalytics.ts` mengira widget papan pemuka daripada data penggunaan mentah. Modul ini menyokong 7 julat masa:
+Modul `usageAnalytics.ts` mengira widget papan pemuka daripada data penggunaan mentah. Ia menyokong 7 julat masa:
 
-| Julat    | Tempoh                         | Kes penggunaan                     |
-| -------- | ------------------------------ | ---------------------------------- |
-| `1d`     | 24 jam terakhir                | Pengesanan lonjakan kos setiap jam |
-| `7d`     | 7 hari terakhir                | Semakan mingguan                   |
-| `30d`    | 30 hari terakhir               | Pengebilan bulanan                 |
-| `90d`    | 90 hari terakhir               | Analisis suku tahunan              |
-| `ytd`    | Sejak 1 Jan tahun semasa       | Penjejakan belanjawan tahunan      |
-| `all`    | Sepanjang masa                 | Statistik sepanjang hayat          |
-| `custom` | Mula/tamat ditentukan pengguna | Audit, pertanyaan ad hoc           |
+| Julat    | Tingkap                             | Kes guna                           |
+| -------- | ----------------------------------- | ---------------------------------- |
+| `1d`     | 24 jam terakhir                     | Pengesanan lonjakan kos setiap jam |
+| `7d`     | 7 hari lepas                        | Semakan mingguan                   |
+| `30d`    | 30 hari lepas                       | Bil bulanan                        |
+| `90d`    | 90 hari lepas                       | Analisis suku tahunan              |
+| `ytd`    | Sejak 1 Jan tahun semasa            | Penjejakan belanjawan tahunan      |
+| `all`    | Sepanjang masa                      | Statistik seumur hidup             |
+| `custom` | start/end yang ditakrifkan pengguna | Audit, pertanyaan ad-hoc           |
 
-### Widget Papan Pemuka yang Dikira
+### Widget Papan Pemuka Dikira
 
-Untuk sebarang julat tarikh, lapisan analitik mengira:
+Untuk sebarang julat tarikh, lapisan analitis mengira:
 
-| Widget                 | Perihalan                                                                |
-| ---------------------- | ------------------------------------------------------------------------ |
-| **Kad ringkasan**      | Jumlah permintaan, jumlah kos, jumlah token, kadar kejayaan              |
-| **Carta trend harian** | Kos + token sehari, disusun bertindan mengikut model                     |
-| **Peta haba aktiviti** | Grid jam dalam sehari × hari dalam seminggu, warna = bilangan permintaan |
-| **Pecahan model**      | Carta pai kos mengikut model                                             |
-| **Pecahan penyedia**   | Carta bar permintaan mengikut penyedia                                   |
-| **Kunci API teratas**  | Jadual 10 kunci teratas mengikut kos                                     |
-| **Analisis ralat**     | Kadar ralat mengikut masa, kelas ralat teratas                           |
+| Widget                  | Penerangan                                                  |
+| ----------------------- | ----------------------------------------------------------- |
+| **Kad ringkasan**       | Jumlah permintaan, jumlah kos, jumlah token, kadar kejayaan |
+| **Carta trend harian**  | Kos token + setiap hari, disusun mengikut model             |
+| **Peta haba aktiviti**  | Grid hari × hari minggu, kiraan permintaan = warna          |
+| **Pecahan model**       | Carta pai kos mengikut model                                |
+| **Pecahan pembekal**    | Carta bar permintaan oleh pembekal                          |
+| **Kekunci API teratas** | Jadual 10 kunci teratas mengikut kos                        |
+| **Analisis ralat**      | Kadar ralat dari semasa ke semasa, kelas ralat teratas      |
 
-### Akses Secara Pengaturcaraan
+### Akses Terprogram
 
 ````ts
 import { computeAnalytics } from "@/lib/usageAnalytics";
 
 const analytics = await computeAnalytics(
-  history,              // rekod sejarah penggunaan
-  "7d",                 // julat masa: "1d" | "7d" | "30d" | "90d" | "ytd" | "all" | "custom"
-  connectionMap,        // peta sambungan penyedia (connectionId → nama akaun)
+  history,              // usage history records
+  "7d",                 // time range: "1d" | "7d" | "30d" | "90d" | "ytd" | "all" | "custom"
+  connectionMap,        // provider connection map (connectionId → account name)
   {
-    startDate: "2025-01-01",  // pilihan: untuk julat "custom"
-    endDate: "2025-06-01",   // pilihan: untuk julat "custom"
+    startDate: "2025-01-01",  // optional: for "custom" range
+    endDate: "2025-06-01",   // optional: for "custom" range
   }
 );
 
-console.log(analytics.summary.totalCost);   // 12.34 (sen)
+console.log(analytics.summary.totalCost);   // 12.34 (cents)
 console.log(analytics.byModel[0]);           // { model, cost, requests, promptTokens, completionTokens }
 
 ---
 
-## Penguatkuasaan Kuota
+## Quota Enforcement
 
-Kuota bagi setiap kunci API dikuatkuasakan di dua tempat:
+Per-API-key quota is enforced in two places:
 
-1. **Had lembut** (`quotaWarnAt`): amaran papan pemuka apabila penggunaan melebihi ambang
-2. **Had keras** (`quotaLimit`): permintaan ditolak dengan HTTP 429 apabila had dilepasi
+1. **Soft limit** (`quotaWarnAt`): dashboard warning when usage exceeds threshold
+2. **Hard limit** (`quotaLimit`): request rejected with HTTP 429 when exceeded
 
-### Konfigurasi
+### Configuration
 
 ```ts
-// Bagi setiap kunci API
+// Per API key
 await updateApiKey(keyId, {
-  quotaWarnAt: 5_00,    // $5.00 — paparkan amaran
-  quotaLimit: 10_00,    // $10.00 — hentian mutlak
+  quotaWarnAt: 5_00,    // $5.00 — show warning
+  quotaLimit: 10_00,    // $10.00 — hard stop
   quotaWindow: "month", // "day" | "week" | "month" | "all"
 });
 ````
@@ -220,36 +220,67 @@ await updateApiKey(keyId, {
 ### Aliran Penguatkuasaan
 
 ```
-Permintaan ──▶ quotaCheck()
+Request ──▶ quotaCheck()
               │
-              ├── Dalam had?  ──▶ benarkan
+              ├── Within limit?  ──▶ allow
               │
-              └── Melebihi had?  ──▶ 429 Too Many Requests
-                                   dengan pengepala Retry-After
+              └── Over limit?  ──▶ 429 Too Many Requests
+                                   with Retry-After header
 ```
 
-### Petikan Keadaan Kuota
+### Gambar Kuota
 
-Jadual `quotaSnapshots` menyimpan **keadaan kuota terdahulu** untuk analisis trend:
+kedai meja `quotaSnapshots`** keadaan kuota sejarah** untuk analisis trend:
 
-| Medan | Perihalan |
+| Padang | Penerangan |
 | ----------- | -------------------------------- | ------ | ------- |
-| `apiKeyId` | Kunci yang dijejaki |
-| `window` | "day" | "week" | "month" |
-| `used` | Kos yang digunakan dalam tempoh ini (sen) |
+| `apiKeyId` | Kunci sedang dikesan |
+| `window` | "hari" | "minggu" | "bulan" |
+| `used` | Kos yang digunakan dalam tetingkap ini (sen) |
 | `limit` | Had (sen) |
-| `resetAt` | Masa tempoh ditetapkan semula |
-| `createdAt` | Masa petikan keadaan diambil |
+| `resetAt` | Apabila tetingkap ditetapkan semula |
+| `createdAt` | Apabila syot kilat diambil |
 
-Petikan keadaan diambil **pada setiap permintaan** yang menggunakan kos > 0, dan digunakan untuk:
+Syot kilat diambil** atas setiap permintaan** yang menggunakan kos > 0, dan digunakan untuk:
 
-- Memaparkan bar kemajuan kuota pada papan pemuka
-- Menunjukkan carta trend kuota 30 hari
-- Mencetuskan amaran apabila penggunaan menghampiri had
+- Paparkan bar kemajuan kuota dalam papan pemuka
+- Tunjukkan carta arah aliran kuota 30 hari
+- Cetuskan makluman apabila penggunaan menghampiri had
 
 ---
 
-## API REST
+## kuota Pelan Token SenseNova
+
+Baki Pelan Token SenseNova hanya didedahkan oleh konsol SenseNova, yang menolak kunci API inferens. Untuk membacanya, OmniRoute memerlukan token muat semula daripada log masuk konsol (`signin.sensecore.cn`) yang disimpan pada sambungan. Tanpa satu, tiada kuota ditunjukkan untuk sambungan.
+
+**Sambungan yang mana:** pembekal `sensenova` terbina dalam dan sambungan tersuai serasi OpenAI atau Anthropic yang hos `providerSpecificData.baseUrl` ialah `token.sensenova.cn` (`open-sse/services/usage/sensenovaTokenPlan.ts`).
+
+**Menyimpan token:** tiada medan papan pemuka untuknya. Tuliskannya melalui sambungan pembekal API, yang memerlukan pengesahan pengurusan ( [MANAGEMENT-AUTH.md](./MANAGEMENT-AUTH.md) ) dan menggabungkan `providerSpecificData` dengan kunci yang telah disimpan:
+
+```bash
+curl -X PUT http://localhost:20128/api/providers/<connection-id> \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer oma_live_<write-or-admin-token>" \
+  -d '{"providerSpecificData": {"sensenovaRefreshToken": "<console refresh token>"}}'
+```
+
+`sensenovaRefreshToken` dan `sensenovaAccessToken` disenaraikan dalam `PROVIDER_SPECIFIC_SECRET_FIELDS` (`src/lib/db/providers/providerSpecificDataSecrets.ts`), jadi ia disulitkan semasa rehat dan dilucutkan daripada respons API pembekal.
+
+**Apa yang berlaku seterusnya** (`open-sse/services/sensenovaQuotaFetcher.ts`):
+
+- Pembaca kuota menukar token muat semula di `https://signin.sensecore.cn/oauth2/token` untuk token akses konsol (kira-kira 3 jam, atau `expires_in` konsol itu kembali) dan menulis `sensenovaRefreshToken`, `sensenovaAccessToken` dan `sensenovaAccessTokenExpiresAt` yang diputar kembali ke sambungan.
+- Konsol memutarkan token muat semula pada setiap pertukaran dan membatalkan yang sebelumnya, jadi jangan simpan token yang sama pada dua sambungan atau dua tika OmniRoute.
+- Baki datang dari `https://platform.sensenova.cn/lite/console/v1/tokenplan/pool-usage`; kumpulan lalai akaun dilaporkan sebagai dua tetingkap, `5h` dan `7d`.
+
+---
+
+## kuota pelan OpenAdapter
+
+sambungan OpenAdapter menunjukkan kuota rancangan mereka masuk** Penggunaan Had Pembekal →** , baca dari `https://api.openadapter.in/v1/usage` dengan kekunci API yang sama seperti sembang (`open-sse/services/usage/openadapter.ts`). OpenAdapter melaporkan peratusan, bukan kiraan permintaan, untuk empat tetingkap: 5 jam, harian, mingguan dan bulanan. Tetingkap harian dipaparkan sahaja dan tidak pernah mengeluarkan akaun daripada penghalaan. Sambungan dengan URL asas tersuai pada hos lain tidak menunjukkan kuota, kerana kuncinya tidak pernah dihantar ke OpenAdapter.
+
+---
+
+## REST API
 
 ### Senaraikan Rekod Penggunaan
 
@@ -259,7 +290,7 @@ GET /api/usage?apiKeyId=key-123&range=30d
 GET /api/usage?provider=openai&range=1d
 ```
 
-Respons:
+jawapan:
 
 ```json
 {
@@ -283,13 +314,13 @@ Respons:
 }
 ```
 
-### Dapatkan Ringkasan Analitik
+### Dapatkan Ringkasan Analitis
 
 ```bash
 GET /api/usage/analytics?range=7d&groupBy=model
 ```
 
-Respons:
+jawapan:
 
 ```json
 {
@@ -311,26 +342,26 @@ Respons:
 }
 ```
 
-### Kueri Analitik Penggunaan
+### Analitis Penggunaan Pertanyaan
 
-Data penggunaan diakses melalui papan pemuka atau alat MCP, bukan melalui titik akhir eksport REST secara langsung. Analitik yang tersedia:
+Data penggunaan diakses melalui papan pemuka atau alat MCP, bukan titik akhir eksport REST langsung. Analitis yang tersedia:
 
-- **`/api/usage/analytics`** — metrik penggunaan teragregat (dikumpulkan mengikut model, penyedia, kunci)
-- **`/api/usage/quota`** — status kuota semasa bagi setiap kunci API
-- **`/api/usage/history`** — log sejarah permintaan
+- **`/api/usage/analytics`** metrik penggunaan agregat — (kumpulan mengikut model, pembekal, kunci)
+- **`/api/usage/quota`** status kuota semasa — setiap kunci API
+- **`/api/usage/history`** log sejarah permintaan —
 
 ---
 
-## Alat MCP
+## MCP Alat
 
-Dua alat MCP menyediakan data penggunaan kepada ejen (lihat `open-sse/mcp-server/tools/`):
+Dua alat MCP mendedahkan data penggunaan kepada ejen (lihat `open-sse/mcp-server/tools/`):
 
-| Alat                    | Penerangan                                                  |
+| alat                    | Penerangan                                                  |
 | ----------------------- | ----------------------------------------------------------- |
-| `omniroute_cost_report` | Menjana laporan kos bagi setiap kunci untuk tempoh tertentu |
+| `omniroute_cost_report` | Menghasilkan laporan kos setiap kunci untuk tempoh tertentu |
 | `omniroute_check_quota` | Mengembalikan status kuota semasa untuk kunci API           |
 
-Contoh panggilan ejen:
+Contoh permohonan ejen:
 
 ```json
 {
@@ -343,65 +374,68 @@ Contoh panggilan ejen:
 
 ## Pengekalan dan Pembersihan
 
-Data penggunaan bertambah ~1-10KB bagi setiap permintaan. Pada skala besar, jumlah ini boleh menjadi ketara.
+Data penggunaan meningkat ~ 1-10KB setiap permintaan. Pada skala, ini boleh menjadi penting.
 
 ### Tetapan Pengekalan
 
 Pengekalan sejarah penggunaan dikonfigurasikan melalui Tetapan Pangkalan Data dalam UI atau melalui `/api/settings/database`.
 
-Secara lalai, sejarah penggunaan dikekalkan selama **90 hari**.
+Secara lalai, sejarah penggunaan dikekalkan untuk** 90 hari** .
+
+Gambar kuota pembekal disapu secara berasingan, dengan potongan terbina dalam selama 90 hari. Nilai yang disimpan menggantikannya:** Syot Kilat Kuota (hari)** dalam Tetapan Pangkalan Data menerima 1 hingga 365, dan `retention.quotaSnapshots` dalam API menerima 1 hingga 3650. Sebarang simpanan pada halaman papan pemuka itu juga menyimpan nilai yang ditunjukkan dalam medan.
 
 ### Pembersihan
 
 Rekod lama dibersihkan oleh `src/lib/db/cleanup.ts`:
 
 - Dicetuskan oleh proses cron latar belakang
-- Memadamkan rekod daripada `usage_history` yang lebih lama daripada tempoh pengekalan yang dikonfigurasikan dalam tetapan `usageHistory`
+- Memadamkan rekod daripada `usage_history` yang lebih lama daripada tetapan pengekalan `usageHistory` yang dikonfigurasikan
+- Mengekalkan baris yang berjalan setiap kekunci had USD mingguan atau had token input/output masih dikira, walaupun apabila tetapan pengekalan lebih pendek daripada tetingkap had itu
 
 ### Anggaran Storan
 
-| Kadar permintaan        | Storan 30 hari | Storan 90 hari |
-| ----------------------- | -------------- | -------------- |
-| 100 permintaan/hari     | ~3MB           | ~9MB           |
-| 1,000 permintaan/hari   | ~30MB          | ~90MB          |
-| 10,000 permintaan/hari  | ~300MB         | ~900MB         |
-| 100,000 permintaan/hari | ~3GB           | ~9GB           |
+| Kadar permintaan | Penyimpanan 30 hari | Penyimpanan 90 hari |
+| ---------------- | ------------------- | ------------------- |
+| 100 req/day      | ~ 3MB               | ~ 9MB               |
+| 1,000 req/day    | ~ 30MB              | ~ 90MB              |
+| 10,000 req/day   | ~ 300MB             | ~ 900MB             |
+| 100,000 req/day  | ~ 3GB               | ~ 9GB               |
 
 Untuk trafik yang sangat tinggi, pertimbangkan:
 
-- Memendekkan tempoh pengekalan melalui Tetapan Pangkalan Data
-- Menggunakan `aggregated_metrics` dan bukannya rekod mentah (hanya untuk analitik)
+- Mengurangkan tempoh pengekalan melalui Tetapan Pangkalan Data
+- Menggunakan `aggregated_metrics` dan bukannya rekod mentah (hanya untuk analitis)
 
 ---
 
 ## Petua Pengoptimuman Kos
 
-### 1. Gunakan Model yang Sesuai
+### 1. Gunakan Model yang Betul
 
 ```bash
-# Jawapan ringkas — gunakan yang murah + pantas
+# Quick answer — use cheap + fast
 curl -d '{"model":"auto/fast","messages":[...]}'
 
-# Tugas kompleks — utamakan kualiti
+# Complex task — use quality
 curl -d '{"model":"auto/smart","messages":[...]}'
 ```
 
-### 2. Dayakan Cache
+### 2. Dayakan Caching
 
-Cache prom Anthropic menjimatkan **90% bagi konteks berulang**:
+Anthropic prompt caching menyimpan** 90% pada konteks berulang** :
 
 ```ts
-// Cache berfungsi secara automatik — hanya sertakan prom sistem panjang yang sama
+// The caching is automatic — just include the same large system prompt
 const response = await openai.chat({
   model: "claude-sonnet-4-5",
-  system: longSystemPrompt, // Akan dicache secara automatik
+  system: longSystemPrompt, // Will be cached automatically
   messages: [{ role: "user", content: "..." }],
 });
 ```
 
-### 3. Gunakan Pemampatan
+### 3. Gunakan Mampatan
 
-Pemampatan RTK + Caveman menjimatkan **15-95% bagi sesi yang banyak menggunakan alat**:
+RTK + Caveman mampatan menjimatkan** 15-95% pada sesi alat berat** :
 
 ```ts
 const config = {
@@ -412,17 +446,17 @@ const config = {
 };
 ```
 
-### 4. Tetapkan Kuota bagi Setiap Kunci
+### 4. Tetapkan Kuota Setiap Kunci
 
-Sentiasa tetapkan `quotaLimit` untuk mengelakkan kos yang tidak terkawal:
+Sentiasa tetapkan `quotaLimit` untuk mengelakkan kos lari:
 
 ```ts
-await updateApiKey(keyId, { quotaLimit: 10_00 }); // Had $10/bulan
+await updateApiKey(keyId, { quotaLimit: 10_00 }); // $10/month cap
 ```
 
-### 5. Audit Pengguna Terbesar
+### 5. Audit Pengguna Teratas
 
-Gunakan papan pemuka atau **`/api/usage/analytics`** untuk mengumpulkan mengikut kunci API dan mengisih mengikut kos:
+Gunakan papan pemuka atau**`/api/usage/analytics`** untuk mengumpulkan mengikut kunci API dan mengisih mengikut kos:
 
 ```bash
 GET /api/usage/analytics?groupBy=apiKey
@@ -430,32 +464,32 @@ GET /api/usage/analytics?groupBy=apiKey
 
 ---
 
-## Penyelesaian Masalah
+## Menyelesaikan masalah
 
-### "Kos lebih tinggi daripada yang dijangkakan"
+### "Kos lebih tinggi daripada jangkaan"
 
-1. Semak **`/api/usage/analytics?groupBy=model`** — cari model yang mahal
-2. Semak **`/api/usage/analytics?groupBy=apiKey`** — cari pengguna dengan penggunaan tinggi
-3. Pastikan data harga adalah terkini: `POST /api/pricing/sync`
+1. Semak**`/api/usage/analytics?groupBy=model`** — cari model mahal
+2. Semak**`/api/usage/analytics?groupBy=apiKey`** — cari pengguna berat
+3. Sahkan data harga adalah terkini: `POST /api/pricing/sync`
 
-### "Rekod tiada"
+### "Rekod hilang"
 
 - Semak tetapan pengekalan DB di bawah Papan Pemuka → Pangkalan Data → Pembersihan — rekod lama dipadamkan oleh tugas pembersihan berkala (`src/lib/db/cleanup.ts`)
-- Semak ralat dalam `src/lib/db/usage*.ts` — kegagalan penulisan DB dilog tetapi tidak dipaparkan
-- Pastikan permintaan benar-benar sampai ke `chatCore` — semak penghalaan kombo
+- Semak ralat dalam `src/lib/db/usage*.ts` — DB menulis kegagalan dilog tetapi tidak muncul
+- Sahkan permintaan benar-benar mencapai `chatCore` — semak penghalaan kombo
 
-### "Kuota tidak dikuatkuasakan"
+### "Kuota tidak menguatkuasakan"
 
-- Semak tetapan `quotaLimit` kunci tersebut
-- Pastikan `quotaWindow` ditetapkan dengan betul
-- Cari rekod `quotaSnapshots` — rekod ini sepatutnya dicipta pada setiap permintaan
+- Semak tetapan `quotaLimit` kunci
+- Sahkan `quotaWindow` ditetapkan dengan betul
+- Cari rekod `quotaSnapshots` — ia harus dibuat pada setiap permintaan
 
 ---
 
 ## Lihat Juga
 
 - [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md) — Skema untuk jadual penggunaan
-- [ENVIRONMENT.md](../reference/ENVIRONMENT.md#18-pricing-sync) — pemboleh ubah persekitaran penyegerakan harga
-- [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — Cara `auto/fast`, `auto/cheap` mengurangkan kos
-- [API_REFERENCE.md](../reference/API_REFERENCE.md) — Rujukan lengkap `/api/usage/*`
+- [ENVIRONMENT.md](../reference/ENVIRONMENT.md#18-pricing-sync) — penyegerakan harga env vars
+- [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — Bagaimana `auto/fast`, `auto/cheap` mengurangkan kos
+- [API_REFERENCE.md](../reference/API_REFERENCE.md) — `/api/usage/*` penuh
 - Sumber: `open-sse/services/usage.ts`, `src/lib/usageAnalytics.ts`, `src/lib/db/usage*.ts`

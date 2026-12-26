@@ -113,7 +113,7 @@ Dưới ngưỡng mà nhà cung cấp** không** được coi là làm mát; m�
 
 **Nội dung phát trực tuyến không làm mát tài khoản.** Khi cơ quan giám sát gian hàng nội dung (`open-sse/utils/streamHandler.ts`) từ bỏ một luồng không gửi đầu ra mô hình kịp thời, `markAccountUnavailable()` ghi lại lỗi trên kết nối nhưng không đặt thời gian hồi chiêu: gian hàng thuộc về yêu cầu đó, thường là một lượt lý luận dài chưa có đầu ra. Người vận hành có thể chọn tham gia lại bằng `resilienceSettings.streamStallCooldown.enabled` ( `false` mặc định).
 
-**Tín hiệu độ trễ chọn tham gia để chọn tài khoản `p2c`.** Mỗi lần thử được gửi đi sẽ ghi lại thời gian đến byte đầu tiên và kết quả trên mỗi kết nối (và trên mỗi mô hình + kết nối) trong một cửa sổ cuộn trong bộ nhớ: 20 mẫu cuối cùng trong vòng 15 phút (`open-sse/services/connectionLatencyTracker.ts`, được ghi từ `safeLogEvents()` trong `src/sse/handlers/chatHelpers.ts`). Khi `resilienceSettings.p2cLatency.weight` ở trên `0` (phạm vi 0-20, `0` = mặc định tắt), `compareP2CConnections()` trong `src/sse/services/auth.ts` sẽ cộng tổng điểm `weight` cho mỗi ứng cử viên của cặp. Một nửa trong số đó đến từ độ trễ so với ứng cử viên nhanh hơn (chậm gấp đôi chiếm toàn bộ một nửa) và một nửa đến từ tỷ lệ lỗi cuộn. Thuật ngữ này chỉ áp dụng khi cả hai ứng viên có ít nhất 3 mẫu, do đó, các tài khoản mới không bị phạt và mức trần của nó vẫn nằm dưới mức phạt bị chặn và hết hạn ngạch. Nó không bổ sung mạch điện riêng: các tài khoản bị lỗi vẫn được xử lý bởi các lớp thời gian hồi chiêu, khóa và ngắt. Đặt nó với `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }`.
+**Tín hiệu độ trễ chọn tham gia để chọn tài khoản `p2c`.** Mỗi lần thử được gửi đi sẽ ghi lại thời gian đến byte đầu tiên và kết quả trên mỗi kết nối (và trên mỗi mô hình + kết nối) trong một cửa sổ cuộn trong bộ nhớ: 20 mẫu cuối cùng trong vòng 15 phút (`open-sse/services/connectionLatencyTracker.ts`, được ghi từ `safeLogEvents()` trong `src/sse/handlers/chatHelpers.ts`). Khi `resilienceSettings.p2cLatency.weight` ở trên `0` (phạm vi 0-20, `0` = mặc định tắt), `compareP2CConnections()` trong `src/sse/services/auth.ts` sẽ cộng tổng điểm `weight` cho mỗi ứng cử viên của cặp. Một nửa trong số đó đến từ độ trễ so với ứng cử viên nhanh hơn (chậm gấp đôi chiếm toàn bộ một nửa) và một nửa đến từ tỷ lệ lỗi cuộn. Thuật ngữ này chỉ áp dụng khi cả hai ứng viên có ít nhất 3 mẫu, do đó, các tài khoản mới không bị phạt và mức trần của nó vẫn nằm dưới mức phạt bị chặn và hết hạn ngạch. Quy tắc đó có nghĩa là tài khoản chậm sẽ giành chiến thắng trước tài khoản chưa bao giờ được thử, vì vậy tài khoản chưa được thử sẽ không bao giờ nhận được mẫu đầu tiên. `p2cLatency.oneSidedFloorMs` (phạm vi 0-600000, `0` = mặc định tắt) chọn tham gia so sánh một chiều: khi chỉ một ứng viên có 3 mẫu, sẽ bị phạt độ trễ nếu TTFB trung bình của nó cao hơn sàn, được đo so với sàn (gấp đôi sàn chiếm toàn bộ một nửa), cộng với một nửa tỷ lệ lỗi. Ứng viên chưa được xét xử không bao giờ bị phạt. Nó không bổ sung mạch điện riêng: các tài khoản bị lỗi vẫn được xử lý bởi các lớp thời gian hồi chiêu, khóa và ngắt. Đặt nó bằng `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }` hoặc `{ "p2cLatency": { "weight": 10, "oneSidedFloorMs": 20000 } }` để thêm sàn một mặt.
 
 **Khung lý luận khởi động lại ngân sách dành cho nội dung.** Một mô hình lý luận có thể suy nghĩ trong vài phút trước mã thông báo hiển thị đầu tiên của nó: Claude truyền phát các khung `thinking_delta` có văn bản suy nghĩ có thể trống và API Phản hồi truyền phát hết mục lý luận này đến mục lý luận khác. `isReasoningProgressFrame()` (`open-sse/utils/streamReadiness.ts`) nhận ra các khung này và cơ quan giám sát khởi động lại ngân sách của mình trên mỗi khung thay vì hủy lượt. Chúng vẫn không phải là đầu ra của mô hình, do đó, một lượt chỉ kết thúc bằng lý luận vẫn được báo cáo là trống và một lượt dừng lý luận và chỉ gửi nhịp tim vẫn khiến cơ quan giám sát vấp ngã.
 
@@ -128,6 +128,16 @@ Các khung `reasoningContentEvent` nhị phân của Kiro có chữ ký không t
 Những điều này vẫn tồn tại cho đến khi thông tin xác thực thay đổi hoặc nhà điều hành đặt lại chúng. Không ghi đè trạng thái đầu cuối bằng trạng thái hồi chiêu tạm thời.
 
 **Phục hồi lười biếng:** khi `rateLimitedUntil` đã qua, kết nối sẽ đủ điều kiện trở lại. Khi sử dụng thành công, `clearAccountError()` sẽ xóa tất cả các trường lỗi.
+
+### Chọn không tham gia làm mát mỗi kết nối (`disableCooling`, #2997)
+
+`providerSpecificData.disableCooling === true` giữ cho kết nối có thể định tuyến được qua mọi lỗi tạm thời. Lỗi vẫn được ghi lại (`lastError`, `errorCode`), nhưng:
+
+- làm mát liên tục không bao giờ tồn tại: `buildMergedConnectionUpdate()` trong `src/lib/db/providers.ts` giảm `rateLimitedUntil` tương lai, `testStatus` nhất thời (`unavailable` / `rate_limited`) và `backoffLevel` thông qua `stripTransientCoolingForOptOut()` (`src/lib/db/providers/coolingOptOut.ts`), bất kỳ người viết nào tạo ra chúng; `setConnectionRateLimitUntil()` là không hoạt động;
+- bật cờ sẽ xóa những gì đã tồn tại và `clearCoolingForOptedOutConnections()` sẽ quét các hàng như vậy khi khởi động;
+- khóa mô hình (`lockModel`, `lockExactModel`, `recordModelLockoutFailure`, `isModelLocked`), thời gian hồi chiêu Codex con (codex/spark), bộ ngắt mạch trong phạm vi kết nối, trình theo dõi thời gian hồi chiêu kết hợp trên mỗi kết nối, khối semaphore tài khoản và quá trình tạm dừng ngược dòng của trình quản lý giới hạn tốc độ đều đọc `isConnectionCoolingDisabled()` (`src/lib/db/providers/rateLimit.ts`, bộ đệm 2 giây).
+
+Các trạng thái đầu cuối (`banned`, `expired`, `credits_exhausted`, `deactivated`) vẫn ngắt kết nối và Claude "chặn mức sử dụng bổ sung" bảo vệ chi tiêu (`lastErrorSource: "extra_usage"`), đây là chính sách của nhà điều hành thay vì làm mát. Các cơ chế dành cho toàn nhà cung cấp (ngắt mạch của nhà cung cấp, thời gian hồi chiêu của nhà cung cấp) không bị ảnh hưởng.
 
 ### tường sử dụng Claude OAuth : đặt lại giới hạn phiên + làn đường có mức độ ưu tiên thấp hơn
 
@@ -214,6 +224,18 @@ Bộ bảo vệ hồi quy: `tests/unit/banked-reset-policy.test.ts`, `tests/unit
 Trước #7274, `resolveSessionAffinityTtlMs()` được bảo lãnh cứng đến `0` cho mọi nhà cung cấp ngoại trừ `codex`, do đó, cài đặt TTL (và tiêu đề phiên) không có tác dụng ở bất kỳ nơi nào khác mặc dù cơ chế ghim và trích xuất tiêu đề đã không phụ thuộc vào nhà cung cấp. Bản sửa lỗi đã loại bỏ việc trả lại sớm đó; TTL hiện áp dụng thống nhất cho mọi nhà cung cấp sau khi được đặt trên toàn cầu ở trên `0`.
 
 Ba tiêu đề mối quan hệ phiên không bao giờ được chuyển tiếp ngược dòng. Những người thực thi — ngược dòng xây dựng các tiêu đề ngược dòng của riêng họ từ đầu thay vì chuyển các tiêu đề máy khách qua, vì vậy đây chỉ là id tương quan nội bộ.
+
+### Chuyển đổi dự phòng sau khi thông tin xác thực bị thu hồi (`revokedCredentialFailover`)
+
+**Phạm vi:** một yêu cầu của khách hàng (mọi mục tiêu của yêu cầu kết hợp đều chia sẻ yêu cầu đó). Chọn tham gia; vắng mặt hoặc `any-account` giữ nguyên chuyển đổi dự phòng mặc định.
+
+**Mục đích:** khi một tài khoản trả lời bằng lớp thu hồi 401 (`token_invalidated`, `token_revoked`, mã thông báo làm mới bị từ chối, tài khoản bị vô hiệu hóa), bộ định tuyến mặc định sẽ phát lại yêu cầu trên tài khoản tiếp theo. Đối với các ghế OAuth dùng chung một không gian làm việc ngược dòng (ví dụ: một số ghế ChatGPT Business/Team ), thao tác này sẽ phát lại cuộc trò chuyện bắt đầu trên ghế đã bị thu hồi trên một ghế anh chị em trong cùng một không gian làm việc. Những người vận hành muốn hiển thị 401 có thể hạn chế hoặc tắt tính năng chuyển đổi dự phòng đó.
+
+- Cài đặt: `revokedCredentialFailover: { mode, providers }` — `mode` là `any-account` (mặc định), `other-workspace` (bỏ qua các tài khoản có cùng `providerSpecificData.workspaceId`, giá trị Codex gửi dưới dạng `chatgpt-account-id`) hoặc `none` (không có tài khoản nào khác của nhà cung cấp; khách hàng nhận được 401). `providers` ghi đè `mode` trên mỗi id nhà cung cấp. Lược đồ: `src/shared/validation/settingsSchemas.ts`; độ phân giải: `src/shared/constants/revokedCredentialFailover.ts::resolveRevokedCredentialFailoverMode()`.
+- Thực thi: `src/sse/handlers/chat/revokedCredentialFailover.ts` (bộ phân loại và bảo vệ trong phạm vi yêu cầu), được nối vào `handleSingleModelChat` trong `src/sse/handlers/chat.ts`. Một mục tiêu kết hợp mà các khối bảo vệ được trả lời cục bộ bằng `revoked_credential_failover_blocked`, một mã trong phạm vi yêu cầu, do đó, tài khoản mà nó không bao giờ quay số sẽ không bị hạ nhiệt.
+- Chỉ thay đổi chuyển đổi dự phòng theo yêu cầu. Tài khoản bị thu hồi vẫn được đánh dấu bằng `markAccountUnavailable` và đường dẫn làm mới như trước và yêu cầu sau đó được định tuyến bình thường. Các tài khoản không có id không gian làm việc sẽ không bao giờ được coi là tài khoản chia sẻ; sử dụng `none` khi điều đó quá dễ dãi.
+
+Bảo vệ hồi quy: `tests/unit/revoked-credential-failover.test.ts`.
 
 ### Cho thuê kết nối phiên được quản lý độc quyền
 
@@ -342,6 +364,25 @@ trước khi bộ hẹn giờ kết thúc. Khi mục tiêu combo thành công,
 Hàm tương ứng `recordModelLockoutFailure()` tăng số đếm (và tăng thời gian chờ) khi
 xảy ra lỗi trong khoảng thời gian tăng cấp. Cơ chế suy giảm theo thành công này bổ sung
 cho việc hết thời gian đơn thuần — một trong hai quy trình đều có thể bật lại mô hình.
+
+### Thời gian hồi chiêu của mô hình phím chéo (chọn tham gia, tắt theo mặc định)
+
+**Phạm vi:** mô hình + của nhà cung cấp, trên mọi connection/key của nhà cung cấp đó.
+
+**Mục đích:** ngăn chặn việc nhân một lần mất điện tạm thời ngược dòng với kích thước của nhóm khóa. Khi một số khóa riêng biệt của nhà cung cấp trả lời cùng một mô hình có lỗi máy chủ tạm thời, việc xoay qua các khóa còn lại sẽ chỉ làm hỏng mọi nỗ lực đối với cùng một lỗi. Sau khi bộ bảo vệ ngắt, nó sẽ làm mát mô hình trên các phím ALL trong một thời gian ngắn để việc định tuyến tiến tới mô hình hoặc mục tiêu anh chị em ngay lập tức; các mô hình khác trên cùng một nhà cung cấp vẫn đủ điều kiện.
+
+**Thực hiện:** `open-sse/services/accountFallback/crossKeyModelCooldown.ts` (state/pruning/config), được ghi lại từ `markAccountUnavailable()` trong `src/sse/services/auth.ts`, được tham khảo bởi `isModelLocked()` / `getModelLockoutInfo()` / `scanTransientModelLock()` trong `open-sse/services/accountFallback.ts`, và bị xóa bởi `clearModelLock()`, `decayModelFailureCount()` (phản hồi lành mạnh) và `clearAllModelLockouts()`. `scanTransientModelLock()` và trình trợ giúp thời gian hồi chiêu kết hợp phân loại lý do `cross_key_model_cooldown` là tạm thời đối với việc chờ thử lại kết hợp ngắn.
+
+**Bất biến:**
+
+- Tắt trừ khi `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_ENABLED=true` ( `false` mặc định).
+- Các chuyến đi chỉ sau >= `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_THRESHOLD` ( `2` mặc định)** riêng biệt** `connectionId` s không đạt được cùng một `(provider, model)` với trạng thái đủ điều kiện trong `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_WINDOW_MS` ( `120000` mặc định).
+- Một phím bị lỗi liên tục sẽ không bao giờ làm hỏng nó; cửa sổ lỗi sẽ đặt lại khi thời gian hồi chiêu bị ngắt.
+- `429` không bao giờ được tính, ngay cả khi được liệt kê; chỉ chấp nhận mã 5xx tạm thời (mặc định `502,503,504`).
+- Thời gian hồi chiêu là `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_MS` ( `45000` mặc định); hết hạn là lười biếng và failures/entries cũ được cắt bớt đọc và ghi, với bản đồ giới hạn để trạng thái không thể rò rỉ bộ nhớ.
+- Bộ lọc nhà cung cấp tùy chọn: `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_PROVIDERS` (id chuẩn được phân tách bằng dấu phẩy, bỏ đặt = tất cả các nhà cung cấp).
+
+Bảo vệ hồi quy: `tests/unit/cross-key-model-cooldown.test.ts`.
 
 **Trạng thái:** các trạng thái khóa được lưu giữ **trong bộ nhớ** (các `Map` theo từng tiến trình) của
 `ModelLockoutEntry`, được lập khóa theo `provider:connectionId:model`; các khóa theo phạm vi chính xác sử dụng
@@ -555,9 +596,7 @@ sự kiện quota.
 
 **Triển khai:**
 
-- Registry + matcher: `open-sse/config/upstreamStatusRestatement.ts` — một
-  danh sách quy tắc theo từng provider (`{id, fromStatuses, toStatus, textMarkers,
-excludeMarkers, defaultRetryAfterMs}`), được đối chiếu thông qua `applyStatusRestatement()`.
+- Trình so khớp + đăng ký: `open-sse/config/upstreamStatusRestatement.ts` — một danh sách quy tắc cho mỗi nhà cung cấp (`{id, fromStatuses, toStatus, textMarkers, excludeMarkers, defaultRetryAfterMs}`), được khớp thông qua `applyStatusRestatement()`.
 - Vị trí gọi: block `providerFailure:` trong `open-sse/handlers/chatCore.ts`
   (xung quanh dòng 3654), ngay sau khi `parseUpstreamError()` phân tích
   phản hồi upstream có HTTP status lỗi (`!providerResponse.ok`), và trước khi
@@ -621,40 +660,8 @@ connection và có thể tự phục hồi (scope `"connection"`, reason
 tắc ghép scope `"connection"` với trạng thái tài khoản vĩnh viễn). Có hai
 consumer gọi hàm này:
 
-- **Lưu trữ** (`markAccountUnavailable()`, `src/sse/services/auth.ts`):
-  thay vì rơi vào nhánh khóa **theo từng model** của passthrough-provider
-  (agentrouter có `passthroughModels: true` → `hasPerModelQuota()`
-  trả về `true`), cơ chế này áp dụng **thời gian chờ tạm thời cho kết nối** —
-  `testStatus: "unavailable"` + `rateLimitedUntil`, không bao giờ đặt trạng thái kết thúc
-  (`credits_exhausted`/`banned`/`expired`) — để kết nối tự khôi phục
-  khi thời gian chờ kết thúc thay vì yêu cầu đặt lại thông tin xác thực thủ công.
-  Bỏ qua đối với các kết nối có `disableCooling: true` (#2997): tùy chọn không tham gia
-  này sẽ rơi vào nhánh khóa theo từng model thay thế (một đánh đổi đã được ghi lại —
-  xem chú thích mã phía trên nhánh này).
-- **Định tuyến tổ hợp trong cùng một yêu cầu** (`applyComboTargetExhaustion()`,
-  `open-sse/services/combo/targetExhaustion.ts`): cùng một guard sẽ đánh dấu
-  kết nối vào tập `exhaustedConnections` trong bộ nhớ, với khóa
-  `${provider}:${connectionId}`. Việc này chỉ bỏ qua một target CÙNG-YÊU-CẦU còn lại
-  mà _bản thân target đó đã mang chính xác `connectionId` ấy_ trên đối tượng target riêng
-  của nó (`getExhaustedTargetSkipReason()`,
-  `open-sse/services/combo/comboPredicates.ts`, `if (provider &&
-connectionId)` trước khi tra cứu `exhaustedConnections`) — một combo chỉ gồm danh sách
-  model, trong đó các target cùng nhóm không có `connectionId` được ghim riêng và mỗi target
-  chỉ được phân giải một lần cho mỗi lần dispatch từ header
-  `X-OmniRoute-Selected-Connection-Id` của response, sẽ không bao giờ khớp khóa đó. Với
-  trường hợp phổ biến này, cơ chế bảo vệ thực sự chống việc một nhánh còn lại tái sử dụng
-  tài khoản vừa cạn kiệt KHÔNG phải là Set này — mà là lớp lưu trữ ở trên
-  (`rateLimitedUntil` của kết nối hiện đang nằm trong tương lai) kết hợp với việc guard này
-  ngăn không cho thêm provider vào `transientRateLimitedProviders` đối với lỗi đó (xem
-  "Thiết kế hai giai đoạn" và chú thích mã tại nhánh
-  `isAgentrouterConnectionQuotaScope` trong `targetExhaustion.ts`): khi Set này không được
-  đánh dấu, cơ chế buộc cho phép `allowRateLimitedConnection` trong `combo.ts`
-  (`open-sse/services/combo.ts:1005-1013`, `:2734-2738`) sẽ KHÔNG được kích hoạt cho
-  các nhánh còn lại của provider, vì vậy bộ lọc `rateLimitedUntil` của việc chọn thông tin
-  xác thực (`src/sse/services/auth.ts:1238`) được tuân thủ bình thường và một nhánh còn lại
-  hoặc chọn một kết nối agentrouter khác vẫn đủ điều kiện, hoặc thất bại với lỗi không có
-  thông tin xác thực khả dụng — nó không ép buộc quay lại kết nối mà nhánh này vừa đặt thời
-  gian chờ.
+- **Kiên trì** (`markAccountUnavailable()`, `src/sse/services/auth.ts`): thay vì rơi vào nhà cung cấp chuyển tiếp** mỗi mô hình** nhánh khóa (agentrouter là `passthroughModels: true` → `hasPerModelQuota()` trả về `true`), nó áp dụng một** thời gian hồi chiêu kết nối tạm thời** — `testStatus: "unavailable"` + `rateLimitedUntil`, không bao giờ có trạng thái đầu cuối (`credits_exhausted`/`banned`/`expired`) — nên kết nối sẽ tự phục hồi sau khi hết thời gian hồi chiêu thay vì yêu cầu đặt lại thông tin xác thực thủ công. Bị bỏ qua đối với các kết nối với `disableCooling: true` (#2997): việc chọn không tham gia đó cũng bỏ qua việc khóa mỗi kiểu máy, do đó kết nối vẫn có thể định tuyến được (xem phần "Chọn không tham gia làm mát mỗi kết nối" bên dưới).
+- **Định tuyến kết hợp yêu cầu tương tự** (`applyComboTargetExhaustion()`, `open-sse/services/combo/targetExhaustion.ts`): cùng một người bảo vệ đánh dấu kết nối vào bộ `exhaustedConnections` trong bộ nhớ, có khóa `${provider}:${connectionId}`. Điều này chỉ bỏ qua mục tiêu CÙNG-YÊU CẦU còn lại mà bản thân nó đã mang `connectionId` chính xác đó trên đối tượng mục tiêu của chính nó (`getExhaustedTargetSkipReason()`, `open-sse/services/combo/comboPredicates.ts`, `if (provider && connectionId)` trước khi tra cứu `exhaustedConnections` ) — một kết hợp danh sách mô hình đơn giản, trong đó các mục tiêu anh em không mang `connectionId` được ghim của riêng chúng và một mục tiêu chỉ được giải quyết mỗi lần gửi từ tiêu đề `X-OmniRoute-Selected-Connection-Id` của phản hồi, không bao giờ chạm vào kết quả khớp chính đó. Đối với trường hợp phổ biến đó, biện pháp bảo vệ thực sự chống lại nhánh còn lại sử dụng lại tài khoản vừa cạn kiệt là NOT Set — này là lớp kiên trì ở trên ( `rateLimitedUntil` của kết nối hiện đang ở trong tương lai) kết hợp với cùng một bộ bảo vệ này ngăn chặn `transientRateLimitedProviders` do lỗi (xem "Thiết kế hai giai đoạn" và nhận xét mã trên nhánh `isAgentrouterConnectionQuotaScope` trong `targetExhaustion.ts`): với Set đó không được đánh dấu, `combo.ts` lực lượng cho phép (`open-sse/services/combo.ts:1005-1013`, `:2734-2738`) sẽ thực hiện `allowRateLimitedConnection` kích hoạt các nhánh còn lại của nhà cung cấp, do đó NOT bộ lọc `rateLimitedUntil` của lựa chọn thông tin xác thực (`src/sse/services/auth.ts:1238`) được tôn trọng bình thường và nhánh còn lại chọn một kết nối bộ định tuyến tác nhân khác, vẫn đủ điều kiện hoặc không thành công do không có thông tin xác thực sẵn có — nó không buộc phải quay trở lại kết nối mà nhánh này vừa nguội đi.
 
 ### Thiết kế hai giai đoạn: diễn giải lại trạng thái, sau đó phân loại
 
@@ -773,66 +780,20 @@ mảng pattern, và nằm ngoài phạm vi của việc thêm quy tắc cho mộ
 
 Không cần thay đổi `chatCore.ts`, `classifyError` hoặc combo.
 
-#### Khóa theo nhóm egress (#10880)
+#### Khóa xô đi ra (#10880)
 
-Các provider trong `EGRESS_BUCKETED_LOCK_PROVIDERS` (họ opencode) được xem là upstream
-được phân nhóm theo IP (gói miễn phí opencode được phân nhóm theo IP, không phải theo tài
-khoản — xem #9611): status-429 được phân loại là `quota_exhausted`
-**hoặc** `rate_limit_exceeded` sẽ áp dụng cooldown cho mọi connection thuộc họ được
-allowlist mà IP egress được biết gần nhất khớp với IP của connection bị lỗi, trước khi
-rotation có thể thử chúng
-— tránh N-1 lệnh gọi upstream chắc chắn thất bại (cùng dạng với #10460/#10525).
-`rate_limit_exceeded` được đưa vào có chủ ý: trên đường dẫn `markAccountUnavailable`, các
-quy tắc riêng của opencode không bao giờ khớp (không có headers/body được chuyển cho
-`checkFallbackError`, opencode không nằm trong `FULL_TEXT_RULE_PROVIDERS`), vì vậy 429 có
-body chứa văn bản quota thuê bao ("monthly usage limit reached") được phân loại là
-`quota_exhausted` bởi fallback văn bản quota
-(`buildSubscriptionQuotaFallback`, `accountFallback.ts`; cooldown 1 giờ) trước khi quy tắc
-`status_429` được xét — trong khi 429 không có văn bản quota (giới hạn tốc độ thông thường)
-được phân loại thông qua quy tắc `status_429` là `rate_limit_exceeded` và vẫn áp dụng
-cooldown cho nhóm IP. Các giới hạn thực tế:
+Các nhà cung cấp trong `EGRESS_BUCKETED_LOCK_PROVIDERS` (họ mã mở) được coi là thượng nguồn được phân loại trong nhóm IP (cấp miễn phí mã mở được phân loại theo IP, không phải được phân loại theo tài khoản — hãy xem #9611): a status-429 được phân loại `quota_exhausted`** hoặc** `rate_limit_exceeded` hạ nhiệt mọi kết nối trong danh sách cho phép của gia đình có IP đầu ra được biết gần đây nhất khớp với kết nối bị lỗi, trước khi vòng xoay có thể thử chúng — tránh các cuộc gọi ngược dòng được đảm bảo N-1 không thành công (hình dạng giống như #10460/#10525). `rate_limit_exceeded` được đưa vào một cách có chủ ý: trên đường dẫn `markAccountUnavailable` các quy tắc dành riêng cho mã mở không bao giờ khớp (không có headers/body được giao cho `checkFallbackError`, mã mở không có trong `FULL_TEXT_RULE_PROVIDERS`), do đó, 429 có nội dung mang văn bản hạn ngạch đăng ký ("đã đạt đến giới hạn sử dụng hàng tháng") được phân loại `quota_exhausted` theo dự phòng văn bản hạn ngạch (`buildSubscriptionQuotaFallback`, `accountFallback.ts`; thời gian hồi chiêu 1h) trước khi quy tắc `status_429` đạt đến — trong khi quy tắc không có hạn ngạch 429 (đơn giản giới hạn tốc độ) phân loại thông qua quy tắc `status_429` là `rate_limit_exceeded` và vẫn hạ nhiệt họ IP. Đối với nhà cung cấp có trong danh sách cho phép, giới hạn tốc độ nhóm IP có cùng tín hiệu với hạn mức đã hết. Giới hạn trung thực:
 
-- **Cố gắng tối đa**: lock phân giải `egress_ip` được biết gần nhất của kết nối
-  từ `proxy_logs` (cửa sổ 24 giờ, đồng bộ, không có cache). Cache lạnh (chưa từng
-  dò IP egress) hoặc không có bản ghi → kết nối gây lỗi vẫn được branch áp dụng
-  cooldown (được ghi nhận như hiện tại), chỉ là không có sibling nào bị lock.
-- **Không bao giờ ở trạng thái kết thúc**: cooldown là một cửa sổ quota được gia hạn
-  (`testStatus: "unavailable"`); không bao giờ suy ra trạng thái vĩnh viễn từ tín
-  hiệu ở cấp IP. Các kết nối `disableCooling` bỏ qua hoàn toàn branch này.
-- **Thay đổi mức độ lock đối với family trong allowlist**: đây là thay đổi phạm vi,
-  không chỉ là tối ưu hóa sibling. opencode là provider `passthroughModels`, vì vậy
-  trước branch này, 429 tạo ra lockout theo từng MODEL; hiện tại nó tạo cooldown cho
-  kết nối — kể cả khi operator chỉ chạy một kết nối duy nhất và hoàn toàn không có
-  sibling. Đây là mức độ mà bảng rule của opencode đã khai báo là đúng
-  (`scope: "connection"`, `providerErrorRules.ts`), nhưng trước đây chưa từng được
-  áp dụng vì opencode không nằm trong `HONORS_RULE_LOCK_SCOPE_PROVIDERS`. Branch này
-  tự ghi cooldown của kết nối gây lỗi cùng với `backoffLevel`, mô phỏng branch
-  agentrouter có phạm vi kết nối, rồi return — block theo model và đường dẫn chung
-  bên dưới không bao giờ được thực thi.
-- **Bao gồm combo**: giống branch agentrouter, phạm vi này cố ý bỏ qua việc hạ cấp
-  `persistUnavailableState`/`isCombo` mà caller combo áp dụng cho 429. Lockout theo
-  model không phải là một dạng yếu hơn của phạm vi này, mà là sai đơn vị: nó không
-  cho biết gì về IP đã cạn quota, nên việc xoay combo sẽ tiếp tục tiêu tốn một lần
-  gọi chắc chắn thất bại cho mỗi sibling.
-- **An toàn cho sibling**: một sibling đã ở trạng thái kết thúc (banned/credits_exhausted)
-  hoặc đã có cooldown dài hơn sẽ không bao giờ bị ghi đè.
-- **Allowlist độc quyền**: việc mở rộng `EGRESS_BUCKETED_LOCK_PROVIDERS` là quyết
-  định rõ ràng của owner; không có wiring chung (pattern #10334/#10419). Truy vấn
-  sibling bind cùng allowlist đó thay vì lặp lại nó dưới dạng literal SQL, nên việc
-  mở rộng allowlist vẫn chỉ cần thay đổi một dòng.
-- **Xoay IP egress, theo cả hai hướng**: cửa sổ tra cứu (24 giờ) rộng hơn nhiều so
-  với TTL của cache IP egress (5 phút), vì vậy “IP được biết gần nhất” là lịch sử,
-  không phải trạng thái hiện tại. Nếu proxy của một kết nối đã xoay IP trong cửa sổ
-  này, lock có thể **bỏ sót** một IP thực sự được dùng chung (IP được ghi nhận là
-  IP mới, chưa cạn quota) — và tương tự, có thể **áp dụng cooldown cho một sibling
-  đã xoay sang IP khác** khỏi IP đã cạn quota. Trường hợp thứ hai khiến sibling đó
-  chịu một cửa sổ cooldown; cả hai đều là các giới hạn best-effort được chấp nhận
-  của việc tra cứu dựa trên lịch sử.
-- **Chi phí**: hai lần quét có giới hạn trên `proxy_logs` (lọc theo cửa sổ thông qua
-  `idx_pl_timestamp`), chỉ thực hiện với tần suất 429. Không thêm index mới
-  (migration 134 YAGNI). Đã đo trên bản sao DB có lưu lượng thực tế với kích thước
-  vừa phải; một instance có thông lượng cao sẽ giữ số lượng bản ghi trong cùng cửa
-  sổ lớn hơn theo tỷ lệ.
+- **nỗ lực tốt nhất** : khóa giải quyết `egress_ip` được biết đến lần cuối của kết nối từ `proxy_logs` (cửa sổ 24h, đồng bộ, không có bộ đệm). Bộ nhớ đệm nguội (egress IP chưa bao giờ được thăm dò) hoặc không có hàng → kết nối bị lỗi vẫn được nhánh làm mát (được ghi như ngày hôm nay), chỉ có điều không có anh chị em nào bị khóa.
+- **Không bao giờ thiết bị đầu cuối** : thời gian hồi chiêu là khoảng thời gian gia hạn hạn ngạch (`testStatus: "unavailable"`); trạng thái cố định không bao giờ được lấy từ tín hiệu cấp IP. kết nối `disableCooling` bỏ qua nhánh hoàn toàn.
+- **Khóa các thay đổi về mức độ chi tiết của nhóm có trong danh sách cho phép** : đây là một sự thay đổi phạm vi, không chỉ là tối ưu hóa anh chị em. opencode là nhà cung cấp `passthroughModels`, vì vậy trước chi nhánh này, 429 đã tạo ra khóa cho mỗi MODEL; giờ đây nó tạo ra thời gian hồi chiêu kết nối — bao gồm cả việc một nhà điều hành chạy một kết nối duy nhất không có anh chị em nào cả. Đó là mức độ chi tiết mà bảng quy tắc mã mở đã tuyên bố là đúng (`scope: "connection"`, `providerErrorRules.ts`), cho đến nay chưa bao giờ được tôn trọng vì mã mở không có trong `HONORS_RULE_LOCK_SCOPE_PROVIDERS`. Nhánh ghi chính thời gian hồi chiêu + `backoffLevel` của kết nối không thành công, phản chiếu nhánh bộ định tuyến tác nhân trong phạm vi kết nối và trả về — khối trên mỗi mô hình và đường dẫn chung bên dưới không bao giờ đạt được.
+- **Đã bao gồm combo** : giống như nhánh bộ định tuyến tác nhân, phạm vi cố tình bỏ qua việc hạ cấp `persistUnavailableState`/`isCombo` mà lệnh gọi kết hợp áp dụng cho 429. Khóa trên mỗi mô hình không phải là dạng yếu hơn của phạm vi này, đó là đơn vị sai: nó không nói gì về việc cạn kiệt IP, do đó, vòng quay kết hợp sẽ tiếp tục ghi một cuộc gọi được đảm bảo không thành công cho mỗi anh chị em.
+- **An toàn anh chị em** : anh chị em đã kết thúc (banned/credits_exhausted) hoặc đã ở thời gian hồi chiêu lâu hơn sẽ không bao giờ bị ghi đè.
+- **Danh sách cho phép độc quyền** : mở rộng `EGRESS_BUCKETED_LOCK_PROVIDERS` là quyết định rõ ràng của chủ sở hữu; không có hệ thống dây chung (mẫu #10334/#10419). Truy vấn anh chị em liên kết cùng danh sách cho phép đó thay vì lặp lại nó dưới dạng chữ SQL, do đó, việc mở rộng nó chỉ là thay đổi một dòng.
+- **Xoay IP đầu ra, cả hai hướng** : cửa sổ tra cứu (24h) rộng hơn nhiều so với bộ nhớ đệm egress-IP TTL (5 phút), vì vậy " IP được biết đến lần cuối " là lịch sử, không phải trạng thái hiện tại. If a connection's proxy rotated within the window the lock may **miss** a genuinely shared IP (the recorded IP is the new, unexhausted one) — and symmetrically it may **cool a sibling that has since rotated away** from the exhausted IP. Trường hợp thứ hai khiến anh chị em đó mất một khoảng thời gian hồi chiêu; cả hai đều được chấp nhận giới hạn nỗ lực tốt nhất của việc tra cứu dựa trên lịch sử.
+- **Trị giá** : hai lần quét giới hạn của `proxy_logs` (được lọc qua cửa sổ `idx_pl_timestamp`), chỉ ở tần số 429. Không có chỉ mục mới (di chuyển 134 YAGNI). Được đo trên bản sao DB lưu lượng truy cập thực có kích thước vừa phải; một phiên bản có thông lượng cao sẽ giữ được nhiều hàng hơn trong cùng một cửa sổ theo tỷ lệ tương ứng.
+
+---
 
 ## Các tính năng phục hồi khác
 
@@ -840,7 +801,7 @@ cooldown cho nhóm IP. Các giới hạn thực tế:
 - **Định tuyến nhận biết lại** (v3.8.0) — ưu tiên các kết nối theo thời gian đặt lại hạn ngạch.
 - **Suy thoái chế độ nền** — Phản hồi API `background: true` bị xuống cấp để đồng bộ hóa với cảnh báo.
 - **Phát hiện giới hạn công cụ động** — hỗ trợ các nhà cung cấp khi đạt đến giới hạn số lượng công cụ.
-- **Dự phòng khẩn cấp** — được điều khiển bởi `OMNIROUTE_EMERGENCY_FALLBACK`; người vận hành có thể ghi đè nó từ trang Cờ tính năng mà không cần khởi động lại.
+- **Dự phòng khẩn cấp** — được điều khiển bởi `OMNIROUTE_EMERGENCY_FALLBACK`; người vận hành có thể ghi đè nó từ trang Cờ tính năng mà không cần khởi động lại. Mục tiêu kết hợp và thăm dò tự động (kiểm tra tài khoản trên trang tổng quan, kiểm tra trực tiếp kết hợp, đánh giá) không bao giờ thực hiện, do đó, kiểm tra sẽ báo cáo lỗi của chính tài khoản được kiểm tra.
 
 ---
 
@@ -848,7 +809,10 @@ cooldown cho nhóm IP. Các giới hạn thực tế:
 
 Bộ ngắt mạch của nhà cung cấp, thời gian hồi chiêu kết nối và khóa mô hình đều chạy bên trong cổng. Nếu máy khách không thể truy cập vào cổng, nó sẽ gặp lỗi kết nối. OmniRoute không thể chặn được thất bại đó. Máy khách quyết định có thử lại hay không và hiển thị thông báo nào.
 
-OmniRoute hiện không cung cấp dự phòng phía máy khách và không xác định chính sách nào cho nó. Định cấu hình bất kỳ tuyến đường thay thế nào trong máy khách hoặc phía trước cổng.
+OmniRoute thất bại nhanh chóng và không có dự phòng tự động phía khách hàng. Gửi yêu cầu thẳng đến nhà cung cấp trong khi cổng ngừng hoạt động sẽ bỏ qua ngân sách, chính sách chính, biện pháp bảo vệ và nhật ký yêu cầu, đồng thời sẽ lập hóa đơn cho tài khoản nhà cung cấp của chính người dùng mà không cần thông báo trước. Để sử dụng ứng dụng khách không có OmniRoute, hãy chuyển đổi nó một cách rõ ràng:
+
+- `omniroute config disconnect claude` (hoặc `codex`) hướng khách hàng quay lại nhà cung cấp của chính họ. Nó hoạt động với cổng đã dừng: nó chỉ chỉnh sửa tệp cấu hình của máy khách và sử dụng lại các bản sao lưu trong `<DATA_DIR>/backups/<tool>/`.
+- `omniroute config reconnect claude` (hoặc `codex`) trỏ máy khách trở lại OmniRoute với các cài đặt được lưu trong khi nó được kết nối.
 
 - `GET /api/health` kiểm tra tính sống động mà không cần xác thực.
 - `GET /api/health/ping` kiểm tra tính sẵn sàng, bao gồm cả việc cơ sở dữ liệu có phản hồi hay không.

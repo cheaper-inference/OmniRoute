@@ -40,6 +40,139 @@
     "error": "ਖਾਤੇ ਲੋਡ ਨਹੀਂ ਹੋ ਸਕੇ। ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰਨ ਲਈ ਐਡੀਟਰ ਮੁੜ ਖੋਲ੍ਹੋ।",
     "missing": "ਨਾ-ਉਪਲਬਧ ਖਾਤਾ ({id})"
   },
+  "budgetRules": {
+    "tabGroups": "ਸਮੂਹ ਨਿਯਮ",
+    "tabPeople": "ਲੋਕ",
+    "loading": "ਲੋਡ ਕੀਤਾ ਜਾ ਰਿਹਾ ਹੈ...",
+    "retry": "ਫਿਰ ਕੋਸ਼ਿਸ਼ ਕਰੋ",
+    "cancel": "ਰੱਦ ਕਰੋ",
+    "save": "ਸੇਵ ਕਰੋ",
+    "close": "ਬੰਦ ਕਰੋ",
+    "errorfailed": "ਕੁਝ ਗਲਤ ਹੋ ਗਿਆ। ਕਿਰਪਾ ਕਰਕੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
+    "errorunauthorized": "ਤੁਹਾਡੇ ਸੈਸ਼ਨ ਦੀ ਮਿਆਦ ਪੁੱਗ ਗਈ ਹੈ। ਦੁਬਾਰਾ ਸਾਈਨ ਇਨ ਕਰੋ।",
+    "errorforbidden": "ਤੁਹਾਨੂੰ ਅਜਿਹਾ ਕਰਨ ਦੀ ਇਜਾਜ਼ਤ ਨਹੀਂ ਹੈ।",
+    "errornotFound": "ਉਹ ਆਈਟਮ ਹੁਣ ਮੌਜੂਦ ਨਹੀਂ ਹੈ। ਪੰਨੇ ਨੂੰ ਤਾਜ਼ਾ ਕਰੋ।",
+    "errorconflict": "ਇਸ ਸਮੂਹ ਅਤੇ ਮਿਆਦ ਲਈ ਇੱਕ ਨਿਯਮ ਪਹਿਲਾਂ ਹੀ ਮੌਜੂਦ ਹੈ।",
+    "unit_daily": "ਦਿਨ",
+    "unit_weekly": "ਹਫ਼ਤਾ",
+    "unit_monthly": "ਮਹੀਨਾ",
+    "unit_total": "ਕੁੱਲ ਵਿੱਚ",
+    "resets_daily": "ਨਿੱਤ",
+    "resets_weekly": "ਹਰ ਹਫ਼ਤੇ",
+    "resets_monthly": "ਹਰ ਮਹੀਨੇ",
+    "resets_total": "ਕਦੇ ਨਹੀਂ",
+    "periodOption_daily": "ਨਿੱਤ",
+    "periodOption_weekly": "ਹਰ ਹਫ਼ਤੇ",
+    "periodOption_monthly": "ਹਰ ਮਹੀਨੇ",
+    "periodOption_total": "ਇੱਕ ਕੁੱਲ, ਕਦੇ ਰੀਸੈੱਟ ਨਹੀਂ ਹੁੰਦਾ",
+    "perUnit": "{amount} / {unit}",
+    "perTotal": "ਕੁੱਲ ਮਿਲਾ ਕੇ{amount}",
+    "groupsIntro": "ਇੱਕ ਸਮੂਹ ਬਜਟ ਹਰੇਕ ਮੈਂਬਰ ਨੂੰ ਇੱਕੋ ਜਿਹਾ ਭੱਤਾ ਦਿੰਦਾ ਹੈ, ਜਾਂ ਪੂਰੇ ਸਮੂਹ ਲਈ ਇੱਕ ਸਾਂਝਾ ਪੂਲ ਦਿੰਦਾ ਹੈ।",
+    "addRule": "ਨਿਯਮ ਸ਼ਾਮਲ ਕਰੋ",
+    "editRule": "ਨਿਯਮ ਦਾ ਸੰਪਾਦਨ ਕਰੋ",
+    "deleteRule": "ਮਿਟਾਓ",
+    "edit": "ਸੰਪਾਦਿਤ ਕਰੋ",
+    "colGroup": "'ਤੇ ਲਾਗੂ ਹੁੰਦਾ ਹੈ",
+    "colType": "ਟਾਈਪ ਕਰੋ",
+    "colAmount": "ਰਕਮ",
+    "colResets": "ਰੀਸੈੱਟ",
+    "colMembers": "ਮੈਂਬਰ",
+    "colActions": "ਕਾਰਵਾਈਆਂ",
+    "kindPerMember": "ਹਰੇਕ ਵਿਅਕਤੀ",
+    "kindPooled": "ਸਾਂਝਾ ਪੂਲ",
+    "groupsEmpty": "ਅਜੇ ਤੱਕ ਕੋਈ ਗਰੁੱਪ ਨਿਯਮ ਨਹੀਂ ਹਨ। ਪੂਰੇ ਸਮੂਹ ਨੂੰ ਬਜਟ ਦੇਣ ਲਈ ਇੱਕ ਜੋੜੋ।",
+    "groupsEmptyNoGroups": "ਹਾਲੇ ਕੋਈ ਗਰੁੱਪ ਨਹੀਂ ਹਨ। ਪਹਿਲਾਂ API ਕੁੰਜੀਆਂ ਪੰਨੇ 'ਤੇ ਇੱਕ ਸਮੂਹ ਬਣਾਓ।",
+    "formGroup": "ਸਮੂਹ",
+    "formGroupPlaceholder": "ਇੱਕ ਸਮੂਹ ਚੁਣੋ",
+    "formKind": "ਬਜਟ ਦੀ ਕਿਸਮ",
+    "formKindPerMember": "ਹਰੇਕ ਮੈਂਬਰ ਖਰਚ ਕਰ ਸਕਦਾ ਹੈ ...",
+    "formKindPooled": "ਸਮੂਹ ਕੁੱਲ (ਸਾਂਝਾ)…",
+    "formAmount": "ਰਕਮ (USD)",
+    "formPeriod": "ਰੀਸੈੱਟ",
+    "formMembers": "{count, plural, one {ਇਸ ਸਮੂਹ ਵਿੱਚ # ਮੈਂਬਰ} other {ਇਸ ਸਮੂਹ ਵਿੱਚ # ਮੈਂਬਰ}}",
+    "formGroupNote": "ਸਮੂਹ ਇਹ ਵੀ ਨਿਯੰਤਰਿਤ ਕਰਦੇ ਹਨ ਕਿ ਉਹਨਾਂ ਦੇ ਮੈਂਬਰ ਕਿਹੜੇ ਮਾਡਲਾਂ ਦੀ ਵਰਤੋਂ ਕਰ ਸਕਦੇ ਹਨ। ਕਿਸੇ ਸਮੂਹ ਨੂੰ ਬੰਦ ਕਰਨ ਨਾਲ ਉਸਦਾ ਬਜਟ ਵੀ ਬੰਦ ਹੋ ਜਾਂਦਾ ਹੈ।",
+    "invalidGroup": "ਇੱਕ ਸਮੂਹ ਚੁਣੋ।",
+    "invalidAmount": "ਜ਼ੀਰੋ ਤੋਂ ਉੱਪਰ ਦੀ ਰਕਮ ਦਾਖਲ ਕਰੋ।",
+    "deleteTitle": "ਕੀ ਇਸ ਨਿਯਮ ਨੂੰ ਮਿਟਾਉਣਾ ਹੈ?",
+    "deleteBody": "{group} ਦੇ ਲੋਕਾਂ ਨੂੰ ਹੁਣ ਇਹ ਬਜਟ ਨਹੀਂ ਮਿਲੇਗਾ।",
+    "deleteConfirm": "ਨਿਯਮ ਮਿਟਾਓ",
+    "inactiveOption": "{name} (ਬੰਦ)",
+    "inactiveGroup": "ਗਰੁੱਪ ਬੰਦ ਹੈ, ਇਸ ਲਈ ਇਹ ਬਜਟ ਬੰਦ ਹੈ",
+    "peopleIntro": "ਦੇਖੋ ਕਿ ਹਰ ਵਿਅਕਤੀ ਕੀ ਖਰਚ ਕਰ ਸਕਦਾ ਹੈ। ਉਹਨਾਂ ਦੇ ਸਮੂਹ ਦੇ ਬਜਟ ਨੂੰ ਬਦਲਣ ਲਈ ਇੱਕ ਨਿੱਜੀ ਬਜਟ ਸੈੱਟ ਕਰੋ।",
+    "search": "ਲੋਕਾਂ ਦੀ ਖੋਜ ਕਰੋ",
+    "filterLabel": "ਦਿਖਾਓ",
+    "filterAll": "ਹਰ ਕੋਈ",
+    "filterOverride": "ਦਾ ਨਿੱਜੀ ਬਜਟ ਹੈ",
+    "filterExpiring": "ਜਲਦੀ ਹੀ ਖਤਮ ਹੁੰਦਾ ਹੈ",
+    "filterNear": "ਸੀਮਾ ਦੇ ਨੇੜੇ",
+    "filterBlocked": "ਬਲੌਕ ਕੀਤਾ",
+    "colPerson": "ਵਿਅਕਤੀ",
+    "colUsage": "ਖਰਚ ਕੀਤਾ",
+    "colBudget": "ਬਜਟ",
+    "colStatus": "ਸਥਿਤੀ",
+    "statusOk": "OK",
+    "statusNear": "ਸੀਮਾ ਦੇ ਨੇੜੇ",
+    "statusBlocked": "ਬਲੌਕ ਕੀਤਾ",
+    "statusExempt": "ਕੋਈ ਸੀਮਾ ਨਹੀਂ",
+    "noBudget": "ਕੋਈ ਬਜਟ ਨਹੀਂ",
+    "personal": "ਨਿੱਜੀ",
+    "selectPerson": "{name} ਚੁਣੋ",
+    "selectAll": "ਇਸ ਪੰਨੇ 'ਤੇ ਹਰੇਕ ਨੂੰ ਚੁਣੋ",
+    "setBudget": "ਨਿੱਜੀ ਬਜਟ ਸੈੱਟ ਕਰੋ",
+    "removeBudget": "ਨਿੱਜੀ ਬਜਟ ਨੂੰ ਹਟਾਓ",
+    "removeTitle": "ਕੀ ਨਿੱਜੀ ਬਜਟ ਨੂੰ ਹਟਾਉਣਾ ਹੈ?",
+    "removeBody": "{count, plural, one {# ਵਿਅਕਤੀ ਆਪਣਾ ਨਿੱਜੀ ਬਜਟ ਗੁਆ ਦੇਵੇਗਾ} other {# ਲੋਕ ਆਪਣਾ ਨਿੱਜੀ ਬਜਟ ਗੁਆ ਦੇਣਗੇ}} ਉਹਨਾਂ ਦੇ ਗਰੁੱਪ ਦਾ ਨਿਯਮ ਫਿਰ ਲਾਗੂ ਹੁੰਦਾ ਹੈ।",
+    "bulkSelected": "{count, plural, one {# ਵਿਅਕਤੀ ਚੁਣਿਆ ਗਿਆ} other {# ਲੋਕ ਚੁਣੇ ਗਏ}}",
+    "bulkSet": "ਬਜਟ ਸੈੱਟ ਕਰੋ",
+    "bulkClear": "ਚੋਣ ਸਾਫ਼ ਕਰੋ",
+    "peopleEmpty": "ਕੋਈ ਲੋਕ ਮੇਲ ਨਹੀਂ ਖਾਂਦੇ।",
+    "peopleEmptyFilter": "ਕੋਈ ਵੀ ਇਸ ਫਿਲਟਰ ਨਾਲ ਮੇਲ ਨਹੀਂ ਖਾਂਦਾ। ਹਰ ਕਿਸੇ ਨੂੰ ਅਜ਼ਮਾਓ।",
+    "peopleEmptyNone": "ਅਜੇ ਤੱਕ ਕੋਈ API ਕੁੰਜੀਆਂ ਨਹੀਂ ਹਨ।",
+    "prev": "ਪਿਛਲਾ",
+    "next": "ਅਗਲਾ",
+    "pageOf": "{pages} ਦਾ ਪੰਨਾ {page}",
+    "unnamed": "ਬੇਨਾਮ ਕੁੰਜੀ",
+    "personTitle": "ਨਿੱਜੀ ਬਜਟ",
+    "personTitleBulk": "{count} ਲੋਕਾਂ ਲਈ ਨਿੱਜੀ ਬਜਟ",
+    "personFor": "{name} ਲਈ",
+    "modeSet": "ਇੱਕ ਬਜਟ ਸੈੱਟ ਕਰੋ",
+    "modeAdd": "ਮੌਜੂਦਾ ਬਜਟ ਵਿੱਚ ਸ਼ਾਮਲ ਕਰੋ",
+    "modeNone": "ਕੋਈ ਸੀਮਾ ਨਹੀਂ",
+    "modeBlock": "ਬਲਾਕ ਖਰਚ",
+    "modeNoneHint": "ਇਹ ਵਿਅਕਤੀ ਮੁਫਤ ਖਰਚ ਕਰ ਸਕਦਾ ਹੈ, ਜੋ ਵੀ ਉਹਨਾਂ ਦੇ ਸਮੂਹ ਦਾ ਨਿਯਮ ਕਹਿੰਦਾ ਹੈ।",
+    "modeBlockHint": "ਇਹ ਵਿਅਕਤੀ ਉਦੋਂ ਤੱਕ ਕੁਝ ਵੀ ਖਰਚ ਨਹੀਂ ਕਰ ਸਕਦਾ ਜਦੋਂ ਤੱਕ ਬਲਾਕ ਨੂੰ ਹਟਾਇਆ ਨਹੀਂ ਜਾਂਦਾ।",
+    "modeAddHint": "ਇਸ ਰਕਮ ਨੂੰ ਉਸ ਦੇ ਸਿਖਰ 'ਤੇ ਜੋੜਦਾ ਹੈ ਜੋ ਉਹ ਹੁਣ ਖਰਚ ਕਰ ਸਕਦੇ ਹਨ।",
+    "personMode": "ਬਜਟ",
+    "thisPerson": "ਇਹ ਵਿਅਕਤੀ",
+    "personAmount": "ਰਕਮ (USD)",
+    "personAmountAdd": "ਜੋੜੋ (USD)",
+    "personPeriod": "ਰੀਸੈੱਟ",
+    "personEndsAt": "ਇਸ 'ਤੇ ਸਮਾਪਤ ਹੁੰਦਾ ਹੈ (ਵਿਕਲਪਿਕ)",
+    "personEndsAtHint": "ਇਸ ਮਿਤੀ ਤੋਂ ਬਾਅਦ ਸਮੂਹ ਦਾ ਬਜਟ ਦੁਬਾਰਾ ਲਾਗੂ ਹੁੰਦਾ ਹੈ।",
+    "invalidEndsAt": "ਭਵਿੱਖ ਵਿੱਚ ਇੱਕ ਤਾਰੀਖ ਚੁਣੋ।",
+    "applied": "{count, plural, one {# ਵਿਅਕਤੀ} other {# ਲੋਕ}} ਲਈ ਸੁਰੱਖਿਅਤ ਕੀਤਾ ਗਿਆ।",
+    "skipped": "{count} ਛੱਡਿਆ (ਕੁੰਜੀ ਨਹੀਂ ਮਿਲੀ)।",
+    "removed": "ਨਿੱਜੀ ਬਜਟ ਹਟਾਇਆ ਗਿਆ।",
+    "cardTitle": "ਇਹ ਵਿਅਕਤੀ ਕੀ ਖਰਚ ਕਰ ਸਕਦਾ ਹੈ",
+    "cardEmpty": "ਇਸ ਵਿਅਕਤੀ 'ਤੇ ਕੋਈ ਬਜਟ ਲਾਗੂ ਨਹੀਂ ਹੁੰਦਾ।",
+    "cardLoadError": "ਇਸ ਵਿਅਕਤੀ ਦਾ ਬਜਟ ਲੋਡ ਨਹੀਂ ਕੀਤਾ ਜਾ ਸਕਿਆ।",
+    "cardExempt": "{name} ਦੀ ਕੋਈ ਖਰਚ ਸੀਮਾ ਨਹੀਂ ਹੈ।",
+    "cardCanSpend": "{name} {amount} ਖਰਚ ਕਰ ਸਕਦਾ ਹੈ",
+    "cardReplaces": "{label} {amount} ਨੂੰ ਬਦਲਦਾ ਹੈ",
+    "cardFrom": "{label} ਤੋਂ",
+    "cardSpent": "{amount} ਖਰਚ ਕੀਤਾ",
+    "cardRemaining": "{amount} ਛੱਡ ਦਿੱਤਾ",
+    "cardResets": "{date} ਨੂੰ ਰੀਸੈੱਟ ਕਰਦਾ ਹੈ",
+    "cardNeverResets": "ਕਦੇ ਵੀ ਰੀਸੈੱਟ ਨਹੀਂ ਹੁੰਦਾ",
+    "cardPool": "{label} ਸਾਂਝਾ ਪੂਲ: {amount} ਦਾ ਖੱਬੇ ਪਾਸੇ {remaining}",
+    "cardPoolEmpty": "{label} ਸਾਂਝਾ ਪੂਲ ਵਰਤਿਆ ਗਿਆ ਹੈ",
+    "cardOthers": "ਹੋਰ ਸੀਮਾਵਾਂ ਵੀ ਲਾਗੂ ਹੁੰਦੀਆਂ ਹਨ: {list}",
+    "other_team_budget": "ਟੀਮ ਦਾ ਬਜਟ",
+    "other_key_usage_limit": "ਕੁੰਜੀ 'ਤੇ ਵਰਤੋਂ ਸੀਮਾ",
+    "other_key_quota": "ਕੁੰਜੀ ਕੋਟਾ",
+    "other_dollar_budget": "ਪੁਰਾਣੇ ਬਜਟ ਪੰਨੇ ਦੀ ਸੀਮਾ",
+    "personalLabel": "ਨਿੱਜੀ ਬਜਟ"
+  },
   "teamCosts": {
     "title": "ਟੀਮ ਲਾਗਤਾਂ",
     "subtitle": "ਸਾਂਝੇ ਸਾਫਟ ਬਜਟ ਅਤੇ ਕੈਟਾਲਾਗ ਲਾਗਤ ਅਨੁਮਾਨਾਂ ਦਾ ਪ੍ਰਬੰਧ ਕਰੋ।",
@@ -1387,6 +1520,7 @@
     "analyticsComboHealth": "ਕੌਂਬੋ ਸਿਹਤ",
     "analyticsCompression": "ਸੰਕੁਚਨ",
     "costsBudget": "ਬਜਟ",
+    "costsBudgetRules": "ਬਜਟ ਨਿਯਮ",
     "costsFreeTiers": "ਮੁਫ਼ਤ-ਟੀਅਰ ਬਜਟ",
     "costsFreeTiersSubtitle": "ਮਹੀਨਾਵਾਰ ਮੁਫ਼ਤ ਟੋਕਨਾਂ ਦੇ ਕੋਟੇ",
     "freeProviderRankings": "ਮੁਫ਼ਤ ਪ੍ਰਦਾਤਾ ਦਰਜਾਬੰਦੀ",
@@ -1474,6 +1608,7 @@
     "healthSubtitle": "ਸਿਸਟਮ ਦੀ ਸਿਹਤ ਜਾਂਚ",
     "costsPricingSubtitle": "ਹਰੇਕ ਮਾਡਲ ਲਈ ਕੀਮਤ ਨਿਯਮ",
     "costsBudgetSubtitle": "ਬਜਟ ਸੀਮਾਵਾਂ",
+    "costsBudgetRulesSubtitle": "ਪ੍ਰਤੀ ਵਿਅਕਤੀ ਖਰਚ",
     "costsQuotaShareSubtitle": "ਕੁੰਜੀਆਂ ਵਿਚਕਾਰ ਪ੍ਰਦਾਤਾ ਕੋਟੇ ਸਾਂਝੇ ਕਰੋ",
     "auditLogSubtitle": "ਅਧਿਕਾਰਤਾ ਆਡਿਟ",
     "auditMcpSubtitle": "MCP ਸਰਵਰ ਆਡਿਟ",
@@ -1882,6 +2017,7 @@
     "analyticsComboHealthDescription": "ਕੌਂਬੋ ਰੂਟਿੰਗ ਕੌਂਫਿਗਰੇਸ਼ਨਾਂ ਦੀ ਰੀਅਲ-ਟਾਈਮ ਸਿਹਤ ਅਤੇ ਕਾਰਗੁਜ਼ਾਰੀ",
     "analyticsCompressionDescription": "ਸੰਦਰਭ ਸੰਕੁਚਨ ਵਿਸ਼ਲੇਸ਼ਣ ਅਤੇ ਟੋਕਨ ਬਚਤ",
     "costsBudgetDescription": "ਹਰੇਕ API ਕੁੰਜੀ ਅਤੇ ਪ੍ਰਦਾਤਾ ਲਈ ਬਜਟ ਸੀਮਾਵਾਂ ਅਤੇ ਖਰਚੇ ਸੰਬੰਧੀ ਚੇਤਾਵਨੀਆਂ",
+    "costsBudgetRulesDescription": "ਸੈੱਟ ਕਰੋ ਕਿ ਹਰੇਕ ਵਿਅਕਤੀ ਕਿੰਨਾ ਖਰਚ ਕਰ ਸਕਦਾ ਹੈ, ਸਮੂਹ ਨਿਯਮਾਂ ਜਾਂ ਨਿੱਜੀ ਬਜਟ ਤੋਂ",
     "costsPricingDescription": "ਟੋਕਨ ਲਾਗਤ ਗਣਨਾਵਾਂ ਲਈ ਕਸਟਮ ਕੀਮਤ ਕੌਂਫਿਗਰੇਸ਼ਨ",
     "logsProxyDescription": "ਅੱਪਸਟ੍ਰੀਮ ਪ੍ਰੌਕਸੀ ਬੇਨਤੀ ਲੌਗ ਅਤੇ ਟ੍ਰੈਫਿਕ ਨਿਰੀਖਣ",
     "logsConsoleDescription": "ਐਪਲੀਕੇਸ਼ਨ ਕੰਸੋਲ ਆਉਟਪੁੱਟ ਅਤੇ ਡੀਬੱਗ ਲੌਗ",
@@ -2223,6 +2359,7 @@
     "cachedInputTokensHint": "ਸਿਰਫ਼ ਰਿਪੋਰਟ ਕੀਤੇ ਕੈਸ਼ ਰੀਡ, ਜੋ ਪਹਿਲਾਂ ਹੀ ਕੁੱਲ ਇਨਪੁੱਟ ਵਿੱਚ ਸ਼ਾਮਲ ਹਨ।",
     "title": "ਵਿਸ਼ਲੇਸ਼ਣ",
     "usageAnalyticsTitle": "ਵਰਤੋਂ ਦਾ ਵਿਸ਼ਲੇਸ਼ਣ",
+    "reportTimedOut": "ਵਰਤੋਂ ਰਿਪੋਰਟ ਨੂੰ ਲੋਡ ਹੋਣ ਵਿੱਚ ਬਹੁਤ ਸਮਾਂ ਲੱਗਾ। ਇਹ ਆਪਣੇ ਆਪ ਮੁੜ ਕੋਸ਼ਿਸ਼ ਕਰੇਗਾ।",
     "tokenDisplayCompact": "ਸੰਖੇਪ",
     "tokenDisplayExact": "ਸਹੀ",
     "tokenDisplayMode": "ਟੋਕਨ ਡਿਸਪਲੇ ਮੋਡ",
@@ -2299,6 +2436,8 @@
     "inputTokens": "ਇਨਪੁੱਟ ਟੋਕਨ",
     "outputTokens": "ਆਉਟਪੁੱਟ ਟੋਕਨ",
     "estCost": "ਅਨੁਮਾਨਿਤ ਲਾਗਤ",
+    "costSplit": "ਰਿਪੋਰਟ ਕੀਤੀ {reported} · ਅਨੁਮਾਨਿਤ {estimated}",
+    "costSplitUnverified": "ਰਿਪੋਰਟ ਕੀਤਾ {reported} · ਅਨੁਮਾਨਿਤ {estimated} · ਗੈਰ-ਪ੍ਰਮਾਣਿਤ {unknown}",
     "infraTitle": "ਬੁਨਿਆਦੀ ਢਾਂਚਾ",
     "usedInPeriodTitle": "ਇਸ ਮਿਆਦ ਵਿੱਚ ਵਰਤਿਆ ਗਿਆ ਹੈ",
     "usedInPeriodHint": "ਖਾਤੇ, ਪ੍ਰਦਾਤਾ, API ਕੁੰਜੀਆਂ ਅਤੇ ਮਾਡਲ ਜੋ ਚੁਣੀ ਗਈ ਮਿਆਦ ਵਿੱਚ ਘੱਟੋ-ਘੱਟ ਇੱਕ ਬੇਨਤੀ ਨੂੰ ਸੰਭਾਲਦੇ ਹਨ। ਟ੍ਰੈਫਿਕ ਤੋਂ ਬਿਨਾਂ ਕਨੈਕਸ਼ਨ ਅਤੇ ਕੁੰਜੀਆਂ ਗਿਣੀਆਂ ਨਹੀਂ ਜਾਂਦੀਆਂ ਹਨ।",
@@ -2333,6 +2472,45 @@
     "modelStatusError": "ਗਲਤੀ",
     "comboHealth": "ਕੰਬੋ ਦੀ ਸਥਿਤੀ",
     "comboHealthDescription": "ਕੰਬੋ-ਪੱਧਰੀ ਕੋਟਾ, ਵਰਤੋਂ ਦੀ ਵੰਡ ਅਤੇ ਕਾਰਗੁਜ਼ਾਰੀ ਮਾਪਦੰਡ",
+    "cacheHealth": "ਕੈਸ਼ ਸਿਹਤ",
+    "cacheHealthTitle": "ਤੁਰੰਤ ਕੈਸ਼ ਸਿਹਤ",
+    "cacheHealthIntro": "ਇੱਕ ਗਰਮ ਲੂਪ ਅਗੇਤਰ ਨੂੰ ਇੱਕ ਵਾਰ ਲਿਖਦਾ ਹੈ ਅਤੇ ਫਿਰ ਸਿਰਫ ਡੈਲਟਾ ਦਾ ਭੁਗਤਾਨ ਕਰਦਾ ਹੈ। ਜਦੋਂ ਕੁਝ ਕਾਲਾਂ ਵਿੱਚ ਜ਼ਿਆਦਾਤਰ ਲਿਖਤਾਂ ਹੁੰਦੀਆਂ ਹਨ, ਤਾਂ ਅਗੇਤਰ — ਦੁਬਾਰਾ ਬਣਾਇਆ ਜਾ ਰਿਹਾ ਹੈ ਕਿਉਂਕਿ ਕਲਾਇੰਟ ਨੇ ਆਪਣਾ ਇਤਿਹਾਸ ਦੁਬਾਰਾ ਲਿਖਿਆ ਹੈ ਜਾਂ ਦੋ ਬੇਨਤੀ ਆਕਾਰਾਂ ਦੇ ਵਿਚਕਾਰ ਬਦਲਿਆ ਹੈ।",
+    "cacheHealthLoadError": "ਪ੍ਰੋਂਪਟ-ਕੈਸ਼ ਸਾਰਾਂਸ਼ ਨੂੰ ਲੋਡ ਨਹੀਂ ਕੀਤਾ ਜਾ ਸਕਿਆ।",
+    "cacheHealthEmpty": "ਇਸ ਵਿੰਡੋ ਵਿੱਚ ਕੈਸ਼ ਅਕਾਉਂਟਿੰਗ ਨਾਲ ਕੋਈ ਕਾਲ ਨਹੀਂ ਹੈ।",
+    "cacheHealthVerdict": {
+      "healthy": "ਸਿਹਤਮੰਦ",
+      "degraded": "ਘਟੀਆ",
+      "thrash": "ਕੁੱਟਣਾ",
+      "no-data": "ਕੋਈ ਡਾਟਾ ਨਹੀਂ"
+    },
+    "cacheHealthRatio": "ਲਿਖੋ/ਪੜ੍ਹੋ",
+    "cacheHealthRatioHint": "0.20 ਤੋਂ ਹੇਠਾਂ ਇੱਕ ਗਰਮ ਲੂਪ ਹੈ",
+    "cacheHealthRead": "ਟੋਕਨ ਪੜ੍ਹੇ",
+    "cacheHealthWrite": "ਟੋਕਨ ਲਿਖੇ ਹਨ",
+    "cacheHealthCalls": "ਕਾਲਾਂ",
+    "cacheHealthTruncated": "ਸਿਰਫ ਨਵੀਨਤਮ 5000",
+    "cacheHealthWarmCold": "{warm} ਗਰਮ · {cold} ਠੰਡਾ",
+    "cacheHealthWriteTiers": "ਰਿਪੋਰਟ ਕੀਤੇ ਕੈਸ਼-ਰਾਈਟ ਟੀਅਰ",
+    "cacheHealthWrite5m": "5m ਕੈਸ਼-ਰਾਈਟ ਟੋਕਨ",
+    "cacheHealthWrite1h": "1h ਕੈਸ਼-ਰਾਈਟ ਟੋਕਨ",
+    "cacheHealthWriteUnknown": "ਅਗਿਆਤ-ਪੱਧਰੀ ਟੋਕਨ",
+    "cacheHealthWriteEstimate": "API- ਬਰਾਬਰ ਲਿਖਣ ਦਾ ਅਨੁਮਾਨ (ਜਾਣਿਆ ਪੱਧਰ)",
+    "cacheHealthPriceUnknown": "ਉਪਲਭਦ ਨਹੀ",
+    "cacheHealthWriteEstimateHint": "ਰਿਪੋਰਟ ਕੀਤੇ ਗਏ, ਕੀਮਤ ਵਾਲੇ ਟੀਅਰਜ਼ ਲਈ ਕੀਮਤ ਦਾ ਅਨੁਮਾਨ; ਨਕਦ ਖਰਚ ਜਾਂ ਗਾਹਕੀ ਕੋਟਾ ਨਹੀਂ। ਅਗਿਆਤ ਪੱਧਰਾਂ ਦਾ ਕਦੇ ਵੀ ਬੇਨਤੀ TTL ਤੋਂ ਅਨੁਮਾਨ ਨਹੀਂ ਲਗਾਇਆ ਜਾਂਦਾ ਹੈ। ਕਾਲ ਲੌਗ ਹੋਣ 'ਤੇ ਕੀਮਤਾਂ ਕੈਪਚਰ ਕੀਤੀਆਂ ਜਾਂਦੀਆਂ ਹਨ।",
+    "cacheHealthWriteUnpriced": "ਅਣਕੀਮਤ ਲਿਖਣ ਵਾਲੇ ਟੋਕਨ",
+    "cacheHealthWriteUnreported": "ਕੁੱਲ ਲਿਖਣ ਤੋਂ ਬਿਨਾਂ ਕਾਲਾਂ",
+    "cacheHealthWriteInvalid": "ਅਵੈਧ ਜਾਂ ਵਿਰੋਧੀ ਟੀਅਰ ਕਾਲਾਂ",
+    "cacheHealthConcentration": "ਜਿੱਥੇ ਲਿਖਤਾਂ ਕੇਂਦਰਿਤ ਹੁੰਦੀਆਂ ਹਨ",
+    "cacheHealthThreshold": "ਉੱਪਰ ਬਾਹਰੀ",
+    "cacheHealthTokens": "ਟੋਕਨ",
+    "cacheHealthOfCalls": "ਕਾਲਾਂ ਦਾ ਕੈਰੀ",
+    "cacheHealthOfWrites": "ਸਾਰੇ ਲਿਖਤੀ ਟੋਕਨਾਂ ਦਾ",
+    "cacheHealthCallsLower": "ਕਾਲਾਂ",
+    "cacheHealthByModel": "ਮਾਡਲ ਦੁਆਰਾ (ਪਹਿਲਾਂ ਸਭ ਤੋਂ ਮਾੜਾ ਅਨੁਪਾਤ)",
+    "cacheHealthModel": "ਮਾਡਲ",
+    "cacheHealthReadColumn": "ਪੜ੍ਹੋ",
+    "cacheHealthWriteColumn": "ਲਿਖਿਆ",
+    "cacheHealthHeavy": "ਭਾਰੀ",
     "compressionAnalyticsTitle": "ਕੰਪ੍ਰੈਸ਼ਨ ਵਿਸ਼ਲੇਸ਼ਣ",
     "contextTokenBreakdown": {
       "contextTokenBreakdownTitle": "ਸੰਦਰਭ ਟੋਕਨ ਬ੍ਰੇਕਡਾਊਨ",
@@ -2677,6 +2855,7 @@
     "keyCreated": "API ਕੁੰਜੀ ਬਣਾਈ ਗਈ",
     "keyCreatedSuccess": "ਕੁੰਜੀ ਸਫਲਤਾਪੂਰਵਕ ਬਣਾਈ ਗਈ!",
     "keyCreatedNote": "ਇਸ ਕੁੰਜੀ ਨੂੰ ਹੁਣੇ ਕਾਪੀ ਕਰਕੇ ਸੰਭਾਲੋ — ਇਹ ਦੁਬਾਰਾ ਨਹੀਂ ਦਿਖਾਈ ਜਾਵੇਗੀ।",
+    "keyCreatedNoteRevealable": "ਹੁਣ ਇਸ ਕੁੰਜੀ ਨੂੰ ਕਾਪੀ ਕਰੋ। ਤੁਸੀਂ ਇਸਨੂੰ ਬਾਅਦ ਵਿੱਚ ਕੁੰਜੀ ਸੂਚੀ ਵਿੱਚੋਂ ਦੇਖ ਜਾਂ ਕਾਪੀ ਵੀ ਕਰ ਸਕਦੇ ਹੋ।",
     "done": "ਮੁਕੰਮਲ",
     "savePermissions": "ਇਜਾਜ਼ਤਾਂ ਸੰਭਾਲੋ",
     "endpointRestrictions": "ਮਨਜ਼ੂਰਸ਼ੁਦਾ ਐਂਡਪੌਇੰਟ",
@@ -3049,6 +3228,7 @@
     "videoDescription": "ComfyUI ਜਾਂ SD WebUI ਰਾਹੀਂ AnimateDiff, Stable Video Diffusion ਨਾਲ ਵੀਡੀਓ ਬਣਾਓ।",
     "musicDescription": "ComfyUI ਰਾਹੀਂ Stable Audio Open ਜਾਂ MusicGen ਦੀ ਵਰਤੋਂ ਕਰਕੇ ਸੰਗੀਤ ਰਚੋ।",
     "kinds": {
+      "llm": "LLM",
       "embedding": "ਐਂਬੈਡਿੰਗ",
       "image": "ਚਿੱਤਰ",
       "imageToText": "ਚਿੱਤਰ ਤੋਂ ਟੈਕਸਟ",
@@ -3293,6 +3473,38 @@
     "compareEmptyDescription": "ਨਤੀਜੇ ਲੇਟੈਂਸੀ, ਲਾਗਤ ਅਤੇ URL ਓਵਰਲੈਪ ਸਮੇਤ ਨਾਲ-ਨਾਲ ਦਿਖਾਏ ਜਾਣਗੇ"
   },
   "cliTools": {
+    "ompRoleDefault": "ਡਿਫਾਲਟ",
+    "ompRoleDefaultDesc": "ਹਰ ਓਮਪੀ ਚੈਟ ਅਤੇ ਏਜੰਟ ਮੋੜ ਲਈ ਮੁੱਖ ਮਾਡਲ",
+    "ompRoleSmol": "ਤੇਜ਼ (smol)",
+    "ompRoleSmolDesc": "ਤੇਜ਼ ਕੰਮ: ਸੋਨਿਕ ਸਬਜੈਂਟ, ਪ੍ਰੀਵਾਕ, ਹੁਨਰ ਵਰਣਨ; ਫਾੱਲਬੈਕ ਕਰਨ ਲਈ",
+    "ompRoleSlow": "ਸੋਚਣਾ (ਹੌਲੀ)",
+    "ompRoleSlowDesc": "ਡੂੰਘੇ ਤਰਕ ਦਾ ਮਾਡਲ (omp --slow / --model ਹੌਲੀ)",
+    "ompRolePlan": "ਆਰਕੀਟੈਕਟ (ਯੋਜਨਾ)",
+    "ompRolePlanDesc": "ਯੋਜਨਾ ਅਤੇ ਆਰਕੀਟੈਕਚਰ (omp --plan / ਯੋਜਨਾ ਮੋਡ)",
+    "ompRoleVision": "ਦ੍ਰਿਸ਼ਟੀ",
+    "ompRoleVisionDesc": "ਨੱਥੀ ਚਿੱਤਰਾਂ ਦਾ ਵਰਣਨ ਕਰਦਾ ਹੈ ਜਦੋਂ ਕਿਰਿਆਸ਼ੀਲ ਮਾਡਲ ਸਿਰਫ਼-ਪਾਠ ਹੁੰਦਾ ਹੈ",
+    "ompRoleTask": "ਉਪ-ਕਾਰਜ (ਕਾਰਜ)",
+    "ompRoleTaskDesc": "ਟਾਸਕ ਟੂਲ ਦੁਆਰਾ ਪੈਦਾ ਕੀਤੇ ਗਏ ਆਮ-ਉਦੇਸ਼ ਦੇ ਸਬ-ਏਜੈਂਟ",
+    "ompRoleAdvisor": "ਸਲਾਹਕਾਰ",
+    "ompRoleAdvisorDesc": "ਸਲਾਹਕਾਰ ਰਨਟਾਈਮ ਜੋ ਹਰ ਮੋੜ ਦੀ ਸਮੀਖਿਆ ਕਰਦਾ ਹੈ ਅਤੇ ਨੋਟਸ ਨੂੰ ਇੰਜੈਕਟ ਕਰਦਾ ਹੈ",
+    "ompRoleCommit": "ਵਚਨਬੱਧਤਾ",
+    "ompRoleCommitDesc": "ਓਐਮਪੀ ਪ੍ਰਤੀਬੱਧ ਸੁਨੇਹਾ ਜਨਰੇਸ਼ਨ (ਸਮੋਲ ਵਿੱਚ ਵਾਪਸ ਆਉਂਦਾ ਹੈ)",
+    "ompRoleTiny": "ਛੋਟਾ",
+    "ompRoleTinyDesc": "ਸੈਸ਼ਨ ਦੇ ਸਿਰਲੇਖ ਅਤੇ ਪਿਛੋਕੜ ਵਰਗੀਕਰਣ (ਕਮਿਟ ਕਰਨ ਲਈ ਵਾਪਸ ਆਉਂਦਾ ਹੈ, ਫਿਰ smol)",
+    "ompRoleMemory": "ਮੈਮੋਰੀ",
+    "ompRoleMemoryDesc": "ਬੈਕਗ੍ਰਾਉਂਡ ਮੈਮੋਰੀ ਟਾਸਕ (omp ਮੈਮੋਰੀ ਰੋਲ)",
+    "ompUnset": "ਸੈੱਟ ਨਹੀਂ (omp ਫਾਲਬੈਕ)",
+    "ompOnDisk": "ਡਿਸਕ 'ਤੇ",
+    "ompPending": "ਬਕਾਇਆ",
+    "ompVerified": "ਡਿਸਕ 'ਤੇ ਪ੍ਰਮਾਣਿਤ",
+    "ompApply": "Oh My Pi 'ਤੇ ਲਾਗੂ ਕਰੋ",
+    "ompConfirmApply": "{count} ਰੋਲ ਤਬਦੀਲੀ(s) ਨੂੰ {path} ਵਿੱਚ ਲਿਖੋ? ਇੱਕ ਟਾਈਮਸਟੈਂਪਡ ਬੈਕਅੱਪ ਰੱਖਿਆ ਗਿਆ ਹੈ।",
+    "ompSavedVerified": "{path} ਵਿੱਚ ਸੁਰੱਖਿਅਤ ਕੀਤਾ ਗਿਆ ਅਤੇ ਡਿਸਕ 'ਤੇ ਤਸਦੀਕ ਕੀਤਾ ਗਿਆ ({count} ਰੋਲ ਬਦਲਿਆ ਗਿਆ)। ਨਵੇਂ ਓਮਪ ਸੈਸ਼ਨ ਨਵੇਂ ਮਾਡਲਾਂ ਦੀ ਵਰਤੋਂ ਕਰਦੇ ਹਨ।",
+    "ompSavedUnverified": "{path} ਵਿੱਚ ਰੱਖਿਅਤ ਕੀਤਾ ਗਿਆ ਹੈ, ਪਰ ਰੀਡ-ਬੈਕ — ਨਾਲ ਮੇਲ ਨਹੀਂ ਖਾਂਦਾ ਹੈ।",
+    "ompRolesWillUpdate": "{count} ਰੋਲ ਅੱਪਡੇਟ ਕੀਤਾ ਜਾਵੇਗਾ",
+    "ompNoModels": "ਚੁਣਨ ਲਈ ਕੋਈ ਕਿਰਿਆਸ਼ੀਲ OmniRoute ਮਾਡਲ ਨਹੀਂ ਹਨ। ਪਹਿਲਾਂ ਕਿਸੇ ਪ੍ਰਦਾਤਾ ਨੂੰ ਕਨੈਕਟ ਕਰੋ।",
+    "ompNotInstalled": "Oh My Pi ਸੰਰਚਨਾ {path} ਤੇ ਨਹੀਂ ਮਿਲੀ।",
+    "ompSaveDescription": "ਓਮਨੀਰੂਟ ਪ੍ਰਦਾਤਾ ਨੂੰ ~/ ਨੂੰ ਲਿਖਦਾ ਹੈ।omp/agent/models.yml ਅਤੇ ~/ ਵਿੱਚ OmniRoute ਦੀ ਮਲਕੀਅਤ ਵਾਲੇ modelRoles ਮੁੱਲ।omp/agent/config.yml (ਟਾਈਮਸਟੈਂਪਡ ਬੈਕਅਪ ਰੱਖੇ ਜਾਂਦੇ ਹਨ; ਇੱਕ ਨਾ ਪਾਰਸ ਕਰਨ ਯੋਗ ਫਾਈਲ ਕਦੇ ਵੀ ਓਵਰਰਾਈਟ ਨਹੀਂ ਕੀਤੀ ਜਾਂਦੀ)। ਭੂਮਿਕਾਵਾਂ ਜੋ ਹੋਰ ਪ੍ਰਦਾਤਾਵਾਂ 'ਤੇ ਇਸ਼ਾਰਾ ਕਰਦੀਆਂ ਹਨ, ਅਛੂਤ ਰਹਿ ਜਾਂਦੀਆਂ ਹਨ। ਇੱਕ ਪ੍ਰੋਜੈਕਟ ਦਾ ਆਪਣਾ .omp/config.yml ਅਜੇ ਵੀ ਉਸ ਪ੍ਰੋਜੈਕਟ ਦੇ ਅੰਦਰ ਇਹਨਾਂ ਨੂੰ ਓਵਰਰਾਈਡ ਕਰਦਾ ਹੈ।",
     "title": "CLI ਟੂਲ",
     "classifierCompatTitle": "ਆਟੋ-ਅਨੁਮਤੀ ਵਰਗੀਕਰਤਾ ਅਨੁਕੂਲਤਾ",
     "classifierCompatDescription": "ਇੱਕ ਕ੍ਰਿਤ੍ਰਿਮ ਮਨਜ਼ੂਰੀ ਜਵਾਬ ਨਾਲ Claude Code ਦੇ <code>--permission-mode auto</code> ਸੁਰੱਖਿਆ ਵਰਗੀਕਰਤਾ ਨੂੰ ਸ਼ਾਰਟ-ਸਰਕਿਟ ਕਰੋ, ਤਾਂ ਜੋ ਫਾਲਬੈਕ ਰੂਟ ਫੇਲ-ਕਲੋਜ਼ਡ ਨਾ ਹੋਣ। ਮੂਲ ਰੂਪ ਵਿੱਚ ਬੰਦ ਹੈ।",
@@ -3311,6 +3523,8 @@
     "ccOnboardingCopied": "ਕਾਪੀ ਹੋ ਗਈ",
     "ccOnboardingKeyPlaceholder": "'<ਤੁਹਾਡੀ OmniRoute API ਕੁੰਜੀ>'",
     "ccOnboardingWindowNote": "Claude Code ਕਿਸੇ ਵੀ ਅਣਪਛਾਤੀ ਮਾਡਲ id ਲਈ 200K ਕਾਂਟੈਕਸਟ ਵਿੰਡੋ ਮੰਨਦਾ ਹੈ। ਵੱਖਰੀ ਅਸਲ ਵਿੰਡੋ ਵਾਲੇ ਮਾਡਲ ਲਈ, ਉਸਦੇ ਬਿਲਕੁਲ ਹੇਠਾਂ CLAUDE_CODE_AUTO_COMPACT_WINDOW ਜੋੜੋ ਤਾਂ ਜੋ ਆਟੋ-ਕੰਪੈਕਸ਼ਨ ਬਹੁਤ ਜਲਦੀ ਚਾਲੂ ਨਾ ਹੋਵੇ।",
+    "ccOnboardingWindowLabel": "ਆਟੋ-ਸੰਕੁਚਿਤ ਵਿੰਡੋ (ਟੋਕਨ, ਵਿਕਲਪਿਕ)",
+    "ccOnboardingWindowInvalid": "0 ਤੋਂ ਉੱਪਰ ਪੂਰਾ ਸੰਖਿਆ ਦਰਜ ਕਰੋ, ਜਾਂ ਖੇਤਰ ਨੂੰ ਖਾਲੀ ਛੱਡੋ।",
     "failedSave": "ਸੁਰੱਖਿਅਤ ਕਰਨ ਵਿੱਚ ਅਸਫਲ",
     "profileSyncTitle": "CLI ਪ੍ਰੋਫ਼ਾਈਲ ਆਟੋ-ਸਿੰਕ",
     "profileSyncDescription": "ਪ੍ਰੋਵਾਈਡਰ ਮਾਡਲਾਂ ਦੇ ਸਿੰਕ ਹੋਣ ਤੋਂ ਬਾਅਦ, ਲਾਈਵ ਕੈਟਾਲਾਗ ਤੋਂ CLI ਟੂਲ ਪ੍ਰੋਫ਼ਾਈਲਾਂ ਨੂੰ ਆਪਣੇ-ਆਪ ਮੁੜ ਤਿਆਰ ਕਰੋ। ਮੂਲ ਰੂਪ ਵਿੱਚ ਬੰਦ — ਸਿਰਫ਼ ਪ੍ਰੋਫ਼ਾਈਲ ਫ਼ਾਈਲਾਂ ਲਿਖੀਆਂ ਜਾਂਦੀਆਂ ਹਨ; ਸਰਗਰਮ/ਮੂਲ ਸੰਰਚਨਾ ਕਦੇ ਨਹੀਂ ਬਦਲੀ ਜਾਂਦੀ।",
@@ -3492,8 +3706,8 @@
     "piOmnirouteConfigured": "OmniRoute ਨੂੰ ਇੱਕ Pi ਕਸਟਮ ਪ੍ਰਦਾਤਾ ਵਜੋਂ ਕੌਂਫਿਗਰ ਕੀਤਾ ਗਿਆ ਹੈ",
     "piModelHelp": "Pi ਕਸਟਮ ਐਂਡਪੁਆਇੰਟਸ ਲਈ ਮਾਡਲਾਂ ਨੂੰ ਸਵੈ-ਖੋਜ ਨਹੀਂ ਕਰਦਾ — ਤੁਹਾਡੇ ਦੁਆਰਾ ਚੁਣਿਆ ਗਿਆ ਮਾਡਲ models.json ਵਿੱਚ ਸਪਸ਼ਟ ਤੌਰ 'ਤੇ ਲਿਖਿਆ ਗਿਆ ਹੈ।",
     "piManualConfigTitle": "ਜਾਂ ~/.pi/agent/models.json ਹੱਥੀਂ ਸੰਪਾਦਿਤ ਕਰੋ",
-    "piManualConfigSample": "'{\n  \"providers\": {\n    \"omniroute\": {\n      \"baseUrl\": \"http://127.0.0.1:20128/v1\",\n      \"api\": \"openai-completions\",\n      \"apiKey\": \"sk_omniroute\",\n      \"models\": [\n        { \"id\": \"auto/best-coding\", \"name\": \"OmniRoute best-coding\" }\n      ]\n    }\n  }\n}'",
-    "piManualConfigHint": "ਫਿਰ Pi ਸ਼ੁਰੂ ਕਰੋ ਅਤੇ omniroute ਪ੍ਰਦਾਤਾ ਨੂੰ ਚੁਣੋ। ਪੂਰੀ ਏਜੰਟ ਡਾਇਰੈਕਟਰੀ ਨੂੰ ਮੂਵ ਕਰਨ ਲਈ PI_CODING_AGENT_DIR ਸੈੱਟ ਕਰੋ।",
+    "piManualConfigSample": "'{\n  \"providers\": {\n    \"omniroute\": {\n      \"baseUrl\": \"http://127.0.0.1:20128/v1\",\n      \"api\": \"openai-completions\",\n      \"apiKey\": \"sk_omniroute\",\n      \"compat\": {\n        \"promptCacheKeyMode\": \"enabled\",\n        \"sendSessionAffinityHeaders\": true,\n        \"sessionAffinityFormat\": \"openrouter\"\n      },\n      \"models\": [\n        { \"id\": \"auto/best-coding\", \"name\": \"OmniRoute best-coding\" }\n      ]\n    }\n  }\n}'",
+    "piManualConfigHint": "ਫਿਰ Pi ਸ਼ੁਰੂ ਕਰੋ ਅਤੇ omniroute ਪ੍ਰਦਾਤਾ ਨੂੰ ਚੁਣੋ। ਕੰਪੈਟ ਬਲਾਕ Pi ਨੂੰ ਹਰ ਬੇਨਤੀ 'ਤੇ prompt_cache_key (ਸੈਸ਼ਨ ਆਈਡੀ) ਅਤੇ ਇੱਕ x-session-id ਸਿਰਲੇਖ ਭੇਜਦਾ ਹੈ। OmniRoute ਕੈਸ਼-ਜਾਗਰੂਕ ਕੰਬੋ ਰੂਟਿੰਗ ਲਈ ਸੈਸ਼ਨ ਕੁੰਜੀ ਦੇ ਤੌਰ 'ਤੇ ਦੋਵਾਂ ਨੂੰ ਪੜ੍ਹਦਾ ਹੈ, ਅਤੇ ਸੈਸ਼ਨ ਐਫੀਨਿਟੀ (ਸੈਟਿੰਗਜ਼, ਕੰਬੋ ਡਿਫੌਲਟ) ਇੱਕ ਸੈਸ਼ਨ ਨੂੰ ਇੱਕ ਖਾਤੇ ਵਿੱਚ ਪਿੰਨ ਕਰਦਾ ਹੈ ਜਦੋਂ ਇਸਦਾ TTL 0 ਤੋਂ ਉੱਪਰ ਹੁੰਦਾ ਹੈ। ਪੂਰੀ ਏਜੰਟ ਡਾਇਰੈਕਟਰੀ ਨੂੰ ਮੂਵ ਕਰਨ ਲਈ PI_CODING_AGENT_DIR ਸੈੱਟ ਕਰੋ।",
     "piUnownedNote": "ਇਹ ਐਂਟਰੀ OmniRoute (ਜਿਵੇਂ ਕਿ pi-gui ਦੇ ਕਸਟਮ ਐਂਡਪੁਆਇੰਟ) ਦੇ ਬਾਹਰ ਸ਼ਾਮਲ ਕੀਤੀ ਗਈ ਸੀ। ਅਪਨਾਉਣਾ ਇਸ ਨੂੰ ਅਪਨਾਏਗਾ; ਰੀਸੈਟ ਸਿਰਫ OmniRoute ਲਿਖੀਆਂ ਐਂਟਰੀਆਂ ਨੂੰ ਹਟਾਉਂਦਾ ਹੈ।",
     "whenToUseLabel": "ਕਦੋਂ ਵਰਤਣਾ ਹੈ",
     "openToolDocs": "ਟੂਲ ਦੇ ਦਸਤਾਵੇਜ਼ ਖੋਲ੍ਹੋ",
@@ -3515,6 +3729,7 @@
       "hermes": "ਜਦੋਂ ਤੁਹਾਨੂੰ ਤੇਜ਼ ਕੰਮਾਂ ਲਈ ਹਲਕੇ, ਟਰਮੀਨਲ-ਮੂਲ AI ਸਹਾਇਕ ਦੀ ਲੋੜ ਹੋਵੇ, ਤਾਂ ਵਰਤੋ।",
       "hermes-agent": "ਜਦੋਂ ਤੁਹਾਨੂੰ OmniRoute ਰਾਹੀਂ ਰੂਟ ਕੀਤੇ ਡਿਫੌਲਟ, ਡੈਲੀਗੇਸ਼ਨ, ਵਿਜ਼ਨ ਅਤੇ ਸਹਾਇਕ ਮਾਡਲਾਂ ਸਮੇਤ Hermes Agent (by Nousresearch) ਦੀ ਲੋੜ ਹੋਵੇ, ਤਾਂ ਵਰਤੋ।",
       "whycodes": "ਜਦੋਂ ਤੁਸੀਂ WhyCodes ਨੂੰ OmniRoute ਵੱਲ ਨਿਰਦੇਸ਼ਿਤ ਬਹੁ-ਮੰਤਵੀ ਸਵੈਚਾਲਿਤ CLI ਏਜੰਟ (TUI, ਨਾਮ ਵਾਲੇ ਏਜੰਟ, ਮੈਮੋਰੀ, swarm) ਵਜੋਂ ਚਾਹੁੰਦੇ ਹੋ ਤਾਂ ਵਰਤੋ।",
+      "mistral-vibe": "ਵਰਤੋ ਜਦੋਂ ਤੁਸੀਂ Mistral Vibe CLI (`vibe` / `vibe-acp`) ਨੂੰ OmniRoute ਦੇ ਸਥਾਨਕ ਅੰਤਮ ਬਿੰਦੂ ਰਾਹੀਂ ਰੂਟ ਕਰਨਾ ਚਾਹੁੰਦੇ ਹੋ।",
       "custom": "ਕਸਟਮ ਟੂਲ ਲਾਗੂਕਰਨਾਂ ਜਾਂ ਆਮ OpenAI-ਅਨੁਕੂਲ ਸੰਰਚਨਾਵਾਂ ਲਈ ਵਰਤੋ।"
     },
     "toolDescriptions": {
@@ -3557,9 +3772,18 @@
       "agent-deck": "Agent Deck ਮਲਟੀ-ਏਜੰਟ ਆਰਕੈਸਟਰੇਟਰ",
       "5dive": "5dive — ਕੋਡਿੰਗ ਏਜੰਟਾਂ ਦਾ ਸਵੈ-ਹੋਸਟ ਕੀਤਾ ਫਲੀਟ; ਇੱਕ ਪ੍ਰਮਾਣੀਕਰਨ ਪ੍ਰੋਫ਼ਾਈਲ ਉਹਨਾਂ ਸਭ ਨੂੰ OmniRoute ਵੱਲ ਨਿਰਦੇਸ਼ਿਤ ਕਰਦਾ ਹੈ",
       "whycodes": "OpenAI-ਅਨੁਕੂਲ base URL ਵਾਲਾ WhyCodes ਸਵੈਚਾਲਿਤ CLI ਏਜੰਟ",
+      "mistral-vibe": "Mistral Vibe CLI & vibe-acp ਕੋਡਿੰਗ ਏਜੰਟ — ਕਸਟਮ ਪ੍ਰਦਾਤਾ ਦੁਆਰਾ ~/.vibe/config.toml",
       "zed": "Zed ਕੋਡ ਐਡੀਟਰ — OpenAI-ਅਨੁਕੂਲ ਪ੍ਰਦਾਤਾ ਰਾਹੀਂ ਬਿਲਟ-ਇਨ ਏਜੰਟ"
     },
     "guides": {
+      "cline": {
+        "steps": {
+          "1": {
+            "title": "Cline CLI 3.x: ਪ੍ਰਦਾਤਾ ਨੂੰ ਆਪਣੀ ਕਮਾਂਡ ਨਾਲ ਸੈੱਟ ਕਰੋ",
+            "desc": "Cline CLI 3.x ਆਪਣੇ ਪ੍ਰਦਾਤਾ ਨੂੰ data/settings/providers.json ਵਿੱਚ ਰੱਖਦਾ ਹੈ (ਮੂਲ ਰੂਪ ਵਿੱਚ ~/.cline ਦੇ ਅਧੀਨ)। ਸਟਾਰਟ-ਅੱਪ 'ਤੇ ਇਹ ਪੁਰਾਣੇ globalState.json ਅਤੇ secrets.json ਸਿਰਫ਼ ਉਹਨਾਂ ਪ੍ਰਦਾਤਾਵਾਂ ਲਈ ਆਯਾਤ ਕਰਦਾ ਹੈ ਜੋ providers.json ਕੋਲ ਅਜੇ ਨਹੀਂ ਹਨ, ਇਸ ਲਈ ਉਪਰੋਕਤ ਸੈਟਿੰਗਾਂ ਪ੍ਰਦਾਤਾ ਨੂੰ ਵਰਤਦਾ ਨਹੀਂ ਬਦਲ ਸਕਦਾ ਹੈ। ਪ੍ਰਦਾਤਾ ਨੂੰ Cline ਦੀ ਆਪਣੀ ਫਾਈਲ ਵਿੱਚ ਸੈੱਟ ਕਰਨ ਲਈ, ਇਸ ਕਮਾਂਡ ਨੂੰ ਇੱਕ ਵਾਰ ਚਲਾਓ। OMNIROUTE_API_KEY ਨੂੰ ਆਪਣੀ OmniRoute API ਕੁੰਜੀ 'ਤੇ ਸੈੱਟ ਕਰੋ ਅਤੇ OmniRoute ਤੋਂ ਮਾਡਲ id ਨਾਲ MODEL_ID ਬਦਲੋ।"
+          }
+        }
+      },
       "cursor": {
         "notes": {
           "0": "ਇਸ ਵਿਸ਼ੇਸ਼ਤਾ ਦੀ ਵਰਤੋਂ ਕਰਨ ਲਈ Cursor Pro ਖਾਤਾ ਲੋੜੀਂਦਾ ਹੈ।",
@@ -3614,26 +3838,56 @@
         "steps": {
           "1": {
             "title": "OpenCode ਇੰਸਟਾਲ ਕਰੋ",
-            "desc": "npm ਰਾਹੀਂ ਇੰਸਟਾਲ ਕਰੋ: npm install -g opencode-ai"
+            "desc": "npm ਦੁਆਰਾ ਸਥਾਪਿਤ ਕਰੋ: npm -g @opencode/cli@latest ਇੰਸਟਾਲ ਕਰੋ"
           },
           "2": {
             "title": "API ਕੁੰਜੀ"
           },
           "3": {
             "title": "ਬੇਸ URL ਸੈੱਟ ਕਰੋ",
-            "desc": "opencode config set baseUrl {baseUrl}"
+            "desc": "ਆਪਣੀ OpenCode ਸੰਰਚਨਾ ਫਾਈਲ ਵਿੱਚ provider.omniroute.options.baseURL ਨੂੰ {baseUrl} ਤੇ ਸੈਟ ਕਰੋ (ਹੇਠਾਂ ਦਿੱਤੀ ਗਈ ਸੰਰਚਨਾ ਇਹ ਕਰਦੀ ਹੈ)"
           },
           "4": {
             "title": "ਮਾਡਲ ਚੁਣੋ"
           },
           "5": {
             "title": "ਥਿੰਕਿੰਗ ਵੇਰੀਐਂਟ ਵਰਤੋ",
-            "desc": "ਥਿੰਕਿੰਗ ਮਾਡਲਾਂ ਲਈ, --variant high/low/max ਨਾਲ ਚਲਾਓ (ਹੇਠਾਂ ਉਦਾਹਰਨ ਕਮਾਂਡ ਹੈ)।"
+            "desc": "ਸੋਚਣ ਵਾਲੇ ਮਾਡਲਾਂ ਲਈ, OpenCode 2.x ਵਿੱਚ ਮਾਡਲ ਨਾਮ ਵਿੱਚ #high (ਜਾਂ ਕੋਈ ਹੋਰ ਰੂਪ) ਜੋੜੋ; OpenCode 1.x --variant high ਦੀ ਵਰਤੋਂ ਕਰਦਾ ਹੈ (ਹੇਠਾਂ ਉਦਾਹਰਨ ਕਮਾਂਡ)।"
           }
         },
         "notes": {
           "0": "OpenCode ਲਈ API ਕੁੰਜੀ ਦੀ ਕੌਂਫਿਗਰੇਸ਼ਨ ਲੋੜੀਂਦੀ ਹੈ।",
           "1": "ਬੇਸ URL ਨੂੰ ਆਪਣੇ OmniRoute ਐਂਡਪੌਇੰਟ 'ਤੇ ਸੈੱਟ ਕਰੋ।"
+        }
+      },
+      "omp": {
+        "steps": {
+          "1": {
+            "title": "Oh My Pi ਇੰਸਟਾਲ ਕਰੋ",
+            "desc": "curl ਦੁਆਰਾ ਸਥਾਪਿਤ ਕਰੋ: curl -fsSL https://omp.sh/install | sh (ਜਾਂ ਬਨ ਦੁਆਰਾ: bun install -g @oh-my-pi/pi-coding-agent)"
+          },
+          "2": {
+            "title": "API ਕੁੰਜੀ"
+          },
+          "3": {
+            "title": "OmniRoute ਨੂੰ ਕੌਂਫਿਗਰ ਕਰੋ",
+            "desc": "ਚਲਾਓ: omniroute ਸੈੱਟਅੱਪ-omp — omniroute ਪ੍ਰਦਾਤਾ ਨੂੰ ~/ ਵਿੱਚ ਲਿਖਦਾ ਹੈ। ~/ ਵਿੱਚ omp/agent/models.yml ਅਤੇ ਮਾਡਲ ਰੋਲ.omp/agent/config.yml."
+          },
+          "4": {
+            "title": "ਮਾਡਲ ਚੁਣੋ"
+          },
+          "5": {
+            "title": "ਸੈੱਟਅੱਪ ਦੀ ਪੁਸ਼ਟੀ ਕਰੋ",
+            "desc": "OmniRoute: omp ਮਾਡਲ omniroute ਤੋਂ ਖੋਜੇ ਗਏ Oh My Pi ਮਾਡਲਾਂ ਦੀ ਸੂਚੀ ਬਣਾਓ"
+          },
+          "6": {
+            "title": "ਚਲਾਓ"
+          }
+        },
+        "notes": {
+          "0": "Oh My Pi ~/ ਤੋਂ ਕਸਟਮ ਓਪਨਏਆਈ-ਅਨੁਕੂਲ ਪ੍ਰਦਾਤਾਵਾਂ ਨੂੰ ਪੜ੍ਹਦਾ ਹੈ।omp/agent/models.yml. OmniRoute ਆਪਣੇ ਆਪ ਨੂੰ ਆਟੋ-ਡਿਸਕਵਰੀ ਦੇ ਨਾਲ ਇੱਕ ਪ੍ਰਦਾਤਾ ਵਜੋਂ ਜੋੜਦਾ ਹੈ — ਮਾਡਲ omp ਦੇ /model ਮੀਨੂ ਵਿੱਚ ਆਪਣੇ ਆਪ ਦਿਖਾਈ ਦਿੰਦੇ ਹਨ।",
+          "1": "ਸੰਰਚਨਾ ਮਾਰਗ: ~/.omp/agent/models.yml (ਪ੍ਰਦਾਤਾ) ਅਤੇ ~/.omp/agent/config.yml (ਮਾਡਲ ਰੋਲ)।",
+          "2": "omp's /model picker OmniRoute's /v1/models ਨੂੰ ਇੱਕ-ਤੋਂ-ਵਨ (ਕੰਬੋਜ਼ ਅਤੇ image/free-tier ਕੈਟਾਲਾਗ ਸ਼ਾਮਲ) ਨੂੰ ਮਿਰਰ ਕਰਦਾ ਹੈ। ਇਸ ਨੂੰ `omp models find PATTERN` ਨਾਲ ਛੋਟਾ ਕਰੋ ਜਾਂ `omniroute setup-omp --role ROLE=MODEL_ID` ਨਾਲ ਪਿੰਨ ਰੋਲ ਕਰੋ।"
         }
       },
       "kiro": {
@@ -3655,6 +3909,29 @@
         },
         "notes": {
           "0": "Kiro ਲਈ Amazon ਖਾਤਾ ਲੋੜੀਂਦਾ ਹੈ।"
+        }
+      },
+      "crush": {
+        "steps": {
+          "1": {
+            "title": "Crush ਇੰਸਟਾਲ ਕਰੋ",
+            "desc": "brew install charmbracelet/tap/crush, ਜਾਂ npm install -g @charmland/crush"
+          },
+          "2": {
+            "title": "API ਕੁੰਜੀ",
+            "desc": "ਕੁੰਜੀ ਨੂੰ OMNIROUTE_API_KEY ਵਜੋਂ ਨਿਰਯਾਤ ਕਰੋ। ਪ੍ਰਦਾਤਾ ਬਲਾਕ ਇਸ ਨੂੰ $OMNIROUTE_API_KEY ਵਜੋਂ ਦਰਸਾਉਂਦਾ ਹੈ, ਇਸਲਈ ਕੁੰਜੀ crush.json ਤੋਂ ਬਾਹਰ ਰਹਿੰਦੀ ਹੈ।"
+          },
+          "3": {
+            "title": "ਆਧਾਰ URL",
+            "desc": "Openai-compat ਪ੍ਰਦਾਤਾ ਇਸ URL /v1 ਨਾਲ ਵਰਤਦਾ ਹੈ।"
+          },
+          "4": {
+            "title": "ਪ੍ਰਦਾਤਾ ਨੂੰ ਲਿਖੋ",
+            "desc": "ਓਮਨੀਰੂਟ ਸੈੱਟਅੱਪ-ਕ੍ਰਸ਼ ਚਲਾਓ। ਇਹ ਇੱਕ ਓਪਨਾਈ-ਕੰਪੈਟ ਪ੍ਰਦਾਤਾ ਨੂੰ omniroute ਨਾਮਕ ~/ ਵਿੱਚ ਜੋੜਦਾ ਹੈ।config/crush/crush.json ਅਤੇ ਬਾਕੀ ਫਾਈਲ ਨੂੰ ਰੱਖਦਾ ਹੈ। ਫਿਰ ਕੁਚਲਣਾ ਸ਼ੁਰੂ ਕਰੋ ਅਤੇ ਇੱਕ OmniRoute ਮਾਡਲ ਚੁਣੋ।"
+          }
+        },
+        "notes": {
+          "0": "ਐਂਥ੍ਰੋਪਿਕ (ਜਾਂ ਸੁਨੇਹੇ) ਕਿਸਮ ਦਾ ਇੱਕ ਕ੍ਰਸ਼ ਪ੍ਰਦਾਤਾ /v1/messages ਨੂੰ ਇਸਦੇ base_url ਵਿੱਚ ਜੋੜਦਾ ਹੈ, ਇਸਲਈ ਇਸਨੂੰ /v1 ਤੋਂ ਬਿਨਾਂ OmniRoute ਰੂਟ URL ਦਿਓ। ਇੱਕ base_url ਜੋ /v1 ਵਿੱਚ ਖਤਮ ਹੁੰਦਾ ਹੈ, ਕ੍ਰਸ਼ ਬੇਨਤੀ /v1/v1/messages ਬਣਾਉਂਦਾ ਹੈ, ਜੋ ਕਿ OmniRoute ਵੀ ਕੰਮ ਕਰਦਾ ਹੈ। ਓਪਨਾਈ-ਕੰਪੈਟ ਪ੍ਰਦਾਤਾ ਜੋ ਸੈੱਟਅੱਪ-ਕ੍ਰਸ਼ ਲਿਖਦਾ ਹੈ keeps /v1."
         }
       },
       "windsurf": {
@@ -3835,6 +4112,9 @@
     "useDefaultKey": "OmniRoute ਡਿਫੌਲਟ ਕੀ ਦੀ ਵਰਤੋਂ ਕਰੋ",
     "mainModelAria": "ਮੁੱਖ ਮਾਡਲ",
     "manualConfigTitle": "Grok Build ਮੈਨੁਅਲ ਕਨਫਿਗ",
+    "mistralVibeInstallHint": "ਡਾਇਰੈਕਟ ਅਪਲਾਈ ਕਰਨ ਲਈ ਇਸ ਕੰਪਿਊਟਰ 'ਤੇ Mistral Vibe CLI (`vibe` / `vibe-acp`) ਦੀ ਲੋੜ ਹੈ। ਮੈਨੁਅਲ ਕੌਂਫਿਗ ਉਪਲਬਧ ਰਹਿੰਦਾ ਹੈ।",
+    "mistralVibeManualConfigTitle": "Mistral Vibe ਮੈਨੂਅਲ ਸੰਰਚਨਾ",
+    "mistralVibeApiKeyMissing": "config.toml OmniRoute'ਤੇ ਪੁਆਇੰਟ ਕਰਦਾ ਹੈ, ਪਰ {envPath} ਦਾ ਕੋਈ OMNIROUTE_API_KEY ਨਹੀਂ ਹੈ, ਇਸਲਈ CLI ਪ੍ਰਮਾਣਿਤ ਨਹੀਂ ਕਰ ਸਕਦਾ। ਇੱਕ ਬੈਕਅੱਪ ਸਿਰਫ config.toml ਰੱਖਦਾ ਹੈ, ਕਦੇ ਵੀ ਕੁੰਜੀ ਨਹੀਂ। ਕੁੰਜੀ ਨੂੰ ਦੁਬਾਰਾ ਲਿਖਣ ਲਈ ਲਾਗੂ ਕਰੋ 'ਤੇ ਕਲਿੱਕ ਕਰੋ।",
     "removeMapping": "ਮੈਪਿੰਗ ਹਟਾਓ"
   },
   "modelCatalog": {
@@ -4158,6 +4438,7 @@
     "contextRelayProviderNote": "Context Relay ਇਸ ਵੇਲੇ Codex ਖਾਤਾ ਰੋਟੇਸ਼ਨ ਲਈ ਹੈਂਡਆਫ਼ ਤਿਆਰ ਕਰਦਾ ਹੈ। ਸਭ ਤੋਂ ਵਧੀਆ ਨਿਰੰਤਰਤਾ ਲਈ ਇਸਨੂੰ ਇੱਕੋ ਪ੍ਰਦਾਤਾ ਦੇ ਕਈ ਖਾਤਿਆਂ ਨਾਲ ਜੋੜੋ।",
     "advancedHint": "ਗਲੋਬਲ ਡਿਫੌਲਟ ਵਰਤਣ ਲਈ ਖਾਲੀ ਛੱਡੋ। ਇਹ ਪ੍ਰਤੀ-ਪ੍ਰਦਾਤਾ ਸੈਟਿੰਗਾਂ ਨੂੰ ਓਵਰਰਾਈਡ ਕਰਦੇ ਹਨ।",
     "failoverBeforeRetry": "ਮੁੜ-ਕੋਸ਼ਿਸ਼ ਤੋਂ ਪਹਿਲਾਂ ਫੇਲਓਵਰ",
+    "demoteZeroOutputHeadroom": "ਪਹਿਲਾਂ ਹੋਰ ਆਉਟਪੁੱਟ ਕਮਰੇ ਵਾਲੇ ਮਾਡਲ ਅਜ਼ਮਾਓ",
     "maxSetRetries": "ਸੈੱਟ ਦੀਆਂ ਵੱਧ ਤੋਂ ਵੱਧ ਮੁੜ-ਕੋਸ਼ਿਸ਼ਾਂ",
     "setRetryDelayMs": "ਸੈੱਟ ਮੁੜ-ਕੋਸ਼ਿਸ਼ ਵਿੱਚ ਦੇਰੀ (ms)",
     "moveUp": "ਉੱਪਰ ਲਿਜਾਓ",
@@ -4305,6 +4586,7 @@
       "concurrencyPerModel": "ਰਾਊਂਡ-ਰੌਬਿਨ ਵਿੱਚ ਪ੍ਰਤੀ ਮਾਡਲ ਮਨਜ਼ੂਰ ਇੱਕੋ ਸਮੇਂ ਦੀਆਂ ਬੇਨਤੀਆਂ ਦੀ ਵੱਧ ਤੋਂ ਵੱਧ ਗਿਣਤੀ।",
       "queueTimeout": "ਟਾਈਮ ਆਉਟ ਹੋਣ ਤੋਂ ਪਹਿਲਾਂ ਕੋਈ ਬੇਨਤੀ ਕਤਾਰ ਵਿੱਚ ਕਿੰਨੀ ਦੇਰ ਉਡੀਕ ਕਰ ਸਕਦੀ ਹੈ।",
       "failoverBeforeRetry": "ਸਮਰੱਥ ਹੋਣ 'ਤੇ, ਕੋਈ ਵੀ ਅੱਪਸਟ੍ਰੀਮ ਗਲਤੀ ਸਾਰੀਆਂ ਮੁੜ ਕੋਸ਼ਿਸ਼ਾਂ ਅਤੇ ਫਾਲਬੈਕ URLs ਨੂੰ ਛੱਡ ਕੇ ਅਗਲੇ ਕੰਬੋ ਟਾਰਗੇਟ ਵੱਲ ਤੁਰੰਤ ਫੇਲਓਵਰ ਸ਼ੁਰੂ ਕਰਦੀ ਹੈ।",
+      "demoteZeroOutputHeadroom": "ਜਦੋਂ ਤਰਕ ਦੀ ਬੇਨਤੀ ਇੱਕ ਮਾਡਲ ਦੀ ਸਾਰੀ ਆਉਟਪੁੱਟ ਸੀਮਾ ਲਈ ਪੁੱਛਦੀ ਹੈ, ਤਾਂ ਪਹਿਲਾਂ ਇੱਕ ਵੱਡੀ ਸੀਮਾ ਵਾਲੇ ਮਾਡਲਾਂ ਦੀ ਕੋਸ਼ਿਸ਼ ਕੀਤੀ ਜਾਂਦੀ ਹੈ। ਇਹ ਕਲਾਇੰਟ ਦੇ ਅਧਿਕਤਮ_ਟੋਕਨਾਂ ਨੂੰ ਨਹੀਂ ਵਧਾਉਂਦਾ ਹੈ। ਕੋਟਾ-ਸੁਰੱਖਿਅਤ ਅਤੇ ਭਾਰ 0 ਟੀਚੇ ਅੱਗੇ ਨਹੀਂ ਵਧਦੇ. ਰਾਊਂਡ-ਰੋਬਿਨ, ਜੇਵ, ਫਿਊਜ਼ਨ ਅਤੇ ਪਾਈਪਲਾਈਨ ਇਸ ਵਿਕਲਪ ਨੂੰ ਨਜ਼ਰਅੰਦਾਜ਼ ਕਰਦੇ ਹਨ।",
       "maxSetRetries": "ਜਦੋਂ ਸਾਰੇ ਟਾਰਗੇਟ ਅਸਫਲ ਹੋ ਜਾਣ, ਤਾਂ ਪੂਰੇ ਟਾਰਗੇਟ ਸੈੱਟ ਦੀ ਮੁੜ ਕੋਸ਼ਿਸ਼ ਕਰਨ ਦੀ ਗਿਣਤੀ। 0 = ਕੋਈ ਸੈੱਟ-ਪੱਧਰੀ ਮੁੜ ਕੋਸ਼ਿਸ਼ ਨਹੀਂ।",
       "setRetryDelayMs": "ਸੈੱਟ-ਪੱਧਰੀ ਮੁੜ-ਕੋਸ਼ਿਸ਼ਾਂ ਵਿਚਕਾਰ ਦੇਰੀ, ਤਾਂ ਜੋ ਅਸਥਾਈ ਸਮੱਸਿਆਵਾਂ ਨੂੰ ਹੱਲ ਹੋਣ ਲਈ ਸਮਾਂ ਮਿਲ ਸਕੇ।",
       "targetTimeoutMs": "ਹਰੇਕ ਟੀਚੇ ਲਈ ਵਿਕਲਪਿਕ ਸਮਾਂ-ਸੀਮਾ। ਖਾਲੀ ਹੋਣ 'ਤੇ ਮੌਜੂਦਾ ਬੇਨਤੀ ਸਮਾਂ-ਸੀਮਾ ਵਿਰਾਸਤ ਵਿੱਚ ਮਿਲਦੀ ਹੈ; ਵੱਡੇ ਮੁੱਲ ਉਸ ਸਮਾਂ-ਸੀਮਾ ਤੱਕ ਸੀਮਿਤ ਕੀਤੇ ਜਾਂਦੇ ਹਨ।",
@@ -4581,6 +4863,14 @@
     "emailVisibilityStateOn": "ਚਾਲੂ",
     "emailVisibilityStateOff": "ਬੰਦ",
     "reorderHandle": "ਕ੍ਰਮ ਬਦਲਣ ਲਈ ਖਿੱਚੋ",
+    "reorderAll": "ਸਭ ਨੂੰ ਮੁੜ ਕ੍ਰਮਬੱਧ ਕਰੋ",
+    "finishReorder": "ਮੁੜ ਕ੍ਰਮਬੱਧ ਕੀਤਾ ਗਿਆ",
+    "reorderAllDescription": "ਸਾਰੇ {count} ਕੰਬੋਜ਼ ਨੂੰ ਮੁੜ ਕ੍ਰਮਬੱਧ ਕੀਤਾ ਜਾ ਰਿਹਾ ਹੈ। ਡਰੈਗ ਹੈਂਡਲ ਚਾਲੂ ਹਨ।",
+    "paginationSummary": "{start} ਦਿਖਾ ਰਿਹਾ ਹੈ - {total, plural, one {# ਕੰਬੋ} other {# ਕੰਬੋਜ਼}} ਦਾ{end}",
+    "paginationLabel": "ਕੰਬੋ ਪੰਨੇ",
+    "previousPage": "ਪਿਛਲਾ ਕੰਬੋ ਪੰਨਾ",
+    "nextPage": "ਅਗਲਾ ਕੰਬੋ ਪੰਨਾ",
+    "paginationPage": "{totalPages} ਦਾ ਪੰਨਾ {page}",
     "failedReorder": "ਮਾਡਲਾਂ ਦਾ ਕ੍ਰਮ ਬਦਲਣ ਵਿੱਚ ਅਸਫਲ",
     "builderFlowTitle": "ਕੌਂਬੋ ਬਿਲਡਰ ਪ੍ਰਵਾਹ",
     "builderStage": {
@@ -5515,7 +5805,11 @@
       "cleanupSuccess": "{count} ਪੁਆਇੰਟ ਹਟਾਏ ਗਏ",
       "cleanupFailed": "ਸਫ਼ਾਈ ਅਸਫਲ ਰਹੀ",
       "hostLabel": "ਹੋਸਟ",
-      "collectionLabel": "ਕਲੈਕਸ਼ਨ"
+      "collectionLabel": "ਕਲੈਕਸ਼ਨ",
+      "searchTestRequired": "ਯੋਗ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ ਇੱਕ ਸਫਲ ਖੋਜ ਟੈਸਟ ਚਲਾਓ। ਇਹ ਏਮਬੈਡਿੰਗ ਮਾਡਲ ਅਤੇ ਸੰਗ੍ਰਹਿ ਮਾਪ ਨੂੰ ਪ੍ਰਮਾਣਿਤ ਕਰਦਾ ਹੈ।",
+      "collectionCompatible": "ਸੰਗ੍ਰਹਿ <strong>{vectorSize}</strong>-dimension ਵੈਕਟਰਾਂ ਦੇ ਅਨੁਕੂਲ ਹੈ। ਕੌਂਫਿਗਰ ਕੀਤੇ ਮਾਡਲ ਨੂੰ ਉਹੀ ਮਾਪ ਪੈਦਾ ਕਰਨਾ ਚਾਹੀਦਾ ਹੈ।",
+      "collectionVectorName": "ਵੈਕਟਰ ਦਾ ਨਾਮ: {vectorName}।",
+      "collectionMissing": "ਸੰਗ੍ਰਹਿ ਅਜੇ ਮੌਜੂਦ ਨਹੀਂ ਹੈ। ਇਹ ਪ੍ਰਮਾਣਿਤ ਮਾਡਲ ਦੀ ਵਰਤੋਂ ਕਰਕੇ ਪਹਿਲੀ ਲਿਖਤ 'ਤੇ ਬਣਾਇਆ ਜਾਵੇਗਾ।"
     },
     "rerank": {
       "enableLabel": "ਰੀਰੈਂਕ ਸਮਰੱਥ ਕਰੋ",
@@ -6004,6 +6298,7 @@
     "securityDesc": "ਆਪਣੇ ਡੈਸ਼ਬੋਰਡ ਨੂੰ ਸੁਰੱਖਿਅਤ ਕਰਨ ਲਈ ਪਾਸਵਰਡ ਸੈੱਟ ਕਰੋ, ਜਾਂ ਫਿਲਹਾਲ ਇਸਨੂੰ ਛੱਡ ਦਿਓ।",
     "securityDescSkipWarning": "⚠️ ਪਾਸਵਰਡ ਤੋਂ ਬਿਨਾਂ, ਤੁਸੀਂ ਸੈਟਅੱਪ ਦੌਰਾਨ ਪ੍ਰਦਾਤਾ ਸ਼ਾਮਲ ਨਹੀਂ ਕਰ ਸਕੋਗੇ। ਪਾਸਵਰਡ ਸੈੱਟ ਕਰਨ ਤੋਂ ਬਾਅਦ ਤੁਸੀਂ ਉਨ੍ਹਾਂ ਨੂੰ ਡੈਸ਼ਬੋਰਡ ਤੋਂ ਸ਼ਾਮਲ ਕਰ ਸਕਦੇ ਹੋ।",
     "passwordAlreadySet": "ਡੈਸ਼ਬੋਰਡ ਪਾਸਵਰਡ ਪਹਿਲਾਂ ਹੀ ਸੈੱਟ ਹੈ। ਤੁਸੀਂ ਇਸਨੂੰ ਬਾਅਦ ਵਿੱਚ ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਬਦਲ ਸਕਦੇ ਹੋ।",
+    "passwordIsDefaultNotice": "ਤੁਸੀਂ ਜਾਣੇ-ਪਛਾਣੇ ਡਿਫੌਲਟ ਪਾਸਵਰਡ (CHANGEME) ਨਾਲ ਸਾਈਨ ਇਨ ਕੀਤਾ ਹੈ, ਜਿਸਦਾ ਕੋਈ ਵੀ ਅੰਦਾਜ਼ਾ ਲਗਾ ਸਕਦਾ ਹੈ। ਹੁਣੇ ਆਪਣਾ ਚੁਣੋ।",
     "providerDesc": "ਆਪਣੇ ਪਹਿਲੇ AI ਪ੍ਰਦਾਤਾ ਨੂੰ ਕਨੈਕਟ ਕਰੋ। ਤੁਸੀਂ ਬਾਅਦ ਵਿੱਚ ਹੋਰ ਵੀ ਸ਼ਾਮਲ ਕਰ ਸਕਦੇ ਹੋ।",
     "providerRequiresPassword": "ਪ੍ਰਦਾਤਾ ਸ਼ਾਮਲ ਕਰਨ ਲਈ ਤੁਹਾਨੂੰ ਪਹਿਲਾਂ ਪਾਸਵਰਡ ਸੈੱਟ ਕਰਨ ਦੀ ਲੋੜ ਹੈ। ਕਿਰਪਾ ਕਰਕੇ ਸੁਰੱਖਿਆ ਪੜਾਅ 'ਤੇ ਵਾਪਸ ਜਾਓ ਅਤੇ ਪਾਸਵਰਡ ਸੈੱਟ ਕਰੋ, ਜਾਂ ਬਾਅਦ ਵਿੱਚ ਡੈਸ਼ਬੋਰਡ ਤੋਂ ਪ੍ਰਦਾਤਾ ਸ਼ਾਮਲ ਕਰੋ।",
     "apiKeyRequired": "API ਕੁੰਜੀ (ਲੋੜੀਂਦੀ)",
@@ -6396,6 +6691,10 @@
     "batchDeactivateSuccess": "{count} ਕਨੈਕਸ਼ਨ ਅਸਰਗਰਮ ਕੀਤੇ ਗਏ",
     "batchUpdatePartial": "{count} ਅੱਪਡੇਟ ਕੀਤੇ ਗਏ, {skipped} ਛੱਡੇ ਗਏ (ਹੁਣ ਮੌਜੂਦ ਨਹੀਂ ਹਨ)",
     "batchUpdateNone": "ਕੋਈ ਕਨੈਕਸ਼ਨ ਅੱਪਡੇਟ ਨਹੀਂ ਕੀਤਾ ਗਿਆ (ਸ਼ਾਇਦ ਉਹ ਹੁਣ ਮੌਜੂਦ ਨਹੀਂ ਹਨ)",
+    "connectionActivationBlocked": "ਕਨੈਕਸ਼ਨ ਅਯੋਗ ਬਣਿਆ ਹੋਇਆ ਹੈ ਕਿਉਂਕਿ ਕਿਰਿਆਸ਼ੀਲਤਾ ਬਲੌਕ ਕੀਤੀ ਗਈ ਸੀ।",
+    "batchUpdateBlocked": "{count} ਅੱਪਡੇਟ ਕੀਤਾ ਗਿਆ, {blocked} ਬਲੌਕ ਕੀਤਾ ਗਿਆ, {missing} ਹੁਣ ਮੌਜੂਦ ਨਹੀਂ ਹੈ।",
+    "batchUpdateInterrupted": "ਬੈਚ ਰੋਕਿਆ ਗਿਆ: {count} ਅੱਪਡੇਟ ਕੀਤਾ ਗਿਆ, {blocked} ਬਲੌਕ ਕੀਤਾ ਗਿਆ, {missing} ਹੁਣ ਪੁਸ਼ਟੀ ਕੀਤੇ ਬੈਚਾਂ ਵਿੱਚ ਮੌਜੂਦ ਨਹੀਂ ਹੈ। {reason}",
+    "batchUpdateStatusUnconfirmed": "ਕਨੈਕਸ਼ਨ ਸਥਿਤੀ ਦੀ ਪੁਸ਼ਟੀ ਨਹੀਂ ਹੋਈ ਕਿਉਂਕਿ ਰਿਫ੍ਰੈਸ਼ ਅਸਫਲ ਰਿਹਾ।",
     "batchRetestLimit": "ਇੱਕ ਵਾਰ ਵਿੱਚ ਵੱਧ ਤੋਂ ਵੱਧ {max} ਕਨੈਕਸ਼ਨਾਂ ਦੀ ਮੁੜ ਜਾਂਚ ਕਰੋ",
     "noConnectionsToTest": "ਜਾਂਚ ਲਈ ਕੋਈ ਮੇਲ ਖਾਂਦਾ ਕਨੈਕਸ਼ਨ ਨਹੀਂ ਹੈ",
     "batchDeleteConfirmTitle": "ਕਨੈਕਸ਼ਨ ਮਿਟਾਓ",
@@ -6441,6 +6740,8 @@
     "modelsNoLongerListed": "{count, plural, one {# ਮਾਡਲ} other {# ਮਾਡਲ}} ਹੁਣ ਪ੍ਰਦਾਤਾ ਵੱਲੋਂ ਸੂਚੀਬੱਧ ਨਹੀਂ",
     "noNewModelsToImport": "ਆਯਾਤ ਕਰਨ ਲਈ ਕੋਈ ਨਵਾਂ ਮਾਡਲ ਨਹੀਂ — ਸਾਰੇ ਮਾਡਲ ਪਹਿਲਾਂ ਹੀ ਰਜਿਸਟਰੀ ਜਾਂ ਕਸਟਮ ਮਾਡਲਾਂ ਦੀ ਸੂਚੀ ਵਿੱਚ ਹਨ",
     "localCatalogFallbackStatus": "Couldn't reach the provider's model list — showing the built-in catalog",
+    "liveCatalogMissing": "ਲਾਈਵ ਕੈਟਾਲਾਗ ਵਿੱਚ ਨਹੀਂ",
+    "liveCatalogMissingHint": "ਪ੍ਰਦਾਤਾ ਦੀ ਲਾਈਵ ਮਾਡਲ ਸੂਚੀ ਵਿੱਚ ਹੁਣ ਇਹ ਮਾਡਲ ਸ਼ਾਮਲ ਨਹੀਂ ਹੈ, ਇਸਲਈ ਇਸ ਦੀਆਂ ਬੇਨਤੀਆਂ ਨੂੰ ਅਸਵੀਕਾਰ ਕੀਤਾ ਜਾਂਦਾ ਹੈ।",
     "discoveryDegradedStatus": "ਮਾਡਲ ਖੋਜ ਅਸਫਲ {time}",
     "skippingExistingModels": "ਮੌਜੂਦਾ {count} ਮਾਡਲਾਂ ਨੂੰ ਛੱਡਿਆ ਜਾ ਰਿਹਾ ਹੈ",
     "autoSync": "ਆਟੋ-ਸਿੰਕ",
@@ -6642,6 +6943,8 @@
     "openRouterModelPlaceholder": "anthropic/claude-3-opus",
     "customModels": "ਕਸਟਮ ਮਾਡਲ",
     "customModelsHint": "ਉਹ ਮਾਡਲ ID ਜੋੜੋ ਜੋ ਡਿਫੌਲਟ ਸੂਚੀ ਵਿੱਚ ਨਹੀਂ ਹਨ। ਇਹ ਰੂਟਿੰਗ ਲਈ ਉਪਲਬਧ ਹੋਣਗੇ।",
+    "discoveredModel": "ਖੋਜਿਆ",
+    "discoveredModelHint": "ਪ੍ਰਦਾਤਾ ਦੀ ਮਾਡਲ ਸੂਚੀ ਤੋਂ ਆਯਾਤ ਕੀਤਾ ਗਿਆ, ਤੁਹਾਡੇ ਦੁਆਰਾ ਟਾਈਪ ਨਹੀਂ ਕੀਤਾ ਗਿਆ",
     "normalizeToolCallIdLabel": "ਟੂਲ ਕਾਲ ID ਨੂੰ 9 ਅੱਖਰਾਂ ਵਿੱਚ ਮਿਆਰੀਕ੍ਰਿਤ ਕਰੋ (ਉਦਾਹਰਨ ਲਈ Mistral)",
     "preserveDeveloperRoleLabel": "OpenAI Responses ਦੀ ਡਿਵੈਲਪਰ ਭੂਮਿਕਾ ਕਾਇਮ ਰੱਖੋ (system ਨਾਲ ਮੈਪ ਨਾ ਕਰੋ)",
     "compatAdjustmentsTitle": "ਅਨੁਕੂਲਤਾ",
@@ -6717,9 +7020,12 @@
     "paramFiltersResetSuccess": "ਪੈਰਾਮੀਟਰ ਫਿਲਟਰ ਸੰਰਚਨਾ ਡਿਫੌਲਟਾਂ 'ਤੇ ਰੀਸੈੱਟ ਕੀਤੀ ਗਈ",
     "paramFiltersResetError": "ਪੈਰਾਮੀਟਰ ਫਿਲਟਰ ਸੰਰਚਨਾ ਰੀਸੈੱਟ ਕਰਨ ਵਿੱਚ ਅਸਫਲ: {error}",
     "interceptionSectionTitle": "ਵੈੱਬ ਟੂਲ ਇੰਟਰਸੈਪਸ਼ਨ",
-    "interceptionSectionHint": "ਪ੍ਰਦਾਤਾ ਨੂੰ ਉਹਨਾਂ ਨੂੰ ਮੂਲ ਰੂਪ ਵਿੱਚ ਚਲਾਉਣ ਦੇਣ ਦੀ ਬਜਾਏ, ਇਸ ਪ੍ਰਦਾਤਾ ਦੀਆਂ ਮੂਲ web_search / web_fetch ਟੂਲ ਕਾਲਾਂ ਨੂੰ OmniRoute ਦੇ ਆਪਣੇ ਖੋਜ ਅਤੇ ਫੈਚ ਐਂਡਪੌਇੰਟਾਂ ਰਾਹੀਂ ਰੂਟ ਕਰੋ। ਡਿਫੌਲਟ ਤੌਰ 'ਤੇ ਬੰਦ — ਮੌਜੂਦਾ ਵਿਹਾਰ ਵਿੱਚ ਕੋਈ ਤਬਦੀਲੀ ਨਹੀਂ ਹੁੰਦੀ।",
+    "interceptionSectionDefaultsHint": "ਇਸ ਪ੍ਰਦਾਤਾ ਦੇ ਮੂਲ web_search / web_fetch ਟੂਲ ਕਾਲਾਂ ਨੂੰ OmniRoute ਦੀ ਆਪਣੀ ਖੋਜ ਰਾਹੀਂ ਰੂਟ ਕਰੋ ਅਤੇ ਪ੍ਰਦਾਤਾ ਨੂੰ ਉਹਨਾਂ ਨੂੰ ਨੇਟਿਵ ਤੌਰ 'ਤੇ ਚਲਾਉਣ ਦੇਣ ਦੀ ਬਜਾਏ ਅੰਤਮ ਬਿੰਦੂ ਪ੍ਰਾਪਤ ਕਰੋ। ਹਰ ਇੱਕ ਸਵਿੱਚ ਦਿਖਾਉਂਦਾ ਹੈ ਕਿ ਹੁਣ ਕੀ ਲਾਗੂ ਹੁੰਦਾ ਹੈ: ਸੁਰੱਖਿਅਤ ਕੀਤੀ ਸੈਟਿੰਗ, ਜਾਂ ਇਸ ਪ੍ਰਦਾਤਾ ਦਾ ਡਿਫੌਲਟ ਜਦੋਂ ਕੁਝ ਵੀ ਸੁਰੱਖਿਅਤ ਨਹੀਂ ਹੁੰਦਾ ਹੈ।",
     "interceptSearchLabel": "web_search ਨੂੰ ਇੰਟਰਸੈਪਟ ਕਰੋ",
     "interceptSearchHint": "ਮੂਲ web_search ਟੂਲ ਕਾਲਾਂ ਨੂੰ OmniRoute ਦੇ /v1/search ਵੱਲ ਮੁੜ ਲਿਖੋ।",
+    "interceptSearchDefaultHint": "ਮੂਲ ਰੂਪ ਵਿੱਚ ਚਾਲੂ: ਇਹ ਪ੍ਰਦਾਤਾ ਖੁਦ web_search ਨਹੀਂ ਚਲਾਉਂਦਾ ਹੈ, ਇਸਲਈ ਇਸਦੇ web_search ਟੂਲ ਕਾਲਾਂ OmniRoute's /v1/search 'ਤੇ ਜਾਂਦੇ ਹਨ ਜਦੋਂ ਤੱਕ ਕੋਈ ਨਿਯਮ ਹੋਰ ਨਹੀਂ ਕਹਿੰਦਾ ਹੈ।",
+    "interceptSearchDefaultOffHint": "ਮੂਲ ਰੂਪ ਵਿੱਚ ਬੰਦ: ਇਹ ਪ੍ਰਦਾਤਾ web_search ਖੁਦ ਚਲਾਉਂਦਾ ਹੈ।",
+    "interceptSearchDefaultClientHint": "ਡਿਫੌਲਟ ਤੌਰ 'ਤੇ ਕਲਾਇੰਟ 'ਤੇ ਨਿਰਭਰ ਕਰਦਾ ਹੈ: ਕੁਝ ਕਲਾਇੰਟਸ ਪ੍ਰਦਾਤਾ ਦੀ ਆਪਣੀ web_search ਪ੍ਰਾਪਤ ਕਰਦੇ ਹਨ, ਬਾਕੀਆਂ ਨੂੰ OmniRoute's /v1/search ਮਿਲਦੀ ਹੈ। ਜੇਕਰ ਤੁਸੀਂ ਇਸਨੂੰ ਚਾਲੂ ਕਰਦੇ ਹੋ, ਤਾਂ ਸਟ੍ਰੀਮਿੰਗ ਸੁਨੇਹੇ ਕਲਾਇੰਟ ਜਿਵੇਂ ਕਿ ਕਲਾਉਡ ਕੋਡ ਇਸ ਪ੍ਰਦਾਤਾ 'ਤੇ ਵੈੱਬ ਖੋਜ ਗੁਆ ਸਕਦੇ ਹਨ।",
     "interceptFetchLabel": "web_fetch ਨੂੰ ਇੰਟਰਸੈਪਟ ਕਰੋ",
     "interceptFetchHint": "ਮੂਲ web_fetch ਟੂਲ ਕਾਲਾਂ ਨੂੰ OmniRoute ਦੇ /v1/web/fetch ਵੱਲ ਮੁੜ ਲਿਖੋ।",
     "interceptionLoadError": "ਇੰਟਰਸੈਪਸ਼ਨ ਸੈਟਿੰਗਾਂ ਲੋਡ ਕਰਨ ਵਿੱਚ ਅਸਫਲ: {error}",
@@ -6791,6 +7097,7 @@
     "check": "ਜਾਂਚੋ",
     "valid": "ਵੈਧ",
     "invalid": "ਅਵੈਧ",
+    "localOnly": "ਸਿਰਫ਼ ਸਥਾਨਕ",
     "creating": "ਬਣਾਇਆ ਜਾ ਰਿਹਾ ਹੈ...",
     "validationChecksAnthropicCompatible": "API ਕੁੰਜੀ ਦੀ ਪੁਸ਼ਟੀ ਕਰਕੇ {provider} ਦੀ ਪ੍ਰਮਾਣਿਕਤਾ ਜਾਂਚੀ ਜਾਂਦੀ ਹੈ।",
     "validationChecksOpenAiCompatible": "ਤੁਹਾਡੇ ਬੇਸ URL ਉੱਤੇ /models ਰਾਹੀਂ {provider} ਦੀ ਪ੍ਰਮਾਣਿਕਤਾ ਜਾਂਚੀ ਜਾਂਦੀ ਹੈ।",
@@ -6826,6 +7133,43 @@
     "exportClaudeAuthFile": "ਪ੍ਰਮਾਣੀਕਰਨ ਨਿਰਯਾਤ ਕਰੋ",
     "importClaudeAuth": "ਪ੍ਰਮਾਣੀਕਰਨ ਆਯਾਤ ਕਰੋ",
     "importAgyAuth": "ਪ੍ਰਮਾਣੀਕਰਨ ਆਯਾਤ ਕਰੋ",
+    "importMistralVibeAuth": "ਪ੍ਰਮਾਣੀਕਰਨ ਆਯਾਤ ਕਰੋ",
+    "mistralVibeSectionTitle": "Mistral Vibe ਟ੍ਰਾਂਸਪੋਰਟ ਅਤੇ ਰਨਟਾਈਮ",
+    "mistralVibePlanBadge": "ਯੋਜਨਾ: {planType}",
+    "mistralVibeTransportLabel": "ਟ੍ਰਾਂਸਪੋਰਟ ਮੋਡ",
+    "mistralVibeTransportAcp": "ACP ਹਾਰਨੇਸ (vibe-acp — ਦੀ ਸਿਫ਼ਾਰਸ਼ ਕੀਤੀ ਗਈ)",
+    "mistralVibeTransportHttp": "ਡਾਇਰੈਕਟ HTTP (api.mistral.ai)",
+    "mistralVibeTransportHintAcp": "Mistral ਦਾ ਅਧਿਕਾਰਤ Vibe-acp stdio ਹਾਰਨੈਸ ਚਲਾਉਂਦਾ ਹੈ ਤਾਂ ਜੋ ਬੇਨਤੀਆਂ ਨੂੰ ਤੁਹਾਡੇ Vibe ਗਾਹਕੀ ਦੇ ਬਜਟ ਵਿੱਚ ਗਿਣਿਆ ਜਾ ਸਕੇ।",
+    "mistralVibeTransportHintHttp": "api.mistral.ai ਨੂੰ ਸਿੱਧੇ /v1/chat/completions ਬੇਨਤੀਆਂ ਭੇਜਦਾ ਹੈ (api_budget ਦੇ ਵਿਰੁੱਧ ਬਿੱਲ ਜਦੋਂ ਤੱਕ Vibe ਵਿਸ਼ੇਸ਼ਤਾ ਯੋਗ ਨਹੀਂ ਹੁੰਦੀ ਹੈ)।",
+    "mistralVibeAcpTextOnlyNotice": "ਚਿੱਤਰ ਇੰਪੁੱਟ ਅਤੇ ਟੂਲ ਕਾਲਿੰਗ ਸਿਰਫ ਡਾਇਰੈਕਟ HTTP'ਤੇ ਕੰਮ ਕਰਦੀ ਹੈ। ACP ਹਾਰਨੇਸ ਇੱਕ ਟੈਕਸਟ ਪ੍ਰੋਂਪਟ ਪ੍ਰਾਪਤ ਕਰਦਾ ਹੈ, ਇਸਲਈ OmniRoute ਚਿੱਤਰਾਂ ਅਤੇ ਟੂਲਾਂ ਨੂੰ ਬੇਨਤੀ ਤੋਂ ਬਾਹਰ ਛੱਡ ਦਿੰਦਾ ਹੈ, ਲੌਗ ਕਰਦਾ ਹੈ ਜੋ ਇਸ ਨੇ ਕੀਤਾ ਸੀ, ਅਤੇ ਇਸ ਪ੍ਰਦਾਤਾ ਲਈ ਕਿਸੇ ਵੀ ਸਮਰੱਥਾ ਨੂੰ ਸੂਚੀਬੱਧ ਨਹੀਂ ਕਰਦਾ ਹੈ ਜਦੋਂ ਕਿ ਇੱਕ ਕੁਨੈਕਸ਼ਨ ACP ਵਰਤੋਂ ਕਰਦਾ ਹੈ।",
+    "mistralVibeRuntimeReady": "Vibe-acp ਤਿਆਰ ({command})",
+    "mistralVibeRuntimeMissing": "vibe-acp ਬਾਈਨਰੀ PATH ਜਾਂ ਡਿਫੌਲਟ ਇੰਸਟਾਲ ਮਾਰਗਾਂ 'ਤੇ ਖੋਜੀ ਨਹੀਂ ਗਈ ਹੈ। ਮਿਸਟਰਲ-ਵਾਈਬ ਨੂੰ ਸਥਾਪਿਤ ਕਰੋ, ਜਾਂ ਕਿਸੇ ਹੋਰ ਸਥਾਨ ਲਈ ਸਰਵਰ 'ਤੇ VIBE_ACP_BIN ਸੈਟ ਕਰੋ।",
+    "mistralVibeAcpBinaryLabel": "ACP ਬਾਈਨਰੀ ਓਵਰਰਾਈਡ",
+    "mistralVibeAcpBinaryPlaceholder": "vibe-acp (ਸਵੈ-ਪਛਾਣਿਆ)",
+    "mistralVibeHomeLabel": "VIBE_HOME ਓਵਰਰਾਈਡ",
+    "mistralVibeHomePlaceholder": "~/.vibe",
+    "mistralVibeCallSourceLabel": "ਸਟੈਂਪ metadata.call_source = vibe_code (ਔਪਟ-ਇਨ)",
+    "mistralVibeCallSourceHint": "ਸਿਰਫ਼ HTTP ਮੋਡ ਵਿੱਚ ਲਾਗੂ ਹੁੰਦਾ ਹੈ ਜਦੋਂ MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED ਚਾਲੂ ਹੁੰਦਾ ਹੈ ਅਤੇ whoami ਰਿਪੋਰਟ ਕਰਦਾ ਹੈ plan_type = ਚੈਟ।",
+    "mistralVibeCallSourceFlagOffNotice": "ਗਲੋਬਲ ਫੀਚਰ ਫਲੈਗ MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED ਇਸ ਸਮੇਂ ਇਸ OmniRoute ਉਦਾਹਰਨ 'ਤੇ ਅਸਮਰੱਥ ਹੈ, ਇਸਲਈ HTTP call_source ਟੈਗਿੰਗ ਬੰਦ ਰਹੇਗੀ।",
+    "mistralVibeImportTitle": "Mistral Vibe Auth ਨੂੰ ਆਯਾਤ ਕਰੋ",
+    "mistralVibeImportDescription": "ਆਪਣੀ Mistral Vibe CLI ਕੁੰਜੀ ਨੂੰ <envPath>$VIBE_HOME/.env</envPath> ਤੋਂ ਆਯਾਤ ਕਰੋ ਜਾਂ console.mistral.ai ਤੋਂ Vibe API ਕੁੰਜੀ ਪੇਸਟ ਕਰੋ।",
+    "mistralVibeTabAutoDetect": "1-ਲੋਕਲ CLI ਤੇ ਕਲਿੱਕ ਕਰੋ",
+    "mistralVibeTabUpload": "ਅੱਪਲੋਡ ਕਰੋ. env",
+    "mistralVibeTabPaste": "ਪੇਸਟ ਕੁੰਜੀ / .env",
+    "mistralVibeLocalEnvFound": "{envPath} ਵਿੱਚ MISTRAL_API_KEY ਮਿਲਿਆ।",
+    "mistralVibeLocalEnvMissing": "{envPath} ਤੇ ਕੋਈ MISTRAL_API_KEY ਨਹੀਂ ਮਿਲਿਆ।",
+    "mistralVibeAutoImportButton": "ਸਥਾਨਕ CLI ਤੋਂ ਆਯਾਤ ਕਰੋ",
+    "mistralVibeAutoImportFailed": "Mistral Vibe ਕ੍ਰੈਡੈਂਸ਼ੀਅਲਸ ਨੂੰ ਸਵੈ-ਆਯਾਤ ਕਰਨ ਵਿੱਚ ਅਸਫਲ",
+    "mistralVibeAutoImportSuccess": "Mistral Vibe ਪ੍ਰਮਾਣ ਪੱਤਰ ਸਥਾਨਕ CLI ਤੋਂ ਆਯਾਤ ਕੀਤੇ ਗਏ",
+    "mistralVibeUploadLabel": ".env ਫ਼ਾਈਲ ਅੱਪਲੋਡ ਕਰੋ",
+    "mistralVibePasteLabel": "MISTRAL_API_KEY ਜਾਂ .env ਸਮੱਗਰੀ ਨੂੰ ਪੇਸਟ ਕਰੋ",
+    "mistralVibePastePlaceholder": "MISTRAL_API_KEY=... ਜਾਂ ਕੱਚੀ ਕੁੰਜੀ",
+    "mistralVibeInvalidInput": "ਇੱਕ ਵੈਧ MISTRAL_API_KEY ਮੁੱਲ ਨਹੀਂ ਲੱਭ ਸਕਿਆ।",
+    "mistralVibeValidKeyDetected": "ਵੈਧ Mistral Vibe ਕੁੰਜੀ ਖੋਜੀ ਗਈ।",
+    "mistralVibeImportFailed": "Mistral Vibe ਕੁੰਜੀ ਨੂੰ ਆਯਾਤ ਕਰਨਾ ਅਸਫਲ ਰਿਹਾ",
+    "mistralVibeImportSuccess": "Mistral Vibe ਕਨੈਕਸ਼ਨ ਸਫਲਤਾਪੂਰਵਕ ਆਯਾਤ ਕੀਤਾ ਗਿਆ",
+    "mistralVibeSaving": "ਰੱਖਿਅਤ ਕੀਤਾ ਜਾ ਰਿਹਾ ਹੈ...",
+    "mistralVibeSaveConnection": "ਕਨੈਕਸ਼ਨ ਸੁਰੱਖਿਅਤ ਕਰੋ",
     "agyImportTitle": "Antigravity (Google Cloud Code) ਨਾਲ ਜੁੜੋ",
     "agyImportTabLocal": "1-ਲੋਕਲ CLI ਤੇ ਕਲਿੱਕ ਕਰੋ",
     "agyImportTabSingle": "ਫਾਈਲ / ਪੇਸਟ ਟੋਕਨ",
@@ -7274,8 +7618,10 @@
     "snowflakeBaseUrlHint": "Snowflake ਬੇਸ URL ਲਈ ਸੰਕੇਤ",
     "supportedEndpointAudio": "ਆਡੀਓ",
     "supportedEndpointChat": "ਚੈਟ",
+    "supportedEndpointDecisions": "ਫੈਸਲੇ",
     "supportedEndpointEmbeddings": "ਐਂਬੈਡਿੰਗਜ਼",
     "supportedEndpointImages": "ਚਿੱਤਰ",
+    "supportedEndpointMusic": "ਸੰਗੀਤ",
     "supportedEndpointsLabel": "ਸਮਰਥਿਤ ਐਂਡਪੌਇੰਟਸ",
     "endpointCapabilitiesEdit": "ਮਾਡਲ ਐਂਡਪੌਇੰਟ ਸੋਧੋ",
     "endpointCapabilitiesReset": "ਖੋਜੇ ਗਏ ਉੱਤੇ ਰੀਸੈੱਟ ਕਰੋ",
@@ -7297,7 +7643,7 @@
     "toggleOnShort": "ਚਾਲੂ",
     "tokenExpiredBadge": "ਮਿਆਦ ਪੁੱਗੇ ਟੋਕਨ ਦਾ ਬੈਜ",
     "tokenExpiredTitle": "ਟੋਕਨ ਦੀ ਮਿਆਦ ਪੁੱਗ ਗਈ",
-    "tokenExpiresSoonTitle": "ਟੋਕਨ ਦੀ ਮਿਆਦ ਜਲਦੀ ਪੁੱਗ ਜਾਵੇਗੀ",
+    "tokenExpiresInMinutesTitle": "ਟੋਕਨ ਦੀ ਮਿਆਦ {minutes, plural, one {# ਮਿੰਟ} other {# ਮਿੰਟ}} ਵਿੱਚ ਸਮਾਪਤ ਹੋ ਜਾਂਦੀ ਹੈ।",
     "tokenShort": "ਛੋਟਾ ਟੋਕਨ",
     "totalKeysRotating": "{count, plural, one {1 ਕੁੰਜੀ ਰੋਟੇਟ ਹੋ ਰਹੀ ਹੈ} other {# ਕੁੰਜੀਆਂ ਰੋਟੇਟ ਹੋ ਰਹੀਆਂ ਹਨ}}",
     "unhideModel": "ਮਾਡਲ ਨੂੰ ਮੁੜ ਦਿਖਾਓ",
@@ -7471,7 +7817,7 @@
     "onboardingProviderDescriptions": {
       "360ai": "ai.360.cn ਤੋਂ API key ਪ੍ਰਾਪਤ ਕਰੋ",
       "agentrouter": "https://agentrouter.org/register 'ਤੇ ਸਾਈਨ ਅੱਪ ਕਰੋ। ਰੋਜ਼ਾਨਾ $25 ਚੈੱਕ-ਇਨ ਕ੍ਰੈਡਿਟ; ਸੱਦਾ ਕੋਡ ਨਾਲ ਸਾਈਨ ਅੱਪ ਕਰਨ ਵਾਲਿਆਂ ਨੂੰ $50 ਹੋਰ ਮਿਲਦੇ ਹਨ (2026-11-28 ਨੂੰ ਜਾਂਚਿਆ ਗਿਆ)।",
-      "unorouter": "https://unorouter.ai 'ਤੇ ਇੱਕ API key ਬਣਾਓ, ਫਿਰ ਇਸਨੂੰ ਇੱਥੇ Bearer token ਵਜੋਂ ਪੇਸਟ ਕਰੋ।",
+      "unorouter": "https://unorouter.com, 'ਤੇ ਇੱਕ API ਕੁੰਜੀ ਬਣਾਓ ਫਿਰ ਇਸਨੂੰ ਬੇਅਰਰ ਟੋਕਨ ਦੇ ਤੌਰ 'ਤੇ ਇੱਥੇ ਪੇਸਟ ਕਰੋ।",
       "agnes": "apihub.agnes-ai.com ਲਈ ਜਾਰੀ ਕੀਤੀ API ਕੁੰਜੀ ਵਰਤੋ। ਪਰਖ ਅਵਧੀ ਦੀ ਕੀਮਤ ਤੁਹਾਡੇ ਖਾਤੇ 'ਤੇ ਨਿਰਭਰ ਕਰਦੀ ਹੈ।",
       "agnes-cn": "api.agnes-ai.cn ਲਈ ਜਾਰੀ ਕੀਤੀ API ਕੁੰਜੀ ਵਰਤੋ। ਪਰਖ ਅਵਧੀ ਦੀ ਕੀਮਤ ਤੁਹਾਡੇ ਖਾਤੇ 'ਤੇ ਨਿਰਭਰ ਕਰਦੀ ਹੈ।",
       "aimlapi": "ਮੁਫ਼ਤ ਟੀਅਰ ਰੋਕਿਆ ਗਿਆ ਹੈ (2026) — AI/ML API ਹੁਣ ਸਿਰਫ਼ ਵਰਤੋਂ ਅਨੁਸਾਰ ਭੁਗਤਾਨ ਵਾਲਾ ਹੈ (ਘੱਟੋ-ਘੱਟ $20 ਟਾਪ-ਅੱਪ); ਕੋਈ ਨਿਯਮਿਤ ਮੁਫ਼ਤ ਕ੍ਰੈਡਿਟ ਨਹੀਂ ਹਨ।",
@@ -7484,13 +7830,16 @@
       "ant-ling": "Ant Ling API ਕੰਸੋਲ (https://chat.ant-ling.com/open) 'ਤੇ ਰਜਿਸਟਰ ਕਰੋ ਅਤੇ ਇੱਕ API key ਬਣਾਓ, ਫਿਰ ਇਸਨੂੰ ਇੱਥੇ ਪੇਸਟ ਕਰੋ। OmniRoute ਚੈਟ ਟ੍ਰੈਫ਼ਿਕ ਨੂੰ https://api.ant-ling.com/v1/chat/completions ਵੱਲ ਰੂਟ ਕਰਦਾ ਹੈ; ਪ੍ਰਦਾਤਾ OpenAI-ਅਨੁਕੂਲ ਹੈ ਅਤੇ Anthropic-ਅਨੁਕੂਲ ਇੰਟਰਫੇਸ ਵੀ ਉਪਲਬਧ ਕਰਦਾ ਹੈ।",
       "api-airforce": "ਆਪਣੀ API key https://panel.api.airforce ਤੋਂ ਪ੍ਰਾਪਤ ਕਰੋ — OpenAI-ਅਨੁਕੂਲ ਐਂਡਪੌਇੰਟ https://api.airforce/v1 'ਤੇ ਹੈ",
       "arcee-ai": "arcee.ai ਤੋਂ API key ਪ੍ਰਾਪਤ ਕਰੋ",
+      "ashna": "https://app.ashna.ai (Account → API) 'ਤੇ ਇੱਕ API ਕੁੰਜੀ ਬਣਾਓ, ਫਿਰ ਇਸਨੂੰ ਇੱਥੇ ਪੇਸਟ ਕਰੋ। OmniRoute ਰੂਟਸ ਚੈਟ ਟ੍ਰੈਫਿਕ ਨੂੰ https://api.ashna.ai/v1/api/chat/completions; ਲਈ ਹੋਸਟ ਵੀ ਬੋਲਦਾ ਹੈ ਐਂਥ੍ਰੋਪਿਕ ਸੁਨੇਹੇ ਅਤੇ OpenAI ਜਵਾਬ, ਅਤੇ ਲਾਈਵ/ਮਾਡਲ ਕੈਟਾਲਾਗ (~ 88 ids) ਅੱਪਸਟ੍ਰੀਮ ਤੋਂ ਖੋਜਿਆ ਜਾਂਦਾ ਹੈ।",
+      "gapgpt": "https://gapgpt.app (ਫ਼ਾਰਸੀ ਸਟੋਰਫਰੰਟ; ਮਿੰਟਾਂ ਵਿੱਚ ਕੁੰਜੀਆਂ) ਤੋਂ ਇੱਕ API ਕੁੰਜੀ ਖਰੀਦੋ, ਫਿਰ ਇਸਨੂੰ ਇੱਥੇ ਪੇਸਟ ਕਰੋ। OmniRoute ਰੂਟਸ ਚੈਟ ਟ੍ਰੈਫਿਕ ਨੂੰ https://api.gapgpt.app/v1/chat/completions; ਲਈ ~ 129-id ਲਾਈਵ ਕੈਟਾਲਾਗ ਅੱਪਸਟ੍ਰੀਮ ਤੋਂ ਖੋਜਿਆ ਗਿਆ ਹੈ। ਈਰਾਨੀ-ਹੋਸਟਡ ਰੀਲੇਅ — ਈਰਾਨ ਤੋਂ ਵਰਤੋਂ ਯੋਗ ਹੈ ਜਿੱਥੇ ਸਿੱਧੀ OpenAI/Anthropic ਪਹੁੰਚ ਬਲੌਕ ਕੀਤੀ ਗਈ ਹੈ।",
+      "hooshyar": "ਈਰਾਨੀ-ਹੋਸਟਡ ਓਪਨਏਆਈ-ਅਨੁਕੂਲ ਗੇਟਵੇ। ਕੁੰਜੀਆਂ ਸੇਵਾ ਆਪਰੇਟਰ ਦੁਆਰਾ ਜਾਰੀ ਕੀਤੀਆਂ ਜਾਂਦੀਆਂ ਹਨ (ਲਿਖਾਈ ਦੇ ਸਮੇਂ ਕੋਈ ਜਨਤਕ ਸਵੈ https://wqai.morvism.ir/v1/chat/completions; ਸੇਵਾ ਸਾਈਨਅਪ ਦਸਤਾਵੇਜ਼ ਨਹੀਂ) ਅਤੇ ਜਾਰੀ ਕੀਤੇ ਟੋਕਨਾਂ ਦੀ ਮਿਆਦ ਖਤਮ ਹੋ ਜਾਂਦੀ ਹੈ, ਇਸਲਈ ਜਦੋਂ ਕਾਲਾਂ 402 ਵਾਪਸ ਆਉਂਦੀਆਂ ਹਨ ਤਾਂ ਰੀਨਿਊ ਕਰੋ OmniRoute",
       "azure-ai": "Foundry ਮਾਡਲਾਂ ਵਜੋਂ ਡਿਪਲੌਇਮੈਂਟ ਨਾਮਾਂ ਦੇ ਨਾਲ OpenAI v1 ਇੰਟਰਫੇਸ ਦੀ ਵਰਤੋਂ ਕਰਦਾ ਹੈ। OmniRoute ਰੂਟ ਰਿਸੋਰਸ URLs ਨੂੰ v1 ਚੈਟ ਅਤੇ /models ਐਂਡਪੌਇੰਟਾਂ ਲਈ ਸਧਾਰਨ ਬਣਾਉਂਦਾ ਹੈ।",
       "azure-openai": "ਆਪਣੀ Azure OpenAI API key ਵਰਤੋ। ਬੇਸ URL ਤੁਹਾਡਾ ਰਿਸੋਰਸ ਐਂਡਪੌਇੰਟ ਹੋਣਾ ਚਾਹੀਦਾ ਹੈ, ਉਦਾਹਰਨ ਲਈ https://my-resource.openai.azure.com।",
       "bai": "b.ai OpenAI-ਅਨੁਕੂਲ LLM ਗੇਟਵੇ ਲਈ Bearer API key (TheB.AI ਤੋਂ ਵੱਖਰਾ)। https://docs.b.ai 'ਤੇ ਇੱਕ key ਬਣਾਓ, ਫਿਰ OpenAI-ਅਨੁਕੂਲ ਬੇਸ URL ਵਜੋਂ https://api.b.ai/v1 ਵਰਤੋ।",
       "baichuan": "platform.baichuan-ai.com ਤੋਂ API key ਪ੍ਰਾਪਤ ਕਰੋ",
       "baidu": "Baidu Cloud ਕੰਸੋਲ ਵਿੱਚ Qianfan API ਕੁੰਜੀ ਬਣਾਓ।",
       "qianfan": "Baidu AI Cloud ਤੋਂ Qianfan API key ਵਰਤੋ। ਡਿਫੌਲਟ ਐਂਡਪੌਇੰਟ OpenAI-ਅਨੁਕੂਲ v2 ਹੈ।",
-      "baseten": "GPU inference ਲਈ $30 ਦੇ ਮੁਫ਼ਤ ਟ੍ਰਾਇਲ ਕ੍ਰੈਡਿਟ",
+      "baseten": "ਨਵੇਂ ਖਾਤਿਆਂ ਨੂੰ ਤੈਨਾਤੀਆਂ ਦੀ ਜਾਂਚ ਕਰਨ ਲਈ ਟ੍ਰਾਇਲ ਕ੍ਰੈਡਿਟ ਮਿਲਦਾ ਹੈ। ਰਕਮ ਪ੍ਰਕਾਸ਼ਿਤ ਨਹੀਂ ਕੀਤੀ ਗਈ ਹੈ।",
       "bazaarlink": "https://bazaarlink.ai 'ਤੇ ਇੱਕ ਮੁਫ਼ਤ API key ਬਣਾਓ — ਮਾਡਲ 'auto:free' ਬਿਨਾਂ ਲਾਗਤ ਵਾਲੇ inference ਵੱਲ ਰੂਟ ਕਰਦਾ ਹੈ। ਸਾਰੇ ਮਾਡਲ provider/model-name ਫਾਰਮੈਟ ਵਰਤਦੇ ਹਨ, ਉਦਾਹਰਨ ਲਈ xiaomi/mimo-v2.5-pro।",
       "black-forest-labs": "Black Forest Labs ਨੂੰ API key ਨਾਲ ਕਨੈਕਟ ਕਰੋ।",
       "blackbox": "Blackbox Enterprise ਲਈ ਸੰਗਠਨ ਦੀ API ਕੁੰਜੀ ਅਤੇ ਸਾਂਝੇ ਕ੍ਰੈਡਿਟਾਂ ਦੀ ਲੋੜ ਹੈ।",
@@ -7520,7 +7869,7 @@
       "empower": "Empower, empower-functions 'ਤੇ ਟੂਲ-ਕਾਲਿੰਗ ਸਹਾਇਤਾ ਨਾਲ https://app.empower.dev/api/v1 ਉੱਤੇ OpenAI-ਅਨੁਕੂਲ ਚੈਟ ਉਪਲਬਧ ਕਰਵਾਉਂਦਾ ਹੈ।",
       "factory": "ਆਪਣੀ Factory API ਕੁੰਜੀ https://app.factory.ai/settings/api-keys ਤੋਂ ਪ੍ਰਾਪਤ ਕਰੋ, ਫਿਰ ਇਸਨੂੰ Bearer token ਵਜੋਂ ਪੇਸਟ ਕਰੋ। OpenAI-ਅਨੁਕੂਲ ਐਂਡਪੌਇੰਟ https://api.factory.ai/v1 'ਤੇ ਹੈ।",
       "fal-ai": "Fal.ai ਨੂੰ API ਕੁੰਜੀ ਨਾਲ ਕਨੈਕਟ ਕਰੋ।",
-      "featherless-ai": "ਮੁਫ਼ਤ ਟੀਅਰ ਉਪਲਬਧ ਹੈ—ਕ੍ਰੈਡਿਟ ਕਾਰਡ ਦੀ ਲੋੜ ਨਹੀਂ",
+      "featherless-ai": "API ਵਰਤੋਂ ਪ੍ਰੀਪੇਡ ਹੈ, ਟੌਪ-ਅੱਪ $5 ਤੋਂ ਸ਼ੁਰੂ ਹੁੰਦੇ ਹਨ।",
       "fenayai": "FenayAI ਦੇ OpenAI-ਅਨੁਕੂਲ ਗੇਟਵੇ ਲਈ Bearer API ਕੁੰਜੀ।",
       "firecrawl": "Firecrawl ਨੂੰ API ਕੁੰਜੀ ਨਾਲ ਕਨੈਕਟ ਕਰੋ।",
       "fireworks": "ਸਰਵਰਲੈੱਸ ਇਨਫ਼ਰੈਂਸ ਲਈ ਭੁਗਤਾਨ ਵਿਧੀ ਅਤੇ ਪ੍ਰੀਪੇਡ ਕ੍ਰੈਡਿਟ ਜੋੜੋ।",
@@ -7548,7 +7897,7 @@
       "iflytek": "console.xfyun.cn 'ਤੇ HTTP ਸੇਵਾ ਕ੍ਰੈਡੈਂਸ਼ਲਾਂ ਵਿੱਚੋਂ APIPassword ਵਰਤੋ।",
       "inception": "Inception Labs https://api.inceptionlabs.ai/v1 'ਤੇ OpenAI-ਅਨੁਕੂਲ ਹੈ। mercury-2 ਕੈਟਾਲਾਗ ਵਿੱਚ ਪਹਿਲਾ ਡਿਫਿਊਜ਼ਨ LLM (dLLM) ਹੈ — ਤੁਲਨਾਤਮਕ ਆਟੋਰੀਗ੍ਰੈਸਿਵ ਮਾਡਲਾਂ ਨਾਲੋਂ 5-10x ਤੇਜ਼ ਜਨਰੇਸ਼ਨ, ਟੂਲ ਕਾਲਿੰਗ, json_mode ਅਤੇ ਸਟਰਕਚਰਡ ਆਉਟਪੁੱਟਾਂ ਸਮੇਤ।",
       "inference-net": "ਫੰਡ ਕੀਤੇ ਗੇਟਵੇ ਬਕਾਏ ਨਾਲ Inference.net API ਕੁੰਜੀ ਵਰਤੋ।",
-      "internlm": "ਮੁਫ਼ਤ ਮਹੀਨਾਵਾਰ ਕੋਟਾ ~1M ਇਨਪੁੱਟ / 3M ਆਉਟਪੁੱਟ ਟੋਕਨ (~10 RPM)",
+      "internlm": "ਵਿਰਾਸਤੀ InternLM API Intern-S2 ਵੱਲ ਜਾਂਦੀ ਹੈ ਅਤੇ 2027-01-26 ਨੂੰ ਸੇਵਾਮੁਕਤ ਹੁੰਦੀ ਹੈ।",
       "jina-ai": "api.jina.ai ਲਈ Bearer API ਕੁੰਜੀ (ਐਮਬੈਡਿੰਗ, ਰੀਰੈਂਕ, ਵਰਗੀਕਰਨ, ਸੈਗਮੈਂਟ, ਖੋਜ)। ਇਹ Reader / r.jina.ai ਕਾਰਡ ਨਹੀਂ ਹੈ। ਡੈਸ਼ਬੋਰਡ ਕੁੰਜੀਆਂ ਨੂੰ JINA_AI_API_KEY ਉੱਤੇ ਤਰਜੀਹ ਮਿਲਦੀ ਹੈ।",
       "jina-reader": "ਸਿਰਫ਼ r.jina.ai URL-ਤੋਂ-ਮਾਰਕਡਾਊਨ ਲਈ Bearer API ਕੁੰਜੀ। ਇਹ /v1/embeddings ਜਾਂ /v1/rerank ਉਪਲਬਧ ਨਹੀਂ ਕਰਾਉਂਦੀ। Foundation API ਵਾਲਾ ਹੀ Jina ਟੋਕਨ ਕੰਮ ਕਰਦਾ ਹੈ।",
       "kenari": "Kenari https://kenari.id/v1/chat/completions 'ਤੇ ਇੱਕ OpenAI-ਅਨੁਕੂਲ ਚੈਟ ਕੰਪਲੀਸ਼ਨ ਐਂਡਪੌਇੰਟ ਉਪਲਬਧ ਕਰਾਉਂਦਾ ਹੈ, ਨਾਲ ਹੀ Claude, GPT, DeepSeek, GLM, Kimi ਅਤੇ ਹੋਰ ਮਾਡਲਾਂ ਨੂੰ ਸ਼ਾਮਲ ਕਰਨ ਵਾਲਾ ਲਾਈਵ /v1/models ਕੈਟਾਲਾਗ ਵੀ ਹੈ। OmniRoute OpenAI ਪ੍ਰੋਟੋਕੋਲ ਦੀ ਵਰਤੋਂ ਕਰਦਾ ਹੈ ਅਤੇ ਪਾਸਥਰੂ ਰਾਹੀਂ ਮਾਡਲਾਂ ਦੀ ਸੂਚੀ ਦਿਖਾਉਂਦਾ ਹੈ।",
@@ -7563,7 +7912,7 @@
       "llamagate": "LlamaGate ਨੂੰ API ਕੁੰਜੀ ਨਾਲ ਕਨੈਕਟ ਕਰੋ।",
       "llm7": "OpenAI-ਅਨੁਕੂਲ ਐਂਡਪੌਇੰਟ https://api.llm7.io/v1 'ਤੇ ਹੈ। token.llm7.io ਤੋਂ API ਕੁੰਜੀ ਪ੍ਰਾਪਤ ਕਰੋ; ਕੋਈ ਅਧਿਕਾਰਤ ਮੁਫ਼ਤ ਕੋਟਾ ਪ੍ਰਕਾਸ਼ਿਤ ਨਹੀਂ ਕੀਤਾ ਗਿਆ ਹੈ (2026-11-23 ਨੂੰ ਜਾਂਚਿਆ ਗਿਆ)।",
       "longcat": "LongCat ਕੰਸੋਲ ਤੋਂ API ਕੁੰਜੀ ਪ੍ਰਾਪਤ ਕਰੋ ਅਤੇ ਇਨਫ਼ਰੈਂਸ ਲਈ ਖਾਤੇ ਵਿੱਚ ਰਕਮ ਜੋੜੋ।",
-      "maritalk": "Maritalk ਨੂੰ API ਕੁੰਜੀ ਨਾਲ ਕਨੈਕਟ ਕਰੋ।",
+      "maritalk": "ਇੱਕ Maritaca API ਕੁੰਜੀ ਨੂੰ ਕਨੈਕਟ ਕਰੋ। ਬੇਨਤੀ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ ਮੌਜੂਦਾ ਮਾਡਲ ਦੀਆਂ ਕੀਮਤਾਂ ਦੀ ਜਾਂਚ ਕਰੋ।",
       "meta-llama": "Meta Llama API ਨੂੰ API ਕੁੰਜੀ ਨਾਲ ਕਨੈਕਟ ਕਰੋ।",
       "minimax-cn": "Minimax (China) ਨੂੰ API ਕੁੰਜੀ ਨਾਲ ਕਨੈਕਟ ਕਰੋ।",
       "minimax": "Minimax Coding ਨੂੰ API ਕੁੰਜੀ ਨਾਲ ਕਨੈਕਟ ਕਰੋ।",
@@ -7578,7 +7927,7 @@
       "nebius": "ਆਨਬੋਰਡਿੰਗ ਲਈ ਬਿਲਿੰਗ ਵਾਸਤੇ ਬੈਂਕ ਕਾਰਡ ਦੀ ਲੋੜ ਹੈ; ਮੁਫ਼ਤ ਕ੍ਰੈਡਿਟ ਪ੍ਰੋਮੋ ਕੋਡਾਂ ਰਾਹੀਂ ਮਿਲਦੇ ਹਨ (2026-11-23 ਨੂੰ ਜਾਂਚਿਆ ਗਿਆ)।",
       "nlpcloud": "ਮੌਜੂਦਾ ਖਾਤੇ ਸੀਮਤ Free ਪਲਾਨ ਵਰਤ ਸਕਦੇ ਹਨ। ਨਵੇਂ ਖਾਤੇ ਉਡੀਕ ਸੂਚੀ ਵਿੱਚ ਹਨ। OmniRoute, NLP Cloud ਚੈਟਬੋਟ API ਲਈ ਬੇਨਤੀਆਂ ਦਾ ਅਨੁਵਾਦ ਕਰਦਾ ਹੈ।",
       "nomic": "API ਕੁੰਜੀ atlas.nomic.ai ਤੋਂ ਪ੍ਰਾਪਤ ਕਰੋ",
-      "nous-research": "Nous ਇੱਕ ਵੱਡੇ ਰਿਮੋਟ /models ਕੈਟਾਲਾਗ ਦੇ ਨਾਲ OpenAI-ਅਨੁਕੂਲ /v1 ਇੰਟਰਫੇਸ ਪ੍ਰਦਾਨ ਕਰਦਾ ਹੈ। ਪ੍ਰੋਗਰਾਮੈਟਿਕ ਇਨਫਰੈਂਸ ਲਈ /chat/completions ਐਂਡਪੌਇੰਟ ਨੂੰ ਇੱਕ ਵੈਧ API ਕੁੰਜੀ ਦੀ ਲੋੜ ਹੁੰਦੀ ਹੈ।",
+      "nous-research": "OpenAI-ਅਨੁਕੂਲ ਬੇਨਤੀਆਂ ਲਈ Nous Portal API ਕੁੰਜੀ ਦੀ ਵਰਤੋਂ ਕਰੋ। API ਕੁੰਜੀਆਂ ਹਰਮੇਸ ਪਲਾਨ ਤੋਂ ਵੱਖਰੇ ਤੌਰ 'ਤੇ ਪੇ-ਏਜ਼-ਯੂ-ਗੋ ਕ੍ਰੈਡਿਟ ਦੀ ਵਰਤੋਂ ਕਰਦੀਆਂ ਹਨ।",
       "novita": "API ਕੁੰਜੀ ਬਣਾਓ ਅਤੇ ਆਪਣਾ ਬਕਾਇਆ ਜਾਂਚੋ। ਸਫਲ ਰੈਫ਼ਰਲਾਂ ਨਾਲ API ਕ੍ਰੈਡਿਟ ਵਿੱਚ $10 ਮਿਲਦੇ ਹਨ।",
       "nscale": "ਕ੍ਰੈਡਿਟ ਖਰੀਦੋ ਅਤੇ Nscale ਕੰਸੋਲ ਵਿੱਚ API ਕੁੰਜੀ ਬਣਾਓ।",
       "nube": "Nube.sh ਨੂੰ ਇੱਕ API ਕੁੰਜੀ ਨਾਲ ਕਨੈਕਟ ਕਰੋ।",
@@ -7611,7 +7960,7 @@
       "sarvam": "Sarvam AI /v1 'ਤੇ OpenAI-ਅਨੁਕੂਲ ਹੈ। OmniRoute /v1/models ਦੀ ਜਾਂਚ ਕਰਦਾ ਹੈ ਅਤੇ ਚੈਟ ਟ੍ਰੈਫ਼ਿਕ ਨੂੰ /v1/chat/completions ਵੱਲ ਰੂਟ ਕਰਦਾ ਹੈ। ਮਾਡਲ ਭਾਰਤੀ ਭਾਸ਼ਾਵਾਂ ਲਈ ਟਿਊਨ ਕੀਤੇ ਗਏ ਹਨ।",
       "scaleway": "ਸਾਂਝੇ 1 ਮਿਲੀਅਨ ਟੋਕਨ ਵਾਲੇ Serverless ਭੱਤੇ ਦੀ ਵਰਤੋਂ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ ਭੁਗਤਾਨ ਵਿਧੀ ਜੋੜੋ।",
       "sensenova": "API ਕੁੰਜੀ platform.sensenova.cn ਤੋਂ ਪ੍ਰਾਪਤ ਕਰੋ",
-      "siliconflow": "ਪਛਾਣ ਤਸਦੀਕ ਤੋਂ ਬਾਅਦ $1 ਦੇ ਮੁਫ਼ਤ ਕ੍ਰੈਡਿਟ ਅਤੇ ਸਥਾਈ ਤੌਰ 'ਤੇ ਮੁਫ਼ਤ ਮਾਡਲ",
+      "siliconflow": "ਅੰਤਰਰਾਸ਼ਟਰੀ ਸਾਈਟ ਇੱਕ ਵਾਰ $1 ਸ਼ੁਰੂਆਤੀ ਕ੍ਰੈਡਿਟ ਦੀ ਪੇਸ਼ਕਸ਼ ਕਰਦੀ ਹੈ। ¥0 ਦੀ ਕੀਮਤ ਵਾਲੇ ਮਾਡਲ siliconflow.cn 'ਤੇ ਹਨ ਅਤੇ ਚੀਨੀ ਪਛਾਣ ਪੁਸ਼ਟੀਕਰਨ ਦੀ ਲੋੜ ਹੈ।",
       "snowflake": "Snowflake Cortex ਨੂੰ ਇੱਕ API ਕੁੰਜੀ ਨਾਲ ਕਨੈਕਟ ਕਰੋ।",
       "sparkdesk": "console.xfyun.cn 'ਤੇ HTTP ਸੇਵਾ ਕ੍ਰੈਡੈਂਸ਼ੀਅਲਾਂ ਵਿੱਚੋਂ APIPassword ਵਰਤੋ। ਨਵੇਂ ਖਾਤਿਆਂ ਲਈ ਫ਼ੋਨ ਪੁਸ਼ਟੀਕਰਨ ਲਾਜ਼ਮੀ ਹੈ।",
       "stability-ai": "Stability AI ਨੂੰ ਇੱਕ API ਕੁੰਜੀ ਨਾਲ ਕਨੈਕਟ ਕਰੋ।",
@@ -7622,9 +7971,9 @@
       "thebai": "TheB.AI ਦੇ OpenAI-ਅਨੁਕੂਲ ਗੇਟਵੇ ਲਈ Bearer API ਕੁੰਜੀ।",
       "tinyfish": "agent.tinyfish.ai/api-keys ਤੋਂ X-API-Key",
       "together": "Together AI ਨੂੰ API ਕੁੰਜੀ ਨਾਲ ਕਨੈਕਟ ਕਰੋ।",
-      "tokenrouter": "TokenRouter https://api.tokenrouter.com/v1/chat/completions 'ਤੇ OpenAI-ਅਨੁਕੂਲ ਚੈਟ ਪੂਰਤੀਆਂ ਐਂਡਪੌਇੰਟ ਦੇ ਨਾਲ ਇੱਕ ਕਾਰਜਸ਼ੀਲ /v1/models ਕੈਟਾਲਾਗ ਵੀ ਉਪਲਬਧ ਕਰਾਉਂਦਾ ਹੈ। OmniRoute OpenAI ਪ੍ਰੋਟੋਕੋਲ ਵਰਤਦਾ ਹੈ।",
+      "tokenrouter": "https://api.tokenrouter.com/v1. 'ਤੇ TokenRouter API ਕੁੰਜੀ ਦੀ ਵਰਤੋਂ ਕਰੋ ਬੇਨਤੀਆਂ ਭੇਜਣ ਤੋਂ ਪਹਿਲਾਂ ਵਾਲਿਟ ਬੈਲੇਂਸ ਅਤੇ ਲਾਈਵ ਮਾਡਲ ਕੀਮਤ ਦੀ ਜਾਂਚ ਕਰੋ।",
       "topaz": "Topaz ਨੂੰ API ਕੁੰਜੀ ਨਾਲ ਕਨੈਕਟ ਕਰੋ।",
-      "typhoon": "Typhoon /v1 'ਤੇ OpenAI-ਅਨੁਕੂਲ ਹੈ। ਇਸਨੂੰ SCB 10X (Thailand) ਵੱਲੋਂ ਬਣਾਇਆ ਗਿਆ ਹੈ; typhoon-v2.5-30b-a3b-instruct ਥਾਈ-ਪਹਿਲਾ, ਬਹੁਭਾਸ਼ਾਈ ਮਾਡਲ ਹੈ।",
+      "typhoon": "ਇੱਕ ਮੁਫਤ ਟਾਈਫੂਨ API ਕੁੰਜੀ ਬਣਾਓ ਅਤੇ typhoon-v2.5-30b-a3b-instruct ਦੀ ਵਰਤੋਂ ਕਰੋ। ਟਾਈਫੂਨ ਆਪਣੇ ਮਾਡਲਾਂ ਨੂੰ ਬਿਹਤਰ ਬਣਾਉਣ ਲਈ API ਇਨਪੁਟਸ ਦੀ ਵਰਤੋਂ ਕਰਦਾ ਹੈ।",
       "udio": "udio.com ਤੋਂ ਸੈਸ਼ਨ ਕੁਕੀ ਪੇਸਟ ਕਰੋ (Supabase ਪ੍ਰਮਾਣੀਕਰਨ)",
       "uncloseai": "ਕਿਸੇ ਪ੍ਰਮਾਣੀਕਰਨ ਦੀ ਲੋੜ ਨਹੀਂ। API ਪਛਾਣ ਲਈ ਕਿਸੇ ਵੀ ਗੈਰ-ਖਾਲੀ ਸਤਰ ਨੂੰ ਕੁੰਜੀ ਵਜੋਂ ਸਵੀਕਾਰ ਕਰਦਾ ਹੈ।",
       "upstage": "Upstage ਨੂੰ API ਕੁੰਜੀ ਨਾਲ ਕਨੈਕਟ ਕਰੋ।",
@@ -7636,13 +7985,13 @@
       "volcengine": "Volcengine ਨੂੰ API ਕੁੰਜੀ ਨਾਲ ਕਨੈਕਟ ਕਰੋ।",
       "voyage-ai": "Voyage AI ਐਮਬੈਡਿੰਗ ਅਤੇ ਮੁੜ-ਰੈਂਕ API ਲਈ Bearer API ਕੁੰਜੀ।",
       "wafer": "https://wafer.ai ਤੋਂ API ਕੁੰਜੀ",
-      "wandb": "Weights & Biases Inference ਨੂੰ API ਕੁੰਜੀ ਨਾਲ ਕਨੈਕਟ ਕਰੋ।",
+      "wandb": "ਇੱਕ CoreWeave Forge API ਕੁੰਜੀ ਦੀ ਵਰਤੋਂ ਕਰੋ। ਮੌਜੂਦਾ ਕੈਟਾਲਾਗ ਨੂੰ ਲੋਡ ਕਰਨ ਲਈ ਅੱਪਸਟ੍ਰੀਮ ਮਾਡਲਾਂ ਨੂੰ ਆਟੋ-ਲੈਣ ਨੂੰ ਸਮਰੱਥ ਬਣਾਓ।",
       "writer": "Writer Palmyra https://api.writer.com/v1 'ਤੇ OpenAI-ਅਨੁਕੂਲ ਹੈ। palmyra-x5 1M-ਟੋਕਨ ਸੰਦਰਭ ਵਿੰਡੋ ਪ੍ਰਦਾਨ ਕਰਦਾ ਹੈ।",
       "x5lab": "X5Lab https://api.x5lab.dev/v1/chat/completions 'ਤੇ OpenAI-ਅਨੁਕੂਲ ਚੈਟ ਪੂਰਤੀਆਂ ਐਂਡਪੌਇੰਟ ਦੇ ਨਾਲ ਇੱਕ ਲਾਈਵ /v1/models ਕੈਟਾਲਾਗ ਵੀ ਉਪਲਬਧ ਕਰਾਉਂਦਾ ਹੈ। OmniRoute OpenAI ਪ੍ਰੋਟੋਕੋਲ ਵਰਤਦਾ ਹੈ ਅਤੇ ਪਾਸਥਰੂ ਰਾਹੀਂ ਮਾਡਲਾਂ ਦੀ ਸੂਚੀ ਦਿਖਾਉਂਦਾ ਹੈ।",
       "xai": "xAI (Grok) ਨੂੰ API ਕੁੰਜੀ ਨਾਲ ਕਨੈਕਟ ਕਰੋ।",
       "xiaomi-mimo": "Xiaomi MiMo ਨੂੰ API ਕੁੰਜੀ ਨਾਲ ਕਨੈਕਟ ਕਰੋ।",
       "yi": "API ਕੁੰਜੀ platform.lingyiwanwu.com ਤੋਂ ਪ੍ਰਾਪਤ ਕਰੋ",
-      "zai": "https://open.bigmodel.cn/usercenter/apikeys ਤੋਂ API ਕੁੰਜੀ",
+      "zai": "GLM 4.7 ਫਲੈਸ਼, GLM 4.5 ਫਲੈਸ਼, ਅਤੇ GLM 4.6V ਫਲੈਸ਼ ਸਟੈਂਡਰਡ API ਵਰਤੋਂ ਕਰਦੇ ਹਨ। https://z.ai/manage-apikey/apikey-list. ਤੇ ਇੱਕ ਮਿਆਰੀ API ਕੁੰਜੀ ਬਣਾਓ",
       "zenmux": "ZenMux /api/v1/chat/completions 'ਤੇ OpenAI-ਅਨੁਕੂਲ ਚੈਟ ਕੰਪਲੀਸ਼ਨਜ਼ ਐਂਡਪੌਇੰਟ ਦੇ ਨਾਲ-ਨਾਲ Anthropic Messages (/api/anthropic/v1/messages) ਅਤੇ Google Gemini (/api/vertex-ai) ਪ੍ਰੋਟੋਕੋਲ ਇੰਟਰਫੇਸ ਵੀ ਉਪਲਬਧ ਕਰਾਉਂਦਾ ਹੈ। OmniRoute OpenAI ਪ੍ਰੋਟੋਕੋਲ ਵਰਤਦਾ ਹੈ।",
       "galadriel": "Galadriel ਨੂੰ API ਕੁੰਜੀ ਨਾਲ ਕਨੈਕਟ ਕਰੋ।",
       "predibase": "ਉਤਪਾਦ ਬੰਦ ਕਰ ਦਿੱਤਾ ਗਿਆ ਹੈ; predibase.com ਹੁਣ ਕਿਸੇ ਹੋਰ ਉਤਪਾਦ ਵੱਲ ਰੀਡਾਇਰੈਕਟ ਕਰਦਾ ਹੈ (2026-11-23 ਨੂੰ ਜਾਂਚਿਆ ਗਿਆ)।",
@@ -7657,8 +8006,8 @@
       "mixedbread": "Mixedbread API ਨਾਲ ਐਮਬੈਡਿੰਗ ਬਣਾਓ।",
       "segmind": "Segmind ਦੇ ਹੋਸਟ ਕੀਤੇ ਮਾਡਲਾਂ ਨਾਲ ਚਿੱਤਰ ਅਤੇ ਵੀਡੀਓ ਬਣਾਓ।",
       "amazon-q": "Kiro ਵਾਂਗ ਉਹੀ AWS Builder ID ਜਾਂ ਇੰਪੋਰਟ ਕੀਤੇ refresh-token ਫ਼ਲੋ ਦੀ ਵਰਤੋਂ ਕਰਦਾ ਹੈ, ਪਰ Amazon Q ਕਨੈਕਸ਼ਨਾਂ ਨੂੰ ਵੱਖਰਾ ਰੱਖਦਾ ਹੈ।",
-      "antigravity": "ਮੌਜੂਦਾ OAuth ਫ਼ਲੋ ਨਾਲ Antigravity ਨੂੰ ਕਨੈਕਟ ਕਰੋ।",
-      "agy": "ਆਪਣਾ Antigravity CLI ਲੌਗਇਨ ਆਯਾਤ ਕਰੋ, ਖੋਜਿਆ ਗਿਆ ਸਥਾਨਕ ਲੌਗਇਨ ਵਰਤੋ ਜਾਂ Google ਨਾਲ ਸਾਈਨ ਇਨ ਕਰੋ। ਕਨੈਕਟ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ Antigravity ਦੀਆਂ ਸ਼ਰਤਾਂ ਦੀ ਸਮੀਖਿਆ ਕਰੋ।",
+      "antigravity": "ਮੌਜੂਦਾ OAuth ਵਹਾਅ ਨਾਲ ਐਂਟੀਗਰੈਵਿਟੀ ਨੂੰ ਕਨੈਕਟ ਕਰੋ। ਖਾਤਾ ਖਤਰਾ: Google ਉਸ ਖਾਤੇ ਨੂੰ ਮੁਅੱਤਲ ਕਰਨ ਲਈ ਕਿਸੇ ਐਂਟੀਗ੍ਰੈਵਿਟੀ ਸਾਈਨ-ਇਨ ਦੀ ਤੀਜੀ-ਧਿਰ ਦੀ ਵਰਤੋਂ ਨੂੰ ਆਧਾਰ ਮੰਨ ਸਕਦਾ ਹੈ, ਅਤੇ OmniRoute ਉਸੇ ਸਾਈਨ-ਇਨ ਨਾਲ ਆਪਣਾ ਕੋਟਾ ਪੜ੍ਹਦਾ ਹੈ।",
+      "agy": "ਆਪਣੇ ਐਂਟੀਗਰੇਵਿਟੀ CLI ਲੌਗਇਨ ਨੂੰ ਆਯਾਤ ਕਰੋ, ਖੋਜੇ ਗਏ ਸਥਾਨਕ ਲੌਗਇਨ ਦੀ ਵਰਤੋਂ ਕਰੋ, ਜਾਂ Google ਨਾਲ ਸਾਈਨ ਇਨ ਕਰੋ। ਕਨੈਕਟ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ ਐਂਟੀਗਰੈਵਿਟੀ ਨਿਯਮਾਂ ਦੀ ਸਮੀਖਿਆ ਕਰੋ। ਖਾਤਾ ਖਤਰਾ: Google ਉਸ ਖਾਤੇ ਨੂੰ ਮੁਅੱਤਲ ਕਰਨ ਲਈ ਕਿਸੇ ਐਂਟੀਗਰੈਵਿਟੀ ਸਾਈਨ-ਇਨ ਦੀ ਤੀਜੀ-ਧਿਰ ਦੀ ਵਰਤੋਂ ਨੂੰ ਆਧਾਰ ਮੰਨ ਸਕਦਾ ਹੈ, ਅਤੇ OmniRoute ਉਸੇ ਸਾਈਨ-ਇਨ ਨਾਲ ਇਸਦਾ ਕੋਟਾ ਪੜ੍ਹਦਾ ਹੈ।",
       "claude": "ਮੌਜੂਦਾ OAuth ਫ਼ਲੋ ਨਾਲ Claude Code ਨੂੰ ਕਨੈਕਟ ਕਰੋ।",
       "cline": "ਮੌਜੂਦਾ OAuth ਫ਼ਲੋ ਨਾਲ Cline ਨੂੰ ਕਨੈਕਟ ਕਰੋ।",
       "cursor": "ਮੌਜੂਦਾ OAuth ਫ਼ਲੋ ਨਾਲ Cursor IDE ਨੂੰ ਕਨੈਕਟ ਕਰੋ।",
@@ -7671,6 +8020,7 @@
       "codex": "ਮੌਜੂਦਾ OAuth ਫ਼ਲੋ ਨਾਲ OpenAI Codex ਨੂੰ ਕਨੈਕਟ ਕਰੋ।",
       "qwen": "ਮੌਜੂਦਾ OAuth ਫ਼ਲੋ ਨਾਲ Qwen Code ਨੂੰ ਕਨੈਕਟ ਕਰੋ।",
       "github-models": "github.com/settings/tokens ਉੱਤੇ 'models: read' ਸਕੋਪ ਵਾਲਾ GitHub PAT ਬਣਾਓ",
+      "mistral-vibe": "Mistral Vibe CLI ਬ੍ਰਾਊਜ਼ਰ PKCE ਸਾਈਨ-ਇਨ ਰਾਹੀਂ ਕਨੈਕਟ ਕਰੋ, ਆਪਣੇ ਸਥਾਨਕ ~/ ਨੂੰ ਆਯਾਤ ਕਰੋ।vibe/.env ਕੁੰਜੀ, ਜਾਂ Vibe API ਕੁੰਜੀ ਨੂੰ ਪੇਸਟ ਕਰੋ।",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} ਪ੍ਰਦਾਤਾ-ਮੂਲ ਮਾਡਲ IDs ਸਵੀਕਾਰ ਕਰਦਾ ਹੈ। /models ਤੋਂ ਇੰਪੋਰਟ ਕਰੋ ਜਾਂ ਰੂਟਿੰਗ ਲਈ ਕਸਟਮ IDs ਸ਼ਾਮਲ ਕਰੋ।",
@@ -7921,7 +8271,21 @@
     "customJsonFieldInvalidJson": "ਖੇਤਰ {name} ਵਿੱਚ ਵੈਧ JSON ਹੋਣਾ ਚਾਹੀਦਾ ਹੈ।",
     "customJsonTemplateInvalidJson": "ਬੇਨਤੀ ਟੈਂਪਲੇਟ ਵੈਧ JSON ਹੋਣਾ ਚਾਹੀਦਾ ਹੈ।",
     "customJsonConfigInvalid": "ਅਵੈਧ ਕਸਟਮ JSON ਸੰਰਚਨਾ: {detail}",
-    "customJsonFieldsModeUnavailable": "ਇਹ ਟੈਂਪਲੇਟ ਡਿਫੌਲਟ model ਅਤੇ messages ਖੇਤਰ ਨਹੀਂ ਭੇਜਦਾ; ਇਸਨੂੰ ਪੂਰੇ JSON ਵਜੋਂ ਸੰਪਾਦਿਤ ਕਰਦੇ ਰਹੋ।"
+    "customJsonFieldsModeUnavailable": "ਇਹ ਟੈਂਪਲੇਟ ਡਿਫੌਲਟ model ਅਤੇ messages ਖੇਤਰ ਨਹੀਂ ਭੇਜਦਾ; ਇਸਨੂੰ ਪੂਰੇ JSON ਵਜੋਂ ਸੰਪਾਦਿਤ ਕਰਦੇ ਰਹੋ।",
+    "rosebudPanel": {
+      "title": "ਰੋਜ਼ਬਡ ਗਾਹਕੀ",
+      "description": "ਹਰੇਕ ਖਾਤੇ ਨੂੰ ਇੱਕ ਵਾਰ ਅਧਿਕਾਰਤ ਕਰੋ। ਚਿੱਤਰ, ਆਵਾਜ਼ ਜਾਂ ਵੀਡੀਓ ਬਣਾਉਣਾ ਉਸ ਖਾਤੇ ਦੇ ਮੌਜੂਦਾ ਰੋਜ਼ਬਡ ਕ੍ਰੈਡਿਟ ਖਰਚ ਕਰਦਾ ਹੈ।",
+      "connect": "Rosebud ਖਾਤਾ ਕਨੈਕਟ ਕਰੋ",
+      "approve": "ਰੋਜ਼ਬਡ 'ਤੇ ਮਨਜ਼ੂਰੀ ਦਿਓ",
+      "checkAccount": "ਪ੍ਰਮਾਣਿਕਤਾ ਅਤੇ ਕ੍ਰੈਡਿਟ ਦੀ ਜਾਂਚ ਕਰੋ",
+      "reauthorize": "ਮੁੜ ਅਧਿਕਾਰਤ ਕਰੋ",
+      "refreshModels": "ਮਾਡਲਾਂ ਨੂੰ ਤਾਜ਼ਾ ਕਰੋ",
+      "defaultAccountName": "ਰੋਜ਼ਬਡ ਖਾਤਾ",
+      "balanceUnavailable": "ਅਣਉਪਲਬਧ",
+      "accountStatus": "{status}: {account} — {balance} ਕ੍ਰੈਡਿਟ",
+      "modelsDiscovered": "{count} ਮਾਡਲਾਂ ਦੀ ਖੋਜ ਕੀਤੀ ਗਈ। ਕੀਮਤਾਂ ਰੋਜ਼ਬਡ ਕ੍ਰੈਡਿਟ ਵਿੱਚ ਹਨ।",
+      "requestFailed": "ਇਸ ਬੇਨਤੀ ਨੂੰ ਪੂਰਾ ਕਰਨ ਵਿੱਚ ਅਸਮਰੱਥ। ਰੋਜ਼ਬਡ ਪ੍ਰਮਾਣੀਕਰਨ OmniRoute ਸਰਵਰ 'ਤੇ ਚੱਲਦਾ ਹੈ ਅਤੇ ਇਸ ਲਈ ਸਥਾਨਕ ਜਾਂ LAN ਪਹੁੰਚ ਦੀ ਲੋੜ ਹੁੰਦੀ ਹੈ।"
+    }
   },
   "settings": {
     "proxyTraffic": {
@@ -8090,6 +8454,8 @@
     "modelsDevEnabled": "models.dev ਸਿੰਕ ਸਮਰੱਥ ਕਰੋ",
     "modelsDevEnabledDesc": "ਓਪਨ-ਸੋਰਸ models.dev ਡੇਟਾਬੇਸ ਤੋਂ ਮਾਡਲਾਂ ਦੀਆਂ ਕੀਮਤਾਂ, ਸਮਰੱਥਾਵਾਂ ਅਤੇ ਵਿਸ਼ੇਸ਼ਤਾਵਾਂ ਪ੍ਰਾਪਤ ਕਰੋ",
     "modelsDevInterval": "ਸਿੰਕ ਅੰਤਰਾਲ",
+    "modelsDevSyncResult": "ਸਿੰਕ ਕੀਤੇ {models, number} ਕੀਮਤ ਇੰਦਰਾਜ਼, {capabilities, number} ਸਮਰੱਥਾਵਾਂ",
+    "modelsDevNetworkError": "ਨੈੱਟਵਰਕ ਗੜਬੜ",
     "syncNow": "ਹੁਣੇ ਸਿੰਕ ਕਰੋ",
     "syncing": "ਸਿੰਕ ਹੋ ਰਿਹਾ ਹੈ...",
     "lastSync": "ਆਖਰੀ ਸਿੰਕ",
@@ -8435,13 +8801,14 @@
     "proxyDocumentationBulkDesc": "ਪਾਈਪ ਨਾਲ ਵੱਖ ਕੀਤੇ ਫ਼ੀਲਡ:",
     "proxyDocumentationSocks5DescBefore": "SOCKS5 ਪ੍ਰੌਕਸੀਆਂ ਮੂਲ ਰੂਪ ਵਿੱਚ ਅਸਮਰੱਥ ਹਨ। ਸੈੱਟ ਕਰੋ",
     "proxyDocumentationFreePoolDesc": "Free Pool ਟੈਬ 1proxy, Proxifly ਅਤੇ IPLocate ਤੋਂ ਪ੍ਰੌਕਸੀਆਂ ਇਕੱਠੀਆਂ ਕਰਦੀ ਹੈ। ਕਿਸੇ ਪ੍ਰੌਕਸੀ ਦੀ ਜਾਂਚ ਕਰਨ ਅਤੇ ਉਸਨੂੰ ਆਪਣੀ ਰਜਿਸਟਰੀ ਵਿੱਚ ਸ਼ਾਮਲ ਕਰਨ ਲਈ ⊕ ਵਰਤੋ। ਸਿਰਫ਼ ਕਨੈਕਟੀਵਿਟੀ ਟੈਸਟ ਪਾਸ ਕਰਨ ਵਾਲੀਆਂ ਪ੍ਰੌਕਸੀਆਂ ਹੀ ਸ਼ਾਮਲ ਕੀਤੀਆਂ ਜਾਂਦੀਆਂ ਹਨ।",
-    "proxyDocumentationVercelRelayDescBefore": "Vercel Relay ਇੱਕ ਆਊਟਬਾਊਂਡ ਐਜ ਰੀਲੇ ਹੈ — ਇਨਬਾਊਂਡ ਟਨਲ ਨਹੀਂ। ਇਸਨੂੰ ਡਿਪਲੌਇ ਕਰਨ ਨਾਲ LLM API ਕਾਲਾਂ Vercel ਦੇ ਡਾਇਨਾਮਿਕ IPs ਰਾਹੀਂ ਭੇਜੀਆਂ ਜਾਂਦੀਆਂ ਹਨ, ਜਿਸ ਨਾਲ ਡਾਟਾ ਸੈਂਟਰ ਦੀਆਂ ਭੂਗੋਲਿਕ ਪਾਬੰਦੀਆਂ ਅਤੇ ਰੇਟ ਸੀਮਾਵਾਂ ਨੂੰ ਬਾਈਪਾਸ ਕੀਤਾ ਜਾਂਦਾ ਹੈ। ਰੀਲੇ ਨੂੰ ਇੱਕ ਤਿਆਰ ਕੀਤੇ ਗੁਪਤ ਹੈਡਰ ਨਾਲ ਸੁਰੱਖਿਅਤ ਕੀਤਾ ਜਾਂਦਾ ਹੈ",
+    "proxyDocumentationVercelRelayDescBefore": "Vercel ਰੀਲੇ Node.js ਫੰਕਸ਼ਨ ਦੁਆਰਾ ਮਾਡਲ ਬੇਨਤੀਆਂ ਨੂੰ ਅੱਗੇ ਭੇਜਦਾ ਹੈ। OmniRoute ਤਿਆਰ ਕੀਤੇ ਸਿਰਲੇਖ ਨਾਲ ਰੀਲੇਅ ਦੀ ਰੱਖਿਆ ਕਰਦਾ ਹੈ",
     "proxyDocumentationVercelRelayDescAfter": "ਤੁਹਾਡਾ Vercel ਟੋਕਨ ਸਿਰਫ਼ ਡਿਪਲੌਇਮੈਂਟ ਦੌਰਾਨ ਵਰਤਿਆ ਜਾਂਦਾ ਹੈ ਅਤੇ ਕਦੇ ਵੀ ਸਟੋਰ ਨਹੀਂ ਕੀਤਾ ਜਾਂਦਾ।",
     "vercelRelayTokenRequired": "ਟੋਕਨ ਲੋੜੀਂਦਾ ਹੈ",
     "vercelRelayDeployFailed": "ਡਿਪਲੌਇਮੈਂਟ ਅਸਫਲ ਰਹੀ",
     "vercelRelayTokenHint": "ਟੋਕਨ ਸਿਰਫ਼ ਡਿਪਲੌਇਮੈਂਟ ਦੌਰਾਨ ਵਰਤਿਆ ਜਾਂਦਾ ਹੈ — ਕਦੇ ਵੀ ਸਟੋਰ ਨਹੀਂ ਕੀਤਾ ਜਾਂਦਾ।",
     "denoRelayTokenRequired": "Deno Deploy ਟੋਕਨ ਲੋੜੀਂਦਾ ਹੈ",
     "denoRelayOrgDomainRequired": "ਸੰਗਠਨ ਦਾ ਡੋਮੇਨ ਲੋੜੀਂਦਾ ਹੈ",
+    "denoRelaySuccess": "ਡੇਨੋ ਰੀਲੇਅ ਤੈਨਾਤ",
     "denoRelayDeployFailed": "Deno Deploy ਅਸਫਲ ਰਿਹਾ",
     "denoRelayTokenHint": "console.deno.com → Organization → Settings → Organization Tokens ਤੋਂ ਸੰਗਠਨ ਟੋਕਨ (prefix ddo_)। ਡਿਪਲੌਇਮੈਂਟ ਲਈ ਇੱਕ ਵਾਰ ਵਰਤਿਆ ਜਾਂਦਾ ਹੈ ਅਤੇ ਕਦੇ ਵੀ ਸਟੋਰ ਨਹੀਂ ਕੀਤਾ ਜਾਂਦਾ।",
     "denoRelayOrgDomainHint": "ਤੁਹਾਡੇ Deno Deploy ਸੰਗਠਨ ਦਾ ਡਿਫੌਲਟ ਡੋਮੇਨ (ਉਦਾਹਰਨ ਲਈ acme.deno.net)। ਰੀਲੇ https://&lt;app-name&gt;.&lt;org-slug&gt;.deno.net 'ਤੇ ਉਪਲਬਧ ਹੋਵੇਗਾ।",
@@ -9717,6 +10084,13 @@
         "CLIENT_API": "ਕਲਾਇੰਟ API",
         "PUBLIC": "ਜਨਤਕ"
       },
+      "tierDescription": {
+        "LOCAL_ONLY": "ਲੂਪਬੈਕ-ਸਿਰਫ਼ ਰਸਤੇ। ਸਪੋਨ ਬਾਲ ਪ੍ਰਕਿਰਿਆਵਾਂ; ਉਹਨਾਂ ਨੂੰ ਗੈਰ-ਸਥਾਨਕ ਟ੍ਰੈਫਿਕ ਦੇ ਸਾਹਮਣੇ ਲਿਆਉਣਾ ਇੱਕ ਜਾਣੀ ਜਾਂਦੀ CVE ਕਲਾਸ (GHSA-fhh6-4qxv-rpqj) ਹੈ। ਕੁਝ ਐਂਟਰੀਆਂ ਪ੍ਰਬੰਧਨ ਸਕੋਪ (ਕਿੱਲ-ਸਵਿੱਚ ਗੇਟਡ) ਦੁਆਰਾ ਬਾਈਪਾਸ ਕਰਨ ਯੋਗ ਹਨ।",
+        "ALWAYS_PROTECTED": "ਬਿਨਾਂ ਸ਼ਰਤ ਪ੍ਰਮਾਣੀਕਰਣ ਦੀ ਲੋੜ ਹੈ, ਭਾਵੇਂ requireLogin= ਗਲਤ ਹੋਵੇ। ਵਿਨਾਸ਼ਕਾਰੀ / ਨਾ ਬਦਲਣਯੋਗ ਓਪਰੇਸ਼ਨਾਂ (ਬੰਦ, ਡਾਟਾਬੇਸ ਸੈਟਿੰਗਾਂ) ਨੂੰ ਕਵਰ ਕਰਦਾ ਹੈ।",
+        "MANAGEMENT": "/api/* ਐਡਮਿਨ ਐਂਡਪੁਆਇੰਟ ਲਈ ਡਿਫੌਲਟ ਟੀਅਰ। requireLogin= ਝੂਠੇ ਹੋਣ ਤੱਕ ਪ੍ਰਮਾਣੀਕਰਨ ਦੀ ਲੋੜ ਹੈ। PATCHes ਛੂਹਣ ਵਾਲੀਆਂ ਸੁਰੱਖਿਆ-ਪ੍ਰਭਾਵਸ਼ਾਲੀ ਕੁੰਜੀਆਂ ਲਈ currentPassword ਮੁੜ-ਪ੍ਰਮਾਣ ਦੀ ਲੋੜ ਹੁੰਦੀ ਹੈ।",
+        "CLIENT_API": "ਕਲਾਇੰਟ ਦਾ ਸਾਹਮਣਾ ਕਰਨ ਵਾਲਾ ਅਨੁਮਾਨ APIs। Bearer API ਕੁੰਜੀਆਂ ਨੂੰ ਸਵੀਕਾਰ ਕਰੋ; ਡੈਸ਼ਬੋਰਡ ਸੈਸ਼ਨਾਂ ਦੁਆਰਾ ਗੇਟ ਨਹੀਂ ਕੀਤਾ ਗਿਆ।",
+        "PUBLIC": "ਅਣ-ਪ੍ਰਮਾਣਿਤ ਰਸਤੇ: ਸਿਹਤ ਜਾਂਚ, ਜਨਤਕ ਸੰਪਤੀਆਂ, ਆਨਬੋਰਡਿੰਗ ਬੂਟਸਟਰੈਪ।"
+      },
       "bypass": {
         "section": "ਪ੍ਰਬੰਧਨ-ਸਕੋਪ ਬਾਈਪਾਸ",
         "kill_switch": {
@@ -9839,7 +10213,7 @@
     "vercelRelayWarning": "ਚੇਤਾਵਨੀ: ਇੱਕ Vercel ਡਿਪਲੌਇਮੈਂਟ ਟੋਕਨ ਲੋੜੀਂਦਾ ਹੈ। ਇਹ ਟੋਕਨ ਸਿਰਫ਼ ਸਰਵਰਲੈੱਸ ਰੀਲੇ ਬਣਾਉਣ ਲਈ ਵਰਤਿਆ ਜਾਵੇਗਾ ਅਤੇ OmniRoute ਵੱਲੋਂ ਕਦੇ ਵੀ ਸਟੋਰ ਨਹੀਂ ਕੀਤਾ ਜਾਵੇਗਾ।",
     "vercelRelayTokenLabel": "Vercel ਐਕਸੈੱਸ ਟੋਕਨ",
     "vercelRelayProjectNameLabel": "Vercel ਪ੍ਰੋਜੈਕਟ ਦਾ ਨਾਮ",
-    "vercelRelayFreeTierNote": "Relays ਹਲਕੇ ਪ੍ਰੌਕਸੀ ਐਂਡਪੌਇੰਟ ਹਨ ਜੋ ਸਥਾਨਕ ਨੈੱਟਵਰਕ/ਖੇਤਰ ਦੀਆਂ ਸੀਮਾਵਾਂ ਨੂੰ ਪਾਰ ਕਰਨ ਲਈ Vercel ਦੇ ਮੁਫ਼ਤ ਟੀਅਰ 'ਤੇ ਡਿਪਲੌਇ ਕੀਤੇ ਜਾਂਦੇ ਹਨ।",
+    "vercelRelayFreeTierNote": "ਨਵੇਂ ਰੀਲੇਅ Node.js ਅਤੇ ਫਲੂਇਡ ਕੰਪਿਊਟ ਦੀ ਵਰਤੋਂ ਕਰਦੇ ਹਨ। ਸਮਾਂ ਸੀਮਾ ਵਿੱਚ ਸਟ੍ਰੀਮਿੰਗ ਸ਼ਾਮਲ ਹੈ ਅਤੇ ਇਹ ਤੁਹਾਡੀ ਯੋਜਨਾ 'ਤੇ ਨਿਰਭਰ ਕਰਦੀ ਹੈ (ਸ਼ੌਕ 'ਤੇ 300 ਸਕਿੰਟ, ਪ੍ਰੋ ਅਤੇ ਐਂਟਰਪ੍ਰਾਈਜ਼ 'ਤੇ 800 ਤੱਕ)। ਸਵਿੱਚ ਕਰਨ ਲਈ ਮੌਜੂਦਾ ਐਜ ਰੀਲੇਅ ਨੂੰ ਮੁੜ-ਤੈਨਾਤ ਕਰੋ।",
     "vercelRelayDeploying": "ਡਿਪਲੌਇ ਕੀਤਾ ਜਾ ਰਿਹਾ ਹੈ...",
     "vercelRelayDeploy": "ਡਿਪਲੌਇ ਕਰੋ",
     "deployRelayButton": "Relay ਡਿਪਲੌਇ ਕਰੋ",
@@ -9896,8 +10270,8 @@
     "disableSessionStickinessDesc": "ਰਾਊਂਡ-ਰੌਬਿਨ ਅਤੇ ਰੈਂਡਮ ਕਾਂਬੋ, ਪਹਿਲੇ-ਸੁਨੇਹੇ ਦੇ ਹੈਸ਼ ਰਾਹੀਂ ਪੂਰੀ ਗੱਲਬਾਤ ਨੂੰ ਇੱਕ ਕਨੈਕਸ਼ਨ ਨਾਲ ਪਿੰਨ ਕਰਨ ਦੀ ਬਜਾਏ, ਹਰ ਬੇਨਤੀ 'ਤੇ ਵੱਖਰੇ ਕਨੈਕਸ਼ਨ 'ਤੇ ਰੋਟੇਟ ਹੁੰਦੇ ਹਨ। ਮਲਟੀ-ਟਰਨ ਚੈਟਾਂ ਲਈ ਪ੍ਰੌਮਪਟ-ਕੈਸ਼ ਹਿੱਟਾਂ ਨੂੰ ਬਰਕਰਾਰ ਰੱਖਣ ਵਾਸਤੇ ਇਸਨੂੰ ਬੰਦ ਰਹਿਣ ਦਿਓ। ਪ੍ਰਤੀ-ਕਾਂਬੋ ਓਵਰਰਾਈਡਾਂ ਨੂੰ ਤਰਜੀਹ ਮਿਲਦੀ ਹੈ।",
     "promptCacheAffinity": "ਪ੍ਰੌਮਪਟ-ਕੈਸ਼ ਲੋਕੈਲਿਟੀ ਰੂਟਿੰਗ",
     "promptCacheAffinityDesc": "ਹੈਲਥ ਅਤੇ ਕੋਟਾ ਫੇਲਓਵਰ ਨੂੰ ਬਰਕਰਾਰ ਰੱਖਦੇ ਹੋਏ ਮਿਲਦੀਆਂ ਪ੍ਰੌਮਪਟ-ਕੈਸ਼ ਕੁੰਜੀਆਂ ਲਈ ਉਸੇ ਪ੍ਰਦਾਤਾ ਖਾਤੇ ਨੂੰ ਤਰਜੀਹ ਦਿਓ।",
-    "geminiPromptCacheMode": "ਐਂਟੀਗ੍ਰੈਵਿਟੀ ਮਿਥੁਨ ਅਪ੍ਰਤੱਖ ਪ੍ਰਤੱਖ ਕੈਚਿੰਗ",
-    "geminiPromptCacheModeDesc": "ਮੂਲ ਰੂਪ ਵਿੱਚ ਬੰਦ। ਜਦੋਂ ਚਾਲੂ ਹੁੰਦਾ ਹੈ, ਤਾਂ ਐਂਟੀਗਰੈਵਿਟੀ ਜੇਮਿਨੀ ਬੇਨਤੀਆਂ ਅਪ੍ਰਤੱਖ ਪ੍ਰੋਂਪਟ ਕੈਚਿੰਗ ਦੀ ਵਰਤੋਂ ਕਰਦੀਆਂ ਹਨ ਅਤੇ ਕੰਪਰੈਸ਼ਨ ਉਹਨਾਂ ਦੇ ਕੈਸ਼ਯੋਗ ਸਿਸਟਮ ਪ੍ਰੋਂਪਟ ਨੂੰ ਬਰਕਰਾਰ ਰੱਖਦਾ ਹੈ।",
+    "geminiPromptCacheMode": "ਜੇਮਿਨੀ ਅਪ੍ਰਤੱਖ ਪ੍ਰੋਂਪਟ-ਕੈਸ਼ ਸੁਰੱਖਿਆ",
+    "geminiPromptCacheModeDesc": "ਮੂਲ ਰੂਪ ਵਿੱਚ ਬੰਦ। ਜਦੋਂ ਯੋਗ ਕੀਤਾ ਜਾਂਦਾ ਹੈ, ਤਾਂ ਕੰਪਰੈਸ਼ਨ Gemini, Vertex AI Gemini, ਅਤੇ Antigravity Gemini ਬੇਨਤੀਆਂ ਲਈ ਕੈਸ਼ਯੋਗ ਅਗੇਤਰ ਦੀ ਰੱਖਿਆ ਕਰਦਾ ਹੈ। ਲਾਈਵ-ਜ਼ੋਨ ਕੰਪਰੈਸ਼ਨ ਕੈਸ਼ ਮਿਸ 'ਤੇ ਪਹਿਲੇ ਮੋੜਾਂ ਨੂੰ ਬਰਕਰਾਰ ਰੱਖਦਾ ਹੈ।",
     "reasoningTokenBuffer": "ਰੀਜ਼ਨਿੰਗ ਟੋਕਨ ਬਫ਼ਰ",
     "reasoningTokenBufferDesc": "ਕਾਂਬੋ ਰੂਟਿੰਗ ਨੂੰ ਸਿਰਫ਼ ਜਾਣੇ-ਪਛਾਣੇ ਰੀਜ਼ਨਿੰਗ ਮਾਡਲਾਂ ਲਈ max_tokens ਦੀ ਵਾਧੂ ਗੁੰਜਾਇਸ਼ ਜੋੜਨ ਦਿਓ, ਜਦੋਂ ਪੂਰਾ ਬਫ਼ਰ ਕਿਸੇ ਜਾਣੀ-ਪਛਾਣੀ ਆਉਟਪੁੱਟ ਸੀਮਾ ਦੇ ਅੰਦਰ ਫਿੱਟ ਹੁੰਦਾ ਹੋਵੇ।",
     "zeroLatencyOptimizations": "ਜ਼ੀਰੋ-ਲੇਟੈਂਸੀ ਅਨੁਕੂਲਨ",
@@ -9986,17 +10360,10 @@
     "modalityBridgeVideoFrameCount": "ਹਰ ਵੀਡੀਓ ਲਈ ਫ੍ਰੇਮ",
     "modalityBridgeVideoMaxVideos": "ਹਰ ਬੇਨਤੀ ਲਈ ਵੀਡੀਓਜ਼ ਦੀ ਵੱਧ ਤੋਂ ਵੱਧ ਗਿਣਤੀ",
     "modelRoutingDescriptionPlaceholder": "Opus ਮਾਡਲਾਂ ਨੂੰ frontier combo ਵੱਲ ਰੂਟ ਕਰੋ",
-    "cliproxyapiFallbackCodes": "Cliproxyapi ਫਾਲਬੈਕ ਕੋਡ",
-    "cliproxyapiFallbackDescription": "Cliproxyapi ਫਾਲਬੈਕ ਵਰਣਨ",
     "cliproxyapiHealthLabel": "Cliproxyapi ਸਿਹਤ ਲੇਬਲ",
-    "cliproxyapiImportFailed": "Cliproxyapi ਆਯਾਤ ਅਸਫਲ ਰਿਹਾ",
-    "cliproxyapiImportResult": "Cliproxyapi ਆਯਾਤ ਨਤੀਜਾ",
-    "cliproxyapiInvalidUrl": "Cliproxyapi ਅਵੈਧ URL",
-    "cliproxyapiLifecycleNoticeAfter": "Cliproxyapi ਜੀਵਨ-ਚੱਕਰ ਸੂਚਨਾ ਤੋਂ ਬਾਅਦ",
-    "cliproxyapiLifecycleNoticeBefore": "Cliproxyapi ਜੀਵਨ-ਚੱਕਰ ਸੂਚਨਾ ਤੋਂ ਪਹਿਲਾਂ",
-    "cliproxyapiLifecycleNoticeLink": "Cliproxyapi ਜੀਵਨ-ਚੱਕਰ ਸੂਚਨਾ ਲਿੰਕ",
+    "cliproxyapiImportSummary": "ਆਯਾਤ ਕੀਤਾ: {imported}. ਛੱਡਿਆ ਗਿਆ: {skipped}. ਸਕੈਨ ਕੀਤੀਆਂ ਫਾਈਲਾਂ: {scanned}.",
     "cliproxyapiPortLabel": "Cliproxyapi ਪੋਰਟ ਲੇਬਲ",
-    "cliproxyapiStatusLabel": "Cliproxyapi ਸਥਿਤੀ ਲੇਬਲ",
+    "cliproxyapiServicesNotice": "<link>ਏਮਬੈਡਡ ਸੇਵਾਵਾਂ</link> ਪੰਨੇ ਤੋਂ CLIProxyAPI ਸਥਾਪਿਤ ਕਰੋ, ਸ਼ੁਰੂ ਕਰੋ ਅਤੇ ਬੰਦ ਕਰੋ।",
     "cliproxyapiVersionLabel": "Cliproxyapi ਵਰਜਨ ਲੇਬਲ",
     "collection": "ਸੰਗ੍ਰਹਿ",
     "errorPage": {
@@ -10129,6 +10496,11 @@
     "semanticCacheDefaultUrl": "ਮੂਲ URL",
     "semanticCacheModelDimensions": "{name} ({count, number} ਆਯਾਮ)",
     "semanticCacheDimensions": "ਆਯਾਮ: {count, number}",
+    "semanticCacheEmbeddingDimension": "ਏਮਬੈਡਿੰਗ ਮਾਪ",
+    "semanticCacheEmbeddingDimensionHint": "ਤੁਹਾਡੇ ਏਮਬੈਡਿੰਗ ਮਾਡਲ ਦੁਆਰਾ ਵੈਕਟਰ ਦਾ ਆਕਾਰ ਵਾਪਸ ਕੀਤਾ ਗਿਆ। ਇਹ ਬਿਲਕੁਲ ਮੇਲ ਖਾਂਦਾ ਹੋਣਾ ਚਾਹੀਦਾ ਹੈ; ਕੁਨੈਕਸ਼ਨ ਟੈਸਟ ਅਸਲ ਆਕਾਰ ਦੀ ਰਿਪੋਰਟ ਕਰਦਾ ਹੈ.",
+    "semanticCacheDimensionEnvHint": "OMNIROUTE_SEMANTIC_CACHE_EMBEDDING_DIMENSION ਦੁਆਰਾ ਓਵਰਰਾਈਡ ਕੀਤਾ ਗਿਆ: ਰਨਟਾਈਮ {count, number} ਮਾਪਾਂ ਦੀ ਵਰਤੋਂ ਕਰਦਾ ਹੈ। ਇਸ ਨੂੰ ਸੰਪਾਦਿਤ ਕਰਨ ਲਈ ਵਾਤਾਵਰਣ ਵੇਰੀਏਬਲ ਨੂੰ ਬਦਲੋ।",
+    "semanticCacheDimensionDetected": "ਕਨੈਕਸ਼ਨ ਟੈਸਟ ਦੁਆਰਾ ਖੋਜੇ ਗਏ {count, number} ਮਾਪਾਂ ਦੀ ਵਰਤੋਂ ਕਰਨਾ।",
+    "semanticCacheDimensionMismatch": "ਅੰਤਮ ਬਿੰਦੂ ਨੇ {detected, number} ਮਾਪ ਵਾਪਸ ਕੀਤੇ ਪਰ {configured, number} ਕੌਂਫਿਗਰ ਕੀਤਾ ਗਿਆ ਹੈ। ਕੌਂਫਿਗਰ ਕੀਤਾ ਮੁੱਲ ਰੱਖਿਆ ਗਿਆ ਸੀ; ਖਾਲੀ ਵੈਕਟਰ ਮੈਚਾਂ ਤੋਂ ਬਚਣ ਲਈ ਇਸਨੂੰ {detected, number} 'ਤੇ ਸੈੱਟ ਕਰੋ।",
     "semanticCacheMaxTokens": "ਵੱਧ ਤੋਂ ਵੱਧ ਟੋਕਨ: {count, number}",
     "semanticCacheInputTypes": "ਇਨਪੁੱਟ: {types}",
     "semanticCacheHideAdvanced": "ਉੱਨਤ ਐਂਡਪੁਆਇੰਟ ਓਵਰਰਾਈਡ ਲੁਕਾਓ",
@@ -10719,6 +11091,8 @@
     "installing": "ਇੰਸਟਾਲ ਕੀਤਾ ਜਾ ਰਿਹਾ ਹੈ…",
     "autoStart": "ਆਪਣੇ-ਆਪ ਸ਼ੁਰੂ ਕਰੋ",
     "autoStartDescription": "OmniRoute ਦੇ ਸ਼ੁਰੂ ਹੋਣ 'ਤੇ {name} ਨੂੰ ਆਪਣੇ-ਆਪ ਚਲਾਓ",
+    "autoRestartAdopted": "ਅਪਣਾਈ ਗਈ ਪ੍ਰਕਿਰਿਆ ਨੂੰ ਆਟੋ-ਰੀਸਟਾਰਟ ਕਰੋ",
+    "autoRestartAdoptedDescription": "ਜੇਕਰ ਇਹ ਸੇਵਾ ਪਹਿਲਾਂ ਤੋਂ ਚੱਲ ਰਹੀ ਪਾਈ ਜਾਂਦੀ ਹੈ (ਤਾਜ਼ਾ ਸ਼ੁਰੂ ਕਰਨ ਦੀ ਬਜਾਏ ਅਪਣਾਇਆ ਗਿਆ ਹੈ), ਤਾਂ ਇਸਨੂੰ ਆਪਣੇ ਆਪ ਖਤਮ ਕਰੋ ਅਤੇ ਮੁੜ ਚਾਲੂ ਕਰੋ ਤਾਂ ਕਿ ਲੌਗ ਕੈਪਚਰ ਕੀਤੇ ਜਾ ਸਕਣ। ਮੂਲ ਰੂਪ ਵਿੱਚ ਬੰਦ।",
     "apiKey": "API ਕੁੰਜੀ",
     "apiKeyDescription": "OmniRoute ਵੱਲੋਂ {name} ਨਾਲ ਪ੍ਰਮਾਣੀਕਰਨ ਲਈ ਵਰਤੀ ਜਾਂਦੀ ਕੁੰਜੀ",
     "keyRotated": "ਕੁੰਜੀ ਬਦਲੀ ਗਈ — ਨਵੀਂ ਕੁੰਜੀ ਲਾਗੂ ਕਰਨ ਲਈ {name} ਨੂੰ ਮੁੜ ਸ਼ੁਰੂ ਕੀਤਾ ਗਿਆ",
@@ -11114,8 +11488,8 @@
     "advancedTestBenchSubtitle": "ਸਾਰੀਆਂ ਸਥਿਤੀਆਂ ਚਲਾਉਂਦਾ ਹੈ ਅਤੇ ਪਾਸ/ਫੇਲ੍ਹ + ਅਨੁਕੂਲਤਾ % ਦੀ ਰਿਪੋਰਟ ਦਿੰਦਾ ਹੈ।",
     "advancedCompressionTitle": "ਕੰਪ੍ਰੈਸ਼ਨ ਦੀ ਝਲਕ",
     "advancedCompressionSubtitle": "ਵੱਖ-ਵੱਖ ਕੰਪ੍ਰੈਸ਼ਨ ਮੋਡਾਂ ਵਿੱਚ ਟੋਕਨ ਬਚਤ ਦਾ ਅੰਦਾਜ਼ਾ ਲਗਾਓ।",
-    "monitorOriginHint": "Translate ਜਾਂ ਮੁੱਖ ਪਾਈਪਲਾਈਨ ਵੱਲੋਂ ਬਣਾਏ ਇਵੈਂਟ ਇੱਥੇ ਰੀਅਲ ਟਾਈਮ ਵਿੱਚ ਦਿਖਾਈ ਦਿੰਦੇ ਹਨ।",
-    "monitorEmptyCta": "Translate ਟੈਬ 'ਤੇ ਜਾਓ ਅਤੇ ਇੱਕ ਬੇਨਤੀ ਭੇਜੋ—ਇਹ ਇੱਥੇ ਦਿਖਾਈ ਦੇਵੇਗੀ।",
+    "monitorOriginHint": "ਅਨੁਵਾਦ ਤੋਂ ਜਾਂ ਮੁੱਖ ਪਾਈਪਲਾਈਨ ਰਾਹੀਂ ਭੇਜੀਆਂ ਗਈਆਂ ਬੇਨਤੀਆਂ ਇੱਥੇ ਅਸਲ ਸਮੇਂ ਵਿੱਚ ਦਿਖਾਈ ਦਿੰਦੀਆਂ ਹਨ। ਸਿਰਫ਼-ਅਨੁਵਾਦ ਪੂਰਵਦਰਸ਼ਨ ਰਿਕਾਰਡ ਨਹੀਂ ਕੀਤੇ ਜਾਂਦੇ ਹਨ।",
+    "monitorEmptyCta": "ਅਨੁਵਾਦ ਟੈਬ 'ਤੇ ਜਾਓ, \"ਭੇਜੋ ਅਤੇ ਜਵਾਬ ਦੇਖੋ\" ਚੁਣੋ ਅਤੇ ਬੇਨਤੀ ਭੇਜੋ। ਇਹ ਇੱਥੇ ਦਿਖਾਈ ਦੇਵੇਗਾ।",
     "monitorOpenTranslateButton": "Translate 'ਤੇ ਜਾਓ",
     "pipelineStepClientRequest": "ਕਲਾਇੰਟ ਬੇਨਤੀ",
     "pipelineStepClientRequestDesc": "ਕਲਾਇੰਟ ਫਾਰਮੈਟ ਵਿੱਚ ਬੇਨਤੀ ਪ੍ਰਾਪਤ ਹੋਈ",
@@ -11352,6 +11726,7 @@
     "loadingQuotas": "ਲੋਡ ਹੋ ਰਿਹਾ ਹੈ...",
     "showMoreQuotas": "ਹੋਰ {count} ਦਿਖਾਓ",
     "showLessQuotas": "ਘੱਟ ਦਿਖਾਓ",
+    "antigravityModelsAvailable": "ਉਪਲਬਧ ਮਾਡਲ: {count}",
     "hideQuotaRow": "ਇਹ ਕੋਟਾ ਕਤਾਰ ਲੁਕਾਓ",
     "showQuotaRow": "ਇਹ ਕੋਟਾ ਕਤਾਰ ਦਿਖਾਓ",
     "hiddenQuotaRowsLabel": "ਲੁਕਵੇਂ:",
@@ -11413,6 +11788,7 @@
     "editCutoffs": "ਕਟਆਫ਼ ਸੰਪਾਦਿਤ ਕਰੋ",
     "forceRefresh": "ਹੁਣੇ ਰਿਫ੍ਰੈਸ਼ ਕਰੋ",
     "resetCreditsLabel": "ਕ੍ਰੈਡਿਟ ਰੀਸੈੱਟ ਕਰੋ",
+    "resetCreditsAwaitingRefresh": "ਰਿਫ੍ਰੈਸ਼ ਦੀ ਉਡੀਕ ਕਰ ਰਿਹਾ ਹੈ",
     "redeemResetCredit": "ਰੀਸੈੱਟ ਰੀਡੀਮ ਕਰੋ",
     "manageResetCredits": "ਕ੍ਰੈਡਿਟ ਵੇਖੋ",
     "viewResetCredits": "ਰੀਸੈੱਟ ਕ੍ਰੈਡਿਟ ਵੇਖੋ",
@@ -11563,6 +11939,19 @@
     "quotaCutoffsDefaultHint": "ਡਿਫੌਲਟ ਘੱਟੋ-ਘੱਟ ਬਾਕੀ ਕੋਟਾ: {default}%",
     "quotaCutoffsResetAll": "ਸਭ ਰੀਸੈੱਟ ਕਰੋ",
     "quotaCutoffsNoWindows": "ਇਸ ਖਾਤੇ ਲਈ ਹਾਲੇ ਕੋਈ ਕੋਟਾ ਵਿੰਡੋ ਉਪਲਬਧ ਨਹੀਂ ਹੈ।",
+    "quotaCutoffsDisabledBothTitle": "ਇਸ ਖਾਤੇ ਲਈ ਕੋਟਾ ਚੈੱਕ ਅਸਮਰੱਥ ਹਨ",
+    "quotaCutoffsDisabledBothDesc": "ਪ੍ਰੀਫਲਾਈਟ ਕੱਟਆਫ (quotaPreflightEnabled: ਗਲਤ) ਅਤੇ ਸਥਾਨਕ ਸੀਮਾ ਨੀਤੀ (limitPolicy. ਯੋਗ: ਗਲਤ) ਅਯੋਗ ਹਨ। ਕੌਂਫਿਗਰ ਕੀਤੇ ਕੱਟਆਫਾਂ ਨੂੰ ਵਰਤਮਾਨ ਵਿੱਚ ਅਣਡਿੱਠ ਕੀਤਾ ਜਾਂਦਾ ਹੈ ਜਦੋਂ ਤੱਕ ਮੁੜ-ਸਮਰੱਥ ਜਾਂ ਸੁਰੱਖਿਅਤ ਨਹੀਂ ਕੀਤਾ ਜਾਂਦਾ ਹੈ।",
+    "quotaCutoffsDisabledTitle": "ਇਸ ਖਾਤੇ ਲਈ ਕੋਟਾ ਕੱਟਆਫ ਅਸਮਰੱਥ ਹਨ",
+    "quotaCutoffsDisabledDesc": "ਪ੍ਰੀਫਲਾਈਟ ਕੱਟਆਫ ਮੁਲਾਂਕਣ ਦੀ ਚੋਣ ਕੀਤੀ ਗਈ ਹੈ (quotaPreflightEnabled: ਗਲਤ)। ਕੌਂਫਿਗਰ ਕੀਤੇ ਕੱਟਆਫਾਂ ਨੂੰ ਵਰਤਮਾਨ ਵਿੱਚ ਅਣਡਿੱਠ ਕੀਤਾ ਜਾਂਦਾ ਹੈ ਜਦੋਂ ਤੱਕ ਮੁੜ-ਸਮਰੱਥ ਜਾਂ ਸੁਰੱਖਿਅਤ ਨਹੀਂ ਕੀਤਾ ਜਾਂਦਾ ਹੈ।",
+    "quotaLimitPolicyDisabledTitle": "ਸਥਾਨਕ ਕੋਟਾ ਸੀਮਾ ਨੀਤੀ ਅਯੋਗ ਹੈ",
+    "quotaLimitPolicyDisabledDesc": "ਇਸ ਖਾਤੇ 'ਤੇ ਸਥਾਨਕ ਸੀਮਾ ਨੀਤੀ ਲਾਗੂ ਕਰਨਾ ਅਯੋਗ ਹੈ (limitPolicy.enabled: false)। ਸਥਾਨਕ ਸੀਮਾ ਨੀਤੀ ਜਾਂਚਾਂ ਨੂੰ ਮੁੜ ਚਾਲੂ ਕਰਨ ਲਈ ਇਸਨੂੰ ਮੁੜ-ਸਮਰੱਥ ਬਣਾਓ।",
+    "quotaCutoffsReenableButton": "ਕੋਟਾ ਜਾਂਚਾਂ ਨੂੰ ਮੁੜ-ਯੋਗ ਬਣਾਓ",
+    "quotaCutoffsDisabledBadge": "ਕੋਟਾ ਕੱਟਆਫ ਅਸਮਰੱਥ",
+    "quotaCutoffsDisabledCardHint": "ਪ੍ਰੀਫਲਾਈਟ ਕੱਟਆਫ ਅਸਮਰੱਥ ਹਨ (quotaPreflightEnabled: ਗਲਤ)। ਮੁੜ-ਯੋਗ ਕਰਨ ਲਈ ਸੰਪਾਦਨ ਕੱਟਆਫ ਖੋਲ੍ਹੋ।",
+    "quotaLimitPolicyDisabledBadge": "ਸੀਮਾ ਨੀਤੀ ਅਯੋਗ ਹੈ",
+    "quotaLimitPolicyDisabledCardHint": "ਸਥਾਨਕ ਕੋਟਾ ਸੀਮਾ ਨੀਤੀ ਅਯੋਗ ਹੈ (limitPolicy.enabled: false)। ਮੁੜ-ਯੋਗ ਕਰਨ ਲਈ ਸੰਪਾਦਨ ਕੱਟਆਫ ਖੋਲ੍ਹੋ।",
+    "healthQuotaCutoffsDisabled": "ਕੋਟਾ ਕੱਟਆਫ ਇਸ ਖਾਤੇ ਲਈ ਅਸਮਰੱਥ ਹਨ (quotaPreflightEnabled: ਗਲਤ)।",
+    "healthLimitPolicyDisabled": "ਇਸ ਖਾਤੇ ਲਈ ਸਥਾਨਕ ਕੋਟਾ ਸੀਮਾ ਨੀਤੀ ਅਸਮਰੱਥ ਹੈ (limitPolicy.enabled: false)।",
     "quotaThresholdInvalid": "0 ਤੋਂ 100 ਤੱਕ ਦੀ ਪੂਰਨ ਸੰਖਿਆ ਦਾਖਲ ਕਰੋ।",
     "budgetKpiToday": "ਅੱਜ",
     "budgetKpiThisMonth": "ਇਸ ਮਹੀਨੇ",
@@ -11882,6 +12271,9 @@
     "backToLogin": "ਲਾਗਇਨ 'ਤੇ ਵਾਪਸ ਜਾਓ",
     "forgotPassword": "ਪਾਸਵਰਡ ਭੁੱਲ ਗਏ?",
     "continueWithOidc": "OIDC ਨਾਲ ਜਾਰੀ ਰੱਖੋ",
+    "oidcAccessDenied": "ਤੁਹਾਡੇ ਖਾਤੇ ਦੀ ਇਸ ਡੈਸ਼ਬੋਰਡ ਤੱਕ ਪਹੁੰਚ ਨਹੀਂ ਹੈ। ਆਪਣੇ ਪ੍ਰਸ਼ਾਸਕ ਨਾਲ ਸੰਪਰਕ ਕਰੋ।",
+    "oidcSignInIncomplete": "ਸਾਈਨ-ਇਨ ਪੂਰਾ ਨਹੀਂ ਹੋਇਆ ਸੀ। ਕਿਰਪਾ ਕਰਕੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
+    "oidcSignInUnavailable": "OIDC ਸਾਈਨ-ਇਨ ਉਪਲਬਧ ਨਹੀਂ ਹੈ। ਆਪਣੇ ਪ੍ਰਸ਼ਾਸਕ ਨਾਲ ਸੰਪਰਕ ਕਰੋ।",
     "defaultPasswordHint": "ਡਿਫੌਲਟ ਪਾਸਵਰਡ: CHANGEME (ਜੇ INITIAL_PASSWORD ਸੈੱਟ ਨਹੀਂ ਕੀਤਾ ਗਿਆ ਸੀ)",
     "Authorization": "ਪ੍ਰਮਾਣੀਕਰਨ",
     "Content-Disposition": "Content-Disposition",
@@ -12321,32 +12713,35 @@
     "termsMetadataDescription": "OmniRoute AI API ਪ੍ਰੌਕਸੀ ਰਾਊਟਰ ਲਈ ਸੇਵਾ ਦੀਆਂ ਸ਼ਰਤਾਂ।",
     "backToHome": "ਮੁੱਖ ਪੰਨੇ 'ਤੇ ਵਾਪਸ ਜਾਓ",
     "lastUpdated": "ਆਖਰੀ ਵਾਰ ਅੱਪਡੇਟ ਕੀਤਾ: {date}",
-    "policyLastUpdatedDate": "13 ਫਰਵਰੀ, 2026",
+    "policyLastUpdatedDate": "ਦਸੰਬਰ 8, 2026",
     "listSeparator": "-",
     "questionsVisit": "ਸਵਾਲ ਹਨ? ਵੇਖੋ ਸਾਡੀ",
     "githubRepository": "GitHub ਰਿਪੋਜ਼ਟਰੀ",
     "privacySection1Title": "1. ਲੋਕਲ-ਫਰਸਟ ਆਰਕੀਟੈਕਚਰ",
-    "privacySection1Text": "OmniRoute ਨੂੰ ਲੋਕਲ-ਫਰਸਟ ਐਪਲੀਕੇਸ਼ਨ ਵਜੋਂ ਤਿਆਰ ਕੀਤਾ ਗਿਆ ਹੈ। ਡਾਟੇ ਦੀ ਸਾਰੀ ਪ੍ਰੋਸੈਸਿੰਗ ਅਤੇ ਸਟੋਰੇਜ ਪੂਰੀ ਤਰ੍ਹਾਂ ਤੁਹਾਡੀ ਮਸ਼ੀਨ ਉੱਤੇ ਹੁੰਦੀ ਹੈ। ਤੁਹਾਡੀ ਜਾਣਕਾਰੀ ਇਕੱਠੀ ਕਰਨ ਵਾਲਾ ਕੋਈ ਕੇਂਦਰੀ ਸਰਵਰ ਨਹੀਂ ਹੈ।",
+    "privacySection1Text": "OmniRoute ਨੂੰ ਇੱਕ ਸਥਾਨਕ-ਪਹਿਲੀ ਐਪਲੀਕੇਸ਼ਨ ਵਜੋਂ ਤਿਆਰ ਕੀਤਾ ਗਿਆ ਹੈ। ਇਹ ਤੁਹਾਡੀ ਮਸ਼ੀਨ 'ਤੇ ਚੱਲਦਾ ਹੈ ਅਤੇ ਇਸਦਾ ਡੇਟਾ ਉੱਥੇ ਰੱਖਦਾ ਹੈ। ਤੁਹਾਡੇ ਦੁਆਰਾ ਇਸ ਦੁਆਰਾ ਭੇਜੀਆਂ ਗਈਆਂ ਬੇਨਤੀਆਂ ਤੁਹਾਡੇ ਦੁਆਰਾ ਵਰਤੇ ਜਾਂਦੇ AI ਪ੍ਰਦਾਤਾਵਾਂ ਨੂੰ ਭੇਜੀਆਂ ਜਾਂਦੀਆਂ ਹਨ (ਸੈਕਸ਼ਨ 4), ਅਤੇ ਐਪਲੀਕੇਸ਼ਨ ਆਪਣੇ ਆਪ ਕੁਝ ਆਊਟਬਾਉਂਡ ਲੁੱਕਅੱਪ ਕਰਦੀ ਹੈ (ਸੈਕਸ਼ਨ 3)।",
     "privacySection2Title": "2. ਸਾਡੇ ਵੱਲੋਂ ਸਟੋਰ ਕੀਤਾ ਜਾਣ ਵਾਲਾ ਡਾਟਾ",
     "privacyDataStoredIn": "ਹੇਠਾਂ ਦਿੱਤਾ ਡਾਟਾ ਸਥਾਨਕ ਤੌਰ 'ਤੇ ਇਸ ਵਿੱਚ ਸਟੋਰ ਕੀਤਾ ਜਾਂਦਾ ਹੈ",
     "privacyDataProviderConfigurationsDesc": "ਕਨੈਕਸ਼ਨ URLs, ਪ੍ਰਦਾਤਾ ਦੀਆਂ ਕਿਸਮਾਂ ਅਤੇ ਤਰਜੀਹ ਸੈਟਿੰਗਾਂ",
     "privacyDataApiKeysDesc": "AI ਪ੍ਰਦਾਤਾਵਾਂ ਨਾਲ ਪ੍ਰਮਾਣੀਕਰਨ ਲਈ ਇਨਕ੍ਰਿਪਟ ਕਰਕੇ ਸਥਾਨਕ ਤੌਰ 'ਤੇ ਸਟੋਰ ਕੀਤਾ ਜਾਂਦਾ ਹੈ",
-    "privacyDataUsageLogsDesc": "ਬੇਨਤੀਆਂ ਦੀ ਗਿਣਤੀ, ਟੋਕਨ ਵਰਤੋਂ, ਮਾਡਲਾਂ ਦੇ ਨਾਮ, ਟਾਈਮਸਟੈਂਪ ਅਤੇ ਜਵਾਬ ਦੇ ਸਮੇਂ",
+    "privacyDataUsageLogsDesc": "ਬੇਨਤੀ ਗਿਣਤੀ, ਟੋਕਨ ਵਰਤੋਂ, ਮਾਡਲ ਨਾਮ, ਟਾਈਮਸਟੈਂਪ ਅਤੇ ਜਵਾਬ ਸਮਾਂ। ਮੂਲ ਰੂਪ ਵਿੱਚ ਹਰੇਕ ਬੇਨਤੀ ਅਤੇ ਜਵਾਬ ਦੀ ਸਮੱਗਰੀ ਨੂੰ ਡਾਟਾ ਡਾਇਰੈਕਟਰੀ ਦੇ call_logs ਫੋਲਡਰ ਵਿੱਚ ਫਾਈਲਾਂ ਦੇ ਰੂਪ ਵਿੱਚ ਵੀ ਸੁਰੱਖਿਅਤ ਕੀਤਾ ਜਾਂਦਾ ਹੈ, ਅਤੇ 7 ਦਿਨਾਂ ਬਾਅਦ ਮਿਟਾ ਦਿੱਤਾ ਜਾਂਦਾ ਹੈ (ਸੈਕਸ਼ਨ 6 ਦੇਖੋ)",
     "privacyDataApplicationSettingsDesc": "ਥੀਮ ਤਰਜੀਹਾਂ, ਰਾਊਟਿੰਗ ਰਣਨੀਤੀ ਅਤੇ ਕੌਂਬੋ ਸੰਰਚਨਾਵਾਂ",
-    "privacySection3Title": "3. ਕੋਈ ਟੈਲੀਮੈਟਰੀ ਨਹੀਂ",
-    "privacySection3Text": "OmniRoute ਟੈਲੀਮੈਟਰੀ, ਵਿਸ਼ਲੇਸ਼ਣ ਜਾਂ ਕ੍ਰੈਸ਼ ਰਿਪੋਰਟਾਂ ਇਕੱਠੀਆਂ ਨਹੀਂ ਕਰਦਾ। ਸਾਨੂੰ ਜਾਂ ਕਿਸੇ ਤੀਜੀ ਧਿਰ ਨੂੰ ਕੋਈ ਡਾਟਾ ਨਹੀਂ ਭੇਜਿਆ ਜਾਂਦਾ। ਤੁਹਾਡੀ ਵਰਤੋਂ ਦੇ ਪੈਟਰਨ, API ਕਾਲਾਂ ਅਤੇ ਸੰਰਚਨਾਵਾਂ ਪੂਰੀ ਤਰ੍ਹਾਂ ਨਿੱਜੀ ਰਹਿੰਦੀਆਂ ਹਨ।",
+    "privacyDataRadarStar": "<strong>ਰਾਡਾਰ ਸਟਾਰ ਅਨਲੌਕ</strong>, ਤਾਂ ਹੀ ਜੇਕਰ ਤੁਸੀਂ ਅਨਲੌਕ ਕੀਤਾ ਹੈ: ਤੁਹਾਡਾ GitHub ਉਪਭੋਗਤਾ ਨਾਮ, ਪਾਸ, ਅਤੇ GitHub ਪ੍ਰਮਾਣਿਕਤਾ, ਇਸਲਈ OmniRoute ਤੁਹਾਨੂੰ ਦੁਬਾਰਾ ਪੁੱਛੇ ਬਿਨਾਂ ਇਸ ਦੀ ਮਿਆਦ ਖਤਮ ਹੋਣ ਤੋਂ ਲਗਭਗ 7 ਦਿਨ ਪਹਿਲਾਂ ਪਾਸ ਦਾ ਨਵੀਨੀਕਰਨ ਕਰ ਸਕਦਾ ਹੈ। ਪਾਸ ਅਤੇ ਅਧਿਕਾਰ ਪ੍ਰਦਾਤਾ ਪ੍ਰਮਾਣ ਪੱਤਰਾਂ ਵਾਂਗ ਹੀ ਐਨਕ੍ਰਿਪਟ ਕੀਤੇ ਗਏ ਹਨ।",
+    "privacySection3Title": "3. ਟੈਲੀਮੈਟਰੀ ਅਤੇ ਆਊਟਬਾਉਂਡ ਕਨੈਕਸ਼ਨ",
+    "privacySection3Text": "OmniRoute ਸਾਨੂੰ ਵਿਸ਼ਲੇਸ਼ਣ, ਟੈਲੀਮੈਟਰੀ, ਜਾਂ ਕਰੈਸ਼ ਰਿਪੋਰਟਾਂ ਨਹੀਂ ਭੇਜਦਾ ਹੈ। ਬਿਨਾਂ ਕਿਸੇ ਵਿਕਲਪਿਕ ਵਿਸ਼ੇਸ਼ਤਾ ਨੂੰ ਚਾਲੂ ਕੀਤੇ, ਇਹ ਅਜੇ ਵੀ ਆਪਣੇ ਆਪ ਕੁਝ ਆਊਟਬਾਉਂਡ ਬੇਨਤੀਆਂ ਕਰਦਾ ਹੈ। ਇਹਨਾਂ ਵਿੱਚ ਸ਼ਾਮਲ ਹਨ: ਨਵੇਂ ਸੰਸਕਰਣਾਂ ਅਤੇ ਰਿਲੀਜ਼ ਘੋਸ਼ਣਾਵਾਂ ਲਈ npm ਰਜਿਸਟਰੀ ਅਤੇ GitHub ਦੀ ਜਾਂਚ ਕਰਨਾ; ਇੱਕ ਜਨਤਕ ਮਾਡਲ ਦਰਜਾਬੰਦੀ ਨੂੰ ਡਾਊਨਲੋਡ ਕਰਨਾ (ਅਰੇਨਾ ਲੀਡਰਬੋਰਡ, ਫਾਲਬੈਕ ਸਰੋਤ ਵਜੋਂ ਹੱਗਿੰਗ ਫੇਸ ਦੇ ਨਾਲ); OpenRouter ਤੋਂ ਜਨਤਕ ਪ੍ਰਦਾਤਾ ਦੇ ਅੰਕੜੇ ਡਾਊਨਲੋਡ ਕਰਨਾ; AI Horde ਤੋਂ ਚਿੱਤਰ ਮਾਡਲਾਂ ਦੀ ਜਨਤਕ ਸੂਚੀ ਨੂੰ ਡਾਊਨਲੋਡ ਕਰਨਾ, ਇੱਕ ਮੁਫਤ ਪ੍ਰਦਾਤਾ ਜੋ ਬਿਨਾਂ ਖਾਤੇ ਦੇ ਉਪਲਬਧ ਹੈ, ਜਦੋਂ ਮਾਡਲ ਸੂਚੀ ਬਣ ਜਾਂਦੀ ਹੈ; ਅਤੇ, ਜਦੋਂ ਤੁਸੀਂ ਅੰਗਰੇਜ਼ੀ ਤੋਂ ਇਲਾਵਾ ਕਿਸੇ ਹੋਰ ਭਾਸ਼ਾ ਵਿੱਚ ਬਿਲਟ-ਇਨ ਦਸਤਾਵੇਜ਼ ਖੋਲ੍ਹਦੇ ਹੋ, ਤਾਂ GitHub ਤੋਂ ਉਸ ਪੰਨੇ ਨੂੰ ਡਾਊਨਲੋਡ ਕਰਨਾ। ਇਹਨਾਂ ਬੇਨਤੀਆਂ ਵਿੱਚ ਤੁਹਾਡੇ ਪ੍ਰੋਂਪਟ, ਜਵਾਬ, API ਕੁੰਜੀਆਂ, ਜਾਂ ਸੰਰਚਨਾ ਸ਼ਾਮਲ ਨਹੀਂ ਹਨ; ਕਿਸੇ ਵੀ ਇੰਟਰਨੈਟ ਬੇਨਤੀ ਦੀ ਤਰ੍ਹਾਂ, ਉਹ ਤੁਹਾਡਾ IP ਪਤਾ ਉਸ ਸੇਵਾ ਨੂੰ ਦਿਖਾਉਂਦੇ ਹਨ ਜੋ ਉਹਨਾਂ ਨੂੰ ਪ੍ਰਾਪਤ ਕਰਦੀ ਹੈ। ਰੈਂਕਿੰਗ ਅਤੇ ਅੰਕੜਿਆਂ ਦੇ ਡਾਉਨਲੋਡਸ ਨੂੰ ਵਾਤਾਵਰਣ ਵੇਰੀਏਬਲਜ਼ ARENA_ELO_SYNC_ENABLED=false ਅਤੇ OPENROUTER_PROVIDER_STATS_ENABLED=false, ਅਤੇ OMNIROUTE_NO_UPDATE_NOTIFIER=1 ਦੇ ਨਾਲ ਸਰਵਰ ਅਤੇ CLI ਦੇ ਸੰਸਕਰਣ ਦੀ ਜਾਂਚ ਨਾਲ ਬੰਦ ਕੀਤਾ ਜਾ ਸਕਦਾ ਹੈ। ਡੈਸਕਟੌਪ ਐਪ GitHub ਚਾਲੂ ਹੋਣ 'ਤੇ ਅਪਡੇਟਾਂ ਲਈ ਜਾਂਚ ਕਰਦੀ ਹੈ।",
+    "privacyRadarStarSent": "<strong>ਰਾਡਾਰ ਸਟਾਰ ਅਨਲੌਕ (ਸਿਰਫ਼ ਜੇਕਰ ਤੁਸੀਂ ਅਨਲੌਕ ਕਰਨਾ ਚੁਣਦੇ ਹੋ)।</strong> ਰਾਡਾਰ ਲਾਈਵ ਫੀਡ ਭੇਜਣ ਤੋਂ ਪਹਿਲਾਂ OmniRoute ਰਿਪੋਜ਼ਟਰੀ 'ਤੇ GitHub ਸਟਾਰ ਦੀ ਮੰਗ ਕਰ ਸਕਦਾ ਹੈ। ਜੇਕਰ ਤੁਸੀਂ ਅਨਲੌਕ ਕਰਨਾ ਚੁਣਦੇ ਹੋ, OmniRoute ਤੁਹਾਨੂੰ github.com 'ਤੇ ਇਸ ਨੂੰ ਅਧਿਕਾਰਤ ਕਰਨ ਲਈ ਕਹਿੰਦਾ ਹੈ; ਇਹ ਕਿਸੇ ਵਾਧੂ ਅਨੁਮਤੀਆਂ ਦੀ ਬੇਨਤੀ ਨਹੀਂ ਕਰਦਾ ਹੈ ( OAuth ਸਕੋਪ ਨਹੀਂ), ਇਸਲਈ ਅਧਿਕਾਰ ਸਿਰਫ ਜਨਤਕ ਜਾਣਕਾਰੀ ਨੂੰ ਪੜ੍ਹਨ ਦੀ ਪਹੁੰਚ ਦਿੰਦਾ ਹੈ। OmniRoute ਤੁਹਾਡੇ ਤਾਰੇ ਦੀ ਜਾਂਚ ਕਰਨ ਲਈ ਇੱਕ ਵਾਰ radar.omniroute.online ਨੂੰ ਉਸ ਅਧਿਕਾਰ ਨੂੰ ਭੇਜਦਾ ਹੈ। ਸਾਡਾ ਸਰਵਰ ਇਸਦੀ ਵਰਤੋਂ GitHub ਨੂੰ ਤੁਹਾਡੇ ਖਾਤੇ ID, ਤੁਹਾਡੇ ਉਪਭੋਗਤਾ ਨਾਮ ਅਤੇ ਕੀ ਤੁਸੀਂ ਰਿਪੋਜ਼ਟਰੀ ਨੂੰ ਸਟਾਰ ਕੀਤਾ ਹੈ, ਅਤੇ ਫਿਰ ਇਸਨੂੰ ਰੱਦ ਕਰ ਦਿੰਦਾ ਹੈ: ਸਾਡਾ ਸੌਫਟਵੇਅਰ ਇਸਨੂੰ ਸਟੋਰ ਜਾਂ ਲੌਗ ਨਹੀਂ ਕਰਦਾ ਹੈ। ਜੇਕਰ ਤੁਸੀਂ ਸਟਾਰ ਕੀਤਾ ਹੈ, ਤਾਂ ਸਾਡਾ ਸਰਵਰ ਇੱਕ ਹਸਤਾਖਰਿਤ ਪਾਸ ਵਾਪਸ ਕਰਦਾ ਹੈ ਜਿਸ ਵਿੱਚ ਤੁਹਾਡਾ GitHub ਖਾਤਾ ID ਅਤੇ ਉਪਭੋਗਤਾ ਨਾਮ, ਰਿਪੋਜ਼ਟਰੀ, ਅਤੇ ਇਹ ਜਾਰੀ ਕੀਤੇ ਗਏ ਅਤੇ ਮਿਆਦ ਪੁੱਗਣ ਦੇ ਸਮੇਂ ਸ਼ਾਮਲ ਹੁੰਦੇ ਹਨ। ਇੱਕ ਪਾਸ 30 ਦਿਨਾਂ ਲਈ ਵੈਧ ਹੁੰਦਾ ਹੈ। ਸਾਡਾ ਸਰਵਰ ਇਸਦੀ ਕੋਈ ਕਾਪੀ ਨਹੀਂ ਰੱਖਦਾ ਹੈ। ਤੁਹਾਡਾ OmniRoute ਹਰੇਕ ਰਾਡਾਰ ਫੀਡ ਬੇਨਤੀ ਦੇ ਨਾਲ ਇੱਕ ਬੇਨਤੀ ਸਿਰਲੇਖ ਵਿੱਚ ਪਾਸ ਭੇਜਦਾ ਹੈ, ਅਤੇ ਸਾਡਾ ਸੌਫਟਵੇਅਰ ਇਸਨੂੰ ਰਿਕਾਰਡ ਨਹੀਂ ਕਰਦਾ ਹੈ। ਸਾਡਾ ਹੋਸਟਿੰਗ ਪ੍ਰਦਾਤਾ, Vercel, 1 ਦਿਨ ਤੱਕ ਮਿਆਰੀ ਬੇਨਤੀ ਲੌਗ (ਬੇਨਤੀ ਵਿਧੀ, ਮਾਰਗ, ਪੁੱਛਗਿੱਛ ਪੈਰਾਮੀਟਰ, ਸਥਿਤੀ ਕੋਡ, ਸਮਾਂ, ਉਪਭੋਗਤਾ ਏਜੰਟ ਅਤੇ ਖੇਤਰ) ਰੱਖਦਾ ਹੈ; ਨਾ ਤਾਂ ਅਧਿਕਾਰ ਅਤੇ ਨਾ ਹੀ ਪਾਸ ਉਹਨਾਂ ਲੌਗਾਂ ਦਾ ਹਿੱਸਾ ਹੈ। Vercel ਤੁਹਾਡੀ ਆਪਣੀ ਗੋਪਨੀਯਤਾ ਨੀਤੀ ਦੇ ਤਹਿਤ, ਸੇਵਾ ਨੂੰ ਪ੍ਰਦਾਨ ਕਰਨ ਅਤੇ ਸੁਰੱਖਿਅਤ ਕਰਨ ਲਈ ਤੁਹਾਡੇ IP ਪਤੇ 'ਤੇ ਵੀ ਕਾਰਵਾਈ ਕਰ ਸਕਦਾ ਹੈ। GitHub ਆਪਣੇ ਖੁਦ ਦੇ ਗੋਪਨੀਯਤਾ ਕਥਨ ਦੇ ਤਹਿਤ ਅਧਿਕਾਰ ਦੀ ਪ੍ਰਕਿਰਿਆ ਕਰਦਾ ਹੈ।",
     "privacySection4Title": "4. ਤੀਜੀ-ਧਿਰ AI ਪ੍ਰਦਾਤਾ",
-    "privacySection4Text": "ਜਦੋਂ ਤੁਸੀਂ OmniRoute ਰਾਹੀਂ API ਕਾਲਾਂ ਕਰਦੇ ਹੋ, ਤਾਂ ਤੁਹਾਡੀਆਂ ਬੇਨਤੀਆਂ ਤੁਹਾਡੇ ਵੱਲੋਂ ਸੰਰਚਿਤ ਕੀਤੇ AI ਪ੍ਰਦਾਤਾਵਾਂ (ਉਦਾਹਰਨ ਲਈ: OpenAI, Anthropic, Google) ਨੂੰ ਅੱਗੇ ਭੇਜੀਆਂ ਜਾਂਦੀਆਂ ਹਨ। ਇਨ੍ਹਾਂ ਪ੍ਰਦਾਤਾਵਾਂ ਦੀਆਂ ਆਪਣੀਆਂ ਪਰਦੇਦਾਰੀ ਨੀਤੀਆਂ ਹਨ, ਜੋ ਇਹ ਨਿਰਧਾਰਤ ਕਰਦੀਆਂ ਹਨ ਕਿ ਉਹ ਤੁਹਾਡੇ ਡਾਟੇ ਨੂੰ ਕਿਵੇਂ ਸੰਭਾਲਦੇ ਹਨ। ਕਿਰਪਾ ਕਰਕੇ ਇਨ੍ਹਾਂ ਦੀ ਸਮੀਖਿਆ ਕਰੋ:",
+    "privacySection4Text": "ਜਦੋਂ ਤੁਸੀਂ OmniRoute ਰਾਹੀਂ API ਕਾਲਾਂ ਕਰਦੇ ਹੋ, ਤਾਂ ਤੁਹਾਡੀਆਂ ਬੇਨਤੀਆਂ ਉਹਨਾਂ AI ਪ੍ਰਦਾਤਾਵਾਂ ਨੂੰ ਭੇਜੀਆਂ ਜਾਂਦੀਆਂ ਹਨ ਜੋ ਤੁਸੀਂ ਵਰਤਦੇ ਹੋ (ਉਦਾਹਰਨ ਲਈ: OpenAI, Anthropic, Google)। ਇਹਨਾਂ ਪ੍ਰਦਾਤਾਵਾਂ ਦੀਆਂ ਆਪਣੀਆਂ ਗੋਪਨੀਯਤਾ ਨੀਤੀਆਂ ਹਨ ਜੋ ਨਿਯੰਤ੍ਰਿਤ ਕਰਦੀਆਂ ਹਨ ਕਿ ਉਹ ਤੁਹਾਡੇ ਡੇਟਾ ਨੂੰ ਕਿਵੇਂ ਸੰਭਾਲਦੇ ਹਨ। ਜਦੋਂ ਇੱਕ ਬੇਨਤੀ ਵਿੱਚ ਇੱਕ ਚਿੱਤਰ ਜਾਂ ਆਡੀਓ ਸ਼ਾਮਲ ਹੁੰਦਾ ਹੈ ਜਿਸਨੂੰ ਤੁਸੀਂ ਚੁਣਿਆ ਮਾਡਲ ਪ੍ਰਕਿਰਿਆ ਨਹੀਂ ਕਰ ਸਕਦਾ, ਜਾਂ ਇੱਕ ਮਾਡਲ ਲਈ ਇੱਕ ਚਿੱਤਰ ਜਿਸ ਦੀ ਚਿੱਤਰ ਸਹਾਇਤਾ OmniRoute ਪੁਸ਼ਟੀ ਨਹੀਂ ਕਰ ਸਕਦੀ, OmniRoute ਮੂਲ ਰੂਪ ਵਿੱਚ ਉਸ ਚਿੱਤਰ ਜਾਂ ਆਡੀਓ ਨੂੰ ਕਿਸੇ ਹੋਰ ਮਾਡਲ ਨੂੰ ਭੇਜਦਾ ਹੈ ਜਿਸ ਤੱਕ ਤੁਹਾਡੇ ਕਨੈਕਸ਼ਨ ਪਹੁੰਚ ਦਿੰਦੇ ਹਨ, ਅਤੇ ਨਤੀਜੇ ਵਜੋਂ ਵਰਣਨ ਜਾਂ ਪ੍ਰਤੀਲਿਪੀ ਦੇ ਨਾਲ ਜਾਰੀ ਰਹਿੰਦਾ ਹੈ। ਮੂਲ ਰੂਪ ਵਿੱਚ, ਇਹ ਇੱਕ ਚਿੱਤਰ ਦੇ ਨਾਲ ਤੁਹਾਡੇ ਨਵੀਨਤਮ ਸੁਨੇਹੇ ਦੇ ਪਹਿਲੇ 500 ਅੱਖਰਾਂ ਤੱਕ ਵੀ ਭੇਜਦਾ ਹੈ, ਇਸਲਈ ਵਰਣਨ ਤੁਹਾਡੇ ਦੁਆਰਾ ਪੁੱਛੇ ਜਾਣ 'ਤੇ ਫੋਕਸ ਕਰਦਾ ਹੈ। ਕੁਝ ਮਾਮਲਿਆਂ ਵਿੱਚ, ਉਦਾਹਰਨ ਲਈ ਜਦੋਂ ਤੁਸੀਂ ਆਟੋਮੈਟਿਕ ਮਾਡਲ ਚੋਣ ਦੀ ਵਰਤੋਂ ਕਰਦੇ ਹੋ, ਤਾਂ ਪੂਰੀ ਬੇਨਤੀ ਇੱਕ ਮਾਡਲ ਨੂੰ ਭੇਜੀ ਜਾਂਦੀ ਹੈ ਜੋ ਚਿੱਤਰਾਂ ਨੂੰ ਪੜ੍ਹ ਸਕਦਾ ਹੈ। ਕਿਸੇ ਵੀ ਤਰੀਕੇ ਨਾਲ, ਸਮੱਗਰੀ ਤੁਹਾਡੇ ਦੁਆਰਾ ਚੁਣੇ ਗਏ ਇੱਕ ਤੋਂ ਇਲਾਵਾ ਕਿਸੇ ਹੋਰ ਪ੍ਰਦਾਤਾ ਤੱਕ ਪਹੁੰਚ ਸਕਦੀ ਹੈ। ਤੁਸੀਂ ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਇਹਨਾਂ ਪੁਲਾਂ ਨੂੰ ਬੰਦ ਕਰ ਸਕਦੇ ਹੋ। ਕਿਰਪਾ ਕਰਕੇ ਸਮੀਖਿਆ ਕਰੋ:",
     "privacyOpenAiPolicy": "OpenAI ਪਰਦੇਦਾਰੀ ਨੀਤੀ",
     "privacyAnthropicPolicy": "Anthropic ਪਰਦੇਦਾਰੀ ਨੀਤੀ",
     "privacyGooglePolicy": "Google ਪਰਦੇਦਾਰੀ ਨੀਤੀ",
     "privacySection5Title": "5. ਕਲਾਉਡ ਸਿੰਕ (ਵਿਕਲਪਿਕ)",
     "privacySection5Text": "ਜੇ ਤੁਸੀਂ ਵਿਕਲਪਿਕ ਕਲਾਉਡ ਸਿੰਕ ਵਿਸ਼ੇਸ਼ਤਾ ਸਮਰੱਥ ਕਰਦੇ ਹੋ, ਤਾਂ ਪ੍ਰਦਾਤਾ ਸੰਰਚਨਾਵਾਂ ਅਤੇ API ਕੁੰਜੀਆਂ ਕਿਸੇ ਸੰਰਚਿਤ ਕਲਾਉਡ ਐਂਡਪੋਇੰਟ ਨੂੰ ਭੇਜੀਆਂ ਜਾ ਸਕਦੀਆਂ ਹਨ। ਇਹ ਵਿਸ਼ੇਸ਼ਤਾ ਮੂਲ ਰੂਪ ਵਿੱਚ ਅਸਮਰੱਥ ਹੁੰਦੀ ਹੈ ਅਤੇ ਇਸ ਲਈ ਸਪਸ਼ਟ ਸਹਿਮਤੀ ਦੀ ਲੋੜ ਹੁੰਦੀ ਹੈ।",
     "privacySection6Title": "6. ਲੌਗਿੰਗ",
-    "privacyLoggingIntro": "ਬੇਨਤੀ ਲੌਗਾਂ ਨੂੰ ਡੈਸ਼ਬੋਰਡ ਸੈਟਿੰਗਾਂ ਰਾਹੀਂ ਸੰਰਚਿਤ ਕੀਤਾ ਜਾ ਸਕਦਾ ਹੈ। ਤੁਸੀਂ ਇਹ ਕਰ ਸਕਦੇ ਹੋ:",
+    "privacyLoggingIntro": "ਮੂਲ ਰੂਪ ਵਿੱਚ OmniRoute ਤੁਹਾਡੀ ਮਸ਼ੀਨ 'ਤੇ ਬੇਨਤੀਆਂ ਅਤੇ ਜਵਾਬਾਂ ਦੀ ਸਮੱਗਰੀ ਨੂੰ ਸੁਰੱਖਿਅਤ ਕਰਦਾ ਹੈ ਅਤੇ ਇਸਨੂੰ 7 ਦਿਨਾਂ ਬਾਅਦ ਮਿਟਾ ਦਿੰਦਾ ਹੈ। ਸਮੱਗਰੀ ਨੂੰ ਸੁਰੱਖਿਅਤ ਕਰਨਾ ਬੰਦ ਕਰਨ ਲਈ, ਇੱਕ API ਕੁੰਜੀ ਦੇ ਨੋ-ਲੌਗ ਪੇਲੋਡ ਗੋਪਨੀਯਤਾ ਵਿਕਲਪ ਨੂੰ ਚਾਲੂ ਕਰੋ, ਜਾਂ ਹੈਡਰ ਭੇਜੋ x-omniroute-no-log: ਇੱਕ ਬੇਨਤੀ ਦੇ ਨਾਲ ਸਹੀ; ਬੇਨਤੀ ਅਜੇ ਵੀ ਗਿਣੀ ਜਾਂਦੀ ਹੈ, ਪਰ ਇਸਦੀ ਸਮੱਗਰੀ ਨੂੰ ਬੇਨਤੀ ਲੌਗ ਵਿੱਚ ਸੁਰੱਖਿਅਤ ਨਹੀਂ ਕੀਤਾ ਜਾਂਦਾ ਹੈ। ਬੇਨਤੀ ਲੌਗਸ ਨੂੰ ਡੈਸ਼ਬੋਰਡ ਸੈਟਿੰਗਾਂ ਰਾਹੀਂ ਵੀ ਕੌਂਫਿਗਰ ਕੀਤਾ ਜਾ ਸਕਦਾ ਹੈ। ਤੁਸੀਂ ਕਰ ਸੱਕਦੇ ਹੋ:",
     "privacySection7Title": "7. ਤੁਹਾਡੇ ਅਧਿਕਾਰ",
     "privacySection7TextStart": "ਕਿਉਂਕਿ ਸਾਰਾ ਡਾਟਾ ਸਥਾਨਕ ਤੌਰ 'ਤੇ ਸਟੋਰ ਕੀਤਾ ਜਾਂਦਾ ਹੈ, ਇਸ ਲਈ ਤੁਹਾਡੇ ਕੋਲ ਪੂਰਾ ਨਿਯੰਤਰਣ ਹੈ। ਤੁਸੀਂ ਕਿਸੇ ਵੀ ਸਮੇਂ",
     "privacySection7TextEnd": "ਡਾਇਰੈਕਟਰੀ ਨੂੰ ਹਟਾ ਕੇ ਜਾਂ ਡੈਸ਼ਬੋਰਡ ਵਿੱਚ ਡਾਟਾਬੇਸ ਬੈਕਅੱਪ ਅਤੇ ਰੀਸਟੋਰ ਵਿਸ਼ੇਸ਼ਤਾਵਾਂ ਦੀ ਵਰਤੋਂ ਕਰਕੇ ਆਪਣਾ ਡਾਟਾ ਮਿਟਾ ਸਕਦੇ ਹੋ।",
+    "privacyRadarStarForget": "ਰਾਡਾਰ ਨੂੰ ਬੰਦ ਕਰਨਾ, ਜਾਂ <code>omniroute ਰਾਡਾਰ ਸਟਾਰ --forget</code> ਚਲਾਉਣਾ, ਤੁਹਾਡੀ ਮਸ਼ੀਨ ਤੋਂ ਉਪਭੋਗਤਾ ਨਾਮ, ਪਾਸ ਅਤੇ GitHub ਪ੍ਰਮਾਣੀਕਰਨ ਨੂੰ ਮਿਟਾ ਦਿੰਦਾ ਹੈ। GitHub 'ਤੇ ਅਧਿਕਾਰ ਨੂੰ ਵੀ ਰੱਦ ਕਰਨ ਲਈ, ਇਸਨੂੰ ਐਪਲੀਕੇਸ਼ਨਾਂ ਦੇ ਅਧੀਨ ਆਪਣੀ GitHub ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਹਟਾਓ।",
     "termsSection1Title": "1. ਸੰਖੇਪ ਜਾਣਕਾਰੀ",
     "termsSection1Text": "OmniRoute ਇੱਕ ਲੋਕਲ-ਫਰਸਟ AI API ਪ੍ਰੌਕਸੀ ਰਾਊਟਰ ਹੈ, ਜੋ ਪੂਰੀ ਤਰ੍ਹਾਂ ਤੁਹਾਡੀ ਮਸ਼ੀਨ ਉੱਤੇ ਕੰਮ ਕਰਦਾ ਹੈ। ਇਹ ਲੋਡ ਬੈਲੈਂਸਿੰਗ, ਫੇਲਓਵਰ ਅਤੇ ਵਰਤੋਂ ਟ੍ਰੈਕਿੰਗ ਨਾਲ ਬੇਨਤੀਆਂ ਨੂੰ ਕਈ AI ਪ੍ਰਦਾਤਾਵਾਂ ਵੱਲ ਰੂਟ ਕਰਦਾ ਹੈ।",
     "termsSection2Title": "2. ਵਰਤੋਂਕਾਰ ਦੀਆਂ ਜ਼ਿੰਮੇਵਾਰੀਆਂ",
@@ -12354,10 +12749,10 @@
     "termsResponsibilityCompliance": "ਤੁਹਾਨੂੰ ਹਰੇਕ ਉਸ AI ਪ੍ਰਦਾਤਾ ਦੀਆਂ ਸੇਵਾ ਸ਼ਰਤਾਂ ਦੀ ਪਾਲਣਾ ਕਰਨੀ ਲਾਜ਼ਮੀ ਹੈ, ਜਿਸ ਦੀ API ਤੱਕ ਤੁਸੀਂ OmniRoute ਰਾਹੀਂ ਪਹੁੰਚ ਕਰਦੇ ਹੋ।",
     "termsResponsibilitySecurity": "ਆਪਣੀ ਸਥਾਨਕ OmniRoute ਇੰਸਟਾਲੇਸ਼ਨ ਦੀ ਸੁਰੱਖਿਆ ਲਈ ਤੁਸੀਂ ਜ਼ਿੰਮੇਵਾਰ ਹੋ, ਜਿਸ ਵਿੱਚ ਪਾਸਵਰਡ ਸੈੱਟ ਕਰਨਾ ਅਤੇ ਨੈੱਟਵਰਕ ਪਹੁੰਚ ਨੂੰ ਸੀਮਤ ਕਰਨਾ ਸ਼ਾਮਲ ਹੈ।",
     "termsSection3Title": "3. ਇਹ ਕਿਵੇਂ ਕੰਮ ਕਰਦਾ ਹੈ",
-    "termsSection3Text": "OmniRoute ਇੱਕ ਵਿਚੋਲੇ ਪ੍ਰੌਕਸੀ ਵਜੋਂ ਕੰਮ ਕਰਦਾ ਹੈ। OmniRoute ਨੂੰ ਭੇਜੀਆਂ ਗਈਆਂ API ਕਾਲਾਂ ਦਾ ਰੂਪਾਂਤਰਨ ਕਰਕੇ ਉਨ੍ਹਾਂ ਨੂੰ ਤੁਹਾਡੇ ਵੱਲੋਂ ਸੰਰਚਿਤ AI ਪ੍ਰਦਾਤਾਵਾਂ ਨੂੰ ਅੱਗੇ ਭੇਜਿਆ ਜਾਂਦਾ ਹੈ। OmniRoute ਲੋੜੀਂਦੇ ਪ੍ਰੋਟੋਕੋਲ ਰੂਪਾਂਤਰਨ ਤੋਂ ਇਲਾਵਾ ਤੁਹਾਡੀਆਂ ਬੇਨਤੀਆਂ ਜਾਂ ਜਵਾਬਾਂ ਦੀ ਸਮੱਗਰੀ ਵਿੱਚ ਕੋਈ ਤਬਦੀਲੀ ਨਹੀਂ ਕਰਦਾ।",
+    "termsSection3Text": "OmniRoute ਇੱਕ ਵਿਚੋਲੇ ਪ੍ਰੌਕਸੀ ਵਜੋਂ ਕੰਮ ਕਰਦਾ ਹੈ। OmniRoute ਨੂੰ ਭੇਜੀਆਂ ਗਈਆਂ API ਕਾਲਾਂ ਤੁਹਾਡੇ ਦੁਆਰਾ ਵਰਤੇ ਜਾਣ ਵਾਲੇ AI ਪ੍ਰਦਾਤਾਵਾਂ ਨੂੰ ਅਨੁਵਾਦ ਅਤੇ ਅੱਗੇ ਭੇਜੀਆਂ ਜਾਂਦੀਆਂ ਹਨ। ਲੋੜੀਂਦੇ ਪ੍ਰੋਟੋਕੋਲ ਅਨੁਵਾਦ ਤੋਂ ਇਲਾਵਾ, OmniRoute ਤੁਹਾਡੀਆਂ ਬੇਨਤੀਆਂ ਜਾਂ ਜਵਾਬਾਂ ਦੀ ਸਮੱਗਰੀ ਨੂੰ ਬਦਲ ਸਕਦਾ ਹੈ ਜਦੋਂ ਅਜਿਹਾ ਕਰਨ ਵਾਲੀ ਵਿਸ਼ੇਸ਼ਤਾ ਕਿਰਿਆਸ਼ੀਲ ਹੁੰਦੀ ਹੈ, ਜਿਵੇਂ ਕਿ ਸੰਦਰਭ ਸੰਕੁਚਨ, ਮੈਮੋਰੀ, ਗਾਰਡਰੇਲ, ਜਾਂ PII ਰੀਡੈਕਸ਼ਨ। ਮੂਲ ਰੂਪ ਵਿੱਚ, ਜਦੋਂ ਤੁਸੀਂ ਇੱਕ ਚਿੱਤਰ ਜਾਂ ਆਡੀਓ ਇੱਕ ਮਾਡਲ ਨੂੰ ਭੇਜਦੇ ਹੋ ਜੋ ਇਸ 'ਤੇ ਪ੍ਰਕਿਰਿਆ ਨਹੀਂ ਕਰ ਸਕਦਾ, ਜਾਂ ਇੱਕ ਚਿੱਤਰ ਨੂੰ ਇੱਕ ਮਾਡਲ ਜਿਸ ਦੀ ਚਿੱਤਰ ਸਹਾਇਤਾ OmniRoute ਪੁਸ਼ਟੀ ਨਹੀਂ ਕਰ ਸਕਦੀ, OmniRoute ਇਸਨੂੰ ਕਿਸੇ ਹੋਰ ਮਾਡਲ ਤੋਂ ਪ੍ਰਾਪਤ ਕੀਤੇ ਵਰਣਨ ਜਾਂ ਟ੍ਰਾਂਸਕ੍ਰਿਪਟ ਨਾਲ ਬਦਲ ਦਿੰਦਾ ਹੈ ਜਿਸ ਤੱਕ ਤੁਹਾਡੀ ਪਹੁੰਚ ਹੈ ਜਾਂ, ਚਿੱਤਰਾਂ ਲਈ, ਬੇਨਤੀ ਨੂੰ ਇੱਕ ਮਾਡਲ ਤੱਕ ਭੇਜ ਸਕਦਾ ਹੈ ਜੋ ਉਹਨਾਂ ਨੂੰ ਪੜ੍ਹ ਸਕਦਾ ਹੈ; ਤੁਸੀਂ ਇਸਨੂੰ ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਬੰਦ ਕਰ ਸਕਦੇ ਹੋ।",
     "termsSection4Title": "4. ਡਾਟਾ ਪ੍ਰਬੰਧਨ",
-    "termsDataStoredLocally": "ਸਾਰਾ ਡਾਟਾ ਤੁਹਾਡੀ ਮਸ਼ੀਨ ਉੱਤੇ ਇੱਕ SQLite ਡਾਟਾਬੇਸ ਵਿੱਚ ਸਥਾਨਕ ਤੌਰ 'ਤੇ ਸਟੋਰ ਕੀਤਾ ਜਾਂਦਾ ਹੈ।",
-    "termsNoTransmission": "ਜਦੋਂ ਤੱਕ ਤੁਸੀਂ ਸਪਸ਼ਟ ਤੌਰ 'ਤੇ ਕਲਾਉਡ ਸਿੰਕ ਵਿਸ਼ੇਸ਼ਤਾਵਾਂ ਨੂੰ ਸਮਰੱਥ ਨਹੀਂ ਕਰਦੇ, OmniRoute ਬਾਹਰੀ ਸਰਵਰਾਂ ਨੂੰ ਕੋਈ ਡਾਟਾ ਨਹੀਂ ਭੇਜਦਾ।",
+    "termsDataStoredLocally": "OmniRoute ਆਪਣਾ ਡਾਟਾ ਸਥਾਨਕ ਤੌਰ 'ਤੇ ਤੁਹਾਡੀ ਮਸ਼ੀਨ 'ਤੇ, ਇੱਕ SQLite ਡਾਟਾਬੇਸ ਵਿੱਚ ਅਤੇ ਡਾਟਾ ਡਾਇਰੈਕਟਰੀ ਵਿੱਚ ਫਾਈਲਾਂ ਵਿੱਚ ਸਟੋਰ ਕਰਦਾ ਹੈ।",
+    "termsNoTransmission": "OmniRoute ਤੁਹਾਡੀਆਂ ਬੇਨਤੀਆਂ ਨੂੰ ਤੁਹਾਡੇ ਦੁਆਰਾ ਵਰਤੇ ਗਏ AI ਪ੍ਰਦਾਤਾਵਾਂ ਨੂੰ ਭੇਜਦਾ ਹੈ। ਇਹ ਗੋਪਨੀਯਤਾ ਨੀਤੀ ਦੇ ਸੈਕਸ਼ਨ 3 ਵਿੱਚ ਵਰਣਿਤ ਲੁੱਕਅੱਪ ਵੀ ਬਣਾਉਂਦਾ ਹੈ, ਅਤੇ ਇੱਕ ਵਿਕਲਪਿਕ ਵਿਸ਼ੇਸ਼ਤਾ ਜੋ ਤੁਸੀਂ ਚਾਲੂ ਕਰਦੇ ਹੋ (ਜਿਵੇਂ ਕਿ ਕਲਾਉਡ ਸਿੰਕ) ਉਸ ਸੇਵਾ ਨੂੰ ਡੇਟਾ ਭੇਜ ਸਕਦਾ ਹੈ ਜੋ ਵਿਸ਼ੇਸ਼ਤਾ ਵਰਤਦੀ ਹੈ।",
     "termsDataLocationText": "ਵਰਤੋਂ ਲੌਗ, API ਕੁੰਜੀਆਂ ਅਤੇ ਸੰਰਚਨਾ ਇੱਥੇ ਸਟੋਰ ਕੀਤੇ ਜਾਂਦੇ ਹਨ:",
     "termsSection5Title": "5. ਬੇਦਾਅਵਾ",
     "termsSection5Text": "OmniRoute ਕਿਸੇ ਵੀ ਕਿਸਮ ਦੀ ਵਾਰੰਟੀ ਤੋਂ ਬਿਨਾਂ \"ਜਿਵੇਂ ਹੈ\" ਦੇ ਆਧਾਰ 'ਤੇ ਪ੍ਰਦਾਨ ਕੀਤਾ ਜਾਂਦਾ ਹੈ। API ਵਰਤੋਂ ਕਾਰਨ ਹੋਣ ਵਾਲੇ ਕਿਸੇ ਵੀ ਖਰਚੇ, ਸੇਵਾ ਵਿੱਚ ਰੁਕਾਵਟਾਂ ਜਾਂ ਡਾਟਾ ਗੁਆਚਣ ਲਈ ਅਸੀਂ ਜ਼ਿੰਮੇਵਾਰ ਨਹੀਂ ਹਾਂ। ਹਮੇਸ਼ਾ ਆਪਣੀ ਸੰਰਚਨਾ ਦੇ ਬੈਕਅੱਪ ਰੱਖੋ।",
@@ -12739,6 +13134,7 @@
     "errorClearSavedProxy": "ਸੁਰੱਖਿਅਤ ਕੀਤੀ ਪ੍ਰਾਕਸੀ ਨੂੰ ਸਾਫ਼ ਕਰਨ ਵਿੱਚ ਅਸਫਲ",
     "errorSaveProxy": "ਪ੍ਰਾਕਸੀ ਸੰਰਚਨਾ ਨੂੰ ਸੁਰੱਖਿਅਤ ਕਰਨ ਵਿੱਚ ਅਸਫਲ",
     "errorClearProxy": "ਪ੍ਰਾਕਸੀ ਸੰਰਚਨਾ ਨੂੰ ਸਾਫ਼ ਕਰਨ ਵਿੱਚ ਅਸਫਲ",
+    "errorRedactedCredentials": "ਸੁਰੱਖਿਅਤ ਕੀਤਾ ਉਪਭੋਗਤਾ ਨਾਮ ਅਤੇ ਪਾਸਵਰਡ ਲੁਕਿਆ ਹੋਇਆ ਹੈ। ਇੱਥੇ ਇਸ ਪ੍ਰੌਕਸੀ ਦੀ ਜਾਂਚ ਕਰਨ ਜਾਂ ਸੁਰੱਖਿਅਤ ਕਰਨ ਲਈ ਉਹਨਾਂ ਨੂੰ ਦੁਬਾਰਾ ਦਾਖਲ ਕਰੋ।",
     "errorSocks5Hidden": "SOCKS5 ਸੰਰਚਿਤ ਹੈ ਪਰ ਲੁਕਿਆ ਹੋਇਆ ਹੈ ਕਿਉਂਕਿ NEXT_PUBLIC_ENABLE_SOCKS5_PROXY=false."
   },
   "oauthModal": {
@@ -12849,7 +13245,9 @@
     "claudeSetupTokenPlaceholder": "sk-ant-oat01-...",
     "tabPasteRefreshToken": "ਟੋਕਨ ਤਾਜ਼ਾ ਕਰੋ",
     "antigravityRefreshTokenDescription": "Antigravity ਲਈ ਆਪਣਾ Google OAuth ਰਿਫਰੈਸ਼ ਟੋਕਨ ਪੇਸਟ ਕਰੋ। OmniRoute ਸੁਰੱਖਿਅਤ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ ਇਸਨੂੰ ਪ੍ਰਮਾਣਿਤ ਅਤੇ ਐਕਸਚੇਂਜ ਕਰਦਾ ਹੈ।",
-    "antigravityRefreshTokenPlaceholder": "1//..."
+    "antigravityRefreshTokenPlaceholder": "1//...",
+    "mistralVibePasteDescription": "ਆਪਣੀ Mistral Vibe API ਕੁੰਜੀ ਨੂੰ ਪੇਸਟ ਕਰੋ (console.mistral.ai → ਕੋਡ → Vibe CLI ਤੋਂ, ਜਾਂ ~/.vibe/.env ਵਿੱਚ MISTRAL_API_KEY )। OmniRoute ਇਸਨੂੰ ਸੇਵ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ Mistral ਦੇ whoami ਐਂਡਪੁਆਇੰਟ ਦੇ ਵਿਰੁੱਧ ਪ੍ਰਮਾਣਿਤ ਕਰਦਾ ਹੈ।",
+    "mistralVibeTokenPlaceholder": "ਪੇਸਟ MISTRAL_API_KEY..."
   },
   "cursorAuthModal": {
     "title": "Cursor ਨਾਲ ਕਨੈਕਟ ਕਰੋ",
@@ -13156,6 +13554,10 @@
     "thinking": "ਚਿੰਤਨ",
     "effort": "ਯਤਨ",
     "effortDefault": "ਪੂਰਵ-ਨਿਰਧਾਰਤ",
+    "persistentMode": "ਸਥਾਈ ਮੋਡ (24 ਘੰਟੇ)",
+    "persistentModeHint": "24h ਤੱਕ ਵਿਸਤ੍ਰਿਤ ਖੁਦਮੁਖਤਿਆਰੀ ਤਰਕ; ਸਥਿਰ ਕੋਸ਼ਿਸ਼ ਨੂੰ ਅਸਮਰੱਥ ਬਣਾਉਂਦਾ ਹੈ ਅਤੇ ਵਰਤੋਂ ਨੂੰ ਵਧਾਉਂਦਾ ਹੈ।",
+    "persistentModeStatus": "ਸਥਾਈ: {status}",
+    "persistentModeCancel": "ਕਾਰਜ ਰੱਦ ਕਰੋ",
     "seedPlaceholder": "ਬੇਤਰਤੀਬ (ਖਾਲੀ ਛੱਡੋ)",
     "presetsLabel": "ਪ੍ਰੀਸੈੱਟ",
     "loadPreset": "ਪ੍ਰੀਸੈੱਟ ਲੋਡ ਕਰੋ",
@@ -13377,6 +13779,7 @@
     "filteredTotals": {
       "title": "ਸਾਰੇ ਪੰਨਿਆਂ ਵਿੱਚ ਫਿਲਟਰ ਕੀਤੇ ਕੁੱਲ",
       "entries": "{count, plural, one {# ਸਾਰੇ ਪੰਨਿਆਂ ਵਿੱਚ ਐਂਟਰੀ ਸਟੋਰ ਕੀਤੀ} other {# ਸਾਰੇ ਪੰਨਿਆਂ ਵਿੱਚ ਇੰਦਰਾਜ਼ਾਂ ਨੂੰ ਸਟੋਰ ਕੀਤਾ}}",
+      "retention": "{days, plural, one {# ਦਿਨ} other {# ਦਿਨ}} ਤੱਕ ਲਈ ਬੇਨਤੀਆਂ ਰੱਖੀਆਂ ਜਾਂਦੀਆਂ ਹਨ। ਦੂਜੇ ਪੰਨਿਆਂ 'ਤੇ ਵਰਤੋਂ ਅਤੇ ਲਾਗਤ ਦੇ ਕੁੱਲ ਵਿੱਚ ਪੁਰਾਣੇ ਸ਼ਾਮਲ ਹੋ ਸਕਦੇ ਹਨ।",
       "input": "ਇਨਪੁਟ ਟੋਕਨ",
       "output": "ਆਉਟਪੁੱਟ ਟੋਕਨ",
       "cacheRead": "ਕੈਸ਼ ਰੀਡ ਟੋਕਨ",
@@ -14217,7 +14620,7 @@
     "title": "ਗਤੀਵਿਧੀ",
     "description": "ਹਾਲੀਆ ਘਟਨਾਵਾਂ ਦੀ ਫੀਡ",
     "emptyTitle": "ਹਾਲੇ ਕੋਈ ਗਤੀਵਿਧੀ ਨਹੀਂ",
-    "emptyDescription": "ਜਦੋਂ ਤੁਸੀਂ ਪ੍ਰਦਾਤਾ ਜੋੜਦੇ ਹੋ, ਕੌਂਬੋ ਬਣਾਉਂਦੇ ਹੋ ਜਾਂ ਕੁੰਜੀਆਂ ਰੋਟੇਟ ਕਰਦੇ ਹੋ, ਤਾਂ ਘਟਨਾਵਾਂ ਇੱਥੇ ਦਿਖਾਈ ਦੇਣਗੀਆਂ।",
+    "emptyDescription": "ਜਦੋਂ ਤੁਸੀਂ ਪ੍ਰਦਾਤਾ ਜੋੜਦੇ ਹੋ ਜਾਂ ਕੁੰਜੀਆਂ ਘੁੰਮਾਉਂਦੇ ਹੋ, ਤਾਂ ਇਵੈਂਟ ਇੱਥੇ ਦਿਖਾਈ ਦੇਣਗੇ। ਕੰਬੋ ਇਵੈਂਟਸ ਮਾਡਲ ਸਿੰਕ ਤੋਂ ਆਉਂਦੇ ਹਨ, ਜਦੋਂ ਇੱਕ ਮਾਡਲ ਕੈਟਾਲਾਗ ਛੱਡਦਾ ਹੈ।",
     "todayHeader": "ਅੱਜ",
     "yesterdayHeader": "ਕੱਲ੍ਹ",
     "filterAll": "ਸਾਰੇ",
@@ -14251,6 +14654,16 @@
       "apiKeyCreated": "{actor} ਨੇ API ਕੁੰਜੀ {target} ਬਣਾਈ",
       "apiKeyRevoked": "{actor} ਨੇ API ਕੁੰਜੀ {target} ਰੱਦ ਕੀਤੀ",
       "apiKeyRotated": "{actor} ਨੇ API ਕੁੰਜੀ {target} ਰੋਟੇਟ ਕੀਤੀ",
+      "apiKeyBanned": "{actor} API ਕੁੰਜੀ {target} ਤੇ ਪਾਬੰਦੀ ਲਗਾਈ ਹੈ",
+      "apiKeyUnbanned": "{actor} ਅਣ-ਪ੍ਰਬੰਧਿਤ API ਕੁੰਜੀ {target}",
+      "apiKeyActivated": "{actor} ਸਰਗਰਮ API ਕੁੰਜੀ {target}",
+      "apiKeyDeactivated": "{actor} ਅਕਿਰਿਆਸ਼ੀਲ API ਕੁੰਜੀ {target}",
+      "apiKeyScopesGranted": "{actor} API ਕੁੰਜੀ {target} ਨੂੰ ਪ੍ਰਬੰਧਨ ਦਾ ਸਕੋਪ ਦਿੱਤਾ ਹੈ",
+      "apiKeyScopesRevoked": "{actor} API ਕੁੰਜੀ {target} ਤੋਂ ਪ੍ਰਬੰਧਨ ਸਕੋਪ ਨੂੰ ਹਟਾ ਦਿੱਤਾ ਹੈ",
+      "apiKeyScopesUpdated": "{actor} API ਕੁੰਜੀ {target} ਦੇ ਸਕੋਪ ਨੂੰ ਬਦਲ ਦਿੱਤਾ ਹੈ",
+      "apiKeyDeleted": "{actor} API ਕੁੰਜੀ {target} ਮਿਟਾਇਆ",
+      "comboStaleModelPruned": "{actor} ਇੱਕ ਮਾਡਲ ਨੂੰ ਹਟਾ ਦਿੱਤਾ ਜਿਸਨੇ ਕੈਟਾਲਾਗ ਨੂੰ ਕੰਬੋ {target} ਤੋਂ ਛੱਡ ਦਿੱਤਾ",
+      "comboStaleModelsFlagged": "{actor} {target} ਕੈਟਾਲਾਗ ਨੂੰ ਛੱਡਣ ਵਾਲੇ ਮਾਡਲਾਂ ਦੀ ਵਰਤੋਂ ਕਰਦੇ ਹੋਏ ਕੰਬੋਜ਼ ਨੂੰ ਫਲੈਗ ਕੀਤਾ",
       "budgetThreshold": "{target} ਲਈ ਬਜਟ ਸੀਮਾ ਪੂਰੀ ਹੋ ਗਈ",
       "settingUpdated": "{actor} ਨੇ ਸੈਟਿੰਗ {target} ਅੱਪਡੇਟ ਕੀਤੀ",
       "authLogin": "{actor} ਨੇ ਸਾਈਨ ਇਨ ਕੀਤਾ",
@@ -14259,6 +14672,7 @@
       "mcpToolRegistered": "MCP ਟੂਲ {target} ਰਜਿਸਟਰ ਕੀਤਾ ਗਿਆ",
       "webhookCreated": "{actor} ਨੇ ਵੈੱਬਹੁੱਕ {target} ਬਣਾਇਆ",
       "webhookDeleted": "{actor} ਨੇ ਵੈੱਬਹੁੱਕ {target} ਹਟਾਇਆ",
+      "webhookUpdated": "{actor} ਅੱਪਡੇਟ ਕੀਤਾ ਵੈੱਬਹੁੱਕ {target}",
       "quotaPoolCreated": "{actor} ਨੇ ਕੋਟਾ ਪੂਲ {target} ਬਣਾਇਆ",
       "quotaPoolUpdated": "{actor} ਨੇ ਕੋਟਾ ਪੂਲ {target} ਅੱਪਡੇਟ ਕੀਤਾ",
       "quotaPoolDeleted": "{actor} ਨੇ ਕੋਟਾ ਪੂਲ {target} ਹਟਾਇਆ",
@@ -14277,6 +14691,7 @@
       "providerCredentialsBulkCreated": "{actor} ਨੇ ਵੱਡੀ ਗਿਣਤੀ ਵਿੱਚ ਕ੍ਰੈਡੈਂਸ਼ੀਅਲ ਬਣਾਏ",
       "providerCredentialsBulkImported": "{actor} ਨੇ ਵੱਡੀ ਗਿਣਤੀ ਵਿੱਚ ਕ੍ਰੈਡੈਂਸ਼ੀਅਲ ਇੰਪੋਰਟ ਕੀਤੇ",
       "providerCredentialsImported": "{actor} ਨੇ ਕ੍ਰੈਡੈਂਸ਼ੀਅਲ ਇੰਪੋਰਟ ਕੀਤੇ",
+      "providerCredentialsExported": "{actor} ਨਿਰਯਾਤ ਪ੍ਰਦਾਤਾ ਪ੍ਰਮਾਣ ਪੱਤਰ",
       "providerSsrfBlocked": "{target} ਲਈ SSRF ਕੋਸ਼ਿਸ਼ ਬਲੌਕ ਕੀਤੀ ਗਈ",
       "authLoginSuccess": "{actor} ਨੇ ਸਾਈਨ ਇਨ ਕੀਤਾ",
       "authLoginError": "{actor} ਲਈ ਲੌਗਇਨ ਗਲਤੀ",
@@ -14885,7 +15300,7 @@
       },
       "omni-mcp": {
         "name": "MCP ਸਰਵਰ",
-        "description": "OmniRoute MCP ਸਰਵਰ (110 ਟੂਲ, 3 ਟ੍ਰਾਂਸਪੋਰਟ: SSE/stdio/HTTP) ਨਾਲ ਕਨੈਕਟ ਕਰੋ। ਇਹ 33 ਅਨੁਮਤੀ ਸਕੋਪਾਂ ਵਿੱਚ ਰੂਟਿੰਗ, ਕੈਸ਼, ਕੰਪ੍ਰੈਸ਼ਨ, ਮੈਮੋਰੀ, ਹੁਨਰ, ਪ੍ਰਦਾਤਾ ਅਤੇ ਆਡਿਟ ਟੂਲਾਂ ਨੂੰ ਕਵਰ ਕਰਦਾ ਹੈ।"
+        "description": "OmniRoute MCP ਸਰਵਰ (129 ਟੂਲ, 3 ਟ੍ਰਾਂਸਪੋਰਟ: SSE/stdio/HTTP) ਨਾਲ ਜੁੜੋ। 34 ਅਨੁਮਤੀ ਸਕੋਪਾਂ ਵਿੱਚ ਰੂਟਿੰਗ, ਕੈਸ਼, ਕੰਪਰੈਸ਼ਨ, ਮੈਮੋਰੀ, ਹੁਨਰ, ਪ੍ਰਦਾਤਾ, ਅਤੇ ਆਡਿਟ ਟੂਲਸ ਨੂੰ ਕਵਰ ਕਰਦਾ ਹੈ।"
       },
       "omni-agents-a2a": {
         "name": "ਏਜੰਟ ਅਤੇ A2A ਪ੍ਰੋਟੋਕੋਲ",
@@ -15750,9 +16165,21 @@
         "label": "ਬੈਚ ਅਤੇ ਫ਼ਾਈਲ ਆਟੋ-ਕਲੀਨਅੱਪ",
         "description": "ਸਵੈਚਲਿਤ ਕਲੀਨਅੱਪ ਸਵੀਪ ਨੂੰ OMNIROUTE_BATCH_RETENTION_DAYS ਤੋਂ ਪੁਰਾਣੀਆਂ ਟਰਮੀਨਲ (completed/failed/cancelled/expired) Batch API ਜੌਬਾਂ ਨੂੰ ਉਹਨਾਂ ਦੇ ਪ੍ਰਤੀ-ਲਾਈਨ ਚੈੱਕਪੁਆਇੰਟਾਂ ਸਮੇਤ ਮਿਟਾਉਣ ਦਿਓ, ਅਤੇ ਅੱਪਲੋਡ ਕੀਤੀਆਂ ਫ਼ਾਈਲਾਂ ਦੀ ਆਪਣੀ expires_at ਲੰਘਣ ਤੋਂ ਬਾਅਦ ਉਹਨਾਂ ਦੀ BLOB ਸਮੱਗਰੀ ਨੂੰ ਸਾਫ਼ ਕਰਨ ਦਿਓ। ਪੂਰਵ-ਨਿਰਧਾਰਿਤ ਤੌਰ 'ਤੇ ਬੰਦ: ਹਰ ਮੌਜੂਦਾ ਇੰਸਟਾਲ ਇਸ ਡੇਟਾ ਨੂੰ ਪਹਿਲਾਂ ਵਾਂਗ ਹੀ ਰੱਖਦਾ ਹੈ ਜਦੋਂ ਤੱਕ ਕੋਈ ਆਪਰੇਟਰ ਇਸਨੂੰ ਚੁਣ ਨਹੀਂ ਲੈਂਦਾ। ਆਪਰੇਟਰ ਦੁਆਰਾ ਸ਼ੁਰੂ ਕੀਤਾ ਗਿਆ DELETE /api/v1/batches/delete-completed ਰੂਟ ਕਿਸੇ ਵੀ ਤਰ੍ਹਾਂ ਪ੍ਰਭਾਵਿਤ ਨਹੀਂ ਹੁੰਦਾ -- ਇਹ ਇੱਕ ਵੱਖਰਾ, ਬਿਨਾਂ ਸ਼ਰਤ ਜਨਤਕ API ਇਕਰਾਰਨਾਮਾ ਹੈ।"
       },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "ਐਂਟੀਗ੍ਰੈਵਿਟੀ OAuth PKCE",
+        "description": "ਐਂਟੀਗਰੈਵਿਟੀ ਅਤੇ ਐਜੀ ਬ੍ਰਾਊਜ਼ਰ ਸਾਈਨ-ਇਨ ਵਿੱਚ ਇੱਕ PKCE (S256) ਕੋਡ ਚੈਲੇਂਜ ਭੇਜੋ, ਅਤੇ ਟੋਕਨ ਬੇਨਤੀ ਵਿੱਚ ਮੇਲ ਖਾਂਦੇ ਕੋਡ ਵੈਰੀਫਾਇਰ ਨੂੰ ਭੇਜੋ। ਪੂਰਵ-ਨਿਰਧਾਰਤ ਤੌਰ 'ਤੇ ਬੰਦ: ਸਾਈਨ-ਇਨ ਬਿਲਕੁਲ ਪਹਿਲਾਂ ਵਾਂਗ ਕੋਈ ਚੁਣੌਤੀ ਨਹੀਂ ਭੇਜਦਾ ਅਤੇ ਕੋਈ ਤਸਦੀਕਕਰਤਾ ਨਹੀਂ ਭੇਜਦਾ, ਕਿਉਂਕਿ ਇੱਕ ਪਹਿਲਾਂ ਸਾਈਨ-ਇਨ ਜਿਸ ਨੇ PKCE ਓਪਨਿਡ ਸਕੋਪ ਨਾਲ ਜੋੜਿਆ, ਡੈਸਕਟੌਪ ਕਲਾਇੰਟ ਲਈ Google ਸਹਿਮਤੀ ਸਕ੍ਰੀਨ ਨੂੰ ਰੋਕ ਦਿੱਤਾ। ਮੌਜੂਦਾ ਸਕੋਪਾਂ ਨਾਲ PKCE ਕੋਸ਼ਿਸ਼ ਕਰਨ ਲਈ ਇਸਨੂੰ ਚਾਲੂ ਕਰੋ; ਜੇਕਰ ਸਹਿਮਤੀ ਸਕ੍ਰੀਨ ਰੁਕ ਜਾਂਦੀ ਹੈ, ਤਾਂ ਇਸਨੂੰ ਦੁਬਾਰਾ ਬੰਦ ਕਰੋ।"
+      },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Antigravity ਖਾਤਾ ਲੀਜ਼",
         "description": "ਚੁਣੇ ਗਏ Antigravity ਖਾਤੇ ਨੂੰ ਉਸ ਬੇਨਤੀ ਦੇ ਸਟ੍ਰੀਮਿੰਗ ਜੀਵਨ-ਚੱਕਰ ਲਈ ਰਾਖਵਾਂ ਕਰੋ ਜਿਸਨੇ ਇਸਨੂੰ ਚੁਣਿਆ ਹੈ, ਤਾਂ ਜੋ ਕੋਈ ਸਮਕਾਲੀ ਰੀਟ੍ਰਾਈ ਜਾਂ ਕ੍ਰੈਡੈਂਸ਼ੀਅਲ ਹੈਂਡਆਫ ਪਹਿਲਾਂ ਤੋਂ ਹੀ ਜਾਰੀ ਸਟ੍ਰੀਮ ਲਈ ਵਚਨਬੱਧ ਖਾਤੇ ਨੂੰ ਦੁਬਾਰਾ ਨਾ ਚੁਣ ਸਕੇ। ਰਿਜ਼ਰਵੇਸ਼ਨ ਦਾ ਦਾਇਰਾ (connection, callable upstream model) ਤੱਕ ਸੀਮਿਤ ਹੈ, ਇਸ ਲਈ ਇੱਕ ਖਾਤਾ ਅਜੇ ਵੀ ਇੱਕੋ ਸਮੇਂ ਦੋ ਵੱਖ-ਵੱਖ ਮਾਡਲਾਂ ਨੂੰ ਸੇਵਾ ਦੇ ਸਕਦਾ ਹੈ। ਜਦੋਂ ਉਸ ਮਾਡਲ ਲਈ ਹਰੇਕ ਯੋਗ ਖਾਤਾ ਪਹਿਲਾਂ ਹੀ ਲੀਜ਼ 'ਤੇ ਹੁੰਦਾ ਹੈ, ਤਾਂ ਬੇਨਤੀ ਕਿਸੇ ਵਿਅਸਤ ਖਾਤੇ 'ਤੇ ਭਾਰ ਪਾਉਣ ਦੀ ਬਜਾਏ ਇੱਕ ਸੀਮਤ Retry-After ਦੇ ਨਾਲ ਇੱਕ ਢਾਂਚਾਗਤ 503 POOL_BUSY ਵਾਪਸ ਕਰਦੀ ਹੈ। ਪੂਰਵ-ਨਿਰਧਾਰਿਤ ਤੌਰ 'ਤੇ ਬੰਦ: ਖਾਤੇ ਦੀ ਚੋਣ ਪਹਿਲਾਂ ਵਾਂਗ ਹੀ ਰਹਿੰਦੀ ਹੈ, ਅਤੇ ਕੋਈ ਰਿਜ਼ਰਵੇਸ਼ਨ ਨਹੀਂ ਕੀਤੀ ਜਾਂਦੀ।"
+      },
+      "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
+        "label": "ਐਂਟੀਗਰੈਵਿਟੀ ਪਰਿਵਾਰਕ ਕੋਟਾ ਸਲਾਹਕਾਰ",
+        "description": "ਬੇਨਤੀ ਕੀਤੇ ਮਾਡਲ ਦੇ ਕੋਟੇ ਤੱਕ ਆਟੋਮੈਟਿਕ ਐਂਟੀਗਰੇਵਿਟੀ ਖਾਤਾ ਬੇਦਖਲੀ ਨੂੰ ਸੀਮਤ ਕਰੋ। ਪਰਿਵਾਰਕ ਸੈਸ਼ਨ ਅਤੇ ਹਫ਼ਤਾਵਾਰੀ ਕੁੱਲ ਸਲਾਹਕਾਰ ਬਣ ਜਾਂਦੇ ਹਨ, ਅਤੇ ਅੱਪਸਟ੍ਰੀਮ 429 ਜਵਾਬ ਅਜੇ ਵੀ ਠੰਢੇ ਹੋਣ ਨੂੰ ਟਰਿੱਗਰ ਕਰਦੇ ਹਨ। ਮੂਲ ਰੂਪ ਵਿੱਚ ਬੰਦ। ਅਯੋਗ ਹੋਣ 'ਤੇ, ਇੱਕ ਥੱਕੀ ਹੋਈ ਪਰਿਵਾਰਕ ਵਿੰਡੋ ਖਾਤੇ ਨੂੰ ਬਾਹਰ ਕੱਢ ਸਕਦੀ ਹੈ।"
+      },
+      "ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED": {
+        "label": "ਐਂਟੀਗਰੈਵਿਟੀ ਸਮਰੱਥਾ ਖਾਤਾ ਫੇਲਓਵਰ",
+        "description": "ਜਦੋਂ Google 503 MODEL_CAPACITY_EXHAUSTED ਦੇ ਨਾਲ ਇੱਕ ਐਂਟੀਗਰੇਵਿਟੀ ਬੇਨਤੀ ਦਾ ਜਵਾਬ ਦਿੰਦਾ ਹੈ ਅਤੇ ਇੱਕ ਹੋਰ ਯੋਗ ਐਂਟੀਗਰੇਵਿਟੀ ਖਾਤਾ ਇਸਨੂੰ ਲੈ ਸਕਦਾ ਹੈ, ਉਸੇ ਖਾਤੇ 'ਤੇ Google ਦੀ ਮੁੜ ਕੋਸ਼ਿਸ਼ ਵਿੱਚ ਦੇਰੀ ਦੀ ਉਡੀਕ ਕਰਨ ਦੀ ਬਜਾਏ ਬੇਨਤੀ ਨੂੰ ਉਸੇ ਖਾਤੇ ਵਿੱਚ ਭੇਜੋ। ਪੂਰਵ-ਨਿਰਧਾਰਤ ਤੌਰ 'ਤੇ ਬੰਦ: ਬੇਨਤੀ ਉਸੇ ਖਾਤੇ 'ਤੇ ਉਡੀਕ ਕਰਦੀ ਹੈ ਅਤੇ ਮੁੜ ਕੋਸ਼ਿਸ਼ ਕਰਦੀ ਹੈ, ਪਹਿਲਾਂ ਵਾਂਗ।"
       },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "ਪੁਰਾਣੇ ਕੰਬੋ ਸਟੈੱਪਾਂ ਦੀ ਸਵੈ-ਛਾਂਟੀ",
@@ -15764,7 +16191,7 @@
       },
       "KIRO_TOOL_CALL_REPAIR_ENABLED": {
         "label": "Kiro Tool Call ਰਿਪੇਅਰ",
-        "description": "ਜਦੋਂ ਕੋਈ ਸਟ੍ਰੀਮਿੰਗ Kiro ਜਵਾਬ ਕਿਸੇ ਵੀ ਦਿਖਣਯੋਗ ਆਉਟਪੁੱਟ ਤੋਂ ਪਹਿਲਾਂ ਇੱਕ ਖ਼ਰਾਬ tool_call ਰੈਪਰ (ਗੁੰਮ input.name ਜਾਂ input.arguments) ਛੱਡਦਾ ਹੈ, ਤਾਂ ਇਸਨੂੰ ਦਬਾਓ ਅਤੇ invalid_kiro_tool_call ਨਾਲ ਟਰਨ ਨੂੰ ਖ਼ਤਮ ਕਰਨ ਦੀ ਬਜਾਏ ਸੁਧਾਰਾਤਮਕ ਹਦਾਇਤ ਨਾਲ ਬੇਨਤੀ ਨੂੰ ਇੱਕ ਵਾਰ ਮੁੜ-ਭੇਜੋ। ਮੁੜ-ਕੋਸ਼ਿਸ਼ ਕਰਨ 'ਤੇ ਇੱਕ ਵਾਧੂ Kiro ਬੇਨਤੀ ਲੱਗਦੀ ਹੈ; ਦੂਜੀ ਅਸਫਲਤਾ ਟਰਨ ਨੂੰ kiro_tool_call_repair_retry_failed ਨਾਲ ਖ਼ਤਮ ਕਰਦੀ ਹੈ। ਮੂਲ ਰੂਪ ਵਿੱਚ ਚਾਲੂ ਹੈ। ਪਹਿਲੇ ਖ਼ਰਾਬ ਰੈਪਰ 'ਤੇ ਟਰਨ ਨੂੰ ਅਸਫਲ ਕਰਨ ਲਈ false 'ਤੇ ਸੈੱਟ ਕਰੋ।"
+        "description": "ਇੱਕ ਖਰਾਬ Kiro tool_call ਰੈਪਰ (ਗੁੰਮ input.name ਜਾਂ input.arguments) ਦੀ ਮੁਰੰਮਤ ਕਰੋ: ਇਸਨੂੰ ਦਬਾਓ ਅਤੇ invalid_kiro_tool_call ਨਾਲ ਵਾਰੀ ਨੂੰ ਖਤਮ ਕਰਨ ਦੀ ਬਜਾਏ ਇੱਕ ਸੁਧਾਰਾਤਮਕ ਹਦਾਇਤ ਦੇ ਨਾਲ ਇੱਕ ਵਾਰ ਬੇਨਤੀ ਨੂੰ ਦੁਬਾਰਾ ਭੇਜੋ। ਕਿਸੇ ਵੀ ਟੈਕਸਟ, ਤਰਕ ਜਾਂ ਟੂਲ ਕਾਲ ਦੇ ਗਾਹਕ ਤੱਕ ਪਹੁੰਚਣ ਤੋਂ ਪਹਿਲਾਂ ਹੀ ਇੱਕ ਸਟ੍ਰੀਮਿੰਗ ਜਵਾਬ ਦੀ ਮੁਰੰਮਤ ਕੀਤੀ ਜਾਂਦੀ ਹੈ। ਇੱਕ ਗੈਰ-ਸਟ੍ਰੀਮਿੰਗ ਜਵਾਬ ਹਰ ਕੋਸ਼ਿਸ਼ ਨੂੰ ਪੂਰੀ ਤਰ੍ਹਾਂ ਰੋਕਦਾ ਹੈ, ਇਸਲਈ ਟੈਕਸਟ ਦੇ ਬਾਅਦ ਵੀ ਇਸਦੀ ਮੁਰੰਮਤ ਕੀਤੀ ਜਾਂਦੀ ਹੈ। ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰਨ ਲਈ ਇੱਕ ਵਾਧੂ Kiro ਬੇਨਤੀ ਦਾ ਖਰਚਾ ਆਉਂਦਾ ਹੈ; ਦੂਜੀ ਅਸਫਲਤਾ kiro_tool_call_repair_retry_failed ਨਾਲ ਮੋੜ ਨੂੰ ਖਤਮ ਕਰਦੀ ਹੈ। ਮੂਲ ਰੂਪ ਵਿੱਚ ਚਾਲੂ। ਪਹਿਲੇ ਖਰਾਬ ਰੈਪਰ 'ਤੇ ਮੋੜ ਨੂੰ ਅਸਫਲ ਕਰਨ ਲਈ false ਤੇ ਸੈੱਟ ਕਰੋ।"
       },
       "MODELS_DEV_EFFORT_TIERS_ENABLED": {
         "label": "models.dev Effort ਟੀਅਰਜ਼",
@@ -15789,6 +16216,10 @@
       "CATALOG_MIRROR_REFINEMENTS_ENABLED": {
         "label": "ਕੈਟਾਲਾਗ ਮਿਰਰ ਸੁਧਾਰ",
         "description": "/v1/models 'ਤੇ claude/ ਖੋਜ ਅਤੇ functional-gateway ਮਿਰਰਾਂ ਨੂੰ ਸੁਧਾਰੋ। ਮੂਲ ਰੂਪ ਵਿੱਚ ਬੰਦ: ਦੋਵੇਂ ਮਿਰਰ ਪਾਸ ਪਹਿਲਾਂ ਵਾਂਗ ਹੀ ਕੰਮ ਕਰਦੇ ਹਨ। ਚਾਲੂ: claude/ ਖੋਜ ਮਿਰਰ ਸੂਚੀਬੱਧ reasoning-effort ਰੂਪਾਂਤਰਾਂ (-low/-medium/-high/-xhigh) ਨੂੰ ਵੀ ਕਵਰ ਕਰਦੇ ਹਨ, ਅਜਿਹੀਆਂ ਬਿਲਟ-ਇਨ auto/* ids ਨੂੰ ਛੱਡ ਦਿੰਦੇ ਹਨ ਜਿਨ੍ਹਾਂ ਨੂੰ ਬੇਨਤੀ ਮਾਰਗ ਲਾਗੂ ਨਹੀਂ ਕਰ ਸਕਦਾ ਹੈ ਅਤੇ ਪਹਿਲਾਂ ਤੋਂ ਸੂਚੀਬੱਧ ਉਪਨਾਮ ਨੂੰ ਛੱਡ ਦਿੰਦੇ ਹਨ; functional-gateway ਮਿਰਰ ਕੰਬੋਜ਼ ਅਤੇ OmniRoute-ਸੰਸਲੇਸ਼ਿਤ ids (claude/, no-think/) ਨੂੰ ਛੱਡ ਦਿੰਦੇ ਹਨ, owned_by ਤੋਂ ਮਾਲਕ ਲੈਂਦੇ ਹਨ, ਮਾਲਕ ਨੂੰ ਕਦੇ ਵੀ ਇਸਦੇ ਆਪਣੇ ਗੇਟਵੇ ਵਜੋਂ ਨਹੀਂ ਵਰਤਦੇ, blockedProviders ਵਿੱਚ ਅਸਮਰੱਥ ਕੀਤੇ ਗੇਟਵੇਆਂ ਅਤੇ ਗੇਟਵੇ ਦੇ ਅਧਿਕਾਰਤ ਲਾਈਵ ਕੈਟਾਲਾਗ ਤੋਂ ਬਾਹਰਲੇ ਮਾਡਲਾਂ ਨੂੰ ਛੱਡ ਦਿੰਦੇ ਹਨ।"
+      },
+      "MINIMAX_M31_FORCE_ADAPTIVE_THINKING": {
+        "label": "MiniMax M3.1 ਫਲੈਸ਼ ਫੋਰਸਡ ਅਡੈਪਟਿਵ ਥਿੰਕਿੰਗ",
+        "description": "MiniMax-M3.1-ਫਲੈਸ਼ ਬੇਨਤੀਆਂ ਲਈ, ਮਾਡਲ ਦੀ ਅਨੁਕੂਲ-ਸਿਰਫ ਸੋਚ ਨੂੰ ਲਾਗੂ ਕਰੋ: ਸੋਚ ਨੂੰ ਛੱਡੋ। \"ਅਯੋਗ\" ਨੂੰ ਛੱਡੋ ਤਾਂ ਕਿ ਮਾਡਲ ਦਾ ਅਨੁਕੂਲਿਤ ਡਿਫੌਲਟ ਲਾਗੂ ਹੋਵੇ, \"ਯੋਗ\" ਨੂੰ \"ਅਡੈਪਟਿਵ\" ਵਿੱਚ ਦੁਬਾਰਾ ਲਿਖੋ, ਬਜਟ_ਟੋਕਨ ਅਤੇ ਅਧਿਕਤਮ_ਟੋਕਨਾਂ ਨੂੰ ਸੋਚਣ ਤੋਂ ਹਟਾਓ, ਅਤੇ ਤਰਕਸ਼ੀਲਤਾ ਜਾਂ ਘੱਟ ਤੋਂ ਘੱਟ ਕੋਸ਼ਿਸ਼ ਕਰੋ। ਬੇਨਤੀ ਫਿਰ ਤਰਕ ਪੈਦਾ ਕਰਦੀ ਹੈ ਭਾਵੇਂ ਕਲਾਇੰਟ ਨੇ ਕੁਝ ਨਹੀਂ ਮੰਗਿਆ, ਜੋ ਆਉਟਪੁੱਟ ਟੋਕਨ, ਲੇਟੈਂਸੀ ਅਤੇ ਲਾਗਤ ਜੋੜਦਾ ਹੈ। ਡਿਫੌਲਟ ਰੂਪ ਵਿੱਚ ਬੰਦ: ਬੇਨਤੀ ਕਲਾਇੰਟ ਦੁਆਰਾ ਭੇਜੀ ਗਈ ਸੋਚ ਅਤੇ ਤਰਕ_ਯਤਨ ਨਾਲ MiniMax ਤੱਕ ਪਹੁੰਚਦੀ ਹੈ (ਅਲਟਰਾ ਅਜੇ ਵੀ ਕਿਸੇ ਵੀ ਤਰੀਕੇ ਨਾਲ ਵੱਧ ਤੋਂ ਵੱਧ ਕਲੈਂਪ ਕੀਤਾ ਗਿਆ ਹੈ)।"
       },
       "PROXY_HEALTH_BLOCKED_RESETS_STREAK": {
         "label": "ਪ੍ਰੌਕਸੀ ਹੈਲਥ: ਅਸਵੀਕਾਰਤਾ ਅਸਫਲਤਾ ਸਿਲਸਿਲੇ ਨੂੰ ਰੀਸੈੱਟ ਕਰਦੀ ਹੈ",
@@ -15822,9 +16253,45 @@
         "label": "ਆਟੋ-ਕੰਬੋ: ਕੀਲੈੱਸ ਟ੍ਰਾਂਸਪੋਰਟ ਗੇਟ",
         "description": "ਸਥਾਨਕ ਬ੍ਰਾਊਜ਼ਰ (browserBacked) ਜਾਂ ਸਥਾਨਕ ਇੰਸਟਾਲ ਕੀਤੇ CLI (isLocalCli) ਦੀ ਲੋੜ ਵਾਲੇ ਕੀਲੈੱਸ (no-auth) ਪ੍ਰੋਵਾਈਡਰਾਂ ਨੂੰ auto/* ਕੈਂਡੀਡੇਟ ਪੂਲ ਤੋਂ ਬਾਹਰ ਰੱਖੋ, ਤਾਂ ਜੋ ਰੁਕਿਆ ਮੈਂਬਰ ਕਿਸੇ auto ਬੇਨਤੀ ਨੂੰ per-target timeout (#17036) ਤੱਕ ਰੁਕਣਾ ਨਾ ਪਾਵੇ। ਮੂਲ ਰੂਪ ਵਿੱਚ ਬੰਦ: emulated tool calling ਵਾਲੇ ਹਰ no-auth ਪ੍ਰੋਵਾਈਡਰ ਪੂਲ ਵਿੱਚ ਪਿਤਰਾ ਵਾਂਗ ਸਹੀ ਤਰੀਕੇ ਨਾਲ ਰਹਿੰਦਾ ਹੈ। ਸਿੱਧੇ '<alias>'/'<model>' ਕਾਲ ਦੋਵੇਂ ਤਰੀਕਿਆਂ ਨਾਲ ਕੰਮ ਕਰਦੇ ਹਨ।"
       },
+      "UPSTREAM_RESET_LOCKOUT_GUARD_ENABLED": {
+        "label": "ਸਫਲਤਾ ਤੋਂ ਬਾਅਦ ਅੱਪਸਟ੍ਰੀਮ-ਰੀਸੈਟ ਲਾਕਆਉਟਸ ਰੱਖੋ",
+        "description": "ਇੱਕ ਸਫਲ ਚੈਟ ਜਵਾਬ 'ਤੇ, ਘੋਸ਼ਿਤ ਤਤਕਾਲ ਤੱਕ ਮਾਡਲ ਲਾਕਆਉਟਸ ਨੂੰ ਰੱਖੋ ਜਿਨ੍ਹਾਂ ਦਾ ਕੂਲਡਾਉਨ ਇੱਕ ਪ੍ਰਮਾਣਿਤ ਅੱਪਸਟ੍ਰੀਮ ਰੀਸੈਟ ਸੀ (ਮੁੜ ਕੋਸ਼ਿਸ਼-ਬਾਅਦ, X-RateLimit-Reset ਜਾਂ RetryInfo) ਸੀ, ਅਤੇ ਅੰਦਰੂਨੀ ਲਾਈਵ-ਟੈਸਟ ਪੜਤਾਲਾਂ ਨੂੰ ਕੋਈ ਲਾਕਆਉਟ ਸਾਫ਼ ਨਹੀਂ ਹੋਣ ਦਿਓ ਅਤੇ ਨਾ ਹੀ ਕੋਟਾ ਸਿਹਤਮੰਦ ਹੋਣ ਦਿਓ। ਪੂਰਵ-ਨਿਰਧਾਰਤ ਤੌਰ 'ਤੇ ਬੰਦ: ਹਰ ਸਫਲਤਾ ਮਾਡਲ ਲਾਕਆਊਟ ਨੂੰ ਸਾਫ਼ ਕਰਦੀ ਹੈ ਅਤੇ ਕੋਟੇ ਨੂੰ ਪਹਿਲਾਂ ਵਾਂਗ, ਸਿਹਤਮੰਦ ਚਿੰਨ੍ਹਿਤ ਕਰਦੀ ਹੈ।"
+      },
+      "RESPONSES_FAIL_ON_ABORT_FINISH": {
+        "label": "ਜਵਾਬ: ਅਸਫਲ ਹੋ ਜਾਂਦਾ ਹੈ ਜੋ ਅਧੂਰਾ ਛੱਡਣ ਦੇ ਕਾਰਨ ਨਾਲ ਖਤਮ ਹੁੰਦਾ ਹੈ",
+        "description": "Responses.failed (502 upstream_aborted) ਦੇ ਨਾਲ ਇੱਕ ਜਵਾਬ ਸਟ੍ਰੀਮ ਨੂੰ ਸਮਾਪਤ ਕਰੋ ਜਦੋਂ ਅੱਪਸਟਰੀਮ ਮੋੜ ਅਧੂਰਾ ਪਾਠ (#22154) ਦੇ ਨਾਲ ਜਵਾਬ ਦੀ ਬਜਾਏ, Gemini FINISH_REASON_UNSPECIFIED ਜਾਂ OTHER ਵਰਗੇ ਅਯੋਗ ਸਮਾਪਤੀ ਕਾਰਨ ਨਾਲ ਖਤਮ ਹੁੰਦਾ ਹੈ। ਇੱਕ ਗਾਹਕ ਉਹਨਾਂ ਮੋੜਾਂ ਨੂੰ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰ ਸਕਦਾ ਹੈ। ਪੂਰਵ-ਨਿਰਧਾਰਤ ਤੌਰ 'ਤੇ ਬੰਦ: ਅਜਿਹੇ ਮੋੜ ਅਜੇ ਵੀ ਪਹਿਲਾਂ ਵਾਂਗ ਹੀ ਖਤਮ ਹੁੰਦੇ ਹਨ।"
+      },
+      "CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN": {
+        "label": "Codex ਐਪ ਸਰਵਰ ਰੀਸੈਟ ਕੂਲਡਾਊਨ ਰਿਲੀਜ਼ ਕਰਦਾ ਹੈ",
+        "description": "ਇੱਕ ਪੁਸ਼ਟੀ ਕੀਤੇ Codex ਐਪ ਸਰਵਰ ਰੀਸੈਟ-ਕ੍ਰੈਡਿਟ ਰੀਡੈਮਪਸ਼ਨ ਨੂੰ ਕਨੈਕਸ਼ਨ ਦੇ ਸਥਾਨਕ Codex ਕੋਟਾ ਕੂਲਡਾਉਨ ਅਤੇ ਇਸਦੇ ਕੋਟਾ-ਪਰਿਵਾਰਕ ਮਾਡਲ ਲਾਕ ਨੂੰ ਜਲਦੀ ਸਾਫ਼ ਕਰਨ ਦਿਓ, ਇੱਕ ਵਾਰ ਜਦੋਂ ਉਸੇ ਡੈਮਨ ਅਤੇ ਖਾਤੇ ਤੋਂ ਇੱਕ ਤਾਜ਼ਾ ਰੀਡਿੰਗ ਕਿਹਾ ਜਾਂਦਾ ਹੈ ਕਿ ਆਮ ਵਰਤੋਂ ਦੀ ਦੁਬਾਰਾ ਇਜਾਜ਼ਤ ਹੈ। ਬੰਦ: ਵਰਤੋਂ ਡਿਸਪਲੇਅ ਅਤੇ ਰੀਡੈਂਪਸ਼ਨ ਅਜੇ ਵੀ ਕੰਮ ਕਰਦੇ ਹਨ, ਅਤੇ ਕੂਲਡਡਾਊਨ ਆਪਣੇ ਆਪ ਖਤਮ ਹੋ ਜਾਂਦਾ ਹੈ।"
+      },
+      "GEMINI_WEB_STRICT_TOOL_BINDING": {
+        "label": "Gemini ਵੈੱਬ ਸਖਤ ਟੂਲ ਬਾਈਡਿੰਗ",
+        "description": "ਜੈਮਿਨੀ ਵੈੱਬ ਟੂਲ ਕਾਲ ਨੂੰ ਸਿਰਫ਼ ਆਪਣੀ ਲਾਈਨ 'ਤੇ ਇੱਕ ਟੂਲ ਲਿਫ਼ਾਫ਼ੇ ਦੇ ਤੌਰ 'ਤੇ ਸਵੀਕਾਰ ਕਰੋ, ਕੋਡ ਬਲਾਕਾਂ ਦੇ ਬਾਹਰ, ਮੌਜੂਦਾ ਵਾਰੀ ਦੀ ਬਾਈਡਿੰਗ ਨੂੰ ਲੈ ਕੇ, ਇੱਕ ਬੇਨਤੀ ਕੀਤੇ ਟੂਲ ਦਾ ਨਾਮ ਦੇਣਾ, ਅਤੇ ਟੂਲ ਦੀ ਘੋਸ਼ਿਤ JSON ਸਕੀਮਾ ਨੂੰ ਪਾਸ ਕਰਨ ਵਾਲੀਆਂ ਦਲੀਲਾਂ ਦੇ ਨਾਲ। ਹੋਰ ਕੁਝ ਵੀ ਸਾਦੇ ਪਾਠ ਦੇ ਰੂਪ ਵਿੱਚ ਵਾਪਸ ਕੀਤਾ ਜਾਂਦਾ ਹੈ। ਬੰਦ: ਪਿਛਲਾ ਟੂਲ-ਕਾਲ ਪਾਰਸਰ ਵਰਤਿਆ ਜਾਂਦਾ ਹੈ। ਕਾਲ ਆਈਡੀ ਅਤੇ ਟੈਕਸਟ ਫਿਕਸ ਕਿਸੇ ਵੀ ਤਰੀਕੇ ਨਾਲ ਲਾਗੂ ਹੁੰਦੇ ਹਨ।"
+      },
+      "SYNTX_STRICT_EOF": {
+        "label": "SYNTX: ਅੰਤਮ ਫਰੇਮ ਤੋਂ ਪਹਿਲਾਂ ਕੱਟੇ ਗਏ ਫੇਲ ਜਵਾਬ",
+        "description": "ਇੱਕ SYNTX ਜਵਾਬ ਨੂੰ ਵਰਤੋ ਜੋ ਇਸਦੇ ਉਪਯੋਗ_ਫਾਈਨਲ ਜਾਂ [DONE] ਫ੍ਰੇਮ ਤੋਂ ਪਹਿਲਾਂ ਇੱਕ ਅਸਫਲ ਅੱਪਸਟ੍ਰੀਮ ਰੀਡ ਦੇ ਤੌਰ ਤੇ ਖਤਮ ਹੁੰਦਾ ਹੈ: ਇੱਕ ਗੈਰ-ਸਟ੍ਰੀਮ ਬੇਨਤੀ ਜਵਾਬ 502 ਅਤੇ ਇੱਕ ਸਟ੍ਰੀਮ ਬੇਨਤੀ ਗਲਤੀਆਂ, ਇਸਲਈ ਇੱਕ ਡ੍ਰੌਪ ਕੀਤੇ ਕੁਨੈਕਸ਼ਨ ਨੂੰ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕੀਤਾ ਜਾ ਸਕਦਾ ਹੈ ਜਾਂ ਅਗਲੇ ਕੰਬੋ ਟੀਚੇ (#22162) 'ਤੇ ਆ ਸਕਦਾ ਹੈ। ਮੂਲ ਰੂਪ ਵਿੱਚ ਬੰਦ: ਇੱਕ ਕੱਟ ਜਵਾਬ ਇੱਕ ਮੁਕੰਮਲ ਜਵਾਬ ਵਜੋਂ ਵਾਪਸ ਕੀਤਾ ਜਾਂਦਾ ਹੈ, ਪਹਿਲਾਂ ਵਾਂਗ।"
+      },
+      "TERMINAL_REASONING_RECOVERY_ENABLED": {
+        "label": "ਟਰਮੀਨਲ ਰੀਜ਼ਨਿੰਗ ਸੰਖੇਪ ਰਿਕਵਰੀ",
+        "description": "ਸਟ੍ਰੀਮ ਤਰਕ ਦੇ ਸਾਰਾਂਸ਼ ਜੋ ਪਹਿਲਾਂ ਇੱਕ OpenAI ਜਵਾਬ ਸਟ੍ਰੀਮ ਦੇ ਟਰਮੀਨਲ ਜਵਾਬ. ਮੁਕੰਮਲ ਹੋਏ ਸਨੈਪਸ਼ਾਟ ਵਿੱਚ ਦਿਖਾਈ ਦਿੰਦੇ ਹਨ, ਅਤੇ ਕਲਾਉਡ-ਫਾਰਮੈਟ ਕਲਾਇੰਟਸ 'ਤੇ ਤਰਕ ਰੱਖਦੇ ਹਨ ਜੋ ਟੂਲ ਕਾਲਾਂ ਦੇ ਖੁੱਲ੍ਹਣ ਤੱਕ ਪਹੁੰਚਦੇ ਹਨ ਜਦੋਂ ਤੱਕ ਉਹ ਟੂਲ ਬਲਾਕ ਬੰਦ ਨਹੀਂ ਹੁੰਦੇ ਹਨ। ਪੂਰਵ-ਨਿਰਧਾਰਤ ਤੌਰ 'ਤੇ ਬੰਦ: ਸਿਰਫ਼ ਜਵਾਬ ਵਿੱਚ ਦੇਖਿਆ ਗਿਆ ਤਰਕ ਸਟ੍ਰੀਮ ਨਹੀਂ ਕੀਤਾ ਗਿਆ ਹੈ, ਅਤੇ ਕਲਾਉਡ ਕਲਾਇੰਟਸ ਦੇ ਪਹੁੰਚਣ 'ਤੇ ਡੈਲਟਾ ਸੋਚਦੇ ਹਨ।"
+      },
+      "ANTHROPIC_NONSTREAMING_ACCOUNT_HEADERS_ENABLED": {
+        "label": "ਗੈਰ-ਸਟ੍ਰੀਮਿੰਗ ਸੁਨੇਹਿਆਂ 'ਤੇ ਐਂਥ੍ਰੋਪਿਕ ਖਾਤਾ ਸਿਰਲੇਖ",
+        "description": "ਸਟ੍ਰੀਮਿੰਗ (ਫਾਰਵਰਡ, ਆਟੋ ਜਾਂ ਸਟ੍ਰਿਪ) ਵਾਂਗ ਪ੍ਰਤੀ-ਕੁੰਜੀ ਨੀਤੀ ਦੇ ਤਹਿਤ, ਗੈਰ-ਸਟ੍ਰੀਮਿੰਗ /v1/ਸੁਨੇਹੇ ਜਵਾਬਾਂ 'ਤੇ ਅੱਪਸਟ੍ਰੀਮ ਐਂਥਰੋਪਿਕ-ਰੇਟਲਿਮਿਟ-* ਅਤੇ ਐਂਥਰੋਪਿਕ-ਸੰਗਠਨ-ਆਈਡੀ ਹੈਡਰ ਨੂੰ ਵੀ ਅੱਗੇ ਭੇਜੋ। ਮੂਲ ਰੂਪ ਵਿੱਚ ਬੰਦ: ਗੈਰ-ਸਟ੍ਰੀਮਿੰਗ ਜਵਾਬਾਂ ਵਿੱਚ ਪਹਿਲਾਂ ਵਾਂਗ ਕੋਈ ਅੱਪਸਟ੍ਰੀਮ ਐਂਥਰੋਪਿਕ ਖਾਤਾ ਸਿਰਲੇਖ ਨਹੀਂ ਹੁੰਦਾ।"
+      },
+      "APIKEY_QUOTA_REFRESH_ENABLED": {
+        "label": "API- ਕੁੰਜੀ ਕੋਟਾ ਰਿਫਰੈਸ਼ ਅਤੇ Kimi ਥ੍ਰੈਸ਼ਹੋਲਡ ਵਿਰਾਸਤ",
+        "description": "API-ਕੁੰਜੀ ਕਨੈਕਸ਼ਨਾਂ ਲਈ ਬੈਕਗ੍ਰਾਉਂਡ ਵਿੱਚ ਕੋਟਾ ਰਿਫ੍ਰੈਸ਼ ਕਰੋ ਜਿਸਦਾ ਪ੍ਰਦਾਤਾ ਕੋਟਾ ਦੀ ਰਿਪੋਰਟ ਕਰਦਾ ਹੈ, ਜਿਵੇਂ ਕਿ kimi-coding-apikey, ਉਹਨਾਂ ਨੂੰ ਕੋਟਾ ਕੈਸ਼ ਵਿੱਚੋਂ ਛੱਡਣ ਦੀ ਬਜਾਏ, ਅਤੇ kimi-coding-apikey ਨੂੰ kimi-ਕੋਡਿੰਗ ਪ੍ਰਤੀ-ਵਿੰਡੋ ਕੋਟਾ ਥ੍ਰੈਸ਼ਹੋਲਡ (ਇਸਦੀ ਆਪਣੀ ਥ੍ਰੈਸ਼ਹੋਲਡ ਜਿੱਤ) ਪ੍ਰਾਪਤ ਕਰਨ ਦਿਓ। ਮੂਲ ਰੂਪ ਵਿੱਚ ਬੰਦ: ਸਿਰਫ਼ OAuth ਕਨੈਕਸ਼ਨਾਂ ਨੂੰ ਤਾਜ਼ਾ ਕੀਤਾ ਜਾਂਦਾ ਹੈ ਅਤੇ ਕਿਮੀ-ਕੋਡਿੰਗ-ਏਪੀਕੀ ਸਿਰਫ਼ ਆਪਣੇ ਥ੍ਰੈਸ਼ਹੋਲਡ ਦੀ ਵਰਤੋਂ ਕਰਦਾ ਹੈ।"
+      },
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN: ਇਨਲਾਈਨ ਰੀਜਨਿੰਗ ਰੀਪਲੇ",
         "description": "codebuddy-cn thinking ਮਾਡਲਾਂ (DeepSeek-V4 / Kimi-K2 ਪਰਿਵਾਰ ਜਿਨ੍ਹਾਂ ਲਈ ਰੀਜਨਿੰਗ ਰੀਪਲੇ ਦੀ ਲੋੜ ਹੈ) ਲਈ, ਹਰ replayed assistant reasoning_content ਨੂੰ ਸੁਨੇਹੇ ਦੇ ਸਮੱਗਰੀ ਦੇ ਸਾਹਮਣੇ ਇੱਕ ਦਿਸਦੇ '<thought>' ਬਲਾਕ ਵਜੋਂ ਇਨਲਾਈਨ ਕਰੋ, ਤਾਂ ਜੋ ਇਹ ਉਸ ਗੇਟਵੇ ਦੀਆਂ ਤਿੰਜੀਆਂ ਵਿੱਚ ਬਚ ਜਾਵੇ ਜੋ reasoning_content ਖੇਤਰ ਨੂੰ ਡਰਾਪ ਕਰਦੀ ਹੈ (#13632)। ਮੂਲ ਰੂਪ ਵਿੱਚ ਬੰਦ: codebuddy-cn ਬੇਨਤੀਆਂ ਬਦਲੇ ਬਿਨਾ ਭੇਜੀਆਂ ਜਾਂਦੀਆਂ ਹਨ; reasoning_content ਖੇਤਰ ਆਪਣੇ ਆਪ ਹਮੇਸ਼ਾ ਰਾਖਵਾਂ ਰੱਖਿਆ ਜਾਂਦਾ ਹੈ।"
+      },
+      "ZCODE_PROMPT_CACHE_MARKERS": {
+        "label": "GLM ਐਂਥਰੋਪਿਕ ਟ੍ਰਾਂਸਪੋਰਟ: ਪ੍ਰੋਂਪਟ-ਕੈਸ਼ ਮਾਰਕਰ",
+        "description": "glm ਪ੍ਰਦਾਤਾ ਦੇ Z.ai ਐਂਥਰੋਪਿਕ ਅੰਤਮ ਬਿੰਦੂ ਨੂੰ ਭੇਜੀਆਂ ਗਈਆਂ ਬੇਨਤੀਆਂ ਲਈ ਪ੍ਰੋਂਪਟ-ਕੈਸ਼ ਮਾਰਕਰ (cache_control ephemeral, 5m, no ttl ਫੀਲਡ) ਸ਼ਾਮਲ ਕਰੋ: ਆਖਰੀ ਸਿਸਟਮ ਬਲਾਕ, ਆਖਰੀ ਟੂਲ, ਦੂਜੇ-ਤੋਂ-ਆਖਰੀ ਉਪਭੋਗਤਾ ਵਾਰੀ ਅਤੇ ਆਖਰੀ ਸਹਾਇਕ ਵਾਰੀ, ਵੱਧ ਤੋਂ ਵੱਧ ਚਾਰ। ZCode ਉਸੇ ਤਰ੍ਹਾਂ ਦੇ ਮਾਰਕਰ ਉਸ ਅੰਤਮ ਬਿੰਦੂ ਨੂੰ ਭੇਜਦਾ ਹੈ। ਪੂਰਵ-ਨਿਰਧਾਰਤ ਤੌਰ 'ਤੇ ਬੰਦ: ਹਰ ਮਾਰਕਰ ਨੂੰ ਪਹਿਲਾਂ ਵਾਂਗ, glm ਐਂਥਰੋਪਿਕ ਬੇਨਤੀਆਂ ਤੋਂ ਹਟਾ ਦਿੱਤਾ ਜਾਂਦਾ ਹੈ। Z.ai 'ਤੇ ਕੈਸ਼ ਹਿੱਟ ਰੇਟ ਦੀ ਅਜੇ ਪੁਸ਼ਟੀ ਨਹੀਂ ਹੋਈ ਹੈ।"
       },
       "PROVIDER_SAFETY_STOPS_TERMINAL": {
         "label": "ਪ੍ਰੋਵਾਈਡਰ ਸੁਰੱਖਿਆ ਸਟਾਪ: ਟਰਮੀਨਲ",
@@ -15836,7 +16303,7 @@
       },
       "CREDENTIAL_GATE_AUTH_DIAGNOSES_ONLY": {
         "label": "ਕ੍ਰੈਡੈਂਸ਼ੀਅਲ ਗੇਟ: ਸਿਰਫ਼ Auth ਡਾਇਗਨੋਸਿਸ",
-        "description": "ਕੰਬੋ ਕ੍ਰੈਡੈਂਸ਼ੀਅਲ ਗੇਟ ਨੂੰ ਸੀਮਤ ਕਰੋ ਤਾਂ ਜੋ ਇੱਕ ਕੈਸ਼ ਕੀਤੀ ਅਸਫਲ ਕ੍ਰੈਡੈਂਸ਼ੀਅਲ ਪ੍ਰੋਬ ਕਿਸੇ ਕਨੈਕਸ਼ਨ ਨੂੰ ਸਿਰਫ਼ ਉਦੋਂ ਬਲੌਕ ਕਰੇ ਜਦੋਂ ਇਸਦਾ ਨਿਦਾਨ ਖਰਾਬ ਕ੍ਰੈਡੈਂਸ਼ੀਅਲ ਸਾਬਤ ਕਰਦਾ ਹੈ (upstream_auth_error, auth_missing, token_expired, token_refresh_failed, reauth_required, account_deactivated, auth_required)। ਅਨਿਰਣਾਇਕ ਅਸਫਲਤਾਵਾਂ (ਟਾਈਮਆਊਟ, ਦਰ ਸੀਮਾਵਾਂ, ਆਊਟੇਜ, ਅਸਮਰਥਿਤ ਪ੍ਰੋਬਾਂ ਅਤੇ ਅਣ-ਟਾਈਪ ਕੀਤੀਆਂ ਸ਼ਡਿਊਲਰ ਗਲਤੀਆਂ) ਨੂੰ ਫਿਰ ਅਣਜਾਣ ਮੰਨਿਆ ਜਾਂਦਾ ਹੈ ਅਤੇ ਕਨੈਕਸ਼ਨ ਟ੍ਰੈਫਿਕ ਪ੍ਰਾਪਤ ਕਰਨਾ ਜਾਰੀ ਰੱਖਦਾ ਹੈ। ਪੂਰਵ-ਨਿਰਧਾਰਤ ਤੌਰ 'ਤੇ ਬੰਦ: ਕੋਈ ਵੀ ਕੈਸ਼ ਕੀਤੀ ਪ੍ਰੋਬ ਗਲਤੀ ਕੈਸ਼ TTL (5 ਮਿੰਟ) ਲਈ ਕਨੈਕਸ਼ਨ ਨੂੰ ਬਲੌਕ ਕਰਦੀ ਹੈ।"
+        "description": "ਕੰਬੋ ਕ੍ਰੈਡੈਂਸ਼ੀਅਲ ਗੇਟ ਨੂੰ ਸੰਕੁਚਿਤ ਕਰੋ ਤਾਂ ਕਿ ਇੱਕ ਕੈਸ਼ ਕੀਤੀ ਅਸਫਲ ਕ੍ਰੈਡੈਂਸ਼ੀਅਲ ਪੜਤਾਲ ਇੱਕ ਕੁਨੈਕਸ਼ਨ ਨੂੰ ਉਦੋਂ ਹੀ ਰੋਕਦੀ ਹੈ ਜਦੋਂ ਇਸਦਾ ਨਿਦਾਨ ਗਲਤ ਪ੍ਰਮਾਣ ਪੱਤਰ ਸਾਬਤ ਕਰਦਾ ਹੈ (upstream_auth_error, auth_missing, token_expired, token_refresh_failed, reauth_required, account_deactivated, auth_required)। ਅਨਿਯਮਤ ਅਸਫਲਤਾਵਾਂ (ਸਮਾਂ ਸਮਾਪਤੀ, ਦਰ ਸੀਮਾਵਾਂ, ਆਊਟੇਜ, ਅਸਮਰਥਿਤ ਪੜਤਾਲਾਂ ਅਤੇ ਅਣ-ਟਾਈਪ ਸ਼ਡਿਊਲਰ ਗਲਤੀਆਂ) ਨੂੰ ਫਿਰ ਅਗਿਆਤ ਮੰਨਿਆ ਜਾਂਦਾ ਹੈ ਅਤੇ ਕਨੈਕਸ਼ਨ ਟ੍ਰੈਫਿਕ ਪ੍ਰਾਪਤ ਕਰਦਾ ਰਹਿੰਦਾ ਹੈ। ਮੂਲ ਰੂਪ ਵਿੱਚ ਚਾਲੂ (#20256): ਸਖਤ ਵਿਰਾਸਤੀ ਗੇਟ ਨੂੰ ਬਹਾਲ ਕਰਨ ਲਈ false ਤੇ ਸੈੱਟ ਕਰੋ ਜਿੱਥੇ ਕੋਈ ਵੀ ਕੈਸ਼ ਕੀਤੀ ਪੜਤਾਲ ਗਲਤੀ ਕੈਸ਼ TTL (5 ਮਿੰਟ) ਲਈ ਕੁਨੈਕਸ਼ਨ ਨੂੰ ਰੋਕਦੀ ਹੈ।"
       },
       "CONTENT_POLICY_REFUSAL_COMBO_STOP_ENABLED": {
         "label": "ਕੰਬੋ: ਸਮੱਗਰੀ-ਨੀਤੀ ਅਸਵੀਕਾਰ 'ਤੇ ਰੋਕੋ",
@@ -15857,8 +16324,13 @@
       "AIHORDE_CATALOG_BACKGROUND_REFRESH_ENABLED": {
         "label": "AI Horde ਚਿੱਤਰ ਕੈਟਾਲਾਗ ਬੈਕਗ੍ਰਾਉਂਡ ਰਿਫ੍ਰੈਸ਼",
         "description": "ਆਖਰੀ ਸਫਲ ਸਨੈਪਸ਼ਾਟ ਤੋਂ AI Horde ਚਿੱਤਰ ਮਾਡਲਾਂ ਦੀ ਸੂਚੀ ਬਣਾਓ ਜਦੋਂ ਕੈਟਾਲਾਗ ਬੈਕਗ੍ਰਾਊਂਡ ਵਿੱਚ ਰਿਫ੍ਰੈਸ਼ ਹੁੰਦਾ ਹੈ। AI Horde ਚਿੱਤਰ ਮਾਡਲ ਸੂਚੀ ਵਿੱਚੋਂ ਗੈਰਹਾਜ਼ਰ ਹਨ ਜਦੋਂ ਤੱਕ ਪਹਿਲੀ ਰਿਫਰੈਸ਼ ਸਫਲ ਨਹੀਂ ਹੋ ਜਾਂਦੀ। ਮੂਲ ਰੂਪ ਵਿੱਚ ਬੰਦ।"
+      },
+      "ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED": {
+        "label": "ਐਂਟੀਗਰੈਵਿਟੀ CLI: ਗੋ crypto/tls HTTP/1.1 ਟ੍ਰਾਂਸਪੋਰਟ",
+        "description": "ਵਿਕਲਪਿਕ Go HTTP/1.1 ਸਾਈਡਕਾਰ ਦੁਆਰਾ ਐਂਟੀਗਰੇਵਿਟੀ CLI ਆਊਟਬਾਉਂਡ ਬੇਨਤੀਆਂ ਨੂੰ ਰੂਟ ਕਰੋ। ਸਾਈਡਕਾਰ ਸਟਾਰਟਅੱਪ 'ਤੇ ਉਪਲਬਧ ਹੋਣੀ ਚਾਹੀਦੀ ਹੈ। ਸਟੈਂਡਰਡ ਪ੍ਰਾਪਤੀ ਦੀ ਵਰਤੋਂ ਉਦੋਂ ਕੀਤੀ ਜਾਂਦੀ ਹੈ ਜਦੋਂ ਸਾਈਡਕਾਰ ਉਪਲਬਧ ਨਹੀਂ ਹੁੰਦੀ ਹੈ ਜਾਂ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰਨਾ ਸੁਰੱਖਿਅਤ ਹੁੰਦਾ ਹੈ। ਮੂਲ ਰੂਪ ਵਿੱਚ ਬੰਦ।"
       }
-    }
+    },
+    "envOnlyHint": "ਤੈਨਾਤੀ ਵਾਤਾਵਰਨ ਤੋਂ ਪੜ੍ਹੋ। ਡੈਸ਼ਬੋਰਡ ਇਸਨੂੰ ਬਦਲ ਨਹੀਂ ਸਕਦਾ।"
   },
   "combo": {
     "sort": {
@@ -15950,6 +16422,7 @@
       "trackMetrics": "ਮੈਟ੍ਰਿਕਸ ਨੂੰ ਟਰੈਕ ਕਰੋ",
       "reasoningTokenBufferEnabled": "ਤਰਕਸ਼ੀਲ ਟੋਕਨ ਬਫਰ",
       "outputLimitAdvisory": "ਆਉਟਪੁੱਟ ਸੀਮਾ ਸਲਾਹਕਾਰੀ ਹੈ",
+      "demoteZeroOutputHeadroom": "ਪਹਿਲਾਂ ਹੋਰ ਆਉਟਪੁੱਟ ਕਮਰੇ ਵਾਲੇ ਮਾਡਲ ਅਜ਼ਮਾਓ",
       "reasoningTransportFallback": "ਟਰਾਂਸਪੋਰਟ ਫਾਲਬੈਕ ਦਾ ਤਰਕ",
       "compressionMode": "ਕੰਪਰੈਸ਼ਨ ਮੋਡ",
       "comboCooldownWaitEnabled": "ਠੰਡਾ ਹੋਣ ਦੀ ਉਡੀਕ ਕਰੋ",
@@ -16129,18 +16602,18 @@
       "bigNote": "* ਕੈਟਾਲਾਗ ਵਿੱਚ ਹਰ ਕਤਾਰ ਦਾ ਜੋੜ, ਸਮਾਪਤੀ ਪੇਸ਼ਕਸ਼ਾਂ ਸ਼ਾਮਲ ਹਨ, ਮੁਫ਼ਤ-ਟੀਅਰ ਕੈਟਾਲਾਗ ਦੀ ਗਿਣਤੀ ਕਰਨ ਦੇ ਤਰੀਕੇ। ਹਰੇਕ ਸਾਂਝੇ ਕੋਟੇ ਨੂੰ ਇੱਕ ਵਾਰ ਗਿਣਦਿਆਂ, ਪ੍ਰਤੀ ਪ੍ਰਦਾਤਾ ਇੱਕ ਖਾਤਾ ਅੱਜ ਇੱਕ ਮਹੀਨੇ ਵਿੱਚ ਲਗਭਗ {real} ਤੱਕ ਪਹੁੰਚਦਾ ਹੈ।",
       "realOnly": "{real} ਮੁਫ਼ਤ ਟੋਕਨ / ਮਹੀਨਾ, ਹਰੇਕ ਸਾਂਝਾ ਕੋਟਾ ਇੱਕ ਵਾਰ ਗਿਣਿਆ ਜਾਂਦਾ ਹੈ",
       "howWeCount": "ਅਸੀਂ → ਨੂੰ ਕਿਵੇਂ ਗਿਣਦੇ ਹਾਂ",
-      "freeHere": "ਇੱਥੇ ਸਭ ਕੁਝ ਮੁਫਤ ਹੈ। ਕੋਈ ਪੇਵਾਲ ਨਹੀਂ।",
-      "priceCompare": "ਹੋਰ ਕੈਟਾਲਾਗ ਲਾਈਵ ਡੇਟਾ ਤੱਕ ਜੀਵਨ ਭਰ ਪਹੁੰਚ ਲਈ ਇੱਕ ਸਾਲ US$ {yearly} ਤੋਂ US$ {lifetime} ਤੱਕ ਚਾਰਜ ਕਰਦੇ ਹਨ। ਇੱਥੇ ਸਭ ਕੁਝ ਮੁਫ਼ਤ ਹੈ.",
+      "freeHere": "ਇੱਥੇ ਸਭ ਕੁਝ ਮੁਫਤ ਹੈ। ਲਾਈਵ ਕੈਟਾਲਾਗ ਇੱਕ GitHub ਸਟਾਰ ਦੀ ਮੰਗ ਕਰਦਾ ਹੈ।",
+      "priceCompare": "ਹੋਰ ਕੈਟਾਲਾਗ ਲਾਈਵ ਡੇਟਾ ਤੱਕ ਜੀਵਨ ਭਰ ਪਹੁੰਚ ਲਈ ਇੱਕ ਸਾਲ US$ {yearly} ਤੋਂ US$ {lifetime} ਤੱਕ ਚਾਰਜ ਕਰਦੇ ਹਨ। ਇੱਥੇ ਇੱਕ GitHub ਸਟਾਰ ਦੀ ਕੀਮਤ ਹੈ।",
       "priceCheckedOn": "{date}'ਤੇ ਕੀਮਤਾਂ ਦੀ ਜਾਂਚ ਕੀਤੀ ਗਈ।",
-      "starInvite": "ਇਹ ਪਸੰਦ ਹੈ? ਸਾਨੂੰ GitHub ਤੇ ਸਟਾਰ ਕਰੋ",
+      "starInvite": "GitHub ਨਾਲ ਅਨਲੌਕ ਕਰੋ",
       "growth": "ਨਵੀਆਂ ਮੁਫ਼ਤ ਪੇਸ਼ਕਸ਼ਾਂ ਅਤੇ ਤਰੱਕੀਆਂ ਹਰ ਹਫ਼ਤੇ ਸ਼ਾਮਲ ਕੀਤੀਆਂ ਜਾਂਦੀਆਂ ਹਨ। ਰਾਡਾਰ 'ਤੇ ਅਸਲ ਸੰਖਿਆ ਵਧਦੇ ਦੇਖੋ।",
       "socialGated": "ਇੱਕ ਫ਼ੋਨ ਦੇ ਪਿੱਛੇ+{tokens}/mo ਹੋਰ, Telegram ਜਾਂ Discord ਸਾਈਨ-ਅੱਪ, ਉੱਪਰ ਗਿਣਿਆ ਨਹੀਂ ਗਿਆ",
       "methodTitle": "ਅਸੀਂ ਕਿਵੇਂ ਗਿਣਦੇ ਹਾਂ",
       "methodReal": "ਹਰੇਕ ਪ੍ਰਦਾਤਾ ਦੇ ਆਪਣੇ ਕੀਮਤ ਪੰਨੇ ਤੋਂ ਆਵਰਤੀ ਭੱਤੇ। ਕੋਈ ਕਾਰਡ, ਡਿਪਾਜ਼ਿਟ ਜਾਂ ID ਚੈੱਕ ਨਹੀਂ, ਅਤੇ ਕੋਈ ਸਮਾਂ-ਸੀਮਤ ਤਰੱਕੀ ਨਹੀਂ।",
       "methodLive": "{tokens} ਇਕੱਲੇ ਲਾਈਵ ਕੈਟਾਲਾਗ ਲਈ, ਹਰੇਕ ਸੂਚੀਬੱਧ ਮਾਡਲ ਕਤਾਰ ਦੇ ਨਾਲ ਵੱਖਰੇ ਤੌਰ 'ਤੇ ਗਿਣਿਆ ਜਾਂਦਾ ਹੈ",
       "methodRetiredShare": "ਵੱਡੇ ਅੰਕੜੇ ਦਾ{share} ਪਿਛਲੇ 12 ਮਹੀਨਿਆਂ ਵਿੱਚ ਖਤਮ ਹੋਈਆਂ ਪੇਸ਼ਕਸ਼ਾਂ ਤੋਂ ਆਉਂਦਾ ਹੈ",
-      "bannerTitle": "ਇਸ ਪੰਨੇ ਨੂੰ ਅੱਪ ਟੂ ਡੇਟ ਰੱਖੋ। ਮੁਫ਼ਤ, ਦਸਤਖਤ ਕੀਤੇ ਅਤੇ ਸਿਰਫ਼ ਪੜ੍ਹਨ ਲਈ।",
-      "bannerBody": "OmniRoute ਰਾਡਾਰ ਦਿਨ ਵਿੱਚ ਇੱਕ ਵਾਰ ਹਸਤਾਖਰ ਕੀਤੇ ਫ੍ਰੀ-ਟੀਅਰ ਕੈਟਾਲਾਗ ਨੂੰ ਡਾਊਨਲੋਡ ਕਰਦਾ ਹੈ। ਤੁਹਾਡੇ ਬਾਰੇ, ਤੁਹਾਡੀਆਂ ਕੁੰਜੀਆਂ ਜਾਂ ਤੁਹਾਡੇ ਟ੍ਰੈਫਿਕ ਬਾਰੇ ਕੁਝ ਨਹੀਂ ਭੇਜਿਆ ਗਿਆ ਹੈ।",
+      "bannerTitle": "ਦਸਤਖਤ ਕੀਤੇ ਰਾਡਾਰ ਕੈਟਾਲਾਗ ਨਾਲ ਇਸ ਪੰਨੇ ਨੂੰ ਅੱਪ ਟੂ ਡੇਟ ਰੱਖੋ।",
+      "bannerBody": "ਲਾਈਵ ਕੈਟਾਲਾਗ ਇੱਕ GitHub ਸਟਾਰ ਦੀ ਮੰਗ ਕਰਦਾ ਹੈ। ਤੁਹਾਡੀ ਸਥਾਪਨਾ ਦਿਨ ਵਿੱਚ ਇੱਕ ਵਾਰ ਹਸਤਾਖਰਿਤ ਅੱਪਡੇਟਾਂ ਦੀ ਜਾਂਚ ਕਰਦੀ ਹੈ। ਰਾਡਾਰ ਤੁਹਾਡੇ ਸਿਤਾਰੇ ਦੀ ਪੁਸ਼ਟੀ ਕਰਨ ਲਈ ਤੁਹਾਡਾ GitHub ਟੋਕਨ ਪ੍ਰਾਪਤ ਕਰਦਾ ਹੈ ਅਤੇ ਹਰੇਕ ਸੁਰੱਖਿਅਤ ਸਿੰਕ ਦੇ ਨਾਲ ਤੁਹਾਡੇ GitHub ਉਪਭੋਗਤਾ ID ਅਤੇ ਉਪਭੋਗਤਾ ਨਾਮ ਵਾਲਾ ਪਾਸ ਪ੍ਰਾਪਤ ਕਰਦਾ ਹੈ।",
       "bannerAccept": "ਇਸਨੂੰ ਅੱਪਡੇਟ ਰੱਖੋ",
       "bannerDecline": "ਹਾਲੇ ਨਹੀਂ",
       "bannerFooter": "ਤੁਸੀਂ ਇਸਨੂੰ ਕਿਸੇ ਵੀ ਸਮੇਂ ਰਾਡਾਰ ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਬੰਦ ਕਰ ਸਕਦੇ ਹੋ।",
@@ -16448,14 +16921,14 @@
     "feedVersion": "ਫੀਡ ਵਰਜਨ",
     "feedFetched": "ਆਖਰੀ ਵਾਰ ਪ੍ਰਾਪਤ ਕੀਤਾ",
     "activateTitle": "Radar ਨੂੰ ਸਰਗਰਮ ਕਰੋ",
-    "activateDescription": "Radar ਦਸਤਖ਼ਤ ਕੀਤਾ ਮੁਫ਼ਤ-ਟੀਅਰ ਕੈਟਾਲਾਗ, ਪੇਸ਼ਕਸ਼ਾਂ ਅਤੇ Intel ਨੂੰ ਲਗਭਗ ਦਿਨ ਵਿੱਚ ਇੱਕ ਵਾਰ, ਅਤੇ ਰੈਫ਼ਰਲ ਲਿੰਕਾਂ ਨੂੰ ਹਰ ਕੁਝ ਘੰਟਿਆਂ ਬਾਅਦ ਡਾਊਨਲੋਡ ਕਰਦਾ ਹੈ। ਇਹ ਹਰ ਕਿਸੇ ਲਈ ਮੁਫ਼ਤ ਹੈ ਅਤੇ ਤੁਹਾਡੇ, ਤੁਹਾਡੀਆਂ ਕੁੰਜੀਆਂ ਜਾਂ ਤੁਹਾਡੇ ਟ੍ਰੈਫਿਕ ਬਾਰੇ ਕੁਝ ਵੀ ਨਹੀਂ ਭੇਜਦਾ।",
+    "activateDescription": "ਲਾਈਵ ਰਾਡਾਰ ਕੈਟਾਲਾਗ ਅਤੇ ਪੇਸ਼ਕਸ਼ਾਂ ਕਲੱਬ ਮੁਫ਼ਤ ਹਨ। ਬਦਲੇ ਵਿੱਚ, ਅਸੀਂ GitHub ਤੇ ਇੱਕ ਸਟਾਰ ਦੀ ਮੰਗ ਕਰਦੇ ਹਾਂ। ਰਾਡਾਰ ਦਿਨ ਵਿੱਚ ਇੱਕ ਵਾਰ ਹਸਤਾਖਰਿਤ ਕੈਟਾਲਾਗ, ਪੇਸ਼ਕਸ਼ਾਂ ਅਤੇ ਇੰਟੇਲ ਅਪਡੇਟਾਂ ਦੀ ਜਾਂਚ ਕਰਦਾ ਹੈ ਅਤੇ ਹਰ ਕੁਝ ਘੰਟਿਆਂ ਵਿੱਚ ਰੈਫਰਲ ਲਿੰਕਾਂ ਦੀ ਜਾਂਚ ਕਰਦਾ ਹੈ।",
     "accessScaleTitle": "Radar ਤੁਹਾਨੂੰ ਕੀ ਦਿੰਦਾ ਹੈ",
-    "accessScaleIntro": "ਜਦੋਂ ਤੱਕ ਤੁਸੀਂ Radar ਨੂੰ ਚਾਲੂ ਨਹੀਂ ਕਰਦੇ, ਇਹ ਕੋਈ ਨੈੱਟਵਰਕ ਕਾਲ ਨਹੀਂ ਕਰਦਾ। ਉਸ ਤੋਂ ਬਾਅਦ, ਹਰ ਇੰਸਟਾਲੇਸ਼ਨ ਨੂੰ ਇੱਕੋ ਡਾਟਾ ਮਿਲਦਾ ਹੈ।",
-    "accessEveryoneRule": "ਹਰ ਕੋਈ ਲਾਈਵ ਹਸਤਾਖਰਿਤ ਕੈਟਾਲਾਗ, ਪੇਸ਼ਕਸ਼ਾਂ ਅਤੇ Intel ਪ੍ਰਾਪਤ ਕਰਦਾ ਹੈ। ਕੋਈ ਕੁੰਜੀ ਨਹੀਂ, ਕੋਈ ਅਦਾਇਗੀ ਪੱਧਰ ਨਹੀਂ, ਕੋਈ ਦੇਰੀ ਨਹੀਂ।",
+    "accessScaleIntro": "ਰਾਡਾਰ ਉਦੋਂ ਤੱਕ ਕੋਈ ਨੈੱਟਵਰਕ ਕਾਲ ਨਹੀਂ ਕਰਦਾ ਜਦੋਂ ਤੱਕ ਤੁਸੀਂ ਇਸਨੂੰ ਚਾਲੂ ਨਹੀਂ ਕਰਦੇ। ਇੱਕ GitHub ਸਟਾਰ ਲਾਈਵ ਅੱਪਡੇਟ ਨੂੰ ਅਨਲੌਕ ਕਰਦਾ ਹੈ। ਤੁਹਾਡੀ ਰੀਲੀਜ਼ ਦੇ ਨਾਲ ਭੇਜਿਆ ਗਿਆ ਕੈਟਾਲਾਗ ਉਪਲਬਧ ਰਹਿੰਦਾ ਹੈ।",
+    "accessEveryoneRule": "ਇੱਕ GitHub ਸਟਾਰ ਸਾਈਨ ਕੀਤੇ ਲਾਈਵ ਕੈਟਾਲਾਗ, ਤਰੱਕੀਆਂ, ਪੇਸ਼ਕਸ਼ਾਂ ਅਤੇ Intel ਨੂੰ ਅਨਲੌਕ ਕਰਦਾ ਹੈ। ਕੋਈ ਚਾਰਜ ਜਾਂ ਉਡੀਕ ਸਮਾਂ ਨਹੀਂ ਹੈ। ਰੈਫਰਲ ਲਿੰਕ ਖੁੱਲ੍ਹੇ ਰਹਿੰਦੇ ਹਨ।",
     "accessOffersRule": "ਹਰ ਪੇਸ਼ਕਸ਼ ਦਿਖਾਈ ਦੇਣ ਤੋਂ ਪਹਿਲਾਂ ਇੱਕ ਵਿਅਕਤੀ ਉਸ ਦੀ ਜਾਂਚ ਕਰਦਾ ਹੈ। ਮਿਆਦ ਪੁੱਗਣ 'ਤੇ ਪੇਸ਼ਕਸ਼ਾਂ ਗਾਇਬ ਹੋ ਜਾਂਦੀਆਂ ਹਨ।",
     "privacyTitle": "Radar ਕੀ ਅਦਾਨ-ਪ੍ਰਦਾਨ ਕਰਦਾ ਹੈ",
     "privacyDownloadsRule": "ਡਾਊਨਲੋਡ: ਦਸਤਖ਼ਤ ਕੀਤੀਆਂ ਕੈਟਾਲਾਗ, ਰੈਫ਼ਰਲ, ਪੇਸ਼ਕਸ਼ ਅਤੇ Intel ਫ਼ਾਈਲਾਂ। ਤੁਹਾਡੀ ਇੰਸਟਾਲੇਸ਼ਨ ਹਰ ਦਸਤਖ਼ਤ ਨੂੰ ਵਰਤਣ ਤੋਂ ਪਹਿਲਾਂ ਜਾਂਚਦੀ ਹੈ।",
-    "privacySendsRule": "ਭੇਜਦਾ ਹੈ: ਇੱਕ ਸਧਾਰਨ HTTPS ਬੇਨਤੀ, ਬਿਨਾਂ ਕਿਸੇ ਕੁੰਜੀ, ਖਾਤੇ ਜਾਂ ਪਛਾਣਕਰਤਾ ਦੇ।",
+    "privacySendsRule": "Radar ਤੁਹਾਡਾ GitHub ਟੋਕਨ ਪ੍ਰਾਪਤ ਹੁੰਦਾ ਹੈ ਜਦੋਂ ਇਹ ਤੁਹਾਡੇ ਸਟਾਰ ਦੀ ਪੁਸ਼ਟੀ ਕਰਦਾ ਹੈ। ਹਰੇਕ ਸੁਰੱਖਿਅਤ ਸਿੰਕ ਦੇ ਨਾਲ, ਇਹ ਇੱਕ ਐਕਸੈਸ ਪਾਸ ਵੀ ਪ੍ਰਾਪਤ ਕਰਦਾ ਹੈ ਜਿਸ ਵਿੱਚ ਤੁਹਾਡਾ GitHub ਉਪਭੋਗਤਾ ID ਅਤੇ ਉਪਭੋਗਤਾ ਨਾਮ ਸ਼ਾਮਲ ਹੁੰਦਾ ਹੈ। GitHub ਸਾਈਨ-ਇਨ ਕੋਈ ਇਜਾਜ਼ਤਾਂ ਦੀ ਬੇਨਤੀ ਨਹੀਂ ਕਰਦਾ ਹੈ। Radar ਟੋਕਨ ਨੂੰ ਆਪਣੇ ਸਰਵਰਾਂ 'ਤੇ ਸਟੋਰ ਨਹੀਂ ਕਰਦਾ ਹੈ। Radar ਆਪਣੇ ਸਰਵਰਾਂ 'ਤੇ ਐਕਸੈਸ ਪਾਸ ਨੂੰ ਸਟੋਰ ਨਹੀਂ ਕਰਦਾ ਹੈ।",
     "privacyNeverRule": "ਕਦੇ ਇਕੱਠਾ ਨਹੀਂ ਕੀਤਾ ਜਾਂਦਾ — prompts, responses, conversations, provider credentials, model traffic, uptime, latency ਅਤੇ ਸਥਾਨਕ provider configuration ਕਦੇ ਵੀ Radar ਨੂੰ ਨਹੀਂ ਭੇਜੇ ਜਾਂਦੇ।",
     "activateButton": "ਕੈਟਾਲਾਗ ਨੂੰ ਅੱਪਡੇਟ ਰੱਖੋ",
     "activating": "ਸਰਗਰਮ ਕੀਤਾ ਜਾ ਰਿਹਾ ਹੈ...",
@@ -16503,15 +16976,15 @@
     "intel": "ਜਾਣਕਾਰੀ"
   },
   "starInvite": {
-    "title": "ਇੱਥੇ ਸਭ ਕੁਝ ਮੁਫਤ ਹੈ। ਕੋਈ ਪੇਵਾਲ ਨਹੀਂ।",
-    "body": "ਜੇਕਰ OmniRoute ਤੁਹਾਡੇ ਸਮੇਂ ਜਾਂ ਪੈਸੇ ਦੀ ਬਚਤ ਕਰਦਾ ਹੈ, GitHub ਤੇ ਇੱਕ ਤਾਰਾ ਦੂਜੇ ਲੋਕਾਂ ਦੀ ਇਸਨੂੰ ਲੱਭਣ ਵਿੱਚ ਮਦਦ ਕਰਦਾ ਹੈ।",
-    "button": "ਇਹ ਪਸੰਦ ਹੈ? ਸਾਨੂੰ GitHub ਤੇ ਸਟਾਰ ਕਰੋ",
+    "title": "GitHub ਸਟਾਰ ਨਾਲ ਲਾਈਵ ਕੈਟਾਲਾਗ ਨੂੰ ਅਨਲੌਕ ਕਰੋ",
+    "body": "ਲਾਈਵ ਰਾਡਾਰ ਕੈਟਾਲਾਗ ਅਤੇ ਪੇਸ਼ਕਸ਼ਾਂ ਕਲੱਬ ਮੁਫ਼ਤ ਹਨ। ਬਦਲੇ ਵਿੱਚ, ਅਸੀਂ GitHub ਤੇ ਇੱਕ ਸਟਾਰ ਦੀ ਮੰਗ ਕਰਦੇ ਹਾਂ। ਅਸੀਂ ਸਾਡੇ ਸਰਵਰਾਂ 'ਤੇ ਕੋਈ ਇਜਾਜ਼ਤ ਨਹੀਂ ਮੰਗਦੇ ਅਤੇ ਨਾ ਹੀ ਟੋਕਨ ਅਤੇ ਨਾ ਹੀ ਪਾਸ ਰੱਖਦੇ ਹਾਂ।",
+    "button": "GitHub ਨਾਲ ਅਨਲੌਕ ਕਰੋ",
     "reportChange": "ਇੱਕ ਮੁਫਤ ਟੀਅਰ ਮਿਲਿਆ ਜੋ ਬਦਲਿਆ ਗਿਆ? ਸਾਨੂੰ ਦੱਸੋ",
     "dismiss": "ਖਾਰਜ ਕਰੋ"
   },
   "starUnlock": {
     "title": "GitHub ਸਟਾਰ ਨਾਲ ਲਾਈਵ ਕੈਟਾਲਾਗ ਨੂੰ ਅਨਲੌਕ ਕਰੋ",
-    "body": "ਲਾਈਵ ਰਾਡਾਰ ਕੈਟਾਲਾਗ ਅਤੇ ਪੇਸ਼ਕਸ਼ਾਂ ਕਲੱਬ ਮੁਫ਼ਤ ਹਨ। ਅਸੀਂ ਬਦਲੇ ਵਿੱਚ ਇੱਕ ਚੀਜ਼ ਮੰਗਦੇ ਹਾਂ: GitHub ਤੇ ਇੱਕ ਤਾਰਾ। ਅਸੀਂ ਕਿਸੇ ਅਨੁਮਤੀ ਦੀ ਬੇਨਤੀ ਨਹੀਂ ਕਰਦੇ ਹਾਂ ਅਤੇ ਸਾਡੇ ਸਰਵਰਾਂ 'ਤੇ ਕੁਝ ਵੀ ਸਟੋਰ ਨਹੀਂ ਕਰਦੇ ਹਾਂ।",
+    "body": "ਲਾਈਵ ਰਾਡਾਰ ਕੈਟਾਲਾਗ ਅਤੇ ਪੇਸ਼ਕਸ਼ਾਂ ਕਲੱਬ ਮੁਫ਼ਤ ਹਨ। ਬਦਲੇ ਵਿੱਚ, ਅਸੀਂ GitHub ਤੇ ਇੱਕ ਸਟਾਰ ਦੀ ਮੰਗ ਕਰਦੇ ਹਾਂ। ਅਸੀਂ ਸਾਡੇ ਸਰਵਰਾਂ 'ਤੇ ਕੋਈ ਇਜਾਜ਼ਤ ਨਹੀਂ ਮੰਗਦੇ ਅਤੇ ਨਾ ਹੀ ਟੋਕਨ ਅਤੇ ਨਾ ਹੀ ਪਾਸ ਰੱਖਦੇ ਹਾਂ।",
     "button": "GitHub ਨਾਲ ਅਨਲੌਕ ਕਰੋ",
     "announced": "{date} ਤੋਂ, ਲਾਈਵ ਰਾਡਾਰ ਅਪਡੇਟ ਇੱਕ GitHub ਸਟਾਰ ਦੀ ਮੰਗ ਕਰਨਗੇ। ਉਹਨਾਂ ਨੂੰ ਰੱਖਣ ਲਈ ਹੁਣੇ ਅਨਲੌਕ ਕਰੋ।",
     "deviceCode": "GitHub ਤੇ ਇਹ ਕੋਡ ਦਰਜ ਕਰੋ:",
@@ -17089,7 +17562,9 @@
     "headersAfter": "ਹੈਡਰਜ਼ ਬਾਅਦ",
     "firstChunkAfter": "ਪਹਿਲਾ ਚੰਕ ਬਾਅਦ",
     "servedBy": "ਦੁਆਰਾ ਸੇਵਾ ਕੀਤੀ ਗਈ",
-    "correlationId": "ਸੰਬੰਧਿਤਤਾ ID"
+    "correlationId": "ਸੰਬੰਧਿਤਤਾ ID",
+    "attemptNumber": "ਕੋਸ਼ਿਸ਼",
+    "attemptIssue": "{issue, select, served {ਸੇਵਾ ਕੀਤੀ} abandoned {ਛੱਡ ਦਿੱਤਾ} other {—}}"
   },
   "requestTimeline": {
     "title": "ਬੇਨਤੀ ਸਮਾਂ-ਰੇਖਾ",
@@ -17190,6 +17665,7 @@
     "voiceSpeaking": "ਬੋਲ ਰਿਹਾ ਹੈ…",
     "sttFailed": "ਟ੍ਰਾਂਸਕ੍ਰਿਪਸ਼ਨ ਅਸਫਲ ਰਿਹਾ (STT model/provider ਦੀ ਜਾਂਚ ਕਰੋ)",
     "ttsFailed": "ਸਪੀਚ ਸਿੰਥੇਸਿਸ ਅਸਫਲ ਰਿਹਾ (TTS model/provider ਦੀ ਜਾਂਚ ਕਰੋ)",
+    "ttsModelRequired": "ਜਵਾਬ ਸੁਣਨ ਲਈ, ਹੇਠਾਂ \"ਵੌਇਸ ਮਾਡਲ\" ਦੇ ਹੇਠਾਂ ਇੱਕ TTS ਮਾਡਲ ਦਾਖਲ ਕਰੋ। ਉਦੋਂ ਤੱਕ, ਜਵਾਬ ਟੈਕਸਟ ਵਿੱਚ ਰਹਿੰਦੇ ਹਨ।",
     "micDenied": "ਮਾਈਕ੍ਰੋਫ਼ੋਨ ਉਪਲਬਧ ਨਹੀਂ ਹੈ ਜਾਂ ਇਜਾਜ਼ਤ ਨਹੀਂ ਦਿੱਤੀ ਗਈ"
   },
   "orchestration": {

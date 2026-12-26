@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { detectAzureUrlFormat } from "../config/azureAi.ts";
 import { PROVIDERS } from "../config/constants.ts";
 import { getRegistryEntry } from "../config/providerRegistry.ts";
 import { resolveAlternateFormat } from "../config/providers/alternateFormats.ts";
@@ -105,11 +106,18 @@ function buildAnthropicCompatibleUrl(baseUrl) {
   return `${normalized}/messages`;
 }
 
+export function isOllamaChatEndpoint(path: string): boolean {
+  return path === "/v1/api/chat" || path === "/api/chat";
+}
+
 // Detect request format from endpoint first when the route is known.
 // This avoids ambiguous bodies like OpenAI /chat/completions requests that also
 // contain max_tokens or Claude model names.
 export function detectFormatFromEndpoint(body, endpointPath = "") {
   const path = String(endpointPath || "");
+
+  // Ollama chat is normalized to OpenAI before dispatch, including when max_tokens is set.
+  if (isOllamaChatEndpoint(path)) return "openai";
 
   if (/\/responses(?=\/|$)/i.test(path) || /^responses(?=\/|$)/i.test(path)) {
     return "openai-responses";
@@ -490,8 +498,18 @@ export function buildProviderHeaders(provider, credentials, stream = true, body 
   return headers;
 }
 
+function usesConfiguredResponses(provider: string, providerSpecificData: unknown): boolean {
+  const connection = providerSpecificData as { apiType?: unknown; baseUrl?: string } | null;
+  return (
+    connection?.apiType === "responses" &&
+    (provider === "oci" ||
+      (provider === "azure-ai" && detectAzureUrlFormat(connection.baseUrl) === "foundry"))
+  );
+}
+
 // Get target format for provider
 export function getTargetFormat(provider, providerSpecificData: unknown = null) {
+  if (usesConfiguredResponses(provider, providerSpecificData)) return "openai-responses";
   if (isOpenAICompatible(provider)) {
     // Callers pass connection.providerSpecificData, which is untyped JSON from the DB.
     const settings =
@@ -516,6 +534,16 @@ export function getTargetFormat(provider, providerSpecificData: unknown = null) 
   }
   const config = getProviderConfig(provider);
   return config.format || "openai";
+}
+
+export function shouldPreserveClaudeThinkingSignatures(
+  provider,
+  providerSpecificData: unknown = null
+): boolean {
+  const entry = getRegistryEntry(provider);
+  if (!entry) return false;
+  const alternate = resolveAlternateFormat(entry, providerSpecificData);
+  return alternate?.format === "claude" && alternate.preserveThinkingSignatures === true;
 }
 
 // Check if last message is from user

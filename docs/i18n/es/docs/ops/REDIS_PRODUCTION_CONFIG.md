@@ -114,11 +114,11 @@ activedefrag yes                     # auto‑defragment when fragmentation >10%
 
 ### 3. Configuración de redacción Docker
 
-El prod compose (`docker-compose.prod.yml`) usa `redis:8.6.2-alpine`. Agregar:
+El prod compose (`docker-compose.prod.yml`) usa `redis:8.8.5-alpine`. Agregar:
 
 ```yaml
 redis:
-  image: redis:8.6.2-alpine
+  image: redis:8.8.5-alpine
   command:
     [
       "redis-server",
@@ -197,7 +197,7 @@ flowchart LR
 | `src/lib/db/apiKeys.ts`            | Caché de autenticación — Redis→SQLite reserva                                      |
 | `src/lib/quota/redisQuotaStore.ts` | Cliente Redis separado para almacén de cuotas opcional                             |
 | `src/lib/quota/storeFactory.ts`    | Cambia entre controladores de cuota `sqlite` y `redis`                             |
-| `docker-compose.prod.yml`          | Contenedor Prod Redis (imagen `redis:8.6.2-alpine`)                                |
+| `docker-compose.prod.yml`          | Contenedor Prod Redis (imagen `redis:8.8.5-alpine`)                                |
 | `.env.example`                     | documentación Redis env vars                                                       |
 | `src/app/api/local/redis/`         | Rutas API para la orquestación de contenedores de desarrollo.                      |
 | `bin/cli/commands/redis.mjs`       | Comandos CLI para la orquestación de contenedores de desarrollo.                   |

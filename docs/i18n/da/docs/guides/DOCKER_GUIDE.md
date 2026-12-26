@@ -229,34 +229,34 @@ Det anbefales ikke at **deaktivere Redis** (hastighedsbegrænseren vil gå over 
 docker compose up -d --scale redis=0
 ```
 
-## Compose til produktion
+## Produktion Compose
 
-Brug `docker-compose.prod.yml` til et isoleret produktionsøjebliksbillede, der kører parallelt med udviklingsmiljøet.
+Brug `docker-compose.prod.yml` til et isoleret produktionsøjebliksbillede, der kører sammen med dev.
 
-| Detalje                       | Værdi                                                                                       |
-| ----------------------------- | ------------------------------------------------------------------------------------------- |
-| Fil                           | `docker-compose.prod.yml`                                                                   |
-| Standardport til kontrolpanel | `PROD_DASHBOARD_PORT=20130` (tilknyttet intern `${DASHBOARD_PORT:-20128}`)                  |
-| Standard-API-port             | `PROD_API_PORT=20131`                                                                       |
-| Image                         | `omniroute:prod` (bygget fra målet `runner-cli`)                                            |
-| Redis-container               | `omniroute-redis-prod` (`redis:8.6.2`, dedikeret diskenhed `redis-prod-data`)               |
-| Datadiskenhed                 | `omniroute-prod-data` (navngivet og bevaret på tværs af genopbygninger)                     |
-| Tilstandskontroller           | `node healthcheck.mjs` + `redis-cli ping`, hvor `depends_on` er betinget af Redis' tilstand |
+| Detalje                 | Værdi                                                                              |
+| ----------------------- | ---------------------------------------------------------------------------------- |
+| Fil                     | `docker-compose.prod.yml`                                                          |
+| Standard dashboard-port | `PROD_DASHBOARD_PORT=20130` (tilknyttet intern `${DASHBOARD_PORT:-20128}`)         |
+| Standard API port       | `PROD_API_PORT=20131`                                                              |
+| Billede                 | `omniroute:prod` (bygget fra `runner-cli` mål)                                     |
+| Redis container         | `omniroute-redis-prod` (`redis:8.8.5`, dedikeret `redis-prod-data` volumen)        |
+| Datamængde              | `omniroute-prod-data` (navngivet, vedblev på tværs af genopbygninger)              |
+| Sundhedstjek            | `node healthcheck.mjs` + `redis-cli ping`, med `depends_on` gated på Redis sundhed |
 
-Sådan bruges det:
+Sådan bruger du:
 
 ```bash
-# Byg og start produktionsstakken
+# Build & start the production stack
 docker compose -f docker-compose.prod.yml up -d --build
 
-# Følg logfiler
+# Stream logs
 docker compose -f docker-compose.prod.yml logs -f
 
-# Luk ned (behold diskenheder)
+# Tear down (keep volumes)
 docker compose -f docker-compose.prod.yml down
 ```
 
-Produktionsstakken kører parallelt med Compose-miljøet til udvikling (med forskellige containernavne, porte og diskenheder), så du kan fortsætte med at udvikle lokalt, mens produktionen forbliver i drift.
+Prod-stakken kører parallelt med dev compose (forskellige containernavne, porte og volumener), så du kan fortsætte med at iterere lokalt, mens produktionen forbliver oppe.
 
 ## Dockerfile-stadier
 
@@ -440,7 +440,7 @@ volumes:
   omniroute-data:
 ```
 
-Caddy indstiller standard videresendelseshoveder for opstrømscontaineren. OmniRoute bruger `NEXT_PUBLIC_BASE_URL` som den kanoniske offentlige oprindelse for OAuth tilbagekald og genererede offentlige links; autentificerede dashboard-skrivninger bruger anmodninger med samme oprindelse plus sessionsbundet CSRF beskyttelse. Aktiver kun `OMNIROUTE_TRUST_PROXY` for avancerede implementeringer, hvor du med vilje ønsker, at OmniRoute skal udlede den offentlige oprindelse fra betroede videresendte overskrifter i stedet for eksplicit konfiguration.
+Caddy indstiller standardvideresendelseshovederne for opstrømscontaineren. OmniRoute bruger `NEXT_PUBLIC_BASE_URL` som den kanoniske offentlige oprindelse for OAuth tilbagekald og genererede offentlige links; autentificerede dashboard-skrivninger bruger anmodninger med samme oprindelse plus sessionsbundet CSRF beskyttelse. Aktiver kun `OMNIROUTE_TRUST_PROXY` for avancerede implementeringer, hvor du med vilje ønsker, at OmniRoute skal udlede den offentlige oprindelse fra betroede videresendte overskrifter i stedet for eksplicit konfiguration.
 
 ## Cloudflare Quick Tunnel
 
@@ -459,27 +459,27 @@ Tunnelpaneler for slutpunkter (Cloudflare, Tailscale, ngrok) kan vises eller skj
 
 ## Billed-tags
 
-| Billede                      | Tag      | Størrelse | Beskrivelse                                               |
-| ---------------------------- | -------- | --------- | --------------------------------------------------------- |
-| `cheaperinference/omniroute` | `latest` | ~ 250 MB  | Højest** offentliggjort** stabil SemVer (ikke git `main`) |
-| `cheaperinference/omniroute` | `3.8.54` | ~ 250 MB  | Fastgør denne tagklasse til GitOps                        |
+| Billede                      | Tag      | Størrelse            | Beskrivelse                                               |
+| ---------------------------- | -------- | -------------------- | --------------------------------------------------------- |
+| `cheaperinference/omniroute` | `latest` | ~ 530 MB komprimeret | Højest** offentliggjort** stabil SemVer (ikke git `main`) |
+| `cheaperinference/omniroute` | `3.8.54` | ~ 530 MB komprimeret | Fastgør denne tagklasse til GitOps                        |
 
-De samme billeder udgives til tre arkiver med de samme data for hver arkitektur: `cheaperinference/omniroute` (Docker Hub, the Cheaper Inference organisation, fra 3.8.53 og frem), `ghcr.io/cheaper-inference/omniroute` og den gamle `diegosouzapw/omniroute`, som beholder sin pull-historie og stadig modtager hver udgivelse. Eksisterende `diegosouzapw/omniroute` installationer bliver ved med at opdatere; det er valgfrit at skifte billednavn. `:next` / `:next-web` pre-release-kanalen nedenfor udgives kun til `diegosouzapw/omniroute` og GHCR.
+De samme billeder udgives til tre arkiver med de samme data for hver arkitektur: `cheaperinference/omniroute` (Docker Hub, the Cheaper Inference organisation, fra 3.8.53 og frem), `ghcr.io/cheaper-inference/omniroute` og den gamle `diegosouzapw/omniroute`, som beholder sin pull-historie og stadig modtager hver udgivelse. Eksisterende `diegosouzapw/omniroute` installationer bliver ved med at opdatere; det er valgfrit at skifte billednavn. The `:next` / `:next-web` pre-release channel below is published to `diegosouzapw/omniroute` and GHCR only.
 
 Multi-platform manifest: `linux/amd64` + `linux/arm64` native (Apple Silicon, AWS Graviton, Raspberry Pi). Docker vælger automatisk den matchende arkitektur; pass `--platform linux/amd64` hvis du har brug for at tvinge AMD64 -emulering på ARM værter.
 
 ### Udgiv kanaler
 
-OmniRoute udgiver separate Docker kanaler til stabile udgivelser, aktiv test af udgivelsesgrene og udviklingsbuilds.
+OmniRoute publishes separate Docker channels for stable releases, active release-branch testing, and development builds.
 
 | Kanal                           | Kilde                                   | Foranderlighed                | Anbefalet brug                                                                                                                   |
 | ------------------------------- | --------------------------------------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | `:<version>` / `:<version>-web` | Signed/versioned frigivelse             | Uforanderlig                  | Produktionsimplementeringer, der fastgør en nøjagtig udgivelse                                                                   |
 | `:latest` / `:latest-web`       | Højest** offentliggjort** stabil SemVer | Foranderlig stabil pointer    | Følger stabile udgivelser** efter** et SemVer publiceringsjob udfører —** ikke** spor `main` eller uudgivne `release/v*` commits |
-| `:next` / `:next-web`           | Nuværende standard `release/v*` gren    | Mulig pre-release pointer     | Test af rettelser, der er landet på den aktive udgivelsesgren, men som endnu ikke er i en stabil udgivelse                       |
+| `:next` / `:next-web`           | Nuværende standard `release/v*` gren    | Mulig pre-release pointer     | Testing fixes that have landed on the active release branch but are not yet in a stable release                                  |
 | `:main` / `:main-web`           | `main` gren                             | Foranderlig udviklingspointer | Kun udviklings- og integrationstest                                                                                              |
 
-#### Web-session-udbydere: `-web` billederne
+#### Web-sessionsudbydere: `-web` billederne
 
 Hver kanal ovenfor fungerer som et `-web` tag (`:latest-web`, `:<version>-web`, `:next-web`, `:main-web`), bygget fra `runner-web` stadiet — det samme billede plus Playwright og en Chromium-browser. Det almindelige billede sendes** uden** krom; `gemini-web`, `claude-web` og `claude-turnstile` har brug for det.
 
@@ -501,7 +501,7 @@ docker pull diegosouzapw/omniroute:next
 docker pull diegosouzapw/omniroute:next-web
 ```
 
-For Docker Compose skal du tilsidesætte billedmærket, der bruges af den valgte profil, og derefter trække og genskabe tjenesten:
+For Docker Compose, override the image tag used by the selected profile, then pull and recreate the service:
 
 ```yaml
 services:
@@ -523,7 +523,7 @@ docker pull diegosouzapw/omniroute:next
 docker image inspect diegosouzapw/omniroute:next --format '{{index .RepoDigests 0}}'
 ```
 
-Før du tester, skal du sikkerhedskopiere OmniRoute datavolumen eller bind-monteret databibliotek. For at rulle tilbage skal du gendanne den tidligere brugte stabile version eller fordøje og genskabe beholderen:
+Før du tester, skal du sikkerhedskopiere OmniRoute datavolumenet eller bind-monteret databibliotek. For at rulle tilbage skal du gendanne den tidligere brugte stabile version eller fordøje og genskabe beholderen:
 
 ```bash
 docker pull cheaperinference/omniroute:<stable-version>
@@ -532,7 +532,7 @@ docker compose up -d
 
 En udgivelsesgren kan aldrig flytte `latest`; kun en kvalificeret stabil semantisk version kan fremme den stabile pointer. `next` billederne beholder inspektionen af udgivelsesbilledet og blokerer CRITICAL-sårbarhedsporten.
 
-**`latest` er ikke en valutagaranti for git.** Sammenlagte rettelser på `main` eller på den aktive `release/v*` -gren er** ikke** i `:latest` indtil et stabilt SemVer billede er offentliggjort, og publiceringsjobbet fremmer `:latest` (samme digest som SemVer). Hvis `latest` ser frosset ud, mens GitHub allerede viser rettelsen, skal du trække i `:next` for at teste udgivelsesgrenen eller vente på SemVer mærket.
+**`latest` er ikke en valutagaranti for git.** Sammenlagte rettelser på `main` eller på den aktive `release/v*` -gren er** ikke** i `:latest` indtil et stabilt SemVer billede er offentliggjort, og publiceringsjobbet fremmer `:latest` (samme digest som det SemVer). Hvis `latest` ser frosset ud, mens GitHub allerede viser rettelsen, skal du trække i `:next` for at teste udgivelsesgrenen eller vente på SemVer mærket.
 
 | Du vil have                                                              | Bruge                                   |
 | ------------------------------------------------------------------------ | --------------------------------------- |

@@ -11,6 +11,10 @@ import path from "node:path";
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-provider-in-name-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
+// The /v1/models build refreshes the live AI Horde image catalog. Without this stub the
+// listing depends on aihorde.net answering in time, so two calls in one test can return
+// different ids. The helper also fails the file on any other live network request.
+await import("../_helpers/offlineCatalogDiscovery.ts");
 
 const core = await import("../../src/lib/db/core.ts");
 const settingsDb = await import("../../src/lib/db/settings.ts");

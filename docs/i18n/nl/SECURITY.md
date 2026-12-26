@@ -31,12 +31,12 @@ Als u een beveiligingsprobleem in OmniRoute ontdekt, meld dit dan op een verantw
 
 ## LTS ondersteuningsvenster (v3.9.x)
 
-Na 3.8.59 is de volgende versie** 3.9.0** , waarmee de ondersteuningslijn voor de lange termijn op de `stable/v3` tak wordt geopend (zie [`ROADMAP.md`](ROADMAP.md) → "Fase 3 — v3.9.0 LTS").
+Na 3.8.59 is de volgende versie** 3.9.0** , waarmee de ondersteuningslijn voor de lange termijn op de `stable/v3` tak wordt geopend (zie [`ROADMAP.md`](../../../ROADMAP.md) → "Fase 3 — v3.9.0 LTS").
 
 - **Wat `stable/v3` ontvangt:** bugfixes, beveiligingspatches en providerupdates. Nieuwe functies gaan naar het v4-kanaal; bij de LTS lijn staat stabiliteit voorop. `npm install omniroute` (de `latest` dist-tag) blijft op v3 gedurende de hele v4-cyclus.
-- **Vensterduur:** `stable/v3` ontvangt** beveiligingsoplossingen en kritieke regressies gedurende 12 maanden na versie 3.9.0, of tot 90 dagen nadat v4.0.0 is gepubliceerd als `latest` — afhankelijk van wat later is** . De resulterende einddatum wordt vastgelegd in de release-opmerkingen van 3.9.0 en in [`ROADMAP.md`](ROADMAP.md) wanneer de verlaging plaatsvindt.
+- **Vensterduur:** `stable/v3` ontvangt** beveiligingsoplossingen en kritieke regressies gedurende 12 maanden na versie 3.9.0, of tot 90 dagen nadat v4.0.0 is gepubliceerd als `latest` — afhankelijk van wat later is** . De resulterende einddatum wordt vastgelegd in de release-opmerkingen van 3.9.0 en in [`ROADMAP.md`](../../../ROADMAP.md) wanneer de verlaging plaatsvindt.
 - **Een kwetsbaarheid melden in de LTS lijn:** hetzelfde kanaal als elke andere versie — een privé [GitHub beveiligingsadvies](https://github.com/cheaper-inference/OmniRoute/security/advisories/new), nooit een openbaar probleem. Zeg welke versie je hebt getest (bijvoorbeeld `3.9.2`); fixes landen op `stable/v3` en worden doorgestuurd naar v4.
-- **Beveiligingsbasislijn bij de LTS verlaging:** gemeten scannerstatus, routebewaking en openbare legitimatiebewijzen worden vastgelegd in [`docs/security/LTS_SECURITY_BASELINE.md`](docs/security/LTS_SECURITY_BASELINE.md).
+- **Beveiligingsbasislijn bij de LTS verlaging:** gemeten scannerstatus, routebewaking en openbare legitimatiebewijzen worden vastgelegd in [`docs/security/LTS_SECURITY_BASELINE.md`](../../security/LTS_SECURITY_BASELINE.md).
 
 ---
 
@@ -236,7 +236,7 @@ Deze regels worden afgedwongen door tooling en reviewers:
 
 Het gepubliceerde npm-artifact `omniroute` bevat de Next.js-build met `output: "standalone"`, wat betekent dat elke routehandler — inclusief gedocumenteerde geprivilegieerde functies (MITM, Zed-import, Cloud Sync, ingebedde servicesupervisor) — terechtkomt in geminificeerde chunks in `.next/server/*.js`. Heuristische supplychainscanners vergelijken die chunks vaak op basis van patronen met malwaresignaturen.
 
-De scannerconfiguratie die we gebruiken staat in [`socket.yml`](socket.yml) in de hoofdmap van de repository (Socket.dev GitHub App-indeling v2 — zie <https://docs.socket.dev/docs/socket-yml>). Deze sluit expliciet mappen uit die niet worden gedistribueerd (`tests/`, `_tasks/`, `_references/`, `_ideia/`, `_mono_repo/`, `docs/`, enz.), zodat de scanner alleen rapporteert over codepaden die daadwerkelijk bij gebruikers van de gepubliceerde versie terechtkomen — de scan zelf wordt uitgevoerd doordat de Socket GitHub App dit bestand leest, niet door een workflow in deze repository.
+De scannerconfiguratie die we gebruiken staat in [`socket.yml`](../../../socket.yml) in de hoofdmap van de repository (Socket.dev GitHub App-indeling v2 — zie <https://docs.socket.dev/docs/socket-yml>). Deze sluit expliciet mappen uit die niet worden gedistribueerd (`tests/`, `_tasks/`, `_references/`, `_ideia/`, `_mono_repo/`, `docs/`, enz.), zodat de scanner alleen rapporteert over codepaden die daadwerkelijk bij gebruikers van de gepubliceerde versie terechtkomen — de scan zelf wordt uitgevoerd doordat de Socket GitHub App dit bestand leest, niet door een workflow in deze repository.
 
 Voor elke categorie bevindingen onderhouden we een verklaring van de maintainers per bevinding:
 

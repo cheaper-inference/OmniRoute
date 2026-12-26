@@ -133,32 +133,32 @@ Padanan pertama akan digunakan. Ini bermakna anda boleh menetapkan proksi global
 
 ---
 
-## Daftar Proksi (CRUD)
+## Pendaftaran Proksi (CRUD)
 
-Daftar proksi ialah jadual SQLite (`proxy_registry`) yang menyimpan semua proksi anda. Setiap proksi mempunyai:
+Pendaftaran proksi ialah jadual SQLite (`proxy_registry`) yang menyimpan semua proksi anda. Setiap proksi mempunyai:
 
-| Medan      | Jenis   | Penerangan                                            |
-| ---------- | ------- | ----------------------------------------------------- |
-| `id`       | UUID    | Pengecam unik                                         |
-| `name`     | String  | Label yang mudah dibaca manusia                       |
-| `type`     | String  | Protokol: `http`, `https`, `socks5`                   |
-| `host`     | String  | Nama hos atau IP proksi                               |
-| `port`     | Integer | Nombor port                                           |
-| `username` | String  | Nama pengguna pengesahan (disulitkan semasa disimpan) |
-| `password` | String  | Kata laluan pengesahan (disulitkan semasa disimpan)   |
-| `region`   | String  | Label rantau geografi                                 |
-| `notes`    | String  | Catatan teks bebas                                    |
-| `status`   | String  | `active` atau `inactive`                              |
-| `source`   | String  | `manual` atau `oneproxy`                              |
+| Padang     | taip     | Penerangan                                         |
+| ---------- | -------- | -------------------------------------------------- |
+| `id`       | UUID     | Pengecam unik                                      |
+| `name`     | rentetan | Label boleh dibaca manusia                         |
+| `type`     | rentetan | Protokol: `http`, `https`, `socks5`                |
+| `host`     | rentetan | Nama hos proksi atau IP                            |
+| `port`     | Integer  | Nombor port                                        |
+| `username` | rentetan | Nama pengguna pengesahan (disulitkan semasa rehat) |
+| `password` | rentetan | Kata laluan pengesahan (disulitkan semasa rehat)   |
+| `region`   | rentetan | Label wilayah geografi                             |
+| `notes`    | rentetan | Nota teks percuma                                  |
+| `status`   | rentetan | `active` atau `inactive`                           |
+| `source`   | rentetan | `manual` atau `oneproxy`                           |
 
 ### Mencipta Proksi
 
 **Melalui Papan Pemuka:**
 
-1. Pergi ke **Tetapan → Proksi**
-2. Klik **Tambah Proksi**
+1. Pergi ke** Tetapan → Proksi**
+2. klik** Tambah Proksi**
 3. Isikan jenis, hos, port dan kelayakan pengesahan pilihan
-4. Simpan
+4. Jimat
 
 **Melalui API:**
 
@@ -176,7 +176,7 @@ curl -X POST http://localhost:20128/api/v1/management/proxies \
   }'
 ```
 
-### Mengemas Kini Proksi
+### Mengemas kini Proksi
 
 ```bash
 curl -X PATCH http://localhost:20128/api/v1/management/proxies \
@@ -188,19 +188,23 @@ curl -X PATCH http://localhost:20128/api/v1/management/proxies \
   }'
 ```
 
-> **Nota:** Kelayakan dikekalkan melainkan anda menghantar pengganti yang tidak kosong secara eksplisit. Menghantar rentetan kosong untuk `username`/`password` akan mengekalkan nilai yang disimpan.
+Untuk HTTP, HTTPS dan SOCKS5, tinggalkan `username` dan `password` untuk menyimpan bukti kelayakan yang disimpan. Rentetan kosong yang jelas mengosongkan medan itu.
+
+### Mengedit geganti
+
+Untuk Cloudflare, Vercel dan Deno, tukar hos hanya kepada titik akhir yang dipercayai untuk geganti yang sama. OmniRoute menghantar kelayakan geganti itu kepada hos yang dikonfigurasikan. Suntingan biasa mengekalkannya, termasuk perwakilannya yang disulitkan. Papan pemuka mengedit nota operator secara berasingan. Nota kosong atau nol kosongkan teks itu sahaja. Had 1,000 aksara termasuk sebarang metadata peribadi. Untuk menukar hujung belakang, buat entri berasingan.
 
 ### Memadamkan Proksi
 
 ```bash
-# Gagal jika proksi ditetapkan kepada mana-mana skop
+# Fails if proxy is assigned to any scope
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid"
 
-# Paksa pemadaman (turut mengalih keluar penetapan)
+# Force delete (removes assignments too)
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid&force=1"
 ```
 
-### Menyenaraikan Proksi
+### Penyenaraian Proksi
 
 ```bash
 curl "http://localhost:20128/api/v1/management/proxies?limit=50&offset=0"
@@ -209,23 +213,23 @@ curl "http://localhost:20128/api/v1/management/proxies?limit=50&offset=0"
 ### Menetapkan Proksi kepada Skop
 
 ```bash
-# Tetapkan kepada skop global
+# Assign to global scope
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "global", "proxy": {"type":"http","host":"proxy.example.com","port":8080}}'
 
-# Tetapkan kepada penyedia tertentu
+# Assign to a specific provider
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "provider", "id": "openai", "proxy": {"type":"socks5","host":"socks.example.com","port":1080}}'
 
-# Tetapkan kepada sambungan/kunci tertentu
+# Assign to a specific connection/key
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "key", "id": "connection-uuid", "proxy": {"type":"http","host":"key-proxy.com","port":3128}}'
 ```
 
-### Menyelesaikan Proksi Berkuat Kuasa
+### Menyelesaikan Proksi Berkesan
 
 Semak proksi yang akan digunakan untuk sambungan tertentu:
 
@@ -233,11 +237,11 @@ Semak proksi yang akan digunakan untuk sambungan tertentu:
 curl "http://localhost:20128/api/settings/proxy?resolve=connection-uuid"
 ```
 
-Mengembalikan proksi yang telah diselesaikan berserta peringkatnya (`account`, `provider` atau `global`) dan sumber.
+Mengembalikan proksi yang diselesaikan dengan tahap (`account`, `provider` atau `global`) dan sumbernya.
 
-### Penetapan Pukal
+### Tugasan Pukal
 
-Tetapkan satu proksi kepada berbilang penyedia atau sambungan serentak:
+Berikan satu proksi kepada berbilang pembekal atau sambungan sekaligus:
 
 ```bash
 curl -X POST http://localhost:20128/api/v1/management/proxies/bulk-assign \
@@ -249,25 +253,25 @@ curl -X POST http://localhost:20128/api/v1/management/proxies/bulk-assign \
   }'
 ```
 
-### Import/Eksport
+### Import/Export
 
-Proksi disertakan dalam sistem **Sandaran/Pemulihan**. Apabila anda mengeksport konfigurasi OmniRoute anda:
+Proksi disertakan dalam**Backup/Restore** sistem. Apabila anda mengeksport konfigurasi OmniRoute anda:
 
-1. Pergi ke **Papan Pemuka → Tetapan → Sandaran**
-2. Klik **Eksport** — daftar proksi dan penetapan turut disertakan
-3. Untuk memulihkan, klik **Import** dan muat naik fail sandaran
+1. Pergi ke** Papan pemuka → Tetapan → Sandaran**
+2. klik** Eksport** pendaftaran proksi — dan tugasan disertakan
+3. Untuk memulihkan, klik** Import** dan muat naik fail sandaran
 
-Daftar proksi juga menyokong **upsert berdasarkan host+port** — jika anda mengimport proksi yang sudah wujud (hos dan port yang sama), proksi tersebut dikemas kini dan bukannya pendua dicipta.
+Pendaftaran proksi juga menyokong** upsert oleh host + port** — jika anda mengimport proksi yang sudah wujud (hos dan port yang sama), ia mengemas kini dan bukannya membuat pendua.
 
-### Migrasi Legasi
+### Migrasi Warisan
 
-Jika anda mengkonfigurasi proksi dalam versi terdahulu (sebelum registri), OmniRoute akan memindahkannya secara automatik:
+Jika anda mengkonfigurasi proksi dalam versi yang lebih lama (prapendaftaran), OmniRoute memindahkannya secara automatik:
 
 ```
-Storan key_value legasi → proxy_registry + proxy_assignments
+Legacy key_value store → proxy_registry + proxy_assignments
 ```
 
-Ini berlaku sekali sahaja pada permulaan pertama selepas naik taraf. Gunakan `migrateLegacyProxyConfigToRegistry({ force: true })` untuk menjalankannya semula.
+Ini berlaku sekali pada permulaan pertama selepas naik taraf. Gunakan `migrateLegacyProxyConfigToRegistry({ force: true })` untuk menjalankan semula.
 
 ---
 

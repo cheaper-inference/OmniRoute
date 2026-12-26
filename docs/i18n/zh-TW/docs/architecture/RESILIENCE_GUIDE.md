@@ -103,7 +103,7 @@ OmniRoute有三種不同但相關的彈性機制。每個都有不同的範圍�
 
 **串流內容停滯不會讓帳戶冷卻。**當內容停頓看門狗 (`open-sse/utils/streamHandler.ts`) 放棄未及時發送模型輸出的流時， `markAccountUnavailable()`會記錄連接上的錯誤，但不設定冷卻時間：停頓屬於該請求，通常是一個尚未輸出的長時間推理回合。操作員可以選擇使用`resilienceSettings.streamStallCooldown.enabled` （預設`false`）重新加入。
 
-**`p2c`帳戶選擇的選擇加入延遲訊號。**每次分派的嘗試都會在記憶體滾動視窗中記錄每個連接的首字節時間和結果（以及每個連接+模型）：15 分鐘內的最後 20 個樣本（`open-sse/services/connectionLatencyTracker.ts`，從`src/sse/handlers/chatHelpers.ts`中的`safeLogEvents()`記錄）。當`resilienceSettings.p2cLatency.weight`高於`0` （範圍0-20，預設`0` =關閉）時， `src/sse/services/auth.ts`中的`compareP2CConnections()`加起來為該對中每個候選的`weight`點。其中一半來自延遲與較快候選者的比率（慢者的兩倍佔全部一半），一半來自滾動錯誤率。該條款僅在兩位候選人都擁有至少 3 個樣本時適用，因此新帳戶不會受到處罰，並且其上限低於配額凍結和配額用盡的處罰。它沒有添加自己的電路：失敗的帳戶仍然由冷卻、鎖定和斷路器層處理。使用`PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }`設定它。
+**`p2c`帳戶選擇的選擇加入延遲訊號。**每次分派的嘗試都會在記憶體滾動視窗中記錄每個連接的首字節時間和結果（以及每個連接+模型）：15 分鐘內的最後 20 個樣本（`open-sse/services/connectionLatencyTracker.ts`，從`src/sse/handlers/chatHelpers.ts`中的`safeLogEvents()`記錄）。當`resilienceSettings.p2cLatency.weight`高於`0` （範圍0-20，預設`0` =關閉）時， `src/sse/services/auth.ts`中的`compareP2CConnections()`加起來為該對中每個候選的`weight`點。其中一半來自延遲與較快候選者的比率（慢者的兩倍佔全部一半），一半來自滾動錯誤率。該條款僅在兩位候選人都擁有至少 3 個樣本時適用，因此新帳戶不會受到處罰，並且其上限低於配額凍結和配額用盡的處罰。這條規則意味著一個緩慢的帳戶不斷地贏得與從未嘗試過的帳戶的平局，因此未經嘗試的帳戶永遠不會獲得第一個樣本。 `p2cLatency.oneSidedFloorMs` （範圍 0-600000，預設`0` =關閉）選擇進行片面比較：當只有一個候選者有 3 個樣本時，如果其平均TTFB高於下限（相對於下限進行測量（下限的兩倍佔整個一半）），則它會受到延遲懲罰，加上其一半的錯誤率。未經考驗的候選人永遠不會受到懲罰。它沒有添加自己的電路：失敗的帳戶仍然由冷卻、鎖定和斷路器層處理。使用`PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }`或`{ "p2cLatency": { "weight": 10, "oneSidedFloorMs": 20000 } }`設定以添加單面地板。
 
 **推理框架重新啟動內容停滯預算。**推理模型可以在第一個可見標記之前思考幾分鐘： Claude流式傳輸`thinking_delta`幀，其思考文本可能為空，而回應API流式傳輸一個又一個推理項。 `isReasoningProgressFrame()` (`open-sse/utils/streamReadiness.ts`) 識別這些幀，並且看門狗在每一幀上重新啟動其預算，而不是取消回合。它們仍然不是模型輸出，因此僅以推理結束的回合仍被報告為空，而停止推理且僅發送心跳的回合仍會使看門狗跳閘。
 
@@ -118,6 +118,16 @@ Kiro的具有非空簽章的二進位`reasoningContentEvent`幀透過致動器�
 這些持續存在，直到憑證變更或操作員重置它們為止。不要用瞬態冷卻狀態覆蓋最終狀態。
 
 **惰性恢復：**當`rateLimitedUntil`過去時，連接再次變得合格。成功使用後， `clearAccountError()`會清除所有錯誤欄位。
+
+### 每個連接冷卻選擇退出（`disableCooling`、 #2997）
+
+`providerSpecificData.disableCooling === true`在每次瞬時故障時保持連接可路由。錯誤仍然被記錄（`lastError`， `errorCode`），但是：
+
+- 持續冷卻永遠不會黏住： `src/lib/db/providers.ts`中的`buildMergedConnectionUpdate()`會丟棄未來的`rateLimitedUntil`、瞬態的`testStatus` (`unavailable` / `rate_limited`) 和`backoffLevel`到`stripTransientCoolingForOptOut()` (`src/lib/db/providers/coolingOptOut.ts`)，無論是由哪個編寫者產生的； `setConnectionRateLimitUntil()`是一個空操作；
+- 啟用該標誌會清除已經持久化的內容，並且`clearCoolingForOptedOutConnections()`在啟動時會清除這些行；
+- 模型鎖定（`lockModel`、 `lockExactModel`、 `recordModelLockoutFailure`、 `isModelLocked`）、 Codex子級（codex/spark）冷卻、連接範圍斷路器、組合每個連接冷卻追蹤器、帳戶信號量區塊和速率限制管理器的上游暫停所有讀取`isConnectionCoolingDisabled()` （`src/lib/db/providers/rateLimit.ts`、2s 快取）。
+
+終端狀態（`banned`、 `expired`、 `credits_exhausted`、 `deactivated`）仍然會斷開連接， Claude “阻止額外使用”支出保護（`lastErrorSource: "extra_usage"`）也是如此，這是運營商策略而不是冷卻。提供者範圍內的機制（提供者斷路器、提供者冷卻視窗）不受影響。
 
 ### Claude OAuth使用牆：低優先權通道+會話限制重置
 
@@ -134,7 +144,7 @@ Kiro的具有非空簽章的二進位`reasoningContentEvent`幀透過致動器�
 
 **低優先車道**（`lowPriorityMode`）：
 
-- 在牆上 429 執行者接受報價並立即重試**相同的**`anthropic-usage-limit: slow`帳戶；該通道保持活動狀態，直到宣布`anthropic-ratelimit-unified-reset` （+ 60s 寬限期）並且該視窗中的每個請求都帶有標頭。截獲的 429 永遠不會到達`handleChatCore`，因此連接是**不是**放入冷卻時間並且不會被旋轉走。
+- 在牆上 429 執行者接受報價並立即重試**相同的**`anthropic-usage-limit: slow`帳戶；該通道保持活動狀態，直到宣布`anthropic-ratelimit-unified-reset` （+ 60s 寬限期）並且該視窗中的每個請求都帶有標頭。攔截到的 429 永遠不會到達`handleChatCore`，因此連接是**不是**放入冷卻時間並且不會被旋轉走。
 - `anthropic-ratelimit-unified-slow-status`稍後回應： `active` / `not_needed`保持車道； `slot_busy` (429) 或`529`等待伺服器的`anthropic-ratelimit-unified-slow-retry-after` （預設 20 秒，限制 5–600 秒， ± 30% 抖動）並重試，以`anthropic-ratelimit-unified-slow-max-wait` （預設為 20 分鐘，限制 1 分鐘–6 小時）並重試，以— （預設為 20 分鐘，限制 1 分鐘–6 小時）並重試，重新qi 10 分鐘。等待也受到請求自身上游啟動超時（`resolveFetchStartTimeout`，預設為 10 分鐘）減去 5 秒餘量的剩餘部分的限制：如果沒有該上限，20 分鐘的預設最大等待時間將超過請求，並且睡眠將在等待中中止，出現`TimeoutError`而不是優雅的`max_wait` end +冷靜。
 - `weekly_limit` / `budget_exhausted` / `off` / `ineligible`，5小時窗口翻轉，或`ineligible` + `anthropic-ratelimit-unified-overage-in-use: true` （在任何狀態下都以`extra_usage`結束，因為付費超額現在覆蓋了牆）結束車道；然後回應流向正常的冷卻路徑。 `budget_exhausted`會被記住，直到宣布預算重置（≤ 8 天）。
 - 牆檢查在執行器自己的 400 次驅動的內部嘗試重試（上下文編輯、 thinking/effort箝位、參數自動學習）之後運行，因此僅在其中一次重試中出現的牆 429 仍然會被攔截，而不是到達冷卻路徑。
@@ -175,12 +185,12 @@ Kiro的具有非空簽章的二進位`reasoningContentEvent`幀透過致動器�
 4. 觸發器：受圍牆的`session`或`weekly`視窗（從`getQuotaWindowStatus().reachedThreshold`讀取，而不是`isAccountQuotaExhausted()`，後者僅報告每個視窗花費的帳戶），或至少使用`expiringCreditMinUsedPercent` (50) 的帳戶在`expiringCreditHours` (24) 內到期的信用。
 5. 自然重置守衛：當`sessionResetGuardMinutes` (90) 內的圍牆 5 小時窗口重置或`weeklyResetGuardHours` (12) 內的圍牆每週窗口重置時跳過。
 6. 每週下限：每週剩餘時間低於`weeklyFloorPercent` (10) 時，跳過 5 小時重置。
-7. `last-resort`模式：當同一提供者的另一個範圍內帳戶在兩個視窗中至少保留`poolHeadroomPercent` (10) 時跳過。到期信用觸發器繞過了這個。
+7. `last-resort`模式：當同一提供者的另一個範圍內帳戶在兩個視窗中至少有`poolHeadroomPercent` (10) 時跳過。到期信用觸發器繞過了這個。
 8. `dry-run`記錄了一行並且沒有贖回任何東西； `last-resort`和`eager`兌換。
 
 遺失配額資料永遠無法解鎖兌換：未知的重置時間或每週使用量跳過。
 
-**Claude會話重置：**關閉該功能或關閉`claudeSessionReset`後，每個帳戶的`autoLimitReset`切換將按照以前的方式進行決定。啟用兩者後，此功能將取代每個帳戶的切換：範圍內的帳戶僅在策略允許時才可以提出索賠，並且在`dry-run`模式下不會提出索賠。
+**Claude會話重置：**關閉該功能或關閉`claudeSessionReset`後，每個帳戶的`autoLimitReset`切換將完全按照以前的方式進行決定。啟用兩者後，此功能將取代每個帳戶的切換：範圍內的帳戶僅在策略允許時才可以提出索賠，並且在`dry-run`模式下不會提出索賠。
 
 **安全：**該作業每次蜱最多兌換一個積分，在列出積分之前決定（跳過的帳戶永遠不會列出），使用冪等性密鑰`auto-reset:<connectionId>:<yyyy-mm-dd>:<n>`，並在列出或兌換失敗後將帳戶退回 1 小時。每個兌換、失敗和試運行決策都會寫入`audit_log` （`action: "bankedReset.redeem"`，無代幣或信用 ID）；上限是從這些行中計算的，因此它們在重新啟動後仍然存在。成功兌換也會觸發`provider.reset_redeemed` webhook。
 
@@ -205,6 +215,18 @@ Kiro的具有非空簽章的二進位`reasoningContentEvent`幀透過致動器�
 
 三個會話親和性標頭永遠不會轉發到上游—執行器從頭開始建立自己的上游標頭，而不是傳遞客戶端標頭，因此這僅保留內部相關 ID。
 
+### 撤銷憑證後的故障轉移 (`revokedCredentialFailover`)
+
+**範圍：**一個客戶端請求（組合請求的每個目標都共用它）。選擇加入；缺席或`any-account`保留預設故障轉移。
+
+**目的：**當帳戶以撤銷級 401（`token_invalidated`、 `token_revoked`、拒絕的刷新令牌、停用帳戶）應答時，預設路由器會在下一個帳戶上重播該請求。對於共享一個上游工作區的OAuth席位（例如多個ChatGPT Business/Team席位），將重播在同一工作區的同級席位上的已撤銷席位上開始的對話。更願意使用 401 的操作員可以限製或關閉該故障轉移。
+
+- 設定： `revokedCredentialFailover: { mode, providers }` — `mode`是`any-account` （預設）、 `other-workspace` （跳過具有相同`providerSpecificData.workspaceId`帳戶， Codex值是作為`chatgpt-account-id`發送）或`none` （沒有提供者的其他帳戶；客戶端收到 401）。 `providers`會覆寫每個提供者 ID 的`mode` 。模式： `src/shared/validation/settingsSchemas.ts`；解析度： `src/shared/constants/revokedCredentialFailover.ts::resolveRevokedCredentialFailoverMode()`。
+- 執行： `src/sse/handlers/chat/revokedCredentialFailover.ts` （分類器和請求範圍的防護），連接到`src/sse/handlers/chat.ts`中的`handleSingleModelChat` 。守衛阻止的組合目標在本地透過`revoked_credential_failover_blocked`請求範圍的代碼）進行應答，因此它從未撥打過的帳戶不會被冷卻。
+- 僅請求中的故障轉移發生變化。被撤銷的帳戶仍然和之前一樣被`markAccountUnavailable`標記，刷新路徑也一樣，後面的請求也能正常路由。沒有工作區 ID 的帳戶永遠不會被視為共享帳戶；當過於寬鬆時使用`none` 。
+
+回歸守衛： `tests/unit/revoked-credential-failover.test.ts`。
+
 ### 獨佔託管會話連線租用
 
 **範圍：**一個主動管理的HTTP client/session擁有 1 個合格的OmniRoute連線。
@@ -227,95 +249,88 @@ Kiro的具有非空簽章的二進位`reasoningContentEvent`幀透過致動器�
 
 ## 3. 模型鎖定
 
-**範圍：** provider + connection + model 三元組。
+**範圍：**提供者+連接+模型三元組。
 
-**依狀態決定範圍：**失敗狀態決定鎖定寫入哪個金鑰
-（`open-sse/services/accountFallback/exactModelLock.ts` 中的
-`resolveLockoutScope()`）：
+**按狀態劃分的關鍵範圍：**失敗狀態決定鎖定寫入哪個鍵（`resolveLockoutScope()` in `open-sse/services/accountFallback/exactModelLock.ts`）：
 
-- `429` / `403` / `402` — 配額或權限訊號 — 鎖定**配額系列**：
-  對 codex 而言，是整個 `codex` / `spark` 範圍（該連線的所有
-  `gpt-5*` 模型）；對其他 provider，則使用
-  `getQuotaScopedModelForProvider()`。
-- `404` 鎖定基礎模型（`getModelLockKey()` 會縮小 `not_found` 的範圍）。
-- 任何其他狀態 — `5xx` 傳輸／伺服器失敗，以及 OmniRoute 在品質驗證中自行
-  合成的 `502` — 僅鎖定**確切的** provider/connection/model 三元組。某個模型的
-  串流異常不能代表帳戶的配額；在此規則之前，`codex/gpt-5.6-luna` 的一次空
-  回應就會讓該連線的所有 `gpt-5*` 模型在 2–30 分鐘內（逐步延長）停止
-  路由，而其配額完全不受影響。
-- 呼叫端明確指定的 `scope` 選項永遠優先（Antigravity 傳入 `"exact"`）。
+- `429` / `403` / `402` —配額或權利訊號—鎖定**配額家庭**：對於 codex 整個`codex` / `spark`範圍（連接的每個`gpt-5*`模型），對於其他提供者`getQuotaScopedModelForProvider()`。
+- `404`鎖定裸模型（`getModelLockKey()`縮小`not_found`）。
+- 任何其他狀態— `5xx` transport/server失敗和OmniRoute自己從質量驗證合成的`502` —都會鎖定**精確的**僅provider/connection/model元組。一個模型上的不良流並不能證明該帳戶的配額；在此規則之前， `codex/gpt-5.6-luna`上的一個空回應會將該連接的每個`gpt-5*`模型從路由中刪除 2-30 分鐘（不斷升級），同時其配額不變。
+- 呼叫者的顯式`scope`選項總是獲勝（Antigravity傳遞`"exact"`）。
 
-**目的：**避免只因單一模型無法使用或受配額限制，就停用整個連線。
+**目的：**避免在只有一種模型不可用或配額有限時停用整個連接。
 
 **範例：**
 
-- 回傳 429 的模型級配額 provider
-- 對某個缺少的模型回傳 404 的本機 provider
-- Provider 特定的模式／模型權限失敗（例如 Grok 模式）
+- 每個型號的配額提供者返回 429
+- 本地提供者因缺少一種型號而返回 404
+- 特定於提供者的mode/model權限失敗（例如Grok模式）
 
-**實作：**`open-sse/services/accountFallback.ts` — `lockModel()`、`clearModelLock()`、`getAllModelLockouts()`。
+**執行：** `open-sse/services/accountFallback.ts` — `lockModel()`、 `clearModelLock()`、 `getAllModelLockouts()`。
 
-### 模型冷卻時間儀表板（v3.8.0）
+### 模型冷卻儀表板 (v3.8.0)
 
-UI：設定 → 模型冷卻時間（`src/app/(dashboard)/dashboard/settings/components/ModelCooldownsCard.tsx`）
+UI：設定→模型冷卻時間 (`src/app/(dashboard)/dashboard/settings/components/ModelCooldownsCard.tsx`)
 
-列出作用中的鎖定項目，包括：provider、connection、model、reason、expiresAt。操作人員可以從卡片中手動重新啟用模型。
+列出活動鎖定：provider、connection、model、reason、 expiresAt。操作員可以從卡片上手動重新啟用模型。
 
-**REST API：**
+**REST API:**
 
-- `GET /api/resilience/model-cooldowns` — 列出作用中的鎖定項目
-- `DELETE /api/resilience/model-cooldowns` — 手動重新啟用。Body：`{provider, connection, model}`。驗證：management。
+- `GET /api/resilience/model-cooldowns` —列出活動鎖定
+- `DELETE /api/resilience/model-cooldowns` —手動重新啟用。正文： `{provider, connection, model}`.授權：管理。
 
-### 冷卻時間管理員
+### 冷卻管理器
 
-UI：監控 → 冷卻時間管理員（`src/app/(dashboard)/dashboard/resilience/cooldowns/`）。
+UI：監控→冷卻管理器 (`src/app/(dashboard)/dashboard/resilience/cooldowns/`)。
 
-為每個因暫時性原因而停止路由的連線提供單一頁面，無需逐一開啟各 provider 頁面。此頁面列出連線冷卻時間、模型鎖定項目與終止狀態，並可針對單一連線、選取的連線，或某個 provider 的所有連線清除這些狀態；同時也能編輯最常調整的冷卻規則：`streamStallCooldown.enabled` 以及 OAuth／API-key 的 `connectionCooldown` 基礎冷卻時間與最大退避步數（透過 `PATCH /api/resilience` 儲存）。終止狀態（`banned`、`expired`、`credits_exhausted`）會列出，但絕不會在此處清除。
+每個因暫時原因而無法路由的連線都有一個頁面，而不是開啟每個提供者頁面。它列出了連接冷卻時間、模型鎖定和終端狀態，針對每個連接、選擇或提供程序的所有連接清除它們，並編輯最優化的冷卻規則： `streamStallCooldown.enabled`和OAuth / API 密鑰`connectionCooldown`基本冷卻時間和最大退避步驟（透過`PATCH /api/resilience`保存）。終端狀態（`banned`、 `expired`、 `credits_exhausted`）已列出，但從未在此清除。
 
-同一頁上的**錯誤冷卻規則**卡片會透過 `PATCH /api/settings` 編輯操作人員錯誤規則（`settings.providerErrorRules`）與各 provider 的全域預設值（`settings.providerErrorDefaults`）— 關於其比對方式，請參閱 §7 的「操作人員宣告的規則」。持續時間可選擇預設值（無明確冷卻時間）、30 分鐘、1 小時、5 小時、24 小時，或自訂 1 至 43,200 分鐘（30 天）。
+這**錯誤冷卻規則**同一頁面上的卡片通過`PATCH /api/settings` —編輯操作員錯誤規則 (`settings.providerErrorRules`) 和每個提供者的包羅萬象的預設值 (`settings.providerErrorDefaults`)，請參閱第 7 節下的「操作員聲明的規則」以了解它們如何匹配。持續時間為預設（無明確冷卻時間）、30 分鐘、1 小時、5 小時、24 小時或自訂 1 至 43,200 分鐘（30 天）。
 
-**REST API**（`src/lib/resilience/cooldownManager.ts`，驗證：management）：
+**REST API** （`src/lib/resilience/cooldownManager.ts`，授權：管理）：
 
-- `GET /api/resilience/cooldowns[?provider=]` — 列出連線狀態、剩餘冷卻時間、退避等級、上次錯誤類型與模型鎖定項目（不含憑證）
-- `POST /api/resilience/cooldowns` — Body `{connectionIds: string[]}` 或 `{all: true, provider?}`；回傳 `{cleared, unchanged, skippedTerminal, lockoutsCleared}`
+- `GET /api/resilience/cooldowns[?provider=]` —連線狀態、剩餘冷卻時間、退避等級、最後錯誤類型和模型鎖定（無憑證）
+- `POST /api/resilience/cooldowns` —主體`{connectionIds: string[]}`或`{all: true, provider?}`；返回`{cleared, unchanged, skippedTerminal, lockoutsCleared}`
 
-### 鎖定設定 UI + 成功衰減復原（v3.8.23）
+### 鎖定設定UI +成功-衰減恢復（v3.8.23）
 
-模型鎖定已從永遠啟用的硬編碼行為，改為完全可設定、選擇性啟用的功能，並具備獨立的設定卡片與自動修復復原路徑。
+模型鎖定從始終在線的硬編碼行為轉變為完全可配置的選擇加入功能，具有自己的設定卡和自我修復恢復路徑。
 
-**設定卡片：**設定 → 模型鎖定
-（`src/app/(dashboard)/dashboard/settings/components/ModelLockoutCard.tsx`）。
-這與上方僅供讀取的 `ModelCooldownsCard` **不同**（該卡片只會
-_列出_作用中的鎖定項目）— 新卡片用來_設定參數_。預設值位於
-`DEFAULT_MODEL_LOCKOUT_SETTINGS`
-（`src/lib/resilience/modelLockoutSettings.ts`）：
+**設定卡：**設定→模型鎖定 (`src/app/(dashboard)/dashboard/settings/components/ModelLockoutCard.tsx`)。這是**清楚的**從上面的唯讀`ModelCooldownsCard` （僅列出_主動鎖定） —新卡_配置參數_。預設值位於`DEFAULT_MODEL_LOCKOUT_SETTINGS` (`src/lib/resilience/modelLockoutSettings.ts`) 中：
 
-| 設定                    | 預設值                           | 說明                                   |
+| 環境                    | 預設                             | 意義                                   |
 | ----------------------- | -------------------------------- | -------------------------------------- |
-| `enabled`               | `false`                          | 主開關 — 模型鎖定**預設為關閉**。      |
-| `errorCodes`            | `[403, 404, 429, 502, 503, 504]` | 計為模型範圍失敗的上游狀態。           |
-| `baseCooldownMs`        | `120_000`（120 秒）              | 第一次失敗時的初始鎖定持續時間。       |
-| `maxCooldownMs`         | `1_800_000`（30 分鐘）           | 逐步延長的冷卻時間上限。               |
-| `maxBackoffSteps`       | `10`                             | 指數退避延長的最大步數。               |
-| `useExponentialBackoff` | `true`                           | 重複失敗時是否以指數方式延長冷卻時間。 |
+| `enabled`               | `false`                          | 主開關—模型鎖定是**預設關閉**。        |
+| `errorCodes`            | `[403, 404, 429, 502, 503, 504]` | 視為模型範圍內的故障的上游狀態。       |
+| `baseCooldownMs`        | `120_000` （120秒）              | 第一次故障的初始鎖定持續時間。         |
+| `maxCooldownMs`         | `1_800_000` （30 分鐘）          | 限制逐步升級的冷卻時間。               |
+| `maxBackoffSteps`       | `10`                             | 最大指數退避升級步驟。                 |
+| `useExponentialBackoff` | `true`                           | 重複失敗是否會使冷卻時間呈指數級增長。 |
 
-設定會透過一般設定儲存區保存，並透過復原能力設定結構描述進行驗證；該卡片會限制
-`baseCooldownMs`／`maxCooldownMs`（其中 `maxCooldownMs ≥ baseCooldownMs`）及
-`maxBackoffSteps` 的範圍。
+設定透過正常設定儲存保留並透過彈性設定模式進行驗證；卡夾`baseCooldownMs`/`maxCooldownMs` （帶有`maxCooldownMs ≥ baseCooldownMs`）和`maxBackoffSteps`。
 
-**成功衰減復原：**復原**不只是**等待計時器到期。健康的
-回應會逐步降低模型的失敗計數，因此已在期間中復原的模型會停止
-延長冷卻（並在計時器到期前解除鎖定）。在成功的組合目標上，
-`open-sse/services/combo.ts` 會呼叫 `decayModelFailureCount()`
-（`open-sse/services/accountFallback.ts`），將儲存的
-`failureCount` **減半**（`Math.floor(failureCount / 2)`）；當其降至 `0` 時，鎖定項目會完全刪除。對應的
-`recordModelLockoutFailure()` 會在延長期間內發生失敗時遞增計數（並延長冷卻時間）。這項成功衰減機制是在單純計時器到期之外的額外復原方式 —
-任一路徑都能重新啟用模型。
+**成功-衰退恢復：**恢復是**不是**純粹的定時器到期。健康的反應會使模型的故障計數回落，因此在視窗中間恢復的模型會在其計時器之前停止升級（並清除）。在成功的組合目標上， `open-sse/services/combo.ts`呼叫`decayModelFailureCount()` (`open-sse/services/accountFallback.ts`)，這**一半**儲存的`failureCount` (`Math.floor(failureCount / 2)`);當它到達`0`時，鎖定條目將被完全刪除。對應的`recordModelLockoutFailure()`會增加升級視窗內失敗的計數（並升級冷卻時間）。這種成功衰減是除了普通計時器到期—之外，任何一條路徑都可以重新啟用模型。
 
-**狀態：** 鎖定狀態保留在**記憶體中**（每個程序中，以 `provider:connectionId:model` 為鍵的
-`ModelLockoutEntry` `Map`，精確範圍鎖定則使用
-`provider:connectionId:exact:model`），不會持久化至
-DB — 重新啟動後即會遺失。_設定_會持久化；作用中的鎖定_狀態_則是暫時性的。
+### 十字鍵模型冷卻（選擇加入，預設為關閉）
+
+**範圍：**提供者+模型，跨該提供者的每個connection/key 。
+
+**目的：**阻止單一瞬時上游中斷乘以金鑰池的大小。當提供者的幾個不同的金鑰以暫時的伺服器錯誤回答相同的模型時，輪換其餘的金鑰只會燒毀對相同故障的每次嘗試。一旦守衛跳閘，它就會在短時間內冷卻ALL密鑰上的模型，以便路由立即前進到同級模型或目標；同一提供者的其他型號仍然符合資格。
+
+**執行：** `open-sse/services/accountFallback/crossKeyModelCooldown.ts` (state/pruning/config)，從`src/sse/services/auth.ts`中的`markAccountUnavailable()`記錄，由`open-sse/services/accountFallback.ts`中的`isModelLocked()` / `getModelLockoutInfo()` / `scanTransientModelLock()`查閱，並由`clearModelLock()`、 `decayModelFailureCount()` （健康回應）和`clearAllModelLockouts()`清除。 `scanTransientModelLock()`和組合冷卻助手將`cross_key_model_cooldown`原因分類為短暫組合重試等待的瞬態。
+
+**不變量：**
+
+- 關閉，除非`OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_ENABLED=true` （預設`false`）。
+- 僅在>= `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_THRESHOLD`之後行程（預設`2`）**清楚的**`connectionId`未能通過相同的`(provider, model)`並具有`OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_WINDOW_MS`內的合格狀態（預設`120000`）。
+- 一把鑰匙反覆失靈永遠不會觸發它；當冷卻時間結束時，失敗視窗會重置。
+- `429`永遠不會被計算在內，即使被列出；僅接受瞬態 5xx 代碼（預設`502,503,504`）。
+- 冷卻時間為`OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_MS` （預設`45000`）；過期是惰性的，過時的failures/entries在讀取和寫入時會被修剪，並使用有界映射，因此狀態不會洩漏記憶體。
+- 可選的提供者過濾器： `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_PROVIDERS` （逗號分隔的規範 ID，取消設定=所有提供者）。
+
+回歸守衛： `tests/unit/cross-key-model-cooldown.test.ts`。
+
+**狀態：**停工**記憶體中**（ `ModelLockoutEntry`的每個進程`Map`由`provider:connectionId:model`鍵控，精確範圍鎖定由`provider:connectionId:exact:model`），不會持久化到DB —它們在重新啟動時會遺失。 _設定_被保留；主動鎖定_狀態_是短暫的。
 
 ---
 
@@ -439,125 +454,74 @@ quota_exhausted / auth_error / not_found / not_found_local:
 
 ---
 
-## 7. 上游狀態重述（錯誤陳述的配額錯誤）
+## 7. 上游狀態重述（誤報配額錯誤）
 
-**範圍：** 一個以錯誤 HTTP 狀態回報暫時配額耗盡的上游閘道。
+**範圍：**一個上游網關會報告臨時配額耗盡並顯示錯誤的HTTP狀態。
 
-**目的：** 在分類之前更正誤導性的狀態，讓下游取用者（fallback 引擎、組合彙總、面向用戶端的回應）看見失敗的真正可重試性質。
+**目的：**修正誤導性的狀態BEFORE分類，以便下游消費者（後備引擎、組合聚合、面向客戶端的回應）看到失敗的真正可重試性質。
 
-部分閘道會以不可重試的 HTTP 狀態表示暫時配額耗盡。`agentrouter.org` 會回傳 `403`（有時為 `400`），並附帶中文本文（`用户额度不足` / `额度不足`），而不是標準的 `429`。Claude
-Code 等用戶端會將 `403` 視為永久錯誤並中止工作階段；若不加以更正，
-fallback 引擎會將其分類為 `AUTH_ERROR`，而不是配額事件。
+某些網關透過不可重試的HTTP狀態發出TEMPORARY配額耗盡訊號。 `agentrouter.org`傳回帶有中文正文 (`用户额度不足` / `额度不足`) 的`403` （有時是`400`），而不是標準`429`。像Claude Code 這樣的客戶端將`403`視為永久的併中止會話，並且如果不進行更正，後備引擎會將其分類為`AUTH_ERROR`而不是配額事件。
 
-**實作：**
+**執行：**
 
-- 登錄表 + 比對器：`open-sse/config/upstreamStatusRestatement.ts` — 每個提供者各自擁有規則清單（`{id, fromStatuses, toStatus, textMarkers,
-excludeMarkers, defaultRetryAfterMs}`），透過 `applyStatusRestatement()` 進行比對。
-- 呼叫位置：`open-sse/handlers/chatCore.ts` 中的 `providerFailure:` 區塊
-  （約第 3654 行），緊接在 `parseUpstreamError()` 解析出帶有錯誤 HTTP 狀態的上游回應（`!providerResponse.ok`）之後，且在任何分類執行之前，因此每個下游取用者都能看見更正後的狀態。嵌入 `200` SSE 串流中的錯誤會遵循另一個較晚的串流解析路徑，目前**不**涵蓋在此 hook 中 — 這是已知限制，目前 agentrouter 的錯誤狀態尚不需要此功能（因為它會以錯誤 HTTP 狀態呈現）。
-- 重試資格：`429` 位於 `RETRY_AFTER_ELIGIBLE_STATUSES`
-  （`open-sse/services/combo/unavailableRetryGate.ts`）中，因此重述後的錯誤會攜帶實際的重試時間窗，而不是以失效的 `403` 呈現。
-- 合成的 `60s` `defaultRetryAfterMs`（`upstreamStatusRestatement.ts`）僅是重述後的回應告知**用戶端**的值；它本身不是連線內部的冷卻／鎖定持續時間 — 該時間由實際處理重述錯誤的機制另行控管（Connection Cooldown 的遞增退避，第 2 節，API 金鑰提供者的基準值為 `3s`；或 Model Lockout，第 3 節，適用於 agentrouter 等每模型配額提供者）。路由器可能會在對用戶端宣告的 60 秒時間窗之前，於內部更早具備重試資格 — 這是刻意保留的緩衝空間，而非錯誤。
+- 註冊表+匹配器： `open-sse/config/upstreamStatusRestatement.ts` —每個提供者的規則清單 (`{id, fromStatuses, toStatus, textMarkers, excludeMarkers, defaultRetryAfterMs}`)，透過`applyStatusRestatement()`進行匹配。
+- 呼叫網站： `open-sse/handlers/chatCore.ts`中的`providerFailure:`區塊（第 3654 行左右），就在`parseUpstreamError()`解析帶有錯誤HTTP狀態 (`!providerResponse.ok`) 的上游回應之後，並且在任何分類運行之前，因此每個下游消費者都會看到正確的狀態。嵌入`200` SSE流中的錯誤遵循單獨的、稍後的流解析路徑，並且是**不是**今天這個鉤子涵蓋了—一個已知的限制，但代理路由器的錯誤狀態（表現為錯誤HTTP狀態）還不需要。
+- 重試資格： `429`位於`RETRY_AFTER_ELIGIBLE_STATUSES` (`open-sse/services/combo/unavailableRetryGate.ts`) 中，因此重述的錯誤帶有真正的重試窗口，而不是表現為死`403`。
+- 合成的`60s` `defaultRetryAfterMs` (`upstreamStatusRestatement.ts`) 只是重述的回應所告訴的內容**客戶**;它本身不是連接的內部cooldown/lockout持續時間—它由實際處理重述錯誤的機制單獨管理（連接冷卻的逐步退避，第 2 節，API 密鑰提供程序的基本`3s` ；或模型鎖定，第 3 節，適用於代理路由器等每個模型配額提供程序）。路由器可以在其向客戶端通告的 60 秒視窗之前獲得內部重試資格—有意的餘量，而不是錯誤。
 
-永久錯誤（agentrouter 的 `无权访问模型` — 無權存取此模型）**絕不會**被重述：即使 `textMarkers` 命中，`excludeMarkers` 也會否決該規則，因此錯誤會保留原始狀態，且不會永遠重試。相符的提供者分類規則
-（`open-sse/config/providerErrorRules.ts` 中的 `agentrouter-model-access-denied`：
-`reason: "auth_error"`、`scope: "model"`，宣告的基準冷卻時間為 `6h`）會由
-`checkFallbackError`（`open-sse/services/accountFallback.ts`）
-在通用 apikey 類別 `FORBIDDEN` 提前返回之前進行查詢，條件是
-`honorsRuleLockScope(provider)`（#10334 — 目前僅透過
-`providerErrorRules.ts` 中的 `HONORS_RULE_LOCK_SCOPE_PROVIDERS` 允許清單專屬於 agentrouter）。規則宣告的 6h 冷卻時間會以
-`fallbackResult.baseCooldownMs` 的形式傳遞，但仍會進入既有的每模型配額鎖定路徑
-（`lockModelIfPerModelQuota()` /
-`recordModelLockoutFailure()`，#10334 僅變更冷卻時間來源）：如同其他模型鎖定一樣，該時間會被限制在操作員的
-`mlSettings.maxCooldownMs`（預設為 `1_800_000ms` / 30 分鐘）以下，而_persisted lockout reason_仍維持既有的硬編碼值 `"forbidden"`，不會改為規則的 `"auth_error"` — 端到端遵循的只有冷卻時間長度，而非原因字串。連線本身會保持啟用；同一連線上的兄弟模型不受影響。
+永久錯誤（agentrouter 的`无权访问模型` —無法存取此模型）由NEVER重述：即使`textMarkers`命中， `excludeMarkers`也會否決該規則，因此錯誤將保持其原始狀態，並且不會永遠重試。匹配的提供者分類規則（ `open-sse/config/providerErrorRules.ts`中的`agentrouter-model-access-denied` ： `reason: "auth_error"`、 `scope: "model"`、 `6h`聲明的基本冷卻時間）由`checkFallbackError` (`open-sse/services/accountFallback.ts`) 在通用 apikey-category `FORBIDDEN`早期返回之前進行查詢，在`honorsRuleLockScope(provider)`上門控（#10334 —目前透過一個由`HONORS_RULE_LOCK_SCOPE_PROVIDERS` `providerErrorRules.ts`代理程式獨佔）。此規則聲明的 6 小時冷卻時間為`fallbackResult.baseCooldownMs`，但它仍然提供預先存在的每個模型配額鎖定路徑（`lockModelIfPerModelQuota()` / `recordModelLockoutFailure()`，除冷卻源外， #10334未更改）：它被限制為操作員的`mlSettings.maxCooldownMs` （預設`1_800_000ms` / 30min），就像所有其他模型鎖定一樣，並且 _persqisted —預先鎖定的原因`"auth_error"` `"forbidden"`僅端到端遵守冷卻持續時間，而不是原因字串。連線本身保持活動狀態；同一連線上的同級模型不受影響。
 
-重述後的配額錯誤（`额度不足`）在正式環境中會命中提供者規則
-（`agentrouter-user-quota-exhausted`：`reason: "quota_exhausted"`、`scope:
-"connection"`，本身未宣告冷卻時間 — 持久化層的縮放退避預設值會套用）。自 #10334 起，
-`ProviderErrorRuleMatch` 中的 `scope` 會端到端地被使用，但**僅**適用於
-`HONORS_RULE_LOCK_SCOPE_PROVIDERS` 允許清單中的提供者（`providerErrorRules.ts` —
-目前僅有 `"agentrouter"`，透過 `honorsRuleLockScope()` 控制）。對於其他所有提供者，`scope` 仍僅具參考資訊，與 #10334 之前完全相同。
-`checkFallbackError` 會將相符規則的 scope 暴露為
-`fallbackResult.ruleScope`；`isAgentrouterConnectionQuotaScope()`
-（`src/sse/services/auth.ts`）是共用的防護，會確認 `ruleScope` 確實可安全地作為一個全連線範圍、可自行恢復的訊號來遵循（scope `"connection"`、原因為 `quota_exhausted`，絕不為 `permanent`，也絕不為 `creditsExhausted` — 用於防範未來將 scope `"connection"` 與永久帳戶狀態配對的情況）。有兩個取用者會呼叫它：
+重述的配額錯誤 (`额度不足`) 在生產中達到提供程序規則 (`agentrouter-user-quota-exhausted`: `reason: "quota_exhausted"`、 `scope: "connection"`，沒有聲明其自己的—冷卻時間，持久層的縮放退避預設值適用)。由於#10334、 `scope`對`ProviderErrorRuleMatch` IS進行端對端消耗，但是**僅有的**對於`HONORS_RULE_LOCK_SCOPE_PROVIDERS`白名單中的提供者（`providerErrorRules.ts` —目前僅`"agentrouter"`，透過`honorsRuleLockScope()`控制）。對於每個其他提供者， `scope`仍然是資訊性的，就像以前的#10334一樣。 `checkFallbackError`將匹配規則的範圍顯示為`fallbackResult.ruleScope`； `isAgentrouterConnectionQuotaScope()` (`src/sse/services/auth.ts`) 是共享防護，它確認`ruleScope`確實可以安全地作為連接範圍內的自恢復信號（範圍`"connection"`、原因`quota_exhausted`、從不`permanent`、從不`creditsExhausted` —是針對將範圍`"connection"`與永久帳戶狀態配對的未來規則的防禦）。兩個消費者稱之為：
 
-- **持久化**（`markAccountUnavailable()`、`src/sse/services/auth.ts`）：
-  不再落入 passthrough-provider 的**按模型**鎖定分支（agentrouter 的設定為 `passthroughModels: true` → `hasPerModelQuota()` 回傳 `true`），而是套用**暫時性連線冷卻** — `testStatus: "unavailable"` + `rateLimitedUntil`，絕不設定終端狀態（`credits_exhausted`/`banned`/`expired`）— 如此一來，連線會在冷卻期結束後自行恢復，不需要手動重設憑證。
-  對設定 `disableCooling: true` 的連線會跳過（#2997）：這個退出選項會改為落入按模型鎖定分支（這是已記錄的取捨 — 請參閱分支上方的程式碼註解）。
-- **相同請求的組合路由**（`applyComboTargetExhaustion()`、`open-sse/services/combo/targetExhaustion.ts`）：相同的防護條件會將連線標記到記憶體中的 `exhaustedConnections` 集合，索引鍵為 `${provider}:${connectionId}`。這只會跳過仍在處理中的相同請求目標，且該目標本身必須在自己的 target 物件上帶有完全相同的 `connectionId`（`getExhaustedTargetSkipReason()`、`open-sse/services/combo/comboPredicates.ts`、在 `exhaustedConnections` 查找前的 `if (provider && connectionId)`）— 一般的模型清單組合中，同層目標本身不會帶有固定的 `connectionId`，而是每次分派時才從回應的 `X-OmniRoute-Selected-Connection-Id` 標頭解析其中一個，因此絕不會命中該索引鍵。對於這個常見情況，防止剩餘步驟重用剛剛耗盡額度的帳戶，真正發揮作用的不是這個 Set — 而是上方的持久化層（連線的 `rateLimitedUntil` 現在位於未來）與相同的防護條件共同抑制該失敗的 `transientRateLimitedProviders`（請參閱「兩階段設計」以及 `targetExhaustion.ts` 中 `isAgentrouterConnectionQuotaScope` 分支上的程式碼註解）：由於該 Set 未被標記，`combo.ts` 的 `allowRateLimitedConnection` 強制允許（`open-sse/services/combo.ts:1005-1013`、`:2734-2738`）不會對該提供者的剩餘步驟生效，因此憑證選取的 `rateLimitedUntil` 篩選條件（`src/sse/services/auth.ts:1238`）會正常獲得遵守，剩餘步驟要麼選取其他仍符合資格的 agentrouter 連線，要麼因沒有可用憑證而失敗 — 不會強行回到這個分支剛剛冷卻的連線。
+- **堅持**（`markAccountUnavailable()`， `src/sse/services/auth.ts`）：而不是陷入直通提供者**每個模型**鎖定分支（agentrouter 是`passthroughModels: true` → `hasPerModelQuota()`回傳`true`），它應用**臨時連接冷卻時間**— `testStatus: "unavailable"` + `rateLimitedUntil`，絕不是終端狀態 (`credits_exhausted`/`banned`/`expired`) —因此，一旦冷卻時間過去，連接就會自行恢復，而不需要手動重置憑證。跳過與`disableCooling: true` (#2997) 的連接：此選擇退出也會跳過每個模型的鎖定，因此連線保持可路由（請參閱下方的「每個連線冷卻選擇退出」）。
+- **相同請求組合路由**(`applyComboTargetExhaustion()`, `open-sse/services/combo/targetExhaustion.ts`)：相同的保護將連接標記到記憶體中`exhaustedConnections`集，鍵控`${provider}:${connectionId}`。這只會跳過剩餘的 SAME-REQUEST 目標，該目標本身已經在其自己的目標物件上攜帶了確切的`connectionId`_（`getExhaustedTargetSkipReason()`、 `open-sse/services/combo/comboPredicates.ts`、 `if (provider && connectionId)`在`exhaustedConnections`查找之前） —一個簡單的模型列表組合，其中同級目標不攜帶每個數字的固定`connectionId` ，並且僅在每次中分析`X-OmniRoute-Selected-Connection-Id`頭回應的新標頭回應。對於這種常見情況，防止剩餘分支重用剛剛耗盡的帳戶的真正保護是NOT這個 Set —它是上面的持久層（連接的`rateLimitedUntil`現在是未來的）與抑制`transientRateLimitedProviders`失敗的相同保護相結合（請參閱“兩階段設計”和`targetExhaustion.ts`中`isAgentrouterConnectionQuotaScope` NOT `src/sse/services/auth.ts:1238` `open-sse/services/combo.ts:1005-1013` `combo.ts` `allowRateLimitedConnection` `rateLimitedUntil` `:2734-2738`剩餘分支要么選擇不同的、仍然合格的代理路由器連接，要么因沒有可用憑證而失敗—它不會強制返回到該分支剛剛冷卻的連接。
 
 ### 兩階段設計：狀態重述，然後分類
 
-狀態重述（`upstreamStatusRestatement.ts`）與提供者分類規則（`open-sse/config/providerErrorRules.ts`、`providerRuleRegistry`）是分開的登錄表，兩者都以提供者 ID 和文字標記作為索引，但執行位置及用途不同：重述會在 `chatCore.ts` 中及早改寫 HTTP 狀態；分類規則則會在 `checkFallbackError()` 中選取後援 `reason` 並鎖定 `scope`（`model` / `provider` / `connection`）（`open-sse/services/accountFallback.ts`）。
+狀態重述 (`upstreamStatusRestatement.ts`) 和提供者分類規則 (`open-sse/config/providerErrorRules.ts`、 `providerRuleRegistry`) 是單獨的註冊表，它們都以提供`open-sse/services/accountFallback.ts` `checkFallbackError()`和`connection`標記為關鍵，但它們在不同的位置運行並服務於不同的目的：重述會在`chatCore.ts`早期重寫HTTP `scope` ；分類規則選擇後備`reason` `provider` `model`
 
-只有對 `providerErrorRules.ts` 中 `FULL_TEXT_RULE_PROVIDERS` 允許清單所列的提供者，分類規則才會看到完整的錯誤**文字**（這是比對 `额度不足` 等本文標記所需的內容）— 目前只有 `"agentrouter"`。對於其他所有**內建目錄**提供者，`checkFallbackError` 傳給 `getProviderErrorRuleMatch` 的只有結構化錯誤（`{code, type}`），這對基於標頭／狀態／程式碼的規則已經足夠，但無法看到本文文字標記。輔助函式 `resolveRuleMatchBody()` 會執行這項選擇：對允許清單中的提供者使用完整錯誤文字，否則使用結構化錯誤。將**內建**提供者加入 `FULL_TEXT_RULE_PROVIDERS` 是針對每個提供者的明確選擇加入 — 其存在目的，是讓不在清單中的每個提供者仍維持位元組層級完全不變的預設路徑。
+分類規則只能看到完整的錯誤**文字**（需要匹配`额度不足`等正文標記）對於`providerErrorRules.ts` —中的`FULL_TEXT_RULE_PROVIDERS`名單中列出的提供者，目前僅`"agentrouter"`。對於每一個其他人**內建目錄**提供者， `checkFallbackError`只向`getProviderErrorRuleMatch`提供結構化錯誤（`{code, type}`），這對於header/status/code-based規則來說足夠了，但對正文標記視而不見。幫助器`resolveRuleMatchBody()`執行此選擇：對於列入白名單的提供者，提供完整的錯誤文字，否則為結構化錯誤。添加一個**內建**`FULL_TEXT_RULE_PROVIDERS`的提供者是一個明確的每個提供者選擇加入的—它的存在是為了使不在清單中的每個提供者的預設路徑保持逐字節不變。
 
-規則的 `scope`（`model` / `provider` / `connection`）與 `FULL_TEXT_RULE_PROVIDERS` 是彼此獨立的選擇加入項目：`checkFallbackError` 只會將其提供為 `fallbackResult.ruleScope`，而下游取用者只有在同一檔案中的 `HONORS_RULE_LOCK_SCOPE_PROVIDERS` 允許清單所列提供者上，才會將其視為不只是資訊標籤的內容（透過 `honorsRuleLockScope()` 控制 — 目前只有 `"agentrouter"`）。關於提供者加入該允許清單後，`scope: "connection"` 比對實際會執行什麼操作，請參閱上方的「重述後的配額錯誤」。
+規則的`scope` (`model` / `provider` / `connection`) 是與`FULL_TEXT_RULE_PROVIDERS`分開的選擇加入： `checkFallbackError`僅將其表面為`fallbackResult.ruleScope`，下游消費者僅將其視為除資訊標籤之外的任何內容，對於同一文件中`HONORS_RULE_LOCK_SCOPE_PROVIDERS`白名單中的提供者（透過`honorsRuleLockScope()` —目前僅透過`"agentrouter"`控）。請參閱上面的“重述的配額錯誤”，以了解一旦提供者位於該允許清單中， `scope: "connection"`匹配實際上會執行什麼操作。
 
-**#11104 — 操作者宣告的規則會繞過這兩個允許清單。**操作者可以在執行階段透過 `settings.providerErrorRules`（`open-sse/config/providerErrorRules.ts::setOperatorProviderErrorRules`）宣告每個提供者的規則，而不必編輯此檔案。讓操作者規則受 `FULL_TEXT_RULE_PROVIDERS`/`HONORS_RULE_LOCK_SCOPE_PROVIDERS` 限制 — 這兩個允許清單的用途是保護內建目錄規則的**預設**行為 — 會使設定機制對除清單中已列出的提供者以外的所有提供者失去作用，因為宣告規則本身已是操作者明確的選擇加入。`resolveRuleMatchBody()` 與 `honorsRuleLockScope()` 都會先檢查 `hasOperatorRuleForProvider()`：具有操作者規則的提供者會取得原始錯誤文字，並遵循其宣告的 `scope`，不論它是否同時出現在任一允許清單中。
+**#11104 —操作員聲明的規則會繞過兩個允許清單。**操作員可以在執行時透過`settings.providerErrorRules` (`open-sse/config/providerErrorRules.ts::setOperatorProviderErrorRules`) 聲明每個提供者的規則，而無需編輯此檔案。將操作員規則設在`FULL_TEXT_RULE_PROVIDERS`/`HONORS_RULE_LOCK_SCOPE_PROVIDERS` —允許清單後面，旨在保護**預設**內建目錄規則—的行為將使設定機制對每個提供者都無效，除了已經列出的提供者之外，因為聲明規則已經是運營商的明確選擇加入。 `resolveRuleMatchBody()`和`honorsRuleLockScope()`都首先檢查`hasOperatorRuleForProvider()` ：具有運算符規則的提供者獲取原始錯誤文字並遵守其聲明的`scope` ，無論它是否也出現在任一白名單中。
 
-**操作者宣告的規則**（`OperatorProviderErrorRule`）：每個規則都有選用的 `status` 與選用的 `match`（對錯誤文字執行簡單的不分大小寫子字串比對，絕不使用 RegExp，因此不會造成 ReDoS），且至少必須設定其中一項。兩者同時設定時會以 AND 條件組合；省略的欄位會比對任何內容，因此 `{match: "insufficient_quota"}` 會比對任何帶有該程式碼的狀態。第一個符合的規則會生效。`cooldownMs` 最多接受 30 天；規則總數最多為 50 個。
+**運營商聲明的規則**(`OperatorProviderErrorRule`)：每個規則都有一個可選的`status`和一個可選的`match` （錯誤文字的簡單、不區分大小寫的子字串，絕不是RegExp，因此它不會導致ReDoS），並且必須至少設定兩者之一。當兩者都設定時，它們是「與」；省略的欄位匹配任何內容，因此`{match: "insufficient_quota"}`匹配攜帶該代碼的任何狀態。第一個匹配的規則獲勝。 `cooldownMs`接受最長 30 天；總共最多 50 條規則。
 
-**兜底預設值**（`settings.providerErrorDefaults`，選擇性啟用，透過
-`setOperatorProviderErrorDefaults` 設定）：`{[provider]: {cooldownMs, scope?, reason?}}`
-其中 `cooldownMs` 的範圍為 1 分鐘至 30 天。只有在沒有任何操作員規則或內建目錄規則符合時，且錯誤為 402、403、408、429 或 5xx 時，才會套用預設值。請求形狀錯誤（400、404、409、413、422）以及單獨的 401 會維持各自的處理方式。若未明確指定 `reason`，原因會根據狀態碼取得，方式與 `classifyError` 相同。宣告預設值會在 `hasOperatorRuleForProvider()` 中被視為操作員規則，因此其 `scope`（預設為 `"connection"`）會受到遵循。預設值的實際冷卻時間取 `cooldownMs` 與提供者自身重試提示（`Retry-After`、`x-ratelimit-reset` 或本文中的重設提示，亦即當連線冷卻設定「使用上游重試提示」開啟時引擎所遵循的相同提示）兩者中較長者，因此預設值可以延長較短的上游提示，但絕不會縮短真正的重設時間。明確的操作員規則會保留其確切的 `cooldownMs`。規則與預設值都不會繞過 `markAccountUnavailable` 中的連線冷卻防護：作用中的較長冷卻時間絕不會被縮短，終止狀態也絕不會被覆寫。在 `checkFallbackError` 中較早執行的內建文字偵測器（額度耗盡、每日配額、帳戶停用）仍會優先處理其各自的詞組。
+**包羅萬象的預設值**（`settings.providerErrorDefaults`、選擇加入、透過`setOperatorProviderErrorDefaults`設定）： `{[provider]: {cooldownMs, scope?, reason?}}`和`cooldownMs`從 1 分鐘到 30 天。僅當沒有操作員規則和內建目錄規則匹配時，並且僅適用於 402、403、408、429 和 5xx 錯誤，才套用預設值。請求形狀錯誤（400、404、409、413、422）和裸 401 保留自己的處理方式。如果沒有明確的`reason`，原因來自於狀態，與`classifyError`做法相同。聲明預設值算作`hasOperatorRuleForProvider()`的運算子規則，因此遵守其`scope` （預設`"connection"`）。預設值的有效冷卻時間是其`cooldownMs`和提供者自己的重試提示（`Retry-After`、 `x-ratelimit-reset`或正文中的重置提示，當連接冷卻設定「使用上游重試提示」開啟時引擎遵循的相同提示）中較長的一個，因此預設值可以延長較短的上游提示，但永遠不會縮短真正的重置。顯式運算符規則保持其精確的`cooldownMs`。規則和預設值都不會繞過`markAccountUnavailable`中的連接冷卻時間保護：活動的、較長的冷卻時間永遠不會縮短，終端狀態也永遠不會被覆蓋。在`checkFallbackError`中較早運行的內建文字偵測器（積分耗盡、每日配額、帳戶停用）仍然優先考慮其自己的短語。
 
-**已知缺口 — `providerRuleRegistry` 永遠不會針對 HTTP 400 進行查詢。**
-`checkFallbackError` 的 `BAD_REQUEST` 分支完全透過自身的模式陣列（`accountFallback.ts` 中的 `MODEL_ACCESS_DENIED_PATTERNS`、`CONTEXT_OVERFLOW_PATTERNS` 等）對狀態 400 進行分類，並會在抵達上方的 `configuredRule`/`getProviderErrorRuleMatch` 分支之前返回。具有 `status: 400` 的內建目錄規則（或操作員規則）在語法上有效，但永遠不會觸發。目前沒有任何現有規則以 400 為目標，因此不會影響生產環境 — 但未來的 400 規則必須先修改此分支，這比新增規則更大的變更（因為會重新分類所有已依賴模式陣列行為的提供者所收到的 400），不在單一提供者規則新增的範圍內。
+**HTTP 400 從未諮詢過已知間隙— `providerRuleRegistry` 。** `checkFallbackError`的`BAD_REQUEST`分支完全透過自己的模式數組（ `accountFallback.ts`中的`MODEL_ACCESS_DENIED_PATTERNS`、 `CONTEXT_OVERFLOW_PATTERNS`等）對狀態 400 進行分類，並在到達其上方的`configuredRule`/`getProviderErrorRuleMatch`分支之前返回。使用`status: 400`內建目錄規則（或運算子規則）在語法上是有效的，但永遠不會觸發。今天沒有現有的規則以 400 為目標，因此生產中的任何內容都不會影響— ，但未來的 400 規則需要首先觸及此分支，這比添加規則更大的更改（它為已經依賴模式數組行為的每個提供者重新分類 400），並且超出了單個提供者規則添加的範圍。
 
-### 新增會錯誤陳述配額的閘道
+### 新增的配額錯誤網關
 
-1. 在 `statusRestatementRegistry` 中註冊一個規則陣列（`open-sse/config/upstreamStatusRestatement.ts`）。讓 `textMarkers`
-   僅限於提供者專用；絕不要重複使用會與
-   `CREDITS_EXHAUSTED_SIGNALS`（`open-sse/services/accountFallback.ts`）衝突的通用英文詞組。
-2. 可選擇在
-   `open-sse/config/providerErrorRules.ts`（`providerRuleRegistry`）中註冊分類規則，以選擇正確的鎖定範圍（帳戶層級配額使用
-   `connection`，每個模型的錯誤使用 `model`）。此步驟只有在生產環境中，對於規則需要完整錯誤文字（本文標記）的提供者才會生效：將提供者 id 加入同一檔案中的 `FULL_TEXT_RULE_PROVIDERS` — 否則 `checkFallbackError` 只會將結構化的
-   `{code, type}` 錯誤傳給規則，而本文文字規則在實際流量中永遠不會符合。純粹根據 `status`/`headers` 進行比對的規則（例如 Opencode 或 Minimax 的規則）不需要此選擇性啟用。另外，如果規則宣告 `scope: "connection"`，且目的是實際的全連線冷卻加上相同請求的組合跳過（而不只是資訊標籤），請將提供者 id 加入同一檔案中的 `HONORS_RULE_LOCK_SCOPE_PROVIDERS` — 這是控制 `markAccountUnavailable()`（`src/sse/services/auth.ts`）中的 `isAgentrouterConnectionQuotaScope()` 類型消費，以及
-   `applyComboTargetExhaustion()`
-   （`open-sse/services/combo/targetExhaustion.ts`）的閘門；若未加入，`scope` 仍會透過 `fallbackResult.ruleScope` 傳遞，但不會有任何實際作用。
-3. 新增對應的單元測試，參照
-   `tests/unit/upstream-status-restatement.test.ts` 和
-   `tests/unit/agentrouter-error-rules.test.ts`（包括
-   not-permanent / not-creditsExhausted 防護；如果提供者需要允許清單，還要新增測試，確認 `resolveRuleMatchBody()` 僅會對該提供者返回完整文字）。
+1. 在`statusRestatementRegistry` (`open-sse/config/upstreamStatusRestatement.ts`) 註冊一個規則陣列。保持`textMarkers`提供者特定；切勿重複使用與`CREDITS_EXHAUSTED_SIGNALS` (`open-sse/services/accountFallback.ts`) 衝突的通用英語短語。
+2. 可以選擇在`open-sse/config/providerErrorRules.ts` (`providerRuleRegistry`) 中註冊分類規則以選擇正確的鎖定範圍（`connection`表示帳戶範圍的配額， `model`表示每個模型的錯誤）。此步驟僅在其規則需要完整錯誤文字（正文標記）的提供者的生產中生效：將提供者 ID 新增至相同檔案—中的`FULL_TEXT_RULE_PROVIDERS` ，否則`checkFallbackError`只會處理結構化`{code, type}`錯誤的規則，且正文文字規則永遠不會符合即時流量。純粹在`status`/`headers`上匹配的規則（例如 Opencode 或 Minimax）不需要此選擇加入。另外，如果規則聲明了`scope: "connection"`並且意圖是實際的連接範圍冷卻加上相同請求組合跳過（不僅僅是資訊標籤），請將提供者 id 添加到同一文件中的`HONORS_RULE_LOCK_SCOPE_PROVIDERS` —這就是`markAccountUnavailable()` (`src/sse/services/auth.ts`) 和`applyComboTargetExhaustion()` (`open-sse/services/combo/targetExhaustion.ts`) 中`isAgentrouterConnectionQuotaScope()` -style消耗的門控；如果沒有它， `scope`仍然對其`fallbackResult.ruleScope`進行流。
+3. 新增鏡像`tests/unit/upstream-status-restatement.test.ts`和`tests/unit/agentrouter-error-rules.test.ts`單元測試（包括非永久/非creditsExhausted 防護，以及—如果提供者需要白名單—測試，斷言`resolveRuleMatchBody()`僅傳回該提供者的全文）。
 
-不需要修改 `chatCore.ts`、`classifyError` 或 combo。
+不需要對`chatCore.ts`、 `classifyError`或組合進行任何更改。
 
-#### Egress 分桶鎖定 (#10880)
+#### 出口桶鎖 (#10880)
 
-`EGRESS_BUCKETED_LOCK_PROVIDERS` 中的提供者（opencode 系列）會被視為以 IP 分桶的上游（opencode 免費層是以 IP 分桶，而非以帳戶分桶 — 參見 #9611）：被分類為 `quota_exhausted`
-**或** `rate_limit_exceeded` 的 status-429，會在輪替嘗試連線之前，冷卻所有列入允許清單的系列連線，只要其最後已知的 egress IP 與失敗連線的 IP 相符
-— 避免 N-1 次必然失敗的上游呼叫（形態與 #10460/#10525 相同）。
-此處特意納入 `rate_limit_exceeded`：在 `markAccountUnavailable` 路徑中，opencode 專用規則永遠不會符合（沒有將標頭/本文傳給 `checkFallbackError`，且 opencode 不在 `FULL_TEXT_RULE_PROVIDERS` 中），因此，本文帶有訂閱配額文字（「monthly usage limit reached」）的 429，會先由配額文字後備處理（`buildSubscriptionQuotaFallback`、`accountFallback.ts`；1 小時冷卻）分類為 `quota_exhausted`，之後才會到達 `status_429` 規則 — 而不含配額文字的 429（一般速率限制）則會透過 `status_429` 規則分類為 `rate_limit_exceeded`，同樣會冷卻整個 IP 系列。對於列入允許清單的提供者而言，IP 分桶的速率限制與配額耗盡是相同的訊號。合理限制：
+`EGRESS_BUCKETED_LOCK_PROVIDERS` （opencode 系列）中的提供者被視為 IP-bucketed 上游（opencode 免費層是 IP-bucketed，而不是 account-bucketed —請參閱#9611）： status-429分類為`quota_exhausted`**或者**`rate_limit_exceeded`會冷卻最後已知出口IP與失敗連接的每個允許清單系列連接，然後輪換可以嘗試它們—避免N-1保證失敗的上游呼叫（與#10460/#10525形狀相同）。 `rate_limit_exceeded`是故意包含的：在`markAccountUnavailable`路徑上，特定於 opencode 的規則永遠不會匹配（沒有headers/body交給`checkFallbackError`， opencode 不在`FULL_TEXT_RULE_PROVIDERS`中），因此，在達到`status_429`規則—且無配額文本之前，其主體攜帶訂閱配額文本（「達到每月使用限製」）的`quota_exhausted` `buildSubscriptionQuotaFallback`分類429（普通速率限制）透過`status_429`規則`accountFallback.ts`為`rate_limit_exceeded` ，並且仍然冷卻IP系列。對於列入許可名單的提供者，IP 桶速率限制與配額耗盡是相同的訊號。誠實的限度：
 
-- **盡力而為**：鎖定會從 `proxy_logs`（24 小時視窗、同步、無快取）解析連線最後已知的 `egress_ip`
-  。快取為冷狀態（從未探測過 egress IP）或沒有資料列時 → 失敗的連線仍會由分支進入冷卻狀態（如同目前的記錄方式），只是
-  不會鎖定任何同層連線。
-- **永不進入終止狀態**：冷卻是一個會續期的配額視窗
-  （`testStatus: "unavailable"`）；永遠不會從 IP 層級訊號推導出永久狀態。`disableCooling` 連線會完全略過此分支。
-- **允許清單家族的鎖定粒度變更**：這是範圍變更，而不只是同層連線最佳化。opencode 是 `passthroughModels`
-  提供者，因此在此分支之前，429 會產生每個 MODEL 的鎖定；現在則會產生連線冷卻——包括操作人員只有單一連線、完全沒有同層連線的情況。這正是 opencode 規則表已宣告為正確的粒度（`scope: "connection"`、
-  `providerErrorRules.ts`），只是到目前為止從未生效，因為 opencode 不在
-  `HONORS_RULE_LOCK_SCOPE_PROVIDERS` 中。此分支會自行寫入失敗連線的冷卻狀態與 `backoffLevel`，仿照
-  connection-scoped agentrouter 分支，然後返回——每個模型的封鎖與下方的通用路徑都不會被執行。
-- **包含 Combo**：與 agentrouter 分支相同，此範圍會刻意忽略 Combo 呼叫端針對 429 套用的
-  `persistUnavailableState`/`isCombo` 降級。每個模型的鎖定並不是此範圍的較弱形式，而是錯誤的單位：它完全無法表示耗盡的 IP，因此 Combo
-  輪替仍會在每個同層連線上各消耗一次必然失敗的呼叫。
-- **同層連線安全性**：已進入終止狀態（banned/credits_exhausted）的同層連線，或已處於更長冷卻狀態的同層連線，永遠不會被覆寫。
-- **專屬允許清單**：擴大 `EGRESS_BUCKETED_LOCK_PROVIDERS` 是明確的擁有者決策；不使用通用接線（pattern #10334/#10419）。同層連線查詢會繫結相同的允許清單，而不是在 SQL
-  常值中重複它，因此擴大清單時只需變更一行。
-- **雙向的 Egress IP 輪替**：查詢視窗（24 小時）遠大於 egress-IP 快取 TTL（5 分鐘），因此「最後已知 IP」代表的是歷史記錄，而非目前狀態。如果連線的 Proxy 在視窗內輪替過，鎖定可能會**遺漏**實際共用的 IP（記錄中的 IP 是新的、尚未耗盡的 IP）——反過來，也可能會讓已經從耗盡 IP
-  輪替離開的同層連線進入冷卻狀態。第二種情況會讓該同層連線承受一次冷卻視窗；兩者都是基於歷史記錄查詢的盡力而為限制，並予以接受。
-- **成本**：對 `proxy_logs` 執行兩次有界掃描（透過 `idx_pl_timestamp` 篩選視窗），且只在 429 頻率下執行。不新增索引（migration 134
-  YAGNI）。測量結果來自中等規模、具有實際流量的資料庫副本；高吞吐量執行個體在相同視窗中會按比例保留更多資料列。
+- **盡力而為**：鎖從`proxy_logs`解析連接的最後已知`egress_ip` （24 小時窗口，同步，無快取）。冷快取（出口IP從未探測到）或沒有行→失敗的連接仍然由分支冷卻（像今天一樣記錄），只是沒有同級被鎖定。
+- **永不終結**：冷卻時間是續訂配額視窗（`testStatus: "unavailable"`）；永久狀態永遠不會源自 IP 級訊號。 `disableCooling`連線完全跳過該分支。
+- **允許清單系列的鎖定粒度更改**：這是一個範圍變化，而不僅僅是同級優化。 opencode 是一個`passthroughModels`提供者，因此在此分支之前，429 產生了每個模型的鎖定；它現在產生一個連接冷卻—包括運行單一連接且根本沒有同級連接的操作員。這是 opencode 規則表已經宣告正確的粒度（`scope: "connection"`、 `providerErrorRules.ts`），但迄今為止從未兌現，因為 opencode 不在`HONORS_RULE_LOCK_SCOPE_PROVIDERS`中。此分支寫入失敗連接的冷卻+ `backoffLevel`本身，鏡像連接範圍的 agentrouter 分支，並返回—每個模型塊和下面的通用路徑永遠不會到達。
+- **包括組合**：與 agentrouter 分支一樣，作用域故意忽略組合呼叫者應用於 429 的`persistUnavailableState`/`isCombo`降級。按模型鎖定並不是此作用域的較弱形式，它是錯誤的單位：它沒有提及耗盡的IP，因此組合輪換將繼續燒錄每個同級的一個保證失敗的呼叫。
+- **兄弟姊妹安全**：已經終止的同級（banned/credits_exhausted）或已經處於較長冷卻時間的同級永遠不會被覆蓋。
+- **獨家許可名單**：擴大`EGRESS_BUCKETED_LOCK_PROVIDERS`是業主的明確決定；沒有通用接線（模式#10334/#10419）。同級查詢綁定相同的允許列表，而不是將其作為SQL文字重複，因此擴大它仍然是一行更改。
+- **出口IP旋轉，雙向**：查找視窗（24 小時）比出口 IP 快取TTL （5 分鐘）寬得多，因此「最後已知的IP」是歷史記錄，而不是當前狀態。如果連接的代理在視窗內旋轉，鎖可能會**錯過**一個真正共享的IP （記錄的IP是新的、未耗盡的） —並且對稱地它可能**給已經輪值的兄弟姊妹降溫**來自筋疲力盡的IP。第二種情況會導致兄弟姐妹花費一個冷卻時間；兩者都是基於歷史記錄的查找的盡力限制。
+- **成本**： `proxy_logs`的兩次有界掃描（透過`idx_pl_timestamp`進行視窗過濾），僅在 429 頻率。沒有新索引（遷移 134 YAGNI）。在中等大小的真實流量DB副本上測量；高吞吐量實例在同一視窗中按比例保存更多行。
+
+---
 
 ## 其他彈性功能
 
 - **22種路由策略**（優先順序、加權、循環、上下文中繼、填充優先順序、p2c、隨機、最少使用、成本優化、重置感知、重置視窗、到期優先順序、淨空、配額加權、嚴格隨機、自動、lkgp、上下文優化、快取優化、融合、管道、jev） —參見[AUTO-COMBO.md](../routing/AUTO-COMBO.md) 。
 - **重置感知路由**(v3.8.0) —依配額重置時間對連線進行優先排序。
-- **後台模式降級**—回應API `background: true`降級以與警告同步。
+- **後台模式退化**—回應API `background: true`降級以與警告同步。
 - **動態刀限檢測**當工具數量達到限制時， —會拒絕提供者。
-- **緊急後備**—由`OMNIROUTE_EMERGENCY_FALLBACK`控制；操作員可以從「功能標誌」頁面覆蓋它，而無需重新啟動。
+- **緊急後備**—由`OMNIROUTE_EMERGENCY_FALLBACK`控制；操作員可以從「功能標誌」頁面覆蓋它，而無需重新啟動。組合目標和自動探測（儀表板帳戶測試、組合即時測試、評估）從不接受它，因此測試會報告測試帳戶本身的錯誤。
 
 ---
 
@@ -565,7 +529,10 @@ excludeMarkers, defaultRetryAfterMs}`），透過 `applyStatusRestatement()` 進
 
 提供者斷路器、連接冷卻和模型鎖定都在網關內運作。如果用戶端無法到達網關，則會出現連線錯誤。 OmniRoute無法攔截該故障。客戶端決定是否重試以及顯示什麼訊息。
 
-OmniRoute目前不提供客戶端回退，也沒有為其定義任何策略。在客戶端或網關前面設定任何備用路由。
+OmniRoute失敗很快，且不提供自動客戶端回退。在網關關閉時直接向提供者發送請求會跳過預算、關鍵策略、護欄和請求日誌，並且會在不通知的情況下向使用者自己的提供者帳戶計費。若要使用不含OmniRoute客戶端，請明確切換它：
+
+- `omniroute config disconnect claude` （或`codex`）將客戶端指向其自己的提供者。它在網關停止的情況下工作：它僅編輯客戶端的設定檔並重複使用`<DATA_DIR>/backups/<tool>/`中的備份。
+- `omniroute config reconnect claude` （或`codex`）將客戶端指向OmniRoute ，並在連線時儲存設定。
 
 - `GET /api/health`無需身份驗證即可檢查活性。
 - `GET /api/health/ping`檢查準備情況，包括資料庫是否有回應。

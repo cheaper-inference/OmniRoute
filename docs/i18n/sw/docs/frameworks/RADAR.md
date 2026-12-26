@@ -4,21 +4,13 @@
 
 ---
 
-> **Chanzo cha ukweli:** `src/lib/radar/`, `src/lib/db/radar.ts`, `src/app/api/radar/`
-> **Mpaka wa ushahidi wa huduma inayohudumiwa:** sheria za upande wa seva zilizoelezwa hapa zilithibitishwa
-> 2026-09-01 dhidi ya seva ya Radar iliyowekwa faragha kimakusudi katika marekebisho halisi
-> `main@dce70f004364912f3f144cdb69f4cbcde16093ed`. Utekelezaji huo hausambazwi katika
-> hazina hii ya OSS; upatikanaji wa huduma inayohudumiwa unaendelea kuwa hali tofauti ya kiutendaji.
+> **Chanzo cha ukweli:** `src/lib/radar/`, `src/lib/db/radar.ts`, `src/app/api/radar/`** Mpaka wa ushahidi wa huduma iliyopangishwa:** sheria za upande wa seva zilizofafanuliwa hapa zilithibitishwa mnamo 2026-12-18 dhidi ya seva ya kibinafsi ya Rada katika marekebisho kamili `main@13c768c1649439566a4979a67dc0b388df09d224`. Utekelezaji huo haujasambazwa katika hazina hii OSS ; upatikanaji wa mwenyeji unasalia kuwa hali tofauti ya utendaji.
+>
+> **Ukurasa wa umma:** [radar.omniroute.online](https://radar.omniroute.online/) inaonyesha katalogi ya moja kwa moja kwa Kiingereza, na jedwali kamili likiwa [radar.omniroute.online/catalogo](https://radar.omniroute.online/catalogo). Ukurasa wa Kireno ni [radar.omniroute.online/pt-br/](https://radar.omniroute.online/pt-br/).
 
-Radar ni **kiongezi cha hiari** kinachowekeleza katalogi ya miundo huru iliyotiwa sahihi na kuratibiwa upya
-juu ya msingi wa toleo (`FREE_MODEL_BUDGETS` katika
-`open-sse/config/freeModelCatalog.data.ts`). Kipo kwa sababu mandhari ya kiwango huru hubadilika
-haraka kuliko mzunguko wa matoleo — watoa huduma huongeza, hupunguza, au hukomesha viwango vya bila malipo kati ya
-matoleo, na katalogi ya msingi inaweza kuonyeshwa upya tu toleo jipya linapotolewa.
+Rada ni** nyongeza ya hiari** ambayo huwekelea katalogi ya miundo isiyolipishwa iliyotiwa sahihi, iliyoratibiwa upya juu ya msingi wa toleo (`FREE_MODEL_BUDGETS` in `open-sse/config/freeModelCatalog.data.ts`). Ipo kwa sababu mandhari ya daraja huria husonga haraka kuliko watoa huduma wa — wa kuongeza, kupunguza, au kusimamisha upendeleo wa bila malipo kati ya matoleo, na katalogi ya msingi inaweza tu kuonyeshwa upya toleo jipya linaposafirishwa.
 
-Katalogi ya toleo inapatikana bila nyota ya GitHub. Radar husasisha vikomo na
-hali wakati wa kusoma na inaweza kuongeza miundo mipya iliyogunduliwa kati ya matoleo.
-Waendeshaji wanaweza kuficha na kurejesha miundo kwenye mfumo wao wa ndani. Tazama [Sheria za kuunganisha nyongeza wakati wa kusoma](#read-time-overlay-merge-rules).
+Katalogi ya kutolewa inapatikana bila nyota GitHub. Rada huonyesha upya mipaka na hali wakati wa kusoma na inaweza kuongeza miundo mpya iliyogunduliwa kati ya matoleo. Waendeshaji wanaweza kuficha na kurejesha mifano ndani ya nchi. Tazama [sheria za muunganisho wa wakati wa Kusoma](#read-time-overlay-merge-rules).
 
 ---
 
@@ -178,179 +170,162 @@ Tumia URL ya HTTPS ya handaki/tailnet isiyohitaji kitambulisho. HTTP tupu inakub
 
 ---
 
-## Muundo wa usalama
+## Mfano wa usalama
 
-### Sahihi ya Ed25519 juu ya baiti kamili
+### Ed25519 sahihi juu ya baiti kamili
 
-Mshayload wa data unasainiwa kwa Ed25519. `verifyFeedBytes()`
-(`src/lib/radar/verify.ts`) huthibitisha sahihi juu ya **baiti kamili za jibu**
-zilizopokelewa kupitia mtandao — mshayload haupangwi upya kuwa mfululizo kabla ya
-uthibitishaji, kwa hivyo usimbaji upya wa baiti kwa baiti hauwezi kubatilisha au
-kukwepa ukaguzi wa sahihi kimya kimya. Kushindwa kwa uthibitishaji
-(`invalid_signature`) hukatiza ulandanishaji kabla mshayload haujawahi kuchanganuliwa
-au kuwekwa kwenye akiba.
+Upakiaji wa malisho umetiwa saini na Ed25519. `verifyFeedBytes()` (`src/lib/radar/verify.ts`) inathibitisha saini juu ya** baiti za majibu kamili** inapokewa kupitia waya — upakiaji haujasawazishwa tena kabla ya uthibitishaji, kwa hivyo usimbaji upya wa byte-for-byte hauwezi kubatilisha kimya kimya au kupita ukaguzi wa sahihi. Kushindwa kwa uthibitishaji (`invalid_signature`) kunakomesha usawazishaji kabla ya upakiaji kuchanganuliwa au kuakibishwa.
 
-### Ufungaji wa ufunguo wa umma + mzunguko
+### Umebandika ufunguo wa + wa umma
 
-Funguo za umma za uthibitishaji zimefungwa katika `src/lib/radar/pinnedKeys.ts`
-(`PINNED_FEED_PUBLIC_KEYS`). Ufunguo unaosaini leo huwekwa kwanza, na ufunguo wa
-akiba wa nje ya mtandao tayari umefungwa baada yake, kwa hivyo mzunguko hausubiri
-toleo jipya la mteja. Mlisho huthibitishwa wakati ufunguo wowote uliowekwa unakubali
-sahihi yake. Wakati wa mzunguko, ufunguo mpya wa kusaini huhamishwa mbele na wa zamani
-hubaki hadi kila mlisho ulio kwenye akiba uwe umesainiwa upya. `RADAR_FEED_PUBKEY` hubadilisha
-mkusanyiko mzima, kwa hivyo fork hairithi ufunguo wa akiba.
+Vifunguo vya umma vinavyothibitisha vimebandikwa `src/lib/radar/pinnedKeys.ts` (`PINNED_FEED_PUBLIC_KEYS`). Ufunguo unaotia saini leo unakuja kwanza, na ufunguo wa hifadhi ya nje ya mtandao tayari umebandikwa baada yake, kwa hivyo mzunguko hausubiri kutolewa kwa mteja. Mlisho huthibitisha wakati ufunguo wowote uliobandikwa unakubali saini yake. Inapozungushwa, ufunguo mpya wa kusaini husogezwa mbele na ule wa zamani hukaa hadi kila mipasho iliyoakibishwa iwe imetiwa saini tena. `RADAR_FEED_PUBKEY` inachukua nafasi ya safu nzima, kwa hivyo uma hairithi ufunguo wa hifadhi.
 
-### Ubatilishaji wa mazingira unaofaa kwa fork
+### Ubatilishaji wa env ambao ni rafiki kwa uma
 
-Vigezo viwili vya mazingira huruhusu fork na wanaojiendeshea huduma kuelekeza mteja
-kwenye mlisho wao badala ya huduma chaguo-msingi ya OmniRoute — tazama
-[Jinsi ya kujiendeshea mlisho](#how-to-self-host-a-feed) hapa chini:
+Vyombo viwili vya env huruhusu uma na vipangishi binafsi kuelekeza mteja kwenye mipasho yao wenyewe badala ya huduma chaguo-msingi OmniRoute — tazama [Jinsi ya kupangisha mwenyewe mipasho](#how-to-self-host-a-feed) hapa chini:
 
-| Kigezo              | Madhumuni                                                                                                                          |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `RADAR_FEED_URL`    | Hubadilisha URL ya msingi ya mlisho (chaguo-msingi `https://radar.omniroute.online`).                                              |
-| `RADAR_FEED_PUBKEY` | Hubadilisha ufunguo wa umma uliowekwa (base64-DER SPKI au PEM), na kubadilisha mkusanyiko uliojengewa ndani kwa ufunguo huu mmoja. |
+| Var                 | Kusudi                                                                                                                                 |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `RADAR_FEED_URL`    | Inabatilisha msingi wa mipasho URL (chaguo-msingi `https://radar.omniroute.online`).                                                   |
+| `RADAR_FEED_PUBKEY` | Hubatilisha ufunguo wa umma uliobandikwa (base64-DER SPKI au PEM), na kuchukua nafasi ya safu iliyojengewa ndani na ufunguo huu mmoja. |
 
-### Kikomo cha toleo
+### Toleo la sakafu
 
-`syncRadar()` hukataa mlisho uliopakuliwa ambao `version` yake si mpya kabisa kuliko
-toleo lililohifadhiwa kwa sasa (`compareVersions()`, ulinganisho wa nukta wa
-`YYYY.MM.DD.n`) — `{ status: "stale" }`. Hili huzuia kituo cha mlisho kilichoathiriwa
-au kusanidiwa vibaya kumrudisha mteja kwenye mshayload wa zamani uliosainiwa
-tofauti.
+`syncRadar()` inalinganisha `version` iliyotiwa saini ya katalogi iliyopakuliwa na toleo lililohifadhiwa. `compareVersions()` husoma `YYYY.MM.DD.n` sehemu moja ya nambari kwa wakati mmoja. Toleo la juu linachukua nafasi ya kache. Toleo la zamani au sawa hurejesha `{ status: "stale" }` na upakiaji uliohifadhiwa unabaki. Hiyo huzuia sehemu ya mwisho ya mipasho iliyoathiriwa au isiyosanidiwa kurudisha mteja kwenye upakiaji wa zamani. Toleo sawa lililotolewa kwa kiwango sawa bado husasishwa `fetchedAt`.
 
-### Tarehe mbili, na kwa nini zote zinahifadhiwa
+Kesi mbili za utangamano hubadilisha kashe chini au chini ya sakafu:
 
-Mlisho uliohifadhiwa huwa na tarehe mbili tofauti, na kuzichanganya ndilo hasa
-sababu ya kuzihifadhi zote mbili:
+- Katalogi inayotumika kama `community` inachukua nafasi ya katalogi `live` iliyohifadhiwa, hata wakati toleo lake ni la zamani.
+- Katalogi ya schema v2 inachukua nafasi ya katalogi ya schema v1 iliyohifadhiwa na toleo sawa na kiwango kinachotolewa.
 
-| Sehemu        | Inatoka wapi                | Inajibu swali la                          |
-| ------------- | --------------------------- | ----------------------------------------- |
-| `generatedAt` | mwili wa mlisho uliosainiwa | data ina umri gani                        |
-| `fetchedAt`   | saa ya usakinishaji huu     | usakinishaji huu ulithibitisha akiba lini |
+### Tarehe mbili, na kwa nini zote mbili zinatunzwa
 
-Mlisho uliopakuliwa dakika chache zilizopita unaweza kuwa na takwimu za wiki kadhaa
-zilizopita, kwa hivyo `fetchedAt` peke yake haiwezi kumwambia mwendeshaji ikiwa
-safu ya juu ni mpya zaidi kuliko msingi ambao imekaa juu yake. Zote mbili
-zinahifadhiwa katika `radar_feed_cache`, zinarudishwa na `getRadarCatalog().meta`, na
-zinaripotiwa tofauti na `GET /api/radar/status`. Safu iliyowekwa kwenye akiba kabla
-ya kuwepo kwa safu wima ya `generated_at` (uhamishaji 163) husomwa tena kama `null` —
-kisichojulikana hubaki kisichojulikana badala ya kukopa muda wa upakuaji.
-`radar_referrals_cache` imehifadhi `generated_at` yake yenyewe tangu uhamishaji 142.
+Mlisho uliohifadhiwa hubeba tarehe mbili tofauti, na kuzichanganya ni suala zima la kutunza zote mbili:
 
-Kikomo cha toleo hapo juu hulinganisha `version`, si tarehe yoyote kati ya hizo.
+| Shamba        | Inatoka                      | Majibu                                                     |
+| ------------- | ---------------------------- | ---------------------------------------------------------- |
+| `generatedAt` | mwili wa kulisha uliosainiwa | umri gani** data** ni                                      |
+| `fetchedAt`   | saa ya usakinishaji huu      | wakati usakinishaji huu ulithibitisha kache mara ya mwisho |
 
-Dashibodi huonyesha `Last fetched`. Akiba za ofa na Intel huhifadhi `fetchedAt` pekee,
-kwa hivyo maingizo yake katika `GET /api/radar/status` hayaonyeshi `generatedAt`.
+Mlisho ulioletwa dakika chache zilizopita unaweza kubeba takwimu za wiki kadhaa, kwa hivyo `fetchedAt` pekee haiwezi kumwambia mwendeshaji kama wekeleo ni safi zaidi kuliko msingi unaokalia. Zote mbili zimedumishwa katika `radar_feed_cache`, zikirejeshwa na `getRadarCatalog().meta`, na zimeripotiwa tofauti na `GET /api/radar/status`. Safu mlalo iliyoakibishwa kabla ya safuwima ya `generated_at` kuwepo (uhamishaji 163) inasomwa kama `null` — isiyojulikana inabakia kujulikana badala ya kuazima muda wa kuleta. `radar_referrals_cache` imehifadhi `generated_at` yake tangu kuhama 142.
+
+Sakafu ya toleo hapo juu inalinganisha `version`, sio tarehe zozote.
+
+Dashibodi inaonyesha `Last fetched`. Ofa na akiba za Intel huhifadhi `fetchedAt` pekee, kwa hivyo maingizo yao katika `GET /api/radar/status` yanaacha `generatedAt`.
 
 ### Uthibitishaji wa schema
 
-Baiti zilizopakuliwa huchanganuliwa na kuthibitishwa dhidi ya `RadarFeedSchema`
-(`src/lib/radar/feedSchema.ts`, schema ya Zod) **baada ya** uthibitishaji wa sahihi.
-Kutolingana kwa schema hurejesha `{ status: "invalid_schema" }` na akiba huachwa
-bila kuguswa. Mshayload uliohifadhiwa kwenye akiba huthibitishwa tena kwa tahadhari
-kila unaposomwa (`getRadarCatalog()`) — safu ya akiba iliyoharibika au iliyohaririwa
-kwa mkono hurudi kwenye msingi badala ya kutolewa.
+Baiti zilizopakuliwa huchanganuliwa na kuthibitishwa dhidi ya `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`, schema ya Zod )** baada ya** uthibitishaji wa saini. Kutolingana kwa schema kunarudisha `{ status: "invalid_schema" }` na kache huachwa bila kuguswa. Mzigo wa malipo ulioakibishwa unathibitishwa tena kwa utetezi kwa kila kusomwa (`getRadarCatalog()`) — safu mlalo ya akiba iliyoharibika au iliyohaririwa kwa mkono inarudi kwenye msingi badala ya kuhudumiwa.
 
-### Kikomo cha ukubwa wa jibu (10 MB)
+### Kikomo cha ukubwa wa jibu ( MB 10)
 
-`syncRadar()` hutekeleza **kikomo thabiti cha 10 MB** kwenye mwili wa jibu la mlisho —
-mlisho uliosainiwa ni hati ya JSON ya ukubwa wa KB, kwa hivyo chochote kinachozidi
-hapo kinaashiria `RADAR_FEED_URL` iliyosanidiwa vibaya au yenye nia hasidi (au
-seva ya juu inayotoa takataka), wala si katalogi halali.
-Utekelezaji una tabaka mbili:
+`syncRadar()` inatekeleza a** Kofia ngumu ya MB 10** kwenye mwili wa majibu ya mipasho — mlisho uliotiwa saini ni hati JSON ya kiwango cha KB, kwa hivyo chochote kinachopita hii kinaelekeza kwenye `RADAR_FEED_URL` iliyosanidiwa vibaya au yenye uadui (au takataka inayotoa mkondo wa juu), si katalogi halali. Utekelezaji una tabaka mbili:
 
-1. Ukaguzi wa awali wa `Content-Length` huruka kusoma mwili kabisa wakati kichwa
-   tayari kinatangaza thamani inayozidi kikomo.
-2. Ukaguzi wa jumla inayoendelea wakati wa kusoma mwili hutekeleza kikomo hata
-   wakati `Content-Length` haipo au inapunguza ukubwa halisi — kichwa hakiaminiki
-   peke yake. Kuunganisha vipande vilivyokusanywa huhifadhi baiti kamili zinazohitajika
-   kwa ukaguzi wa sahihi ya Ed25519 baadaye.
+1. Cheki cha `Content-Length` kabla ya kuruka kinaruka kusoma mwili kabisa wakati kichwa tayari kinatangaza thamani juu ya kofia.
+2. Ukaguzi wa jumla wakati wa kusoma mwili hutekeleza kikomo hata wakati `Content-Length` haipo au inapunguza ukubwa halisi — kichwa hakiaminiki chenyewe kamwe. Kuunganisha vipande vilivyokusanywa huhifadhi baiti kamili zinazohitajika kwa ukaguzi wa sahihi wa Ed25519 baadaye.
 
-Kuzidi kikomo hurejesha `{ status: "too_large" }` na huacha akiba bila kuguswa,
-ikifuata mtindo uleule usioharibu wa kila kushindwa kwingine kwa ulandanishaji
-(`invalid_signature`, `invalid_schema`, `stale`).
+Kuzidisha kikomo hurejesha `{ status: "too_large" }` na kuacha akiba bila kuguswa, ikifuata muundo ule ule usio na uharibifu kama kushindwa kwa kila kusawazisha nyingine (`invalid_signature`, `invalid_schema`, `stale`).
 
-## Ngazi: `community` na `live`
+---
 
-Schema ya katalogi inakubali `community` na `live`. Milisho ya zamani bado inaweza kutoa
-picha ya `community`. Utekelezaji wa nyota ukiwa amilifu, ombi la mlisho wa moja kwa moja
-linahitaji pasi halali. Ikiwa huduma itakataa ombi kwa kukosa pasi halali,
-usawazishaji unaweza kurejesha `star_required` na kuhifadhi akiba iliyopo.
+## Mkataba wa kukaribisha na kulisha
 
-### Jinsi OmniRoute inavyosoma ngazi iliyotolewa
+Mpangishi rasmi wa Rada ni tovuti tuli. Inachapisha faili za JSON zilizotiwa saini na haichukui uamuzi wa kila ombi kuhusu maudhui yao. OmniRoute huthibitisha sahihi ya Ed25519 juu ya baiti za jibu kamili kabla haijachanganua au kuhifadhi mipasho. Angalia [Muundo wa Usalama](#security-model).
 
-`syncRadar()` inakubali `community` au `live` kutoka kwenye kichwa cha jibu cha
-`x-omniroute-feed-tier`. Ikiwa kichwa hicho hakipo au si halali, hutumia sehemu ya
-`tier` ya mwili uliotiwa saini. OmniRoute huhifadhi thamani iliyotatuliwa kwenye akiba
-na kuionyesha kwenye dashibodi.
+Mpangishi wa mipasho hujibu maombi haya. Katalogi pekee inahitajika.
+
+| Ombi                        | OmniRoute anasoma nini                                                |
+| --------------------------- | --------------------------------------------------------------------- |
+| `GET /v1/catalog/latest`    | Katalogi ya miundo isiyolipishwa iliyotiwa saini.                     |
+| `GET /v1/referrals/latest`  | Mipasho ya viungo vya rufaa iliyotiwa saini.                          |
+| `GET /v1/promotions/latest` | Mipasho ya ofa iliyotiwa saini.                                       |
+| `GET /v1/offers/latest`     | Urithi uliotiwa saini hutoa mipasho.                                  |
+| `GET /v1/intel/latest`      | Mlisho wa Intel uliotiwa saini.                                       |
+| `GET /health`               | Hali ya lango la nyota katika `starGate`. Jibu hili halijatiwa saini. |
+
+Mkataba unatumia vichwa vitatu.
+
+| Kijajuu                      | Mwelekeo         | Mkataba                                                                                |
+| ---------------------------- | ---------------- | -------------------------------------------------------------------------------------- |
+| `x-omniroute-feed-signature` | Jibu             | Sahihi ya Base64 Ed25519 ya baiti kamili za mwili, kwenye kila mpasho uliotiwa saini.  |
+| `x-omniroute-feed-tier`      | Jibu             | Lebo ya utangamano. Angalia [Viwango](#tiers-community-and-live).                      |
+| `x-omniroute-radar-schema`   | Ombi la katalogi | OmniRoute inatuma `2`. Mpangishi rasmi hutumikia faili sawa ya schema v2 nayo au bila. |
+
+### Matoleo na mwako wa uchapishaji
+
+Mchapishaji rasmi hupata katalogi `version` kutoka dakika ya UTC ya uchapishaji. Umbizo ni `YYYY.MM.DD.n`, ambapo `n` ni 100 pamoja na dakika zilizopita tangu usiku wa manane UTC. Dakika ya baadaye inatoa toleo la juu zaidi, kwa hivyo kila chapisho hupita [kiwango cha toleo](#version-floor) hata wakati data ya katalogi haikubadilika. Mwenyeji rasmi huchapisha angalau mara moja kwa siku.
+
+Baada ya kuchagua kuingia, OmniRoute hukagua umri wa akiba zake kila saa. Inapakua katalogi, matoleo ya urithi na Intel tena baada ya saa 24. Marejeleo na matangazo yana dirisha la saa sita.
+
+### Sehemu za katalogi za nyongeza
+
+`totals.rowSum`, `totals.socialGatedTokensPerMonth` na `priceReference` ni nyongeza za hiari kwenye katalogi. Iwapo mmoja wao atashindwa kuthibitishwa, mteja huchukulia kama haipo na bado anakubali mipasho. `priceReference` ni kitu chenye nambari mbili chanya, `yearlyUsd` na `lifetimeUsd`, na tarehe `checkedAt` katika umbizo la `YYYY-MM-DD`.
+
+### Safu zilizo na milango
+
+Mchapishaji rasmi anatoa safu mlalo ya katalogi inayoorodhesha `gates` a `budget.kind` ya `rate_only`, ambayo haina mgao wa kila mwezi. Wakati mgao wa lango unajulikana, safu mlalo huibeba kando katika `gatedTokensPerMonth`, na `gatedPoolId` ya hiari. OmniRoute hutumia kiasi hicho tu wakati safu ina lango isipokuwa `new-accounts-only`.
+
+---
+
+## Viwango: `community` na `live`
+
+Mpangishi tuli huchapisha faili moja iliyotiwa saini kwa kila mpasho. Kila mteja anayeweza kuleta mlisho hupokea maudhui sawa. Daraja ni lebo ya uoanifu. Mwenyeji hutuma `community` pamoja na katalogi na marejeleo, na `live` na matangazo, matoleo ya urithi na Intel. Ratiba ya katalogi bado inakubali thamani zote mbili.
+
+Utekelezaji wa nyota unapotumika, ombi la mpasho ulio na lango la nyota linahitaji pasi halali. Ikiwa huduma itakataa ombi la ukosefu wa pasi halali, usawazishaji unaweza kurudisha `star_required` na kuweka akiba iliyopo.
+
+### Jinsi OmniRoute inavyosoma kiwango kilichotolewa
+
+Kiwango kinachotolewa hutoka kwa kichwa cha majibu `x-omniroute-feed-tier`. Kwa mwenyeji rasmi, bodi ya katalogi iliyotiwa saini inasema `live` na kichwa kinasema `community`. OmniRoute inaamini kichwa.
+
+Kwa katalogi na marejeleo, `parseServedTierHeader()` inakubali `community` au `live`. Ikiwa kichwa kinakosekana au ni batili, kisoma katalogi hutumia sehemu ya `tier` ya mwili iliyotiwa saini na kisoma marejeleo hutumia `community`. OmniRoute huhifadhi thamani iliyotatuliwa na kuionyesha kwenye dashibodi.
+
+Matangazo yanahitaji `live` katika kichwa na kurejesha `wrong_tier` kwa thamani nyingine yoyote. Matoleo ya urithi na Intel haisomi kichwa. Wanahifadhi `live` mara tu wanapokubali mipasho iliyotiwa saini.
+
+---
 
 ## Kufungua kwa nyota
 
-`GET /health` ya feed huripoti `starGate` yenye `mode` (`off` au `enforce`) na
-`enforceAfter` (timestamp au `null`). Lango kwa sasa liko `off`. Ufikiaji
-hubadilika tu seva ya feed inapoweka `mode` kuwa `enforce` na timestamp yoyote ya
-`enforceAfter` inapofikiwa. `enforceAfter` ikiwa `null`, utekelezaji huanza
-mara moja.
+`GET /health` ya mipasho inaripoti `starGate` na `mode` (`off` au `enforce`) na `enforceAfter` (muhuri wa muda au `null`). Mabadiliko ya ufikiaji tu wakati seva ya mlisho inapoweka `mode` hadi `enforce` na muhuri wa muda wa `enforceAfter` umefikiwa. Kwa `enforceAfter` kuweka `null`, utekelezaji huanza mara moja.
 
-Utekelezaji unapoanza, masasisho ya moja kwa moja ya katalogi, matangazo,
-ofa, na Intel huhitaji nyota kwenye [hifadhi ya GitHub ya OmniRoute](https://github.com/cheaper-inference/OmniRoute).
-Kurasa za umma, jumla za katalogi na mbinu, marejeleo, na hali ya feed
-hupatikana bila nyota. Katalogi ya matoleo pia hubaki inapatikana. Uelekezaji,
-`/v1/models`, na `auto` hutumia katalogi ya matoleo.
+Mara tu utekelezaji unapoanza, masasisho ya katalogi ya moja kwa moja, ofa, ofa na Intel zinahitaji nyota kwenye [hazina ya OmniRoute GitHub](https://github.com/cheaper-inference/OmniRoute). Kurasa za umma, jumla ya katalogi na mbinu, marejeleo, na afya ya lishe zimefunguliwa bila nyota. Katalogi ya toleo pia inabaki inapatikana. Uelekezaji, `/v1/models`, na `auto` hutumia katalogi ya toleo.
 
-### Kuidhinisha na kuthibitisha
+### Idhinisha na uthibitishe
 
-1. Chagua **Fungua kwa GitHub** kwenye dashibodi ya Radar au Free Tiers wakati
-   kadi ya kufungua inapoonekana. Kwenye terminal, endesha `omniroute radar star`.
-2. Weka msimbo ulioonyeshwa kwenye [github.com/login/device](https://github.com/login/device)
-   na uidhinishe kifaa. Mtiririko wa kifaa wa GitHub hauombi scopes zozote za OAuth.
-3. OmniRoute hutuma tokeni kwenye seva ya feed ya Radar. Radar hukagua nyota yako
-   na kurudisha pasi iliyotiwa sahihi. Dashibodi hujaribu tena kusawazisha ukaguzi
-   unapofaulu na usawazishaji umewezeshwa. Ikiwa Radar haiwezi kupata nyota,
-   tia nyota hifadhi na uchague **Kagua tena** au tumia `--recheck` kutumia tena
-   tokeni iliyohifadhiwa.
+1. Chagua** Fungua kwa GitHub** kwenye dashibodi ya Rada au Free Tiers wakati kadi ya kufungua inaonekana. Katika terminal, endesha `omniroute radar star`.
+2. Ingiza msimbo ulioonyeshwa kwenye [github.com/login/device](https://github.com/login/device) na uidhinishe kifaa. Mtiririko wa kifaa cha GitHub hauombi mawanda OAuth.
+3. OmniRoute hutuma ishara kwa seva ya malisho ya Rada. Rada hukagua nyota yako na kurudisha pasi iliyotiwa saini. Dashibodi hujaribu kusawazisha tena ukaguzi unapofaulu na usawazishaji umewashwa. Ikiwa Rada haiwezi kupata nyota, weka nyota kwenye hazina na uchague** Angalia tena** au tumia `--recheck` kutumia tena tokeni iliyohifadhiwa.
 
-OmniRoute hupiga simu `POST https://github.com/login/device/code` kuomba msimbo na
-`POST https://github.com/login/oauth/access_token` kupigia kura tokeni. Radar
-hushughulikia ukaguzi wa nyota ya hifadhi kwenye seva yake ya feed. Wakati wa
-usawazishaji, OmniRoute hujaribu kusasisha pasi inapokaribia kuisha au baada ya
-feed kuripoti kuwa imekwisha muda.
+OmniRoute inaita `POST https://github.com/login/device/code` kuomba nambari na `POST https://github.com/login/oauth/access_token` kupiga kura kwa ishara. Rada hushughulikia ukaguzi wa nyota ya hazina kwenye seva yake ya mipasho. Wakati wa kusawazisha, OmniRoute hujaribu kufanya upya pasi karibu na mwisho wa matumizi au baada ya ripoti ya mipasho kuisha.
 
-### Uhifadhi na uondoaji
+### Uhifadhi na kuondolewa
 
-OmniRoute huhifadhi pasi, tokeni ya GitHub, login, na kuisha kwa pasi kwenye
-jedwali la SQLite `radar_settings` la ndani. Husimba pasi na tokeni kwa njia fiche
-wakati `STORAGE_ENCRYPTION_KEY` imesanidiwa. Bila ufunguo huo, huzihifadhi kama
-maandishi wazi. Seva ya feed haihifadhi tokeni wala pasi.
+OmniRoute huhifadhi pasi, tokeni GitHub, kuingia, na kupitisha muda wa matumizi katika jedwali la ndani la SQLite `radar_settings`. Husimbwa kwa njia fiche pasi na tokeni katika mapumziko wakati `STORAGE_ENCRYPTION_KEY` imesanidiwa. Bila ufunguo huo, huzihifadhi kama maandishi wazi. Seva ya mipasho haiendelei tokeni au pasi.
 
-Ili kuondoa uidhinishaji, endesha `omniroute radar star --forget`, au tuma
-`DELETE /api/radar/star` iliyoidhinishwa kwenye dashibodi. Vyote viwili hufuta
-pasi na tokeni zilizohifadhiwa, pamoja na login na kuisha kwa pasi. Kuzima
-usawazishaji wa Radar pia huzifuta.
+Ili kuondoa uidhinishaji, endesha `omniroute radar star --forget`, au tuma `DELETE /api/radar/star` iliyothibitishwa kwenye dashibodi. Zote mbili hufuta pasi iliyohifadhiwa na ishara, pamoja na kuingia na kumalizika kwa muda. Kuzima usawazishaji wa Rada huzifuta pia.
 
-### Chaguo za CLI
+### chaguzi CLI
 
 | Chaguo      | Tabia                                                         |
 | ----------- | ------------------------------------------------------------- |
 | `--status`  | Onyesha hali ya sasa ya kufungua.                             |
 | `--forget`  | Futa uidhinishaji wa ndani.                                   |
-| `--recheck` | Thibitisha nyota tena kwa kutumia tokeni iliyohifadhiwa.      |
+| `--recheck` | Thibitisha nyota tena kwa tokeni iliyohifadhiwa.              |
 | `--json`    | Andika matokeo kama JSON. Tuma kidokezo cha kifaa kwa stderr. |
 
-Tumia moja kati ya `--status`, `--forget`, au `--recheck` kwa kila uendeshaji.
-`--json` inaweza kuunganishwa na chaguo lolote kati ya hayo.
+Tumia moja ya `--status`, `--forget`, au `--recheck` kwa kila ombi. `--json` inaweza kuunganishwa na yoyote kati yao.
 
-### Njia za dashibodi ya ndani
+### Njia za dashibodi za ndani
 
-Njia hizi zinahitaji uthibitishaji na bendera ya `RADAR_ENABLED` iliyowezeshwa.
+Njia hizi zinahitaji uthibitishaji na bendera `RADAR_ENABLED` iliyowezeshwa.
 
-| Mbinu    | Njia                      | Tabia                                                         |
-| -------- | ------------------------- | ------------------------------------------------------------- |
-| `POST`   | `/api/radar/star/start`   | Anzisha uidhinishaji wa kifaa na urudishe msimbo wa mtumiaji. |
-| `POST`   | `/api/radar/star/poll`    | Piga kura ya uidhinishaji na uthibitishe nyota.               |
-| `POST`   | `/api/radar/star/recheck` | Thibitisha nyota kwa kutumia tokeni iliyohifadhiwa.           |
-| `DELETE` | `/api/radar/star`         | Futa uidhinishaji uliohifadhiwa.                              |
+| Mbinu    | Njia                      | Tabia                                                          |
+| -------- | ------------------------- | -------------------------------------------------------------- |
+| `POST`   | `/api/radar/star/start`   | Anzisha uidhinishaji wa kifaa na urudishe nambari ya mtumiaji. |
+| `POST`   | `/api/radar/star/poll`    | Kura ya maoni ili uidhinishe na uthibitishe nyota.             |
+| `POST`   | `/api/radar/star/recheck` | Thibitisha nyota kwa kutumia tokeni iliyohifadhiwa.            |
+| `DELETE` | `/api/radar/star`         | Futa uidhinishaji uliohifadhiwa.                               |
+
+---
 
 ## Sheria za kuunganisha overlay wakati wa kusoma
 
@@ -416,318 +391,180 @@ Kila ingizo lililounganishwa hubeba sehemu ya `origin` ambayo UI huonyesha kama 
 
 ---
 
-## Miingiliano ya ndani — kamwe si proksi ya mlisho
+## Nyuso za ndani — kamwe sio seva mbadala ya malisho
 
-Familia za ruta za Radar za ndani zilizo hapa chini zinawezesha UI iliyo chini ya `src/app/api/radar/`:
+Familia za njia ya Rada chini nyuma ya UI chini ya `src/app/api/radar/`:
 
-| Ruta                                  | Mbinu  | Madhumuni                                                                                                                                 |
-| ------------------------------------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/radar/catalog`                  | GET    | Hurejesha katalogi iliyounganishwa (`getRadarCatalog()`) kutoka kwenye akiba ya ndani.                                                    |
-| `/api/radar/sync`                     | POST   | Huanzisha `syncRadar()` upande wa seva; hurejesha hali inayotokana.                                                                       |
-| `/api/radar/settings`                 | GET    | Hurejesha `{ optIn }`.                                                                                                                    |
-| `/api/radar/settings`                 | POST   | Huweka opt-in kutoka kwa `{ optIn: boolean }`.                                                                                            |
-| `/api/radar/referrals`                | GET    | Hurejesha `{ fixed, campaigns, tier }` kutoka kwenye akiba ya ndani — tazama [Viungo vya rufaa](#referral-links-free-credits) hapa chini. |
-| `/api/radar/promotions`               | GET    | Hurejesha `{ promotions, meta }` kutoka kwenye akiba ya ndani ya matangazo.                                                               |
-| `/api/radar/promotions/sync`          | POST   | Huendesha `syncRadarPromotions()` upande wa seva wakati opt-in imewezeshwa.                                                               |
-| `/api/radar/promotions/{id}/feedback` | POST   | Hutuma kura ya bila kutambulisha ya `works` au `ended` wakati opt-in ya usawazishaji wa Radar imewezeshwa.                                |
-| `/api/radar/offers`                   | GET    | Hurejesha maingizo amilifu kutoka kwenye akiba ya zamani ya ofa.                                                                          |
-| `/api/radar/offers/sync`              | POST   | Huendesha `syncRadarOffers()` upande wa seva wakati opt-in imewezeshwa.                                                                   |
-| `/api/radar/intel`                    | GET    | Hurejesha Intel ya ndani iliyothibitishwa pamoja na metadata ya akiba yake.                                                               |
-| `/api/radar/intel/sync`               | POST   | Huanzisha `syncRadarIntel()` upande wa seva wakati opt-in imewezeshwa.                                                                    |
-| `/api/radar/status`                   | GET    | Hurejesha hali ya mipangilio/akiba ya ndani ya katalogi, rufaa, ofa na Intel, ya kusomwa pekee na bila siri.                              |
-| `/api/radar/sync-all`                 | POST   | Huendesha usawazishaji wa upande wa seva wa katalogi, rufaa, ofa za zamani, matangazo na Intel. Hurejesha hali kwa kila mlisho.           |
-| `/api/radar/local-model-state`        | GET    | Huorodhesha mabadiliko yaliyohifadhiwa na tombstone kwa vidhibiti vya kuhariri/kurejesha.                                                 |
-| `/api/radar/local-model-state`        | PATCH  | Hu设置 au kufuta sehemu za mabadiliko zilizothibitishwa za `displayName`/`enabled`.                                                       |
-| `/api/radar/local-model-state`        | PUT    | Huunda au huondoa tombstone yenye `{ provider, modelId, tombstoned }`.                                                                    |
-| `/api/radar/local-model-state`        | DELETE | Huondoa sehemu za mabadiliko zinazoweza kuhaririwa huku ikihifadhi tombstone yoyote.                                                      |
+| Njia                                  | Mbinu  | Kusudi                                                                                                                                 |
+| ------------------------------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/radar/catalog`                  | GET    | Hurejesha katalogi iliyounganishwa (`getRadarCatalog()`) kutoka kwa akiba ya ndani.                                                    |
+| `/api/radar/sync`                     | POST   | Inachochea `syncRadar()` upande wa seva; inarudisha hali inayosababisha.                                                               |
+| `/api/radar/settings`                 | GET    | Inarudi `{ optIn }`.                                                                                                                   |
+| `/api/radar/settings`                 | POST   | Inaweka chaguo la kuingia kutoka `{ optIn: boolean }`.                                                                                 |
+| `/api/radar/referrals`                | GET    | Hurejesha `{ fixed, campaigns, tier }` kutoka kwa akiba ya ndani — tazama [viungo vya Rufaa](#referral-links-free-credits) hapa chini. |
+| `/api/radar/promotions`               | GET    | Hurejesha `{ promotions, meta }` kutoka kwa akiba ya matangazo ya ndani.                                                               |
+| `/api/radar/promotions/sync`          | POST   | Huendesha `syncRadarPromotions()` -upande wa seva wakati umechaguliwa kuingia.                                                         |
+| `/api/radar/promotions/{id}/feedback` | POST   | Huwasilisha kura ya `works` au `ended` isiyojulikana wakati umejumuishwa kwenye usawazishaji wa Rada.                                  |
+| `/api/radar/offers`                   | GET    | Hurejesha maingizo amilifu kutoka kwa akiba ya matoleo ya urithi.                                                                      |
+| `/api/radar/offers/sync`              | POST   | Huendesha `syncRadarOffers()` -upande wa seva wakati umechaguliwa kuingia.                                                             |
+| `/api/radar/intel`                    | GET    | Hurejesha Intel ya ndani iliyothibitishwa na metadata yake ya akiba.                                                                   |
+| `/api/radar/intel/sync`               | POST   | Huwasha `syncRadarIntel()` upande wa seva unapochaguliwa kuingia.                                                                      |
+| `/api/radar/status`                   | GET    | Hurejesha hali ya settings/cache ya ndani ya kusoma tu kwa katalogi, marejeleo, ofa na Intel, bila siri.                               |
+| `/api/radar/sync-all`                 | POST   | Huendesha usawazishaji wa upande wa seva kwa katalogi, marejeleo, matoleo ya urithi, ofa na Intel. Hurejesha hali kwa kila mpasho.     |
+| `/api/radar/local-model-state`        | GET    | Orodha ziliendelea kubatilisha na mawe ya kaburi kwa vidhibiti vya edit/restore.                                                       |
+| `/api/radar/local-model-state`        | PATCH  | Huweka au kufuta sehemu za ubatilishaji `displayName`/`enabled` zilizothibitishwa.                                                     |
+| `/api/radar/local-model-state`        | PUT    | Huunda au kuondoa jiwe la kaburi kwa `{ provider, modelId, tombstoned }`.                                                              |
+| `/api/radar/local-model-state`        | DELETE | Hufuta sehemu za kubatilisha zinazoweza kuhaririwa huku ikihifadhi jiwe lolote la kaburi.                                              |
 
-Kivinjari huwasiliana na seva ya OmniRoute ya ndani. Upakuaji wa milisho huendeshwa upande wa seva katika
-`src/lib/radar/sync.ts`, `referralsSync.ts`, `offersSync.ts`, `promotionsSync.ts`, na
-`intelSync.ts`.
+Kivinjari kinazungumza na seva OmniRoute ya ndani. Vipakuliwa vya mipasho huendesha upande wa seva katika `src/lib/radar/sync.ts`, `referralsSync.ts`, `offersSync.ts`, `promotionsSync.ts`, na `intelSync.ts`.
 
-Endpoint zote za Radar hurejesha `404` wakati `RADAR_ENABLED` imezimwa (tazama
-[Alama](#flag-radar_enabled-default-off) hapo juu), na hupitisha majibu ya hitilafu kupitia
-`buildErrorBody()`/`sanitizeErrorMessage()` kulingana na kanuni ya usafishaji wa hitilafu ya hifadhi nzima
-(`docs/security/ERROR_SANITIZATION.md`).
+Viingilio vyote vya Rada hurejesha `404` wakati `RADAR_ENABLED` imezimwa (angalia [Bendera](#flag-radar_enabled-default-off) hapo juu), na majibu ya hitilafu ya njia kupitia `buildErrorBody()`/`sanitizeErrorMessage()` kwa mujibu wa kanuni ya utakaso wa makosa ya repo-wide (`docs/security/ERROR_SANITIZATION.md`).
 
 ### Uthibitishaji
 
-Endpoint zote za Radar zinahitaji uthibitishaji kupitia `isAuthenticated()`
-(`src/shared/utils/apiAuth.ts`) — cookie ya kipindi cha dashibodi au
-ufunguo wa API wenye upeo wa usimamizi, lango lilelile linalolinda sehemu nyingine ya `/api/settings/*`. Ukaguzi wa
-`404` wakati alama imezimwa huendeshwa **kabla** ya ukaguzi wa uthibitishaji, kwa hiyo usakinishaji wenye `RADAR_ENABLED`
-ikiwa imezimwa hubaki na baiti zinazofanana (hakuna kidokezo cha uthibitishaji kwa ajili tu ya kujua kuwa kiolesura hakipo);
-alama ikiwashwa, ombi lisilothibitishwa hupata `401` kabla ya usomaji au uandishi wowote wa DB.
+Viingilio vyote vya Rada vinahitaji uthibitishaji kupitia `isAuthenticated()` (`src/shared/utils/apiAuth.ts`) — kidakuzi cha kipindi cha dashibodi au ufunguo wa API uliowekwa na usimamizi, lango lile lile linalolinda `/api/settings/*` nyingine. Ukaguzi wa `404` kuripoti kila wakati hufanya kazi** kabla** ukaguzi wa mwandishi, kwa hivyo usakinishaji ulio na `RADAR_ENABLED` umezimwa hukaa sawa (hakuna ushawishi wa auth tu kujifunza uso haupo); bendera ikishawashwa, ombi ambalo halijaidhinishwa hupata `401` kabla ya DB yoyote kusoma au kuandika.
 
-`GET /api/free-tier/summary` huhudumia katalogi ya kiwango cha bure inayotumiwa na dashibodi.
-Ufunikaji wa sasa wa Radar unapatikana kwa kila mwitaji. Katalogi ya toleo hutumika kama
-mbadala wakati ufunikaji wa sasa haupatikani.
-Jumla zilizopo na `perModel` huzingatia `?excludeTosAvoid=1`. Matumizi ya
-instance na tokeni zilizosalia zinapatikana tu kwa uthibitishaji.
+`GET /api/free-tier/summary` hutumikia katalogi isiyolipishwa inayotumiwa na dashibodi. Uwekeleaji wa sasa wa Rada unapatikana kwa kila mpigaji simu. Katalogi ya toleo hutumika kama njia mbadala wakati wekeleaji wa sasa haupatikani. Jumla zilizopo na `perModel` heshima `?excludeTosAvoid=1`. Matumizi ya mfano na ishara zilizobaki zinapatikana tu kwa uthibitishaji.
 
-- `source` hutoa `kind` ya katalogi (`release` au `radar`), `version`,
-  `generatedAt`, na `servedAt` katika UTC. Kwa toleo, `version` ni `null` na
-  `generatedAt` ni tarehe ya uhariri wa katalogi ya toleo.
-- `realTokens` huhesabu tokeni zinazostahiki za matumizi ya mara kwa mara, huku kila
-  mgao wa pamoja ukihesabiwa mara moja, bila kujumuisha maingizo ya ToS-`avoid`.
-  `socialGatedTokens` huripoti jumla tofauti iliyo nyuma ya vizuizi vya mitandao ya
-  kijamii. Zote hutumia katalogi iliyotolewa na hutumia sheria za vichwa vya habari vya
-  umma bila kujali kichujio cha hoja.
-- `rowSum` ina mbinu ya `row-sum-v1`, `liveTokens`, `retiredTokens`,
-  `totalTokens`, na `retiredShare`. Huongeza mgao wa matumizi ya mara kwa mara
-  mstari kwa mstari, ikijumuisha ofa zilizoisha zinazostahiki. `rowSumSource` hutambulisha
-  mlisho au hesabu ya toleo. Mlisho usio na mbinu au wenye mbinu isiyotumika hutumia
-  hesabu ya toleo. Wateja wanapaswa kuonyesha jumla ya mistari pamoja na
-  `realTokens` tu wakati `rowSumSource` inalingana na `source.kind`.
-- `priceReference` ni `{ yearlyUsd, lifetimeUsd, checkedAt }` wakati mlisho wa Radar uliotolewa
-  una marejeo halali. Vinginevyo ni `null`. `checkedAt` hutumia
-  `YYYY-MM-DD`.
-- Kila mstari wa `perModel` unajumuisha `inRelease` kwa uanachama katika katalogi ya
-  miundo ya bure iliyosafirishwa na `routable` kwa uanachama wa mtoa huduma katika
-  sajili ya ndani.
-- `activePromotions` huripoti `{ tokens, count, nextExpiry, asOf }` kutoka kwenye akiba ya
-  ndani ya ofa. Ni `null` wakati Radar imezimwa au akiba haipatikani.
-  Sheria za kustahiki zimeorodheshwa chini ya [Ofa](#promotions).
+- `source` inatoa katalogi `kind` (`release` au `radar`), `version`, `generatedAt`, na `servedAt` katika UTC. Kwa toleo, `version` ni `null` na `generatedAt` ni tarehe ya utayarishaji wa katalogi.
+- `realTokens` huhesabu tokeni zinazorudiwa zinazostahiki huku kila sehemu iliyoshirikiwa ikihesabiwa mara moja, bila kujumuisha maingizo ya ToS-`avoid`. `socialGatedTokens` inaripoti jumla tofauti nyuma ya milango ya kijamii. Wote hutumia katalogi inayotolewa na kutumia sheria za vichwa vya habari vya umma bila kujali kichujio cha hoja.
+- `rowSum` ina mbinu ya `row-sum-v1`, `liveTokens`, `retiredTokens`, `totalTokens`, na `retiredShare`. Huongeza nafasi za upendeleo zinazojirudia kwa safu mlalo, ikijumuisha matoleo yaliyohitimishwa. `rowSumSource` inabainisha hesabu ya mipasho au kutolewa. Mbinu ya kulisha ambayo haipo au isiyotumika hutumia hesabu ya kutolewa. Wateja wanapaswa kuonyesha jumla ya safu mlalo pamoja na `realTokens` wakati `rowSumSource` inalingana `source.kind`.
+- `priceReference` ni `{ yearlyUsd, lifetimeUsd, checkedAt }` wakati mlisho wa Rada unaotolewa unajumuisha rejeleo halali. Ni `null` vinginevyo. `checkedAt` hutumia `YYYY-MM-DD`.
+- Kila safu mlalo `perModel` inajumuisha `inRelease` kwa uanachama katika katalogi ya modeli isiyolipishwa na `routable` kwa uanachama wa mtoa huduma katika sajili ya ndani.
+- `activePromotions` inaripoti `{ tokens, count, nextExpiry, asOf }` kutoka kache ya matangazo ya ndani. Ni `null` wakati Rada imezimwa au akiba haipatikani. Sheria za ustahiki zimeorodheshwa chini ya [Matangazo](#promotions).
 
-### Jinsi ya kutuma kidokezo cha ofa
+### Jinsi ya kutuma kiongozi wa kukuza
 
-Tumia [fomu ya kidokezo cha ofa ya Radar kwenye GitHub](https://github.com/cheaper-inference/OmniRoute/issues/new?template=promotion_lead.yml)
-kutujulisha kuhusu ofa ya mtoa huduma. Weka jina la mtoa huduma, kiungo cha ofa kwenye tovuti
-yake yenyewe, na maelezo ya kinachojumuishwa kwenye ofa. Ikiwa mtoa huduma hana ukurasa wa
-ofa, weka kiungo cha ukurasa wake wa mwanzo na ueleze mahali ulipoona ofa hiyo katika maelezo.
+Tumia [fomu ya uongozi ya ofa ya Rada kwenye GitHub](https://github.com/cheaper-inference/OmniRoute/issues/new?template=promotion_lead.yml) ili kutuambia kuhusu ofa ya mtoa huduma. Weka jina la mtoa huduma, kiungo cha ofa kwenye tovuti yake mwenyewe, na kile ambacho ofa inajumuisha. Ikiwa mtoa huduma hana ukurasa wa ofa, unganisha kwa ukurasa wake wa nyumbani na ueleze ni wapi uliona ofa katika maelezo.
 
-Ongeza tarehe ya mwisho ikiwa unaijua, mahali ulipoona ofa hiyo, na kiungo tofauti cha chanzo ikiwa
-unacho. Kamilisha uthibitisho wote wawili. Kisanduku cha zawadi ni cha hiari.
-Sehemu za kiungo cha rufaa na masharti ya mpango wa rufaa zote ni za hiari na za umma.
+Ongeza tarehe ya mwisho kama unaijua, mahali ulipoona ofa, na kiungo cha chanzo tofauti kama unacho. Kamilisha uthibitisho wote wawili. Kisanduku cha kuteua cha zawadi ni cha hiari. Sehemu za kiungo cha rufaa na masharti ya mpango wa rufaa ni za hiari na za umma.
 
-Mtu hukagua kila kidokezo kabla ya ofa yoyote kuchapishwa.
+Mtu hukagua kila uongozi kabla ya ofa yoyote kuchapishwa.
 
-### Sera ya klabu ya ofa
+### Inatoa sera ya klabu
 
-1. Chapisho ni kidokezo, si uthibitisho. Tunakagua kila ofa kabla haijawekwa kwenye orodha. Tukipata kwenye tovuti ya mtoa huduma mwenyewe, hupewa beji ya "Imethibitishwa" na tarehe tuliyoikagua. Tusipoipata huko, bado inaweza kuwekwa kwenye orodha, ikiwa imetiwa alama kuwa haijathibitishwa.
-2. Kinachokubaliwa: salio la kujisajili, salio la matumizi ya mara kwa mara, ofa za muda maalum, miundo isiyolipishwa kwa muda maalum, bonasi kutoka kwa mpango rasmi wa rufaa wa mtoa huduma, na mikataba tuliyojadiliana sisi wenyewe.
-3. Kisichokubaliwa kamwe: misimbo ya wahusika wengine, funguo zinazoshirikiwa, viungo vilivyofupishwa, viungo vilivyo nje ya kikoa cha mtoa huduma, ujanja wa kutumia akaunti nyingi, mianya ya malipo, ofa za "unganisha pochi yako", na chochote kinachohitaji programu ya mtu wa tatu. Ofa halisi pekee. Hakuna ujanja.
-4. Baadhi ya viungo ni viungo vya rufaa. Vingi ni vyetu. Ukipendekeza ofa tunayoidhinisha na kutuma kiungo chako cha rufaa pamoja nayo, tutaonyesha kiungo chako kwenye ofa hiyo kwa siku 7, mradi masharti ya mpango yaruhusu uchapishaji wa umma. Baada ya hapo, ofa itarudi kwenye kiungo chetu au ukurasa rasmi. Kila kiungo cha rufaa huonyesha "Kiungo cha rufaa" kando ya kitufe, pamoja na kiungo rasmi kando yake. Tunaorodhesha tu mipango ya rufaa ambayo masharti yake yanaruhusu uchapishaji wa umma.
-5. Ofa hazibadilishi idadi yetu ya tokeni za bure. Ofa inapokuwa hai, huonekana kama nyongeza iliyoandikwa juu ya idadi rasmi, na huondolewa ofa hiyo inapoisha. Ni ofa pekee ambazo mtoa huduma huzitaja kwa tokeni ndizo huhesabiwa katika nyongeza hiyo. Salio la dola hubaki likiwa dola.
-6. Roboti hutafuta ofa pekee. Mtu huidhinisha kila moja, moja baada ya nyingine. Roboti huondoa ofa tu inapoisha au ukurasa tulioukagua unapokuwa haupatikani mara mbili mfululizo.
-7. Kwa chaguo-msingi hatuhifadhi jina, lakabu au maandishi ya aliyetuma kidokezo. Unataka zawadi? Teua kisanduku katika fomu ya kidokezo, ongeza kiungo chako cha rufaa, au fanya yote mawili. Mtu wa kwanza kutuma ofa inayothibitika kuwa halali hupata zawadi mara ofa hiyo inapochapishwa. Kiungo cha rufaa unachotuma hubaki kwenye ofa kwa siku 7 (tazama kipengele cha 4), na chochote ambacho mpango hulipa kwa kujisajili kupitia kiungo hicho huenda kwako. Sehemu zote mbili za rufaa ni za umma, kama sehemu nyingine ya suala hilo.
-8. Mtu yeyote anaweza kuashiria ofa kuwa "Inafanya kazi" au "Imeisha". Hesabu huonekana kwenye kadi na huanza upya kila tunapokagua ofa hiyo tena. Kura tatu au zaidi za "Imeisha", zikiwa nyingi kuliko za "Inafanya kazi", huipeleka ofa hiyo mbele ya ukaguzi wetu na kuongeza dokezo la "Tunakagua". Kura haziondoi ofa kamwe. Hatushifadhi taarifa ya aliyepiga kura. Kura huhifadhi tu kitambulisho kilichochanganywa, na kikomo cha kuzuia matumizi mabaya huhifadhi aina iliyochanganywa ya anwani yako ya IP kwa dakika 10.
-
-## Matangazo
-
-Fungua **Matangazo** katika Radar ili kuona ofa kutoka kwenye mlisho uliotiwa sahihi wa `GET /v1/promotions/latest`
-. Ukurasa wa dashibodi ni `/dashboard/radar/offers`. Huficha maingizo yanapofikia
-muda wao wa mwisho na huonyesha tarehe za kuanza na kumalizika mlisho unapozitoa.
-
-Kila kadi huorodhesha masharti, ikiwemo vigezo kama kadi au nambari ya simu inayohitajika.
-Ofa zinazopatikana tu ndani ya zana ya mtoa huduma huwa na beji ya **Ndani ya zana pekee**.
-Kadi huonyesha **Imethibitishwa kwenye ukurasa wa mtoa huduma** au **Haijathibitishwa** kulingana na `verified`.
-Tarehe ya ukaguzi huonekana kando baada ya **Imekaguliwa kwenye ukurasa wa mtoa huduma tarehe** au
-**Imekaguliwa mwenyewe tarehe**, kulingana na mbinu ya ukaguzi.
-Salio lililotajwa kwa dola huonyeshwa kwa dola.
-Kadi inapokuwa na kiungo cha rufaa, **Kiungo cha rufaa** huonekana kando ya **Jisajili**.
-Kiungo cha **Ukurasa rasmi (bila rufaa)** huwekwa kando yake.
-
-Kivinjari husoma `GET /api/radar/promotions` ili kupakia akiba ya ndani. Kinaweza kuomba
-kuonyeshwa upya kupitia `POST /api/radar/promotions/sync`. `syncRadarPromotions()` hupakua
-mlisho baada ya mtumiaji kuchagua kujumuishwa na huthibitisha sahihi kabla ya kuchanganua na kuweka akiba ya data hiyo.
-Kipanga ratiba cha kila saa huonyesha upya akiba ya matangazo mara moja inapokuwa na umri wa angalau saa sita.
-Toleo sawa la mlisho husasisha muda wa upakuaji. Kuonyesha upya kunaposhindikana, akiba hubaki inapatikana.
-
-`GET /api/free-tier/summary` huhesabu matangazo yanayotumika kando katika `activePromotions`.
-Ofa inatimiza masharti ikiwa imeanza, ina tarehe ya mwisho ya baadaye, inatoa tokeni za API, na
-haina vigezo. Jumla inajumuisha kiasi cha tokeni za kila siku, kila mwezi, na za mara moja.
-Kiasi cha kila siku hutumia siku 30. Kwa kila mtoa huduma, jumla huchukua kiasi kikubwa zaidi kinachotimiza masharti.
-Hali zote mbili za uthibitishaji zinaweza kutimiza masharti. Takwimu ya kujirudia, `rowSum`, na `socialGatedTokens` huhesabiwa
-kutoka kwenye katalogi ya kiwango cha bure.
-
-## Radar Intel, beji ya mfuasi, na CLI
-
-Intel ni artifact iliyotiwa sahihi inayopatikana katika `GET /v1/intel/latest`. `RadarIntelFeedSchema` iliyofungwa inakubali tu viwango vya ELO vinavyomilikiwa na Radar, vilivyotokana na ulinganisho uliothibitishwa na tofauti za umri/idadi za katalogi zilizotokana na picha za katalogi zilizotiwa sahihi. Mbinu hii imewekwa kwa ukadiriaji wa awali wa 1000 na K=32. Nafasi tupu ni halali wakati hakuna ulinganisho uliothibitishwa; mteja hautengenezi nafasi yenyewe.
-
-`syncRadarIntel()` hupakua mlisho wa umma baada ya kujisajili kwa hiari na huthibitisha baiti halisi za jibu kwa Ed25519 kabla ya uthibitishaji wa schema. Toleo jipya hubadilisha picha ya ndani, na toleo linalolingana husasisha tu muda wa kupakua. `404` kutoka kwenye chanzo cha juu hurejesha `{ status: "unpublished" }` na kufuta akiba ya Intel. Hitilafu nyingine za HTTP huhifadhi akiba. Ukurasa mkuu wa Radar huonyesha kiungo cha Intel wakati hali ya ndani inaripoti kuwa kuna akiba inayopatikana. Kufungua `/dashboard/radar/intel` moja kwa moja huonyesha hali tupu wakati hakuna picha inayopatikana.
-
-Beji ya `radar-supporter` hutambua wafuasi wa awali wa Radar. Tuzo zilizopo zitaendelea kurekodiwa. Usawazishaji wa Radar hautoi tena beji hiyo.
-
-CLI hutoa `omniroute radar status` na `omniroute radar sync`. Zote huwasiliana na API ya ndani ya OmniRoute. `status` husoma `GET /api/radar/status`. `sync` hutuma `POST /api/radar/sync-all` moja na kuchapisha matokeo kwa kila mlisho.
+1. Chapisho ni mwongozo, sio uthibitisho. Tunaangalia kila ofa kabla haijaingia kwenye orodha. Tukiipata kwenye tovuti ya mtoa huduma mwenyewe, inapata beji "Imethibitishwa" na tarehe tuliyoiangalia. Ikiwa hatuwezi kuipata hapo, bado inaweza kuingia kwenye orodha, ikiwa imetiwa alama kuwa haijathibitishwa.
+2. Kinachoingia: salio la kujisajili, salio la mara kwa mara, ofa za muda mfupi, miundo isiyolipishwa kwa muda mfupi, bonasi kutoka kwa mpango rasmi wa rufaa wa mtoa huduma, na ofa tulizofanya mazungumzo sisi wenyewe.
+3. Kile ambacho hakiingii kamwe: misimbo ya watu wengine, funguo zilizoshirikiwa, viungo vilivyofupishwa, viungo nje ya kikoa cha mtoa huduma, mbinu za akaunti nyingi, mianya ya utozaji, "unganisha pochi yako" matoleo na chochote kinachohitaji programu ya watu wengine. Ofa za kweli pekee. Hakuna ujanja.
+4. Viungo vingine ni viungo vya rufaa. Wengi ni wetu. Ukipendekeza ofa tunayoidhinisha na kutuma kiungo chako cha rufaa nayo, tunaonyesha kiungo chako kwenye ofa hiyo kwa siku 7, mradi tu sheria na masharti ya programu yanaruhusu uchapishaji wa umma. Baada ya hapo, ofa inarudi kwenye kiunga chetu au kwa ukurasa rasmi. Kila kiungo cha rufaa kinasema "Kiungo cha Rufaa" karibu na kitufe, na kiungo rasmi kando yake. Tunaorodhesha tu programu za rufaa ambazo masharti yake yanaruhusu uchapishaji wa umma.
+5. Matangazo hayabadilishi nambari zetu za tokeni bila malipo. Ingawa ofa inatumika, inaonekana kama nyongeza iliyo na lebo juu ya nambari rasmi, na itatoweka wakati ofa inaisha. Matangazo pekee ambayo mtoa huduma anasema katika tokeni huhesabiwa kuelekea hiyo ya ziada. Mikopo ya dola hukaa kwa dola.
+6. Boti hupata ofa pekee. Mtu huidhinisha kila mmoja, mmoja baada ya mwingine. Mfumo wa kijibu hushusha ofa tu muda wake unapoisha au ukurasa tuliochagua unapopungua mara mbili mfululizo.
+7. Kwa chaguomsingi hatuhifadhi jina, mpini au maandishi ya yeyote aliyetuma uongozi. Unataka zawadi? Weka alama kwenye kisanduku katika fomu ya kuongoza, ongeza kiungo chako cha rufaa, au zote mbili. Mtu wa kwanza kutuma ofa ambayo inaonekana kuwa halali hupokea zawadi pindi ofa itakapoonyeshwa moja kwa moja. Kiungo cha rufaa unachotuma hukaa kwenye ofa kwa siku 7 (angalia kigezo cha 4), na chochote ambacho mpango hulipa kwa kujisajili kupitia hicho kitakufikia. Sehemu zote mbili za rufaa ni za umma, kama suala lingine.
+8. Mtu yeyote anaweza kuweka alama kwenye toleo "Kazi" au "Imeisha". Hesabu huonekana kwenye kadi na kuweka upya ofa inapobadilika au mshiriki wa timu ataidhinisha tena. Kura tatu au zaidi za "Zilizomalizika", zikizidi idadi ya "Kazi", sogeza ofa mbele ya ukaguzi wetu na uongeze kidokezo cha "Tunakagua". Kura haziwahi kupunguza ofa. Hatuhifadhi waliopiga kura. Kura huweka tu ID iliyopigwa chini , na kikomo cha kupinga unyanyasaji kinashikilia fomu iliyochanganyikiwa ya anwani yako IP kwa dakika 10.
 
 ---
 
-## Viungo vya rufaa (salio la bure)
+## Matangazo
 
-Radar husawazisha viungo vya rufaa kutoka kwenye mlisho huru wa `GET /v1/referrals/latest` kwa ratiba yake yenyewe. Mlisho huo uko wazi bila nyota ya GitHub.
+Fungua** Matangazo** katika Rada ili kuona matoleo kutoka kwa mipasho `GET /v1/promotions/latest` iliyotiwa saini. Ukurasa wa dashibodi ni `/dashboard/radar/offers`. Huficha maingizo wakati wa mwisho na huonyesha tarehe za kuanza na mwisho wakati mipasho inapozisambaza.
+
+Kila kadi huorodhesha masharti, ikijumuisha milango kama vile kadi inayohitajika au nambari ya simu. Matoleo yanapatikana ndani ya zana ya mtoa huduma pekee** Tu ndani ya chombo** beji. Kadi zinaonyesha** Imethibitishwa kwenye ukurasa wa mtoa huduma** au** Haijathibitishwa** kulingana na `verified`. Tarehe ya kuangalia inaonekana tofauti baada ya** Imewekwa kwenye ukurasa wa mtoa huduma kwenye** au** Imeangaliwa kwa mikono** , kulingana na njia ya kuangalia. Salio zilizotajwa kwa dola huonyeshwa kwa dola. Wakati kadi ina kiungo cha rufaa,** Kiungo cha rufaa** inaonekana kando** Jisajili** . The** Ukurasa rasmi (hakuna rufaa)** kiungo kinakaa kando yake.
+
+Kivinjari husoma `GET /api/radar/promotions` ili kupakia kache ya ndani. Inaweza kuomba kusasishwa kupitia `POST /api/radar/promotions/sync`. `syncRadarPromotions()` hupakua mipasho baada ya kuchagua kuingia na kuthibitisha sahihi kabla ya kuchanganua na kuweka akiba ya upakiaji. Kipanga ratiba cha kila saa huonyesha upya akiba ya ofa mara tu inapoisha kwa angalau saa sita. Toleo la mlisho sawa husasisha wakati wa kuleta. Uonyeshaji upya ulioshindwa huacha akiba inapatikana.
+
+`GET /api/free-tier/summary` huhesabu ofa zinazoendelea kando katika `activePromotions`. Ofa inahitimu ikiwa imeanza, ina tarehe ya mwisho ya siku zijazo, inatoa tokeni za API, na haina milango. Jumla inakubali kiasi cha tokeni za kila siku, kila mwezi na za wakati mmoja. Kiasi cha kila siku tumia siku 30. Kwa kila mtoa huduma, jumla huchukua kiasi kikubwa kinachostahiki. Majimbo yote mawili ya uthibitishaji yanaweza kuhitimu. Kielelezo kinachojirudia, `rowSum`, na `socialGatedTokens` hukokotolewa kutoka kwa orodha ya kiwango cha bure.
+
+Ofa hutumia vizalia vyao vilivyotiwa saini, `GET /v1/offers/latest`, na akiba tofauti. `syncRadarOffers()` hupakua mipasho wakati kipengele cha bendera kimewashwa na opereta amejijumuisha. Baada ya kukatwa, mipasho pia inahitaji pasi halali ya Rada.
+
+---
+
+## Rada Intel, beji ya mfuasi, na CLI
+
+Intel ni kisanii kilichotiwa saini huko `GET /v1/intel/latest`. `RadarIntelFeedSchema` iliyofungwa inakubali tu viwango vya ELO vinavyomilikiwa na Rada vinavyotokana na mtunzaji binafsi kutoka kwa ulinganisho uliothibitishwa na orodha ya ukweli ya age/count deltas inayotokana na vijipicha vya katalogi vilivyotiwa saini. Mbinu imewekwa katika ukadiriaji wa awali 1000 na K = 32. Nafasi tupu ni halali wakati hakuna ulinganisho umethibitishwa; mteja kamwe hausanishi moja.
+
+`syncRadarIntel()` hupakua mipasho baada ya kuchagua kuingia na kuthibitisha baiti za majibu kamili kwa Ed25519 kabla ya uthibitishaji wa schema. Baada ya kukatwa, mlisho pia unahitaji pasi halali ya Rada. Toleo jipya zaidi litachukua nafasi ya muhtasari wa ndani, na toleo sawa husasisha tu wakati wake wa kuleta. `404` ya juu ya mkondo inarudisha `{ status: "unpublished" }` na kufuta kashe ya Intel. Makosa mengine HTTP huhifadhi kashe. Ukurasa mkuu wa Rada unaonyesha kiungo cha Intel wakati hali ya ndani inaripoti kache inayopatikana. Kufungua `/dashboard/radar/intel` moja kwa moja kunaonyesha hali tupu wakati hakuna muhtasari unaopatikana.
+
+Beji `radar-supporter` inatambua wafuasi wa mapema wa Rada. Tuzo zilizopo bado zimeandikwa. Usawazishaji wa rada hautoi tena beji.
+
+CLI inafichua `omniroute radar status` na `omniroute radar sync`. Wote wanawasiliana na OmniRoute API ya ndani. `status` inasoma `GET /api/radar/status`. `sync` hutuma `POST /api/radar/sync-all` moja na kuchapisha matokeo kwa kila mlisho.
+
+---
+
+## Viungo vya rufaa (mikopo ya bila malipo)
+
+Rada husawazisha viungo vya rufaa kutoka kwa mpasho `GET /v1/referrals/latest` uliojitegemea kwa ratiba yake yenyewe. Mlisho umefunguliwa bila nyota ya GitHub.
 
 ```ts
-// Mwili wa jibu la GET /v1/referrals/latest (umetiwa saini na Ed25519, ufunguo
-// uleule uliobandikwa kama wa mlisho wa katalogi):
+// GET /v1/referrals/latest response body (Ed25519-signed, same pinned key as
+// the catalog feed):
 {
   feed: "omniroute-radar-referrals",
   schemaVersion: 1,
-  generatedAt: string,           // ISO — wa ki-deterministic: max(updatedAt) kwenye
-                                  // viungo vya rufaa, kwa hiyo maombi mawili yanayofanana
-                                  // huzalisha baiti/saini zilezile kabisa
+  generatedAt: string,           // ISO — the time of the publication that wrote this file
   referrals: {
     fixed: RadarReferralWithDisclosure[],
     campaigns: RadarReferralWithDisclosure[],
   },
 }
-// RadarReferralWithDisclosure huendeleza RadarReferral kwa sehemu za hiari za ufichuzi.
+// RadarReferralWithDisclosure extends RadarReferral with optional disclosure fields.
 ```
 
-Mwili hauna sehemu ya `tier`. Kichwa cha jibu cha `x-omniroute-feed-tier` ndicho chanzo cha tier inayotolewa
-(`referralsSync.ts::syncRadarReferrals`); kichwa kisichokuwepo au kisichotambuliwa hushuka hadi
-`"community"`, yaani dhana yenye mapendeleo machache zaidi. `RadarReferralsFeedSchema`
-(`src/lib/radar/referralsFeedSchema.ts`) huthibitisha mwili mzima. Orodha zote mbili hutumia
-`RadarReferralWithDisclosureSchema`, ambayo huendeleza `RadarReferralSchema` kwa sehemu za hiari za
-`officialUrl`, `userBenefit`, `projectBenefit`, na `termsUrl`. Kichanganuzi hupuuza sehemu ya hiari
-iliyo na muundo mbaya na kuhifadhi sehemu nyingine za ingizo. Kila URL ya rufaa lazima itumie HTTPS.
+Mwili haubebi shamba `tier`. Kichwa cha majibu `x-omniroute-feed-tier` ndicho chanzo cha kiwango kinachohudumiwa (`referralsSync.ts::syncRadarReferrals`); kichwa absent/unrecognized kinashusha hadhi hadi `"community"`, dhana isiyo na upendeleo. `RadarReferralsFeedSchema` (`src/lib/radar/referralsFeedSchema.ts`) huthibitisha mwili mzima. Orodha zote mbili hutumia `RadarReferralWithDisclosureSchema`, ambayo huongeza `RadarReferralSchema` kwa hiari `officialUrl`, `userBenefit`, `projectBenefit`, na `termsUrl` uga. Kichanganuzi hupuuza uga wa hiari wenye hitilafu na kubakisha ingizo lililosalia. Kila URL rufaa lazima itumie HTTPS.
 
-Sehemu ya `referrals` iliyopachikwa kwenye katalogi ya OLD katika `RadarFeedSchema` (`feedSchema.ts`)
-imehifadhiwa kwa uoanifu wa nyuma na milisho ya katalogi ambayo tayari imehifadhiwa kwenye akiba, lakini
-`getRadarReferrals()` haisomi tena sehemu hiyo — tazama [Kifaa cha kufikia](#accessor) hapa chini.
+Sehemu `referrals` OLD kwenye katalogi kwenye `RadarFeedSchema` (`feedSchema.ts`) inawekwa kwa ajili ya kurudisha nyuma-compat na milisho ya katalogi iliyohifadhiwa tayari, lakini `getRadarReferrals()` haisomi tena — tazama [Kifuasi](#accessor) hapa chini.
 
-### Usawazishaji
+### Sawazisha
 
-`syncRadarReferrals()` (`src/lib/radar/referralsSync.ts`) ndicho moduli PEKEE inayogusa mtandao kwa ajili ya
-rufaa, ikiiga mkataba wa `syncRadar()` kikamilifu: bendera ikiwa imezimwa
-→ `disabled`; chaguo la kujiunga likiwa false → `opt_out`; hupakua
-`${RADAR_FEED_URL}/v1/referrals/latest` (mabadiliko yale yale ya fork ya `RADAR_FEED_URL`/`RADAR_FEED_PUBKEY`
-kama ya katalogi), huthibitisha saini ya Ed25519 juu ya baiti halisi za jibu (`verifyFeedBytes`), huthibitisha
-dhidi ya `RadarReferralsFeedSchema`, na huhifadhi kwenye jedwali la akiba la
-`radar_referrals_cache` (uhamishaji `142_radar_referrals_cache.sql`) — jedwali lililo tofauti kabisa na
-`radar_feed_cache` ya katalogi. Kikomo cha jibu cha MB 10 na kikomo cha `generatedAt` hukataa mlisho
-unaoingia ikiwa ni wa zamani kuliko ule ulio kwenye akiba, hivyo kulinda dhidi ya kucheza tena kichakataji
-kilichotiwa saini cha zamani. Muhuri wa wakati unaolingana unakubaliwa: seva kwa makusudi huwapa
-matoleo ya rufaa ya jamii na ya moja kwa moja `generatedAt` ileile ya ki-deterministic, kwa hiyo
-mzigo uliotiwa saini na tier inayotolewa vinaweza kubadilika bila seti ya msingi ya viungo kubadilika.
-Haitupi kamwe — daima hurejesha kitu cha hali; makosa hayabebi ufuatiliaji wa stack
-katika `reason`.
+`syncRadarReferrals()` (`src/lib/radar/referralsSync.ts`) hushughulikia maombi ya mtandao kwa ajili ya rufaa. Inarudisha `disabled` wakati bendera imezimwa na `opt_out` wakati usawazishaji umezimwa. Inapakua `${RADAR_FEED_URL}/v1/referrals/latest` kwa kutumia `RADAR_FEED_URL` sawa na ubatili wa `RADAR_FEED_PUBKEY` kama katalogi. Mipasho ya uelekezaji husalia wazi bila kibali cha Rada. Mteja huthibitisha sahihi ya Ed25519 juu ya baiti halisi za majibu (`verifyFeedBytes`), huidhinisha mpasho dhidi ya `RadarReferralsFeedSchema`, na kuakibishwa katika jedwali la `radar_referrals_cache` ( uhamiaji `142_radar_referrals_cache.sql`), tofauti na `radar_feed_cache`. Kikomo cha majibu cha MB 10 na sakafu `generatedAt` hukataa mpasho wa zamani zaidi kuliko uliohifadhiwa, ikilinda dhidi ya kucheza tena kwa vizalia vya zamani vilivyotiwa saini. Muhuri wa wakati ulio sawa unakubaliwa: mwenyeji rasmi huchapisha faili moja ya marejeleo kwa kila chapisho, inayotolewa pamoja na safu ya `community` na kugongwa muhuri wa chapisho hilo `generatedAt`, kwa hivyo kuleta chapisho sawa tena hurejesha muhuri ule ule wa muda. Kamwe haitupi — kila mara hurejesha kitu cha hali; makosa hayawahi kubeba alama kwenye `reason`.
 
-Vichochezi viwili huifanya akiba ya rufaa ibaki na data mpya, vyote vikiwa huru na mzunguko wa katalogi
-wa saa 24:
+Vichochezi viwili huweka akiba ya marejeleo joto, vyote havitegemea mpangilio wa saa 24 wa katalogi:
 
-- **Usawazishaji wakati wa kusoma** — baada ya kujiunga, `GET /api/radar/referrals` huita
-  `syncRadarReferrals()` moja kwa moja kila wakati akiba haipo au ina umri wa angalau
-  `REFERRALS_STALE_MS` (saa 6, `shouldSyncReferralsOnRead()`), kabla ya kutoa jibu. Hiki ndicho
-  kinachofanya viungo vilivyowekwa "viwe vya sasa kila wakati" kwa upakiaji unaofuata kabisa wa dashibodi,
-  bila kusubiri kipima muda chochote cha usuli.
-- **Usawazishaji wa upande wa kipangaji** — `radarSchedulerTick()` (`scheduler.ts`) hutathmini kwa
-  kujitegemea uchakavu wa rufaa kwenye tiki ileile ya kila saa inayotumika kwa katalogi, na kuita
-  `syncRadarReferrals()` inapohitajika. Hii hutekelezwa bila kujali kama katalogi yenyewe ilihitajika
-  kusawazishwa kwenye tiki hiyo, na haiathiri kamwe muundo wa `RadarTickResult` (athari ya pembeni ya
-  juhudi bora pekee, ikimezwa inapotokea hitilafu).
+- **Sawazisha-inaposomwa** — baada ya kuchagua kuingia, `GET /api/radar/referrals` huita `syncRadarReferrals()` inline wakati wowote kache inapokosekana au angalau `REFERRALS_STALE_MS` ya zamani (6h, `shouldSyncReferralsOnRead()`), kabla ya kutoa jibu. Hili ndilo hufanya viungo vilivyowekwa kuwa "sasi kila wakati" kwa upakiaji unaofuata wa dashibodi, bila kungoja kipima muda chochote cha usuli.
+- **Usawazishaji wa upande wa kiratibu** — `radarSchedulerTick()` (`scheduler.ts`) hutathmini kwa kujitegemea udumavu wa marejeleo kwenye tiki sawa na saa inayotumika kwa katalogi, ikiita `syncRadarReferrals()` inapohitajika. Hii inaendeshwa bila kujali kama katalogi yenyewe ilitokana na tiki hiyo, na kamwe haiathiri umbo la `RadarTickResult`(athari ya juhudi bora pekee, inayomezwa na makosa).
 
-### Kifaa cha kufikia
+### Kifikishi
 
-`src/lib/radar/index.ts` husafirisha vifaa viwili vya kusoma pekee. Hurejesha matokeo matupu
-bendera ikiwa imezimwa, usawazishaji hauna idhini, au akiba haipo au si sahihi.
+`src/lib/radar/index.ts` inasafirisha nje viunzi viwili vya kusoma pekee. Hurejesha matokeo tupu wakati bendera imezimwa, usawazishaji hauna kibali, au akiba haipo au batili.
 
-- `getRadarReferrals()` husoma viungo vilivyowekwa na kampeni kutoka `radar_referrals_cache` na
-  kuvithibitisha kwa `RadarReferralsFeedSchema`. `filterLiveCampaigns()` huhifadhi kampeni zisizo na
-  tarehe ya mwisho pamoja na zile ambazo `validUntil` yake iko siku zijazo. Kampeni huondolewa kwenye
-  jibu wakati wake wa mwisho unapofika.
-- `getDefaultReferralFor(provider)` → rufaa ya `fixed` yenye `isDefault: true` kwa mtoa huduma huyo,
-  au `null`. Hutazama `fixed` pekee — kampeni haitumiki kamwe kama kiungo cha "chaguo-msingi" cha mtoa
-  huduma.
+- `getRadarReferrals()` husoma viungo na kampeni zisizohamishika kutoka `radar_referrals_cache` na kuzithibitisha kwa `RadarReferralsFeedSchema`. `filterLiveCampaigns()` huweka kampeni bila tarehe ya mwisho na wale ambao `validUntil` yao iko katika siku zijazo. Kampeni hupungua kutoka kwa jibu wakati wake wa mwisho.
+- `getDefaultReferralFor(provider)` → rufaa ya `fixed` na `isDefault: true` kwa mtoaji huyo, au `null`. Inaangalia `fixed` — pekee kampeni haitumiki kamwe kama kiungo "chaguo-msingi" cha mtoa huduma.
 
-Kanuni halisi ya "ni rufaa ipi iliyo chaguo-msingi kwa mtoa huduma" iko katika
-`findDefaultReferral()` (`src/lib/radar/referrals.ts`), kazi ndogo safi isiyo na **uingizaji wa DB**
-— ni salama kuingiza kwenye kipengele cha `"use client"`. `getRadarReferrals`/
-`getDefaultReferralFor` (katika `index.ts`) huingiza `@/lib/db/radar` na kwa hiyo hubaki za upande wa
-seva pekee; dashibodi ya watoa huduma huingiza `referrals.ts` moja kwa moja badala ya
-`index.ts` (tazama hapa chini) ili kuepuka kuunganisha `better-sqlite3` kwenye kivinjari.
+Kanuni halisi ya "rejeleo ambalo ni chaguo-msingi kwa mtoaji" huishi katika `findDefaultReferral()` (`src/lib/radar/referrals.ts`), kazi ndogo safi iliyo na** hakuna DB kuagiza** — ni salama kuagiza katika sehemu ya `"use client"`. `getRadarReferrals`/ `getDefaultReferralFor` (in `index.ts`) vuta katika `@/lib/db/radar` na kwa hivyo kaa seva-pekee; dashibodi ya watoa huduma huagiza `referrals.ts` moja kwa moja badala ya `index.ts` (tazama hapa chini) ili kuzuia kuunganisha `better-sqlite3` kwenye kivinjari.
 
 ### `GET /api/radar/referrals`
 
-Hufuata mpangilio uleule kamili wa vizuizi kama kila njia nyingine ya Radar: `RADAR_ENABLED` ikiwa imezimwa →
-`404` (huchunguzwa kwanza, hali ya inertia inayofanana baiti); bila uthibitishaji → `401`; vinginevyo
-huanzisha usawazishaji wakati wa kusoma (tazama hapo juu) ikiwa data imechakaa, kisha `200` ikiwa na
-`{ fixed, campaigns, tier }` — `tier` hutoka moja kwa moja kwenye safu ya akiba (ambayo huenda
-imeburudishwa hivi punde) na ni ya kutoa taarifa pekee. Kamwe haiwakilishi moja kwa moja seva ya mlisho
-— chanzo cha njia yenyewe hakina mwito wa `fetch(`; mtandao hutokea tu ndani ya
-`syncRadarReferrals()`, kwa kufuata kanuni hiyo hiyo ya akiba ya ndani pekee kama
-`/api/radar/catalog`.
+Hufuata mpangilio kamili wa lango kama kila njia nyingine ya Rada: `RADAR_ENABLED` off → `404` (imeangaliwa kwanza, hali ya hewa inayofanana); → `401` isiyothibitishwa; vinginevyo huanzisha usawazishaji-kusoma (tazama hapo juu) wakati umechakaa, kisha `200` yenye `{ fixed, campaigns, tier }` — `tier` huja moja kwa moja kutoka kwenye safu ya kache (ikiwezekana iliyoonyeshwa tu) na ni ya kuelimisha tu. Kamwe usiwahi seva ya mlisho moja kwa moja — chanzo cha njia yenyewe hakina simu `fetch(` ; mtandao huwa unatokea ndani tu `syncRadarReferrals()`, kanuni sawa local-cache-only kama `/api/radar/catalog`.
 
-### Kiolesura cha dashibodi — kichupo cha "Salio la bure" kwenye `/dashboard/radar`
+### Dashibodi UI — kichupo cha "Mikopo Bila malipo" kwenye `/dashboard/radar`
 
-Hutumia tena ukurasa uliopo wa Radar (`src/app/(dashboard)/dashboard/radar/page.tsx`) kama
-kichupo cha pili badala ya njia mpya — sehemu ndogo ya uelekezaji/i18n kwa kipengele ambacho ni
-toleo la data ambayo ukurasa tayari huleta. Baada ya kujiunga, upau wa vichupo hutoa
-**Katalogi** (jedwali lililopo) na **Salio la bure**:
+Hutumia tena ukurasa uliopo wa Rada (`src/app/(dashboard)/dashboard/radar/page.tsx`) kama kichupo cha pili badala ya njia mpya — chini ya uso routing/i18n kwa kipengele ambacho ni tofauti kwenye data ambayo ukurasa tayari unachukua. Baada ya kuchagua kuingia, upau wa kichupo hutoa** Katalogi** (meza iliyopo) na** Mikopo ya bure** :
 
-- Kadi ambazo `requiredAction` inaanza na `Referral link · Prefer no referral?` zinaonyesha
-  **Referral link** kando ya **Sign up**, pamoja na **Official page (no referral)**.
-  Kiungo rasmi huwa hatua ya msingi wakati `userBenefit` haipo au ni `null`. Masharti ya
-  programu yana kiungo chao iwapo kinapatikana.
-- Kadi ambazo kitendo chake kinaanza na `No referral ·` zinaonyesha kiungo rasmi pekee. Kadi
-  za zamani zinaonyesha maagizo yake yaliyopo pamoja na kiungo cha **Claim credits**.
-- Kampeni zinaonyesha tarehe ya mwisho inapokuwepo. Viungo hufunguka kwenye kichupo kipya kwa `noopener noreferrer`.
+- Kadi ambazo `requiredAction` yake inaanza na onyesho la `Referral link · Prefer no referral?`** Kiungo cha rufaa** kando** Jisajili** , na** Ukurasa rasmi (hakuna rufaa)** kando yake. Kiungo rasmi ni cha msingi wakati `userBenefit` haipo au `null`. Masharti ya programu yana kiunga chao yanapopatikana.
+- Kadi ambazo kitendo chake kinaanza na `No referral ·` huonyesha tu kiungo rasmi. Kadi za urithi zinaonyesha maagizo yao yaliyopo na a** Dai mikopo** kiungo.
+- Kampeni zinaonyesha tarehe ya mwisho wakati iko. Viungo hufunguliwa katika kichupo kipya na `noopener noreferrer`.
 
-### Kichwa cha mtoa huduma
+### Kichwa cha mtoaji
 
-Jina la mtoa huduma linaunganisha kwenye tovuti rasmi. Rufaa inapopatikana,
-`ReferralDisclosure` huonyesha **Referral link** kando ya **Sign up**. Ukurasa rasmi
-ndio hatua ya msingi. Masharti ya programu yana kiungo chao iwapo kinapatikana.
+Jina la mtoa huduma linaunganisha kwenye tovuti rasmi. Wakati rufaa inapatikana, `ReferralDisclosure` inaonyesha** Kiungo cha rufaa** kando** Jisajili** . Ukurasa rasmi ndio hatua kuu. Masharti ya programu yana kiunga chao yanapopatikana.
 
-`ProviderDetailPageClient` husoma orodha isiyobadilika kutoka `GET /api/radar/referrals`.
-Ingizo la Radar hutoa viungo vya kichwa wakati aina yake ni `fixo`, `isDefault` ni true,
-`referralDisclosureOf(requiredAction)` inarudisha `"referral"`, na `officialUrl`
-ipo. URL yake rasmi na rufaa yake hutangulia viungo vya katalogi.
+`ProviderDetailPageClient` inasoma orodha isiyobadilika kutoka `GET /api/radar/referrals`. Ingizo la Rada hutoa viungo vya kichwa wakati aina yake ni `fixo`, `isDefault` ni kweli, `referralDisclosureOf(requiredAction)` inarudisha `"referral"`, na `officialUrl` ipo. URL yake rasmi na rufaa huchukua nafasi ya kwanza juu ya viungo vya katalogi.
 
-Ikiwa hakuna ingizo la Radar linalokidhi masharti, `resolveProviderHeaderLinks()` hutumia
-`website` ya katalogi na `referral` ya hiari. Hii inashughulikia Radar iliyozimwa,
-usawazishaji bila idhini, akiba tupu na mtoa huduma asiye na rufaa chaguomsingi.
-Viungo vya wafadhili vya zamani hutumia URL ya katalogi.
+Ikiwa hakuna ingizo la Rada linalohitimu, `resolveProviderHeaderLinks()` hutumia katalogi `website` na hiari `referral`. Hii inashughulikia Rada iliyozimwa, kusawazisha bila idhini, akiba tupu na mtoa huduma asiye na rufaa chaguomsingi. Viungo vya wafadhili wa urithi hutumia katalogi URL.
 
-`ProviderSchema` huthibitisha sehemu ya hiari ya `referral` kwenye vidhibiti vya mtoa huduma:
+`ProviderSchema` inathibitisha uga wa hiari `referral` kwenye viambatanisho vya watoa huduma:
 
-- `url` ni URL ya rufaa ya HTTPS.
-- `userBenefitKey` ni ufunguo katika jumbe za kiolesura cha Kiingereza au `null`.
-- `termsUrl` ni URL ya HTTPS inayohitajika kwa masharti ya programu.
+- `url` ni rufaa ya HTTPS URL.
+- `userBenefitKey` ni ufunguo katika jumbe za UI za Kiingereza au `null`.
+- `termsUrl` ndio HTTPS URL inayohitajika kwa masharti ya programu.
 
 ---
 
-## Jinsi ya kujiendeshea feed
+## Jinsi ya kujipangia mipasho
 
-Fork au mwenyeji wa kujihost anayetaka udhibiti kamili wa katalogi anaweza kuendesha
-huduma yake ya feed bila kugusa msimbo wa mteja:
+Uma au mwenyeji anayetaka udhibiti kamili wa katalogi anaweza kuchapisha mipasho yake bila kugusa msimbo wa mteja. Mpangishi wowote tuli anayeweka vichwa vya majibu kwa kila njia anaweza kuitumikia.
 
-1. Toa endpoint ya `GET /v1/catalog/latest` inayorejesha mwili wa JSON unaokidhi
-   `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) — kiwango cha juu kiwe na `feed:
-"omniroute-radar"`, `schemaVersion: 2`, `version`, `tier`, `providers`, `models`,
-   `quirks`, na `totals`. Heshimu `x-omniroute-radar-schema: 2`; seva inayooana wakati wa
-   mpito inapaswa kuweka maombi yasiyo na hiyo kuwa chaguomsingi ya kifaa cha v1
-   kilichotiwa saini kando.
-2. Saini baiti halisi za jibu kwa jozi ya funguo ya Ed25519 na urejeshe
-   saini ya base64 katika kichwa cha jibu cha `x-omniroute-feed-signature`.
-3. Weka `RADAR_FEED_URL` kuwa URL ya msingi mpya na `RADAR_FEED_PUBKEY` kuwa funguo
-   ya umma inayolingana (base64-DER SPKI au PEM) — tazama
-   [marejeleo ya vigezo vya mazingira](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting).
-4. Skrini za Radar zikiwa zimewezeshwa, jiunge kupitia `POST /api/radar/settings` (`{ optIn: true }`).
+1. Unda katalogi JSON inayotosheleza `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) na `schemaVersion: 2`. Ipe kila picha mpya `version` ya juu zaidi kuliko ile ya awali. Tazama [sakafu ya Toleo](#version-floor).
+2. Saini baiti kamili za faili na jozi ya ufunguo wa Ed25519. Tumikia faili katika `GET /v1/catalog/latest` na saini ya base64 kwenye kichwa cha majibu `x-omniroute-feed-signature`. Chapisha faili na saini yake pamoja, kwa sababu OmniRoute inakataa mwili ambao haulingani na sahihi yake. Weka `x-omniroute-feed-tier` kuwa `community` pia. Bila kichwa hicho, OmniRoute hutumia uwanja wa `tier` wa mwili uliotiwa saini. OmniRoute hutuma `x-omniroute-radar-schema: 2` na ombi la katalogi, na mwenyeji tuli anaweza kulipuuza.
+3. Weka `RADAR_FEED_URL` kwa msingi mpya URL na `RADAR_FEED_PUBKEY` kwa ufunguo wa umma unaolingana (base64-DER SPKI au PEM) — tazama [rejeleo la env var](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting).
+4. Ukiwasha skrini za Rada, chagua kuingia kupitia `POST /api/radar/settings` (`{ optIn: true }`).
 
-Hakuna mabadiliko mengine ya msimbo yanayohitajika — `verifyFeedBytes()` hutumia
-mgeuzo kiotomatiki (`getFeedPublicKeys()` katika `src/lib/radar/pinnedKeys.ts`), na
-ulinganishaji wa matoleo, uthibitishaji wa schema, na kanuni za kuunganisha hutumika
-kwa njia ileile kwenye feed inayojihostiwa.
+Hakuna mabadiliko mengine ya msimbo yanayohitajika — `verifyFeedBytes()` huchukua ubatilishaji kiotomatiki (`getFeedPublicKeys()` katika `src/lib/radar/pinnedKeys.ts`), na ulinganisho wa toleo, uthibitishaji wa taratibu, na sheria za kuunganisha zinatumika sawa kwa mpasho unaojipangisha.
 
-Viungo vya rufaa (tazama [Viungo vya rufaa (salio lisilolipishwa)](#referral-links-free-credits)
-hapo juu) ni kifaa tofauti cha hiari: fork inayotoa `/v1/catalog/latest` pekee
-bado hufanya kazi kikamilifu — `syncRadarReferrals()` hupungua hadi `{ status: "error" }` kwenye `404`
-kutoka `/v1/referrals/latest` na akiba hubaki tupu tu, kwa hiyo
-`GET /api/radar/referrals` huendelea kurejesha `{ fixed: [], campaigns: [], tier: null }`
-badala ya kusababisha sehemu iliyosalia ya ukurasa ishindwe. Ili pia kutoa viungo vya
-rufaa, toa `GET /v1/referrals/latest` kinachokidhi `RadarReferralsFeedSchema`
-(`src/lib/radar/referralsFeedSchema.ts`) na uitie saini kwa jozi ileile ya funguo ya Ed25519 kama
-feed ya katalogi.
+Viungo vya Rufaa (angalia [Viungo vya Rufaa (kanuni zisizolipishwa)](#referral-links-free-credits) hapo juu) ni vizalia tofauti, vya hiari: uma unaotumika tu `/v1/catalog/latest` bado hufanya kazi kikamilifu — `syncRadarReferrals()` huharibika hadi `{ status: "error" }` kwenye `404` kutoka `/v1/referrals/latest` na kache hubaki tupu, kwa hivyo `GET /api/radar/referrals` inaendelea kurudisha `{ fixed: [], campaigns: [], tier: null }` badala ya kushindwa ukurasa. Ili pia kutoa viungo vya rufaa, tumikia `GET /v1/referrals/latest` ya kuridhisha `RadarReferralsFeedSchema` (`src/lib/radar/referralsFeedSchema.ts`) na utie sahihi ukitumia jozi sawa za ufunguo wa Ed25519 kama mlisho wa katalogi.
 
-Matangazo hutumia kifaa cha hiari cha `GET /v1/promotions/latest`. Toa muundo
-unaokubaliwa na `parseRadarPromotionsFeed()` katika `src/lib/radar/promotionsSchema.ts`.
-Weka kichwa cha jibu cha `x-omniroute-feed-tier` kuwa `live` na saini baiti halisi
-kwa funguo ileile.
+Matangazo hutumia vizalia vya programu `GET /v1/promotions/latest` hiari. Tumikia umbo lililokubaliwa na `parseRadarPromotionsFeed()` katika `src/lib/radar/promotionsSchema.ts`. Weka kichwa cha majibu `x-omniroute-feed-tier` kuwa `live` na utie sahihi baiti kamili kwa ufunguo sawa.
 
-Intel ni ya hiari kwa njia hiyo hiyo. Mwenyeji wa kujihost anaweza kutoa `GET /v1/intel/latest` kwa kutumia
-`RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`) na kusaini baiti halisi kwa
-funguo ya pamoja ya Ed25519. `404` kutoka endpoint hii hufuta akiba ya Intel ya ndani.
+Intel ni hiari kwa njia ile ile. Mwenyeji anaweza kuhudumia `GET /v1/intel/latest` kwa kutumia `RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`) na kutia sahihi baiti kwa kutumia kitufe cha Ed25519 kilichoshirikiwa. `404` kutoka kwa mwisho huu husafisha kashe ya ndani ya Intel.
 
 ---
 

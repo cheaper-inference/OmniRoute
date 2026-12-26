@@ -128,7 +128,16 @@ test("unrelated Codex Responses traffic keeps the normal pooled path", async () 
     const res = await proxyFetch(
       "https://chatgpt.com/backend-api/codex/responses",
       { method: "POST", body: "{}" },
-      { undiciFetch: delayedFetch(0, capture) }
+      {
+        // This case tests dispatcher selection, not elapsed time. The 10 ms guard
+        // is intentional for the neighboring timeout cases, but a zero-delay timer
+        // can still lose to it when the runner is busy.
+        undiciFetch: async (_input, options) => {
+          capture.calls++;
+          capture.dispatchers.push((options as RequestInit & { dispatcher?: unknown }).dispatcher);
+          return new Response("ok");
+        },
+      }
     );
     assert.equal(res.status, 200);
     assert.equal(capture.calls, 1);

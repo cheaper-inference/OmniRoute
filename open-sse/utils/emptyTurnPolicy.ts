@@ -1,4 +1,5 @@
 import { getRegistryEntry } from "../config/providerRegistry.ts";
+import { inheritDroppedRequestFields } from "./droppedRequestFields.ts";
 import { inheritTruncatedStreamPolicy } from "./truncatedStreamPolicy.ts";
 
 type NativeProtocol = "openai" | "claude" | "openai-responses";
@@ -392,5 +393,6 @@ export function getEmptyTurnDiagnostics(response: Response) {
 export function inheritEmptyTurnPolicy(source: Response, target: Response): Response {
   const execution = executions.get(source);
   if (execution) executions.set(target, execution);
-  return inheritTruncatedStreamPolicy(source, target);
+  // The fields the executor dropped before a retry ride the same path to the response headers.
+  return inheritDroppedRequestFields(source, inheritTruncatedStreamPolicy(source, target));
 }

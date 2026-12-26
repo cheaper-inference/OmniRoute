@@ -229,34 +229,34 @@ OmniRoute използва Redis за разпределения огранич�
 docker compose up -d --scale redis=0
 ```
 
-## Production Compose
+## Производство Съставяне
 
-За изолиран production snapshot, работещ паралелно със средата за разработка, използвайте `docker-compose.prod.yml`.
+За изолирана производствена моментна снимка, работеща заедно с dev, използвайте `docker-compose.prod.yml`.
 
-| Детайл                          | Стойност                                                                                    |
-| ------------------------------- | ------------------------------------------------------------------------------------------- |
-| Файл                            | `docker-compose.prod.yml`                                                                   |
-| Порт на таблото по подразбиране | `PROD_DASHBOARD_PORT=20130` (съпоставен към вътрешния `${DASHBOARD_PORT:-20128}`)           |
-| API порт по подразбиране        | `PROD_API_PORT=20131`                                                                       |
-| Образ                           | `omniroute:prod` (изграден от целта `runner-cli`)                                           |
-| Redis контейнер                 | `omniroute-redis-prod` (`redis:8.6.2`, специализиран том `redis-prod-data`)                 |
-| Том за данни                    | `omniroute-prod-data` (именуван, запазва се при повторни изграждания)                       |
-| Проверки на състоянието         | `node healthcheck.mjs` + `redis-cli ping`, като `depends_on` зависи от състоянието на Redis |
+| детайл                          | Стойност                                                                             |
+| ------------------------------- | ------------------------------------------------------------------------------------ |
+| Файл                            | `docker-compose.prod.yml`                                                            |
+| Порт на таблото по подразбиране | `PROD_DASHBOARD_PORT=20130` (съпоставен към вътрешен `${DASHBOARD_PORT:-20128}`)     |
+| API порт по подразбиране        | `PROD_API_PORT=20131`                                                                |
+| Изображение                     | `omniroute:prod` (изграден от `runner-cli` target)                                   |
+| Redis контейнер                 | `omniroute-redis-prod` (`redis:8.8.5`, специален `redis-prod-data` обем)             |
+| Обем на данните                 | `omniroute-prod-data` (именуван, продължаващ при преустройства)                      |
+| Здравни проверки                | `node healthcheck.mjs` + `redis-cli ping`, с `depends_on` затворено при Redis здраве |
 
-Начин на използване:
+Как да използвате:
 
 ```bash
-# Изграждане и стартиране на production стека
+# Build & start the production stack
 docker compose -f docker-compose.prod.yml up -d --build
 
-# Проследяване на логовете в реално време
+# Stream logs
 docker compose -f docker-compose.prod.yml logs -f
 
-# Спиране и премахване (томовете се запазват)
+# Tear down (keep volumes)
 docker compose -f docker-compose.prod.yml down
 ```
 
-Production стекът работи паралелно с dev compose конфигурацията (с различни имена на контейнери, портове и томове), така че можете да продължите локалната разработка, докато production средата остава активна.
+Продуктовият стек работи успоредно с съставянето на разработчиците (различни имена на контейнери, портове и томове), така че можете да продължите да итерирате локално, докато производството продължава.
 
 ## Етапи на Dockerfile
 
@@ -459,10 +459,10 @@ Caddy задава стандартните препращащи заглавк�
 
 ## Етикети за изображения
 
-| Изображение                  | Етикет   | Размер  | Описание                                                   |
-| ---------------------------- | -------- | ------- | ---------------------------------------------------------- |
-| `cheaperinference/omniroute` | `latest` | ~ 250MB | Най-високо** публикувани** стабилен SemVer (не git `main`) |
-| `cheaperinference/omniroute` | `3.8.54` | ~ 250MB | Закачете този клас маркер за GitOps                        |
+| Изображение                  | Етикет   | Размер               | Описание                                                   |
+| ---------------------------- | -------- | -------------------- | ---------------------------------------------------------- |
+| `cheaperinference/omniroute` | `latest` | ~ 530 MB компресиран | Най-високо** публикувани** стабилен SemVer (не git `main`) |
+| `cheaperinference/omniroute` | `3.8.54` | ~ 530 MB компресиран | Фиксирайте този клас маркер за GitOps                      |
 
 Едни и същи изображения се публикуват в три хранилища, с едни и същи обобщения за всяка архитектура: `cheaperinference/omniroute` (Docker Hub, организацията Cheaper Inference, от 3.8.53 нататък), `ghcr.io/cheaper-inference/omniroute` и наследеното `diegosouzapw/omniroute`, което запазва своята история на изтегляне и все още получава всяко издание. Съществуващите внедрявания `diegosouzapw/omniroute` продължават да се актуализират; превключването на името на изображението не е задължително. Каналът за предварително пускане `:next` / `:next-web` по-долу е публикуван само в `diegosouzapw/omniroute` и GHCR.
 
@@ -501,7 +501,7 @@ docker pull diegosouzapw/omniroute:next
 docker pull diegosouzapw/omniroute:next-web
 ```
 
-За Docker Compose заменете етикета на изображението, използван от избрания профил, след това изтеглете и създайте отново услугата:
+За Docker Compose заменете етикета на изображението, използван от избрания профил, след което изтеглете и създайте отново услугата:
 
 ```yaml
 services:
@@ -523,16 +523,16 @@ docker pull diegosouzapw/omniroute:next
 docker image inspect diegosouzapw/omniroute:next --format '{{index .RepoDigests 0}}'
 ```
 
-Преди тестване направете резервно копие на OmniRoute тома с данни или монтираната чрез свързване директория с данни. За да върнете назад, възстановете предишната използвана стабилна версия или обобщете и създайте отново контейнера:
+Before testing, back up the OmniRoute data volume or bind-mounted data directory. За да върнете назад, възстановете предишната използвана стабилна версия или обобщете и създайте отново контейнера:
 
 ```bash
 docker pull cheaperinference/omniroute:<stable-version>
 docker compose up -d
 ```
 
-Изграждане на клон на освобождаване никога не може да премести `latest`; само подходяща стабилна семантична версия може да популяризира стабилния указател. Изображенията `next` запазват инспекцията на изображението за освобождаване и блокиране на вратата за КРИТИЧНА уязвимост.
+A release-branch build can never move `latest`; само подходяща стабилна семантична версия може да популяризира стабилния указател. The `next` images retain the release image inspection and blocking CRITICAL-vulnerability gate.
 
-**`latest` не е валутна гаранция за git.** Обединените корекции на `main` или на активния `release/v*` клон са** не** в `:latest`, докато не бъде публикувано стабилно SemVer изображение и заданието за публикуване популяризира `:latest` (същият дайджест като този SemVer). Ако `latest` изглежда замразен, докато GitHub вече показва корекцията, издърпайте `:next` за да тествате клона за освобождаване, или изчакайте маркера SemVer.
+**`latest` is not a currency guarantee for git.** Merged fixes on `main` or on the active `release/v*` branch are** не** in `:latest` until a stable SemVer image is published and the publish job promotes `:latest` (same digest as that SemVer). If `latest` looks frozen while GitHub already shows the fix, pull `:next` to test the release branch or wait for the SemVer tag.
 
 | Вие искате                                                                 | Използвайте                                        |
 | -------------------------------------------------------------------------- | -------------------------------------------------- |

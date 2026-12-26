@@ -184,7 +184,9 @@
     "quota": {
       "description": "Provayder kvotasının istifadəsini göstər",
       "provider": "Provayder ID-sinə görə filtrlə",
-      "check": "Yeni sorğu üçün kvotanın mövcud olub-olmadığını göstər"
+      "check": "Yeni sorğu üçün kvotanın mövcud olub-olmadığını göstər",
+      "subscriptionWindows": "Keşlənmiş Abunəlik Windows",
+      "subscriptionWindowReset": "{window}: {percentRemaining}% ( {resetAt} sıfırla)"
     },
     "agy": {
       "description": "Yerli olaraq daxil olmuş Antigravity CLI hesabı üçün kvotanı göstərin",
@@ -1394,5 +1396,14 @@
     "verifyOk": "bütün quraşdırılmış paketlər yoxlanıldı",
     "verifyFailed": "{count} paket yoxlamadan keçmədi",
     "noneInstalled": "heç bir əlavə paket quraşdırılmayıb"
+  },
+  "uninstall": {
+    "description": "OmniRoute silin: PM2 prosesini dayandırın və qlobal npm paketini çıxarın",
+    "full": "Müştəri konfiqurasiya ehtiyat nüsxələrini çıxardıqdan sonra məlumat qovluğunu da silin",
+    "yes": "Sormadan --full ilə məlumat kataloqunu silin",
+    "needsYes": "--full {dataDir} silir. Təsdiq etmək üçün əmri yenidən --yes ilə işə salın.",
+    "confirmFull": "Məlumat kataloqu silinsin {dataDir}? Müştəri konfiqurasiya ehtiyat nüsxələri əvvəlcə kopyalanır.",
+    "cancelled": "Silinmə ləğv edildi. Heç nə dəyişməyib.",
+    "failed": "Silindiricini işə salmaq mümkün olmadı: {reason}"
   }
 }

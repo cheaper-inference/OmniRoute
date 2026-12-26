@@ -59,9 +59,28 @@ export function errorJson(error) {
 const AUTH_STATUSES = new Set([401, 403]);
 const BAD_REQUEST_STATUSES = new Set([400, 422]);
 
-function authFailed(status, what) {
+/**
+ * No credential was sent and the gateway refuses anonymous launches (it has a dashboard
+ * password, OIDC sign-in, an API key or REQUIRE_API_KEY).
+ */
+const MISSING_CREDENTIAL_HINT =
+  "this gateway requires an API key: create one on the dashboard's API Keys page and pass it " +
+  "with --api-key or the OMNIROUTE_API_KEY environment variable";
+
+/** A credential was sent and refused. */
+const REFUSED_CREDENTIAL_HINT =
+  "check the API key from --api-key / --api-key-env / OMNIROUTE_API_KEY, or the active --context";
+
+/**
+ * 401/403 -> AuthFailed. The hint depends on whether the request carried a credential.
+ * @param {number} status
+ * @param {string} what
+ * @param {boolean} credentialSent
+ * @returns {LaunchError}
+ */
+function authFailed(status, what, credentialSent) {
   return new LaunchError("AuthFailed", `${what} was refused (HTTP ${status})`, {
-    hint: "check --api-key / --context, or log in with `omniroute login`",
+    hint: credentialSent ? REFUSED_CREDENTIAL_HINT : MISSING_CREDENTIAL_HINT,
   });
 }
 
@@ -78,11 +97,13 @@ function endpointNotFound(what, code) {
  * HTTP status from a gateway call -> LaunchError, or null when the status is not an error.
  * @param {number} status
  * @param {string} what e.g. "session mint"
- * @param {{ notFound?: import("../contract.d.ts").LaunchErrorCode, badRequest?: import("../contract.d.ts").LaunchErrorCode }} [map]
+ * @param {{ notFound?: import("../contract.d.ts").LaunchErrorCode, badRequest?: import("../contract.d.ts").LaunchErrorCode, credentialSent?: boolean }} [map]
+ *   `credentialSent: false` when the request had no Authorization header (picks the 401/403 hint).
+ * @returns {LaunchError | null}
  */
 export function httpError(status, what, map = {}) {
   if (status >= 200 && status < 300) return null;
-  if (AUTH_STATUSES.has(status)) return authFailed(status, what);
+  if (AUTH_STATUSES.has(status)) return authFailed(status, what, map.credentialSent !== false);
   if (status === 404 && map.notFound) return endpointNotFound(what, map.notFound);
   if (BAD_REQUEST_STATUSES.has(status) && map.badRequest) {
     return new LaunchError(map.badRequest, `${what} was rejected (HTTP ${status})`);

@@ -100,6 +100,20 @@ Web 検索、Web スクレイピング、プロバイダーの並列比較を統
 
 ## プロバイダーカタログ
 
+### DeepSeek検索とフェッチ
+
+の**DeepSeek検索**カードは以下に属します**検索プロバイダー**`/dashboard/providers`にあり、検索機能とフェッチ機能の両方を備えています。 DeepSeekチャット モデルとは独立して、スタンドアロンのDeepSeekツールAPIs使用します。 DeepSeek APIキーを`deepseek-search`に追加するか、ルートの検索とフェッチでアクティブな`deepseek`チャット接続を再利用させます。 API キーの接続制限は、そのフォールバックにも引き続き適用されます。
+
+`POST /v1/search` 、リクエストで名前が付けられた場合にのみDeepSeek Search を使用します。 `provider`を使用しないリクエストは、 DeepSeek接続がアクティブな場合でも、他の検索プロバイダーの中から選択し続けます。
+
+`provider: "deepseek-search"` `POST /v1/search`または`POST /v1/web/fetch`とともに使用します (既存のMCP Web ツールからも利用可能)。検索はさらに、リクエスト エイリアス`deepseek`を受け入れます。検索では、Web 結果、1 ～ 50 の結果、およびフィルターを含む 1 ～ 128 の Unicode 文字のクエリがサポートされます。 `domain_filter`、 `language`、およびday/week/month/year `time_range`クエリ演算子にマップされます。既存のクエリ演算子は保持されます。 `provider_options` 、 `need_content`、 `ori_question`、および IP ベースの`localization`をサポートします。 `content_options.full_page` `need_content`も有効にします。
+
+国、ページネーション オフセット、時間範囲、および`content_options.max_characters` 、黙って無視されるのではなく拒否されます。 Fetch は、認証情報が埋め込まれていないHTTP(S) URLsを受け入れ、Markdown のみを返し、返されるコンテンツの上限を 100,000 文字に制限し、クロールの深さやセレクターの待機をサポートしません。 APIキーを保護するために、両方のアップストリーム エンドポイントが固定され、リダイレクトが無効になっています。
+
+成功した空でないアップストリーム リクエストごとにコストがかかります**$0.00075** 、結果の数とは無関係です。空の検索結果と失敗のコストはゼロです。キャッシュされた検索応答は、別のアップストリーム呼び出しを行いません。これはスタンドアロンのAPI価格です。 DeepSeekのサーバー側ツールを介してモデルが実行される検索は、リクエストごとに請求されません (モデル トークンのみが請求されます)。[公式の検索とフェッチ ガイド](https://api-docs.deepseek.com/guides/search/)を参照してください。
+
+### カタログレスポンス
+
 `ProviderCatalog.tsx` `GET /api/search/providers`からの完全なプロバイダー リストを公開します (フェッチ プロバイダーを含めるために F4 で拡張されます)。
 
 | `kind` | `"search"` (24 プロバイダー) または`"fetch"` (firecrawl、jina-reader、tavily-search、tinyfish、nimble-search、anysearch-search、Parallel-search、keenable-search) |

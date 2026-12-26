@@ -205,11 +205,11 @@ async function orderByCost(
 
 async function orderByCacheAffinity(
   orderedTargets: ResolvedComboTarget[],
-  { body, log, sessionKey }: ApplyStrategyOrderingDeps
+  { body, log, sessionKey, apiKeyAllowedConnections }: ApplyStrategyOrderingDeps
 ): Promise<ApplyStrategyOrderingResult> {
   let nextTargets = orderedTargets;
   if (resolvePromptCacheAffinityKey(body)) {
-    nextTargets = await expandPromptCacheAffinityTargets(nextTargets);
+    nextTargets = await expandPromptCacheAffinityTargets(nextTargets, apiKeyAllowedConnections);
   }
   const affinity = applyPromptCacheAffinity(nextTargets, body, true, "global", sessionKey);
   nextTargets = affinity.targets;

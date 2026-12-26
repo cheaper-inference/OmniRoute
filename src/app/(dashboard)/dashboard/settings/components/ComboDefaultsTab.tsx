@@ -738,7 +738,7 @@ export default function ComboDefaultsTab() {
                 {translateOrFallback(
                   t,
                   "disableSessionStickinessDesc",
-                  "Round-robin and random combos rotate to a different connection on every request instead of pinning a whole conversation to one connection by the first-message hash. Leave off to preserve prompt-cache hits for multi-turn chats. Per-combo overrides take precedence."
+                  "Session stickiness keeps a conversation on the account that served it, keyed by the request's session identity (or its first message when the client sends none). Turn this off to let each request choose freely. Per-combo overrides take precedence."
                 )}
               </p>
             </div>

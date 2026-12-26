@@ -31,12 +31,12 @@ Ako otkrijete sigurnosnu ranjivost u OmniRoute, molimo vas da je prijavite odgov
 
 ## LTS prozor podrške (v3.9.x)
 
-Nakon 3.8.59 sljedeća verzija je** 3.9.0** , koji otvara liniju dugoročne podrške na `stable/v3` grani (pogledajte [`ROADMAP.md`](ROADMAP.md) → "Faza 3 — v3.9.0 LTS").
+Nakon 3.8.59 sljedeća verzija je** 3.9.0** , koji otvara liniju dugoročne podrške na `stable/v3` grani (pogledajte [`ROADMAP.md`](../../../ROADMAP.md) → "Faza 3 — v3.9.0 LTS").
 
 - **Šta `stable/v3` prima:** ispravke grešaka, sigurnosne zakrpe i ažuriranja dobavljača. Nove funkcije idu na kanal v4; LTS linija je na prvom mjestu stabilnost. `npm install omniroute` ( `latest` dist-tag) ostaje na v3 tokom cijelog ciklusa v4.
-- **Trajanje prozora:** `stable/v3` prima** sigurnosne ispravke i kritične regresije za 12 mjeseci nakon rezanja 3.9.0 ili do 90 dana nakon što v4.0.0 bude objavljen kao `latest` — što god je kasnije** . Rezultirajući datum završetka se bilježi u napomenama o izdanju 3.9.0 i u [`ROADMAP.md`](ROADMAP.md) kada se rez dogodi.
+- **Trajanje prozora:** `stable/v3` prima** sigurnosne ispravke i kritične regresije za 12 mjeseci nakon rezanja 3.9.0 ili do 90 dana nakon što v4.0.0 bude objavljen kao `latest` — što god je kasnije** . Rezultirajući datum završetka se bilježi u napomenama o izdanju 3.9.0 i u [`ROADMAP.md`](../../../ROADMAP.md) kada se rez dogodi.
 - **Prijavljivanje ranjivosti u LTS liniji:** isti kanal kao i svaka druga verzija — privatni [GitHub sigurnosni savjetnik](https://github.com/cheaper-inference/OmniRoute/security/advisories/new), nikad javno izdanje. Recite koju verziju ste testirali (na primjer `3.9.2`); popravci slijeću na `stable/v3` i prenose se naprijed na v4.
-- **Sigurnosna osnovna linija na LTS rezu:** izmjereno stanje skenera, zaštita rute i dokazi javnih vjerodajnica se snimaju u [`docs/security/LTS_SECURITY_BASELINE.md`](docs/security/LTS_SECURITY_BASELINE.md).
+- **Sigurnosna osnovna linija na LTS rezu:** izmjereno stanje skenera, zaštita rute i dokazi javnih vjerodajnica se snimaju u [`docs/security/LTS_SECURITY_BASELINE.md`](../../security/LTS_SECURITY_BASELINE.md).
 
 ---
 
@@ -236,7 +236,7 @@ Ova pravila provode alati i pregledavaoci:
 
 Objavljeni `omniroute` npm artefakt sadrži Next.js međuverziju `output: "standalone"`, što znači da svaki obrađivač ruta — uključujući dokumentovane privilegovane funkcionalnosti (MITM, Zed uvoz, Cloud Sync, ugrađeni nadzornik servisa) — završava u minificiranim segmentima `.next/server/*.js`. Heuristički skeneri lanca snabdijevanja često porede obrasce iz tih segmenata s potpisima zlonamjernog softvera.
 
-Konfiguracija skenera koju koristimo nalazi se u datoteci [`socket.yml`](socket.yml) u korijenu repozitorija (Socket.dev GitHub App format v2 — pogledajte <https://docs.socket.dev/docs/socket-yml>). Ona eksplicitno isključuje direktorije koji se ne distribuiraju (`tests/`, `_tasks/`, `_references/`, `_ideia/`, `_mono_repo/`, `docs/` itd.), tako da skener izvještava samo o putanjama koda koje zaista dospijevaju do korisnika objavljenog paketa — samo skeniranje pokreće Socket GitHub App čitanjem te datoteke, a ne radni tok u ovom repozitoriju.
+Konfiguracija skenera koju koristimo nalazi se u datoteci [`socket.yml`](../../../socket.yml) u korijenu repozitorija (Socket.dev GitHub App format v2 — pogledajte <https://docs.socket.dev/docs/socket-yml>). Ona eksplicitno isključuje direktorije koji se ne distribuiraju (`tests/`, `_tasks/`, `_references/`, `_ideia/`, `_mono_repo/`, `docs/` itd.), tako da skener izvještava samo o putanjama koda koje zaista dospijevaju do korisnika objavljenog paketa — samo skeniranje pokreće Socket GitHub App čitanjem te datoteke, a ne radni tok u ovom repozitoriju.
 
 Za svaku kategoriju nalaza održavamo potvrdu održavaoca za pojedinačni nalaz:
 

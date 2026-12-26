@@ -14,6 +14,7 @@
  * variant is implemented here rather than delegated.
  */
 
+import { sleep as sharedSleep } from "../../utils/sleep.ts";
 import {
   buildUpscaleImageEntry,
   extractUpscaleSourceImage,
@@ -337,6 +338,7 @@ export async function handleStabilityImageUpscale({
   credentials,
   log,
   fetchImpl = fetch,
+  signal = null,
 }: {
   model: string;
   provider: string;
@@ -345,6 +347,7 @@ export async function handleStabilityImageUpscale({
   credentials: UpscaleCredentials;
   log?: UpscaleLogger;
   fetchImpl?: typeof fetch;
+  signal?: AbortSignal | null;
 }): Promise<UpscaleHandlerResult> {
   const startTime = Date.now();
   const endpoint = UPSCALE_ENDPOINTS[model];
@@ -465,6 +468,7 @@ export async function handleStabilityImageUpscale({
         timeoutMs: normalizePositiveNumber(body.timeout_ms, DEFAULT_RESULT_TIMEOUT_MS),
         fetchImpl,
         log,
+        signal,
       });
     }
 
@@ -532,7 +536,8 @@ export async function handleStabilityImageUpscale({
     return saveUpscaleErrorResult({
       provider,
       model,
-      status: 502,
+      // A client disconnect ends the poll (the provider job keeps running upstream).
+      status: signal?.aborted ? 499 : 502,
       startTime,
       error: `Image upscale provider error: ${errorText}`,
       requestBody: requestSummary,
@@ -548,15 +553,18 @@ async function pollStabilityResult(opts: {
   timeoutMs: number;
   fetchImpl: typeof fetch;
   log?: UpscaleLogger;
+  signal?: AbortSignal | null;
 }): Promise<Record<string, unknown>> {
   const deadline = Date.now() + opts.timeoutMs;
   let attempt = 0;
 
   while (Date.now() < deadline) {
+    if (opts.signal?.aborted) throw new Error("Request aborted");
     attempt += 1;
     const response = await opts.fetchImpl(
       `${opts.baseUrl}/v2beta/results/${encodeURIComponent(opts.id)}`,
       {
+        ...(opts.signal ? { signal: opts.signal } : {}),
         method: "GET",
         headers: { Accept: "application/json", Authorization: `Bearer ${opts.token}` },
       }
@@ -564,14 +572,14 @@ async function pollStabilityResult(opts: {
 
     if (response.status === 202) {
       opts.log?.info?.("IMAGE", `stability creative upscale pending #${attempt}`);
-      await sleep(RESULT_POLL_INTERVAL_MS);
+      await sleep(RESULT_POLL_INTERVAL_MS, opts.signal);
       continue;
     }
 
     if (!response.ok) {
       const text = sanitizeErrorMessage(await response.text().catch(() => ""));
       if (response.status === 429 || response.status >= 500) {
-        await sleep(RESULT_POLL_INTERVAL_MS);
+        await sleep(RESULT_POLL_INTERVAL_MS, opts.signal);
         continue;
       }
       throw new Error(
@@ -625,6 +633,6 @@ function normalizePositiveNumber(value: unknown, fallback: number): number {
   return Number.isFinite(n) && n > 0 ? n : fallback;
 }
 
-async function sleep(ms: number): Promise<void> {
-  await new Promise((resolve) => setTimeout(resolve, ms));
+async function sleep(ms: number, signal?: AbortSignal | null): Promise<void> {
+  await sharedSleep(ms, signal);
 }

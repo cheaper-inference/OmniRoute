@@ -491,7 +491,6 @@ scripts/
 | `quality/eslint-suppressions.json`       | `npm run lint` പ്രയോഗിച്ച ഫ്രോസൺ ESLint സപ്രഷനുകൾ                                                                                      |
 | `quality/gate-manifest.json`             | ഗേറ്റ് മാനിഫെസ്റ്റ് `scripts/quality/gate-manifest.mjs` പരിശോധിച്ചു                                                                    |
 | `quality/vitest-exclusions.json`         | `vitest.quarantine.config.ts` യ്ക്കുള്ള ക്വാറൻ്റൈൻ ഇൻവെൻ്ററി                                                                           |
-| `quality/skill-templates/`               | കാനോനിക്കൽ SKILL.md ടെംപ്ലേറ്റുകൾ `scripts/quality/check-skill-contract.mjs` പരിശോധിച്ചു                                               |
 | `quality/release-acceptance.schema.json` | റിലീസ്-സ്വീകാര്യത തെളിവ് സ്കീമ — കാണുക [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                                    |
 | `release/`                               | ചേഞ്ച്ലോഗ് അനുരഞ്ജനങ്ങളും wreq-js നേറ്റീവ് മാനിഫെസ്റ്റും ലൈസൻസ് ഇൻവെൻ്ററിയും നോട്ടീസുകളും                                              |
 

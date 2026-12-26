@@ -68,7 +68,10 @@ test("a handler that rejects after the threshold still yields a readable in-band
     .map(readStreamError)
     .filter((entry) => entry !== null);
   assert.equal(errors.length, 1);
-  assert.equal(errors[0]?.message, "Upstream stream failed before completion.");
+  assert.equal(
+    errors[0]?.message,
+    "Upstream stream failed before completion. The stream was interrupted; retry the request."
+  );
 });
 
 test("mid-stream failures framed by the engine are recognised (chat and responses formats)", () => {

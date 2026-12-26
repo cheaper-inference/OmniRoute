@@ -89,17 +89,9 @@ Fönstren omfattar vanligtvis **Totalt**, **Auto + Composer** och **API**. Om
 gränserna ser tomma ut kör du **Logga in med Cursor** igen eller återimporterar
 token (enbart IDE-import krävs inte längre).
 
-## Tomma turer/slut på användningsutrymme
+## Tomma svänger/utanvänds
 
-När Cursor accepterar en körning men inte returnerar någon assistenttext (vilket
-är vanligt när premiumanvändningen är förbrukad) visar OmniRoute ett användbart
-**429** (kvotinformation) eller **502** med vägledning — inte bara ”Leverantören
-returnerade tomt innehåll”. Strömningsfel som
-`not_found: AI Model Not Found` (användningsperioden är förbrukad) klassificeras
-som **Cursors frekvensgräns/användning överskriden** och behåller det meddelandet
-genom SSE-pipelinen (det gemensamma skyddet mot tomma strömmar skriver inte över
-ett fel som redan har skickats). Kontrollera Leverantörsgränser, prova modellen
-**`auto`** eller höj gränserna för Cursor-abonnemanget.
+När Cursor accepterar en körning men inte returnerar någon assistenttext (vanligt när premiumanvändningen är slut, eller planen inte inkluderar modellen), visar OmniRoute en handlingsbar** 429** (kvotsignaler) eller en** 404** med vägledning — inte en blottad "Provider returnerade tomt innehåll". 404:an är anpassad till den anslutningen och modellen (en kort modelllåsning), så andra Cursor modeller fortsätter att dirigera och leverantörens strömbrytare är inte utlöst. Strömningsfel som `not_found: AI Model Not Found` (användningsfönstret är slut) klassificeras som**Cursor -hastighetsgränsen/användningen har överskridits** och håll det meddelandet genom SSE pipelinen (den delade tomströmsvakten skriver inte över ett redan utsänt fel). Kontrollera leverantörsgränser, prova modellen**`auto`** , eller höj Cursor planens gränser.
 
 ## Klientversion (utan grafiskt gränssnitt)
 

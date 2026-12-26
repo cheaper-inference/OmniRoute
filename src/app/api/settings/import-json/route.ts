@@ -14,9 +14,15 @@ import { getSettings } from "@/lib/db/settings";
 import { setSystemPromptConfig } from "@omniroute/open-sse/services/systemPrompt.ts";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
 import { IMPORT_STRIPPED_SETTINGS_KEYS } from "@/shared/constants/securityImpactingSettings";
-import { updateSettingsSchema } from "@/shared/validation/settingsSchemas";
+import {
+  customAgentsSettingSchema,
+  updateSettingsSchema,
+} from "@/shared/validation/settingsSchemas";
 
-const settingsKeySchema = updateSettingsSchema.partial();
+// PATCH does not accept ACP custom agents, but a backup restores them: validate them here too.
+const settingsKeySchema = updateSettingsSchema
+  .extend({ customAgents: customAgentsSettingSchema })
+  .partial();
 
 /**
  * Drops the password (and any `currentPassword`), every key PATCH only accepts after password

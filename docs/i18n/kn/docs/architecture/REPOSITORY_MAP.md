@@ -478,22 +478,21 @@ scripts/
 
 ## `config/` — ಆವೃತ್ತಿಯ ಸಂರಚನೆ ಮತ್ತು ಗೇಟ್ ಸ್ಥಿತಿ
 
-| ಮಾರ್ಗ                                    | ಉದ್ದೇಶ                                                                                                            |
-| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `i18n.json` / `i18n-schema.json`         | ಬೆಂಬಲಿತ ಲೊಕೇಲ್ಗಳು (ಲೊಕೇಲ್ ಎಣಿಕೆಯ ಮೂಲ) ಮತ್ತು ಅವುಗಳ ಸ್ಕೀಮಾ                                                          |
-| `payloadRules.json`                      | ಅಪ್ಸ್ಟ್ರೀಮ್ ಪೇಲೋಡ್ ನಿಯಮಗಳು (`open-sse/services/payloadRules.ts`)                                                  |
-| `cli-tools-manifest.json`                | ಇಂಟಿಗ್ರೇಬಲ್ CLI ಉಪಕರಣಗಳ ಮ್ಯಾನಿಫೆಸ್ಟ್ (`bin/cli/cli-manifest.mjs`)                                                 |
-| `alibaba-free-tier-allowlist.json`       | Alibaba ಮುಕ್ತ-ಶ್ರೇಣಿಯ ಮಾದರಿ ಅನುಮತಿ ಪಟ್ಟಿ                                                                          |
-| `ci/toolchain.json`                      | CI ಟೂಲ್ಚೈನ್ ಆವೃತ್ತಿಗಳು                                                                                            |
-| `quality/quality-baseline.json`          | ಮಲ್ಟಿ-ಮೆಟ್ರಿಕ್ ರಾಟ್ಚೆಟ್ ಬೇಸ್ಲೈನ್ (ಕವರೇಜ್, ಎಚ್ಚರಿಕೆಗಳು, ನಕಲು, ...)                                                 |
-| `quality/*-baseline.json`                | ಪ್ರತ್ಯೇಕ ಗೇಟ್ಗಳಿಗಾಗಿ ಘನೀಕೃತ ಬೇಸ್ಲೈನ್ಗಳು (ಸಂಕೀರ್ಣತೆ, ನಕಲು, ಫೈಲ್ ಗಾತ್ರ, ಟೈಪ್ ಚೆಕ್ ಸ್ಲೈಸ್ಗಳು, ಪರೀಕ್ಷಾ ಅನ್ವೇಷಣೆ, ...) |
-| `quality/*-allowlist.json`               | ಗೇಟ್ ಅನುಮತಿ ಪಟ್ಟಿಗಳು (ಅವಲಂಬನೆಗಳು, ಪರವಾನಗಿಗಳು, AI ಗುಣಲಕ್ಷಣ, ಮರೆತುಹೋದ-ಸಹೋದರಿ ಪರೀಕ್ಷೆಗಳು, ...)                       |
-| `quality/eslint-suppressions.json`       | `npm run lint` ನಿಂದ ಅನ್ವಯಿಸಲಾದ ಘನೀಕೃತ ESLint ನಿಗ್ರಹಗಳು                                                            |
-| `quality/gate-manifest.json`             | ಗೇಟ್ ಮ್ಯಾನಿಫೆಸ್ಟ್ ಅನ್ನು `scripts/quality/gate-manifest.mjs` ಮೂಲಕ ಪರಿಶೀಲಿಸಲಾಗಿದೆ                                   |
-| `quality/vitest-exclusions.json`         | `vitest.quarantine.config.ts` ಗಾಗಿ ಕ್ವಾರಂಟೈನ್ ದಾಸ್ತಾನು                                                            |
-| `quality/skill-templates/`               | ಅಂಗೀಕೃತ SKILL.md ಟೆಂಪ್ಲೇಟ್ಗಳನ್ನು `scripts/quality/check-skill-contract.mjs` ಪರಿಶೀಲಿಸಿದೆ                           |
-| `quality/release-acceptance.schema.json` | ಬಿಡುಗಡೆ-ಸ್ವೀಕಾರ ಸಾಕ್ಷ್ಯ ಸ್ಕೀಮಾ — ನೋಡಿ [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                |
-| `release/`                               | ಚೇಂಜ್ಲಾಗ್ ಸಮನ್ವಯಗಳು ಮತ್ತು wreq-js ಸ್ಥಳೀಯ ಮ್ಯಾನಿಫೆಸ್ಟ್, ಪರವಾನಗಿ ದಾಸ್ತಾನು ಮತ್ತು ಸೂಚನೆಗಳು                            |
+| ಮಾರ್ಗ                                    | ಉದ್ದೇಶ                                                                                                        |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `i18n.json` / `i18n-schema.json`         | ಬೆಂಬಲಿತ ಲೊಕೇಲ್ಗಳು (ಲೊಕೇಲ್ ಎಣಿಕೆಯ ಮೂಲ) ಮತ್ತು ಅವುಗಳ ಸ್ಕೀಮಾ                                                      |
+| `payloadRules.json`                      | ಅಪ್ಸ್ಟ್ರೀಮ್ ಪೇಲೋಡ್ ನಿಯಮಗಳು (`open-sse/services/payloadRules.ts`)                                              |
+| `cli-tools-manifest.json`                | ಇಂಟಿಗ್ರೇಬಲ್ CLI ಉಪಕರಣಗಳ ಮ್ಯಾನಿಫೆಸ್ಟ್ (`bin/cli/cli-manifest.mjs`)                                             |
+| `alibaba-free-tier-allowlist.json`       | Alibaba ಮುಕ್ತ-ಶ್ರೇಣಿಯ ಮಾದರಿ ಅನುಮತಿ ಪಟ್ಟಿ                                                                      |
+| `ci/toolchain.json`                      | CI ಟೂಲ್ಚೈನ್ ಆವೃತ್ತಿಗಳು                                                                                        |
+| `quality/quality-baseline.json`          | ಮಲ್ಟಿ-ಮೆಟ್ರಿಕ್ ರಾಟ್ಚೆಟ್ ಬೇಸ್ಲೈನ್ (ಕವರೇಜ್, ಎಚ್ಚರಿಕೆಗಳು, ನಕಲು, ...)                                             |
+| `quality/*-baseline.json`                | ಪ್ರತ್ಯೇಕ ಗೇಟ್ಗಳಿಗಾಗಿ ಘನೀಕೃತ ಬೇಸ್ಲೈನ್ಗಳು (ಸಂಕೀರ್ಣತೆ, ನಕಲು, ಫೈಲ್ ಗಾತ್ರ, ಟೈಪ್ಚೆಕ್ ಸ್ಲೈಸ್ಗಳು, ಪರೀಕ್ಷಾ ಶೋಧನೆ, ...) |
+| `quality/*-allowlist.json`               | ಗೇಟ್ ಅನುಮತಿ ಪಟ್ಟಿಗಳು (ಅವಲಂಬನೆಗಳು, ಪರವಾನಗಿಗಳು, AI ಗುಣಲಕ್ಷಣ, ಮರೆತುಹೋದ-ಸಹೋದರಿ ಪರೀಕ್ಷೆಗಳು, ...)                   |
+| `quality/eslint-suppressions.json`       | `npm run lint` ನಿಂದ ಅನ್ವಯಿಸಲಾದ ಘನೀಕೃತ ESLint ನಿಗ್ರಹಗಳು                                                        |
+| `quality/gate-manifest.json`             | ಗೇಟ್ ಮ್ಯಾನಿಫೆಸ್ಟ್ ಅನ್ನು `scripts/quality/gate-manifest.mjs` ಮೂಲಕ ಪರಿಶೀಲಿಸಲಾಗಿದೆ                               |
+| `quality/vitest-exclusions.json`         | `vitest.quarantine.config.ts` ಗಾಗಿ ಕ್ವಾರಂಟೈನ್ ದಾಸ್ತಾನು                                                        |
+| `quality/release-acceptance.schema.json` | ಬಿಡುಗಡೆ-ಸ್ವೀಕಾರ ಸಾಕ್ಷ್ಯ ಸ್ಕೀಮಾ — ನೋಡಿ [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)            |
+| `release/`                               | ಚೇಂಜ್ಲಾಗ್ ಸಮನ್ವಯಗಳು ಮತ್ತು wreq-js ಸ್ಥಳೀಯ ಮ್ಯಾನಿಫೆಸ್ಟ್, ಪರವಾನಗಿ ದಾಸ್ತಾನು ಮತ್ತು ಸೂಚನೆಗಳು                        |
 
 ## `changelog.d/` — ಚೇಂಜ್ಲಾಗ್ ತುಣುಕುಗಳು
 

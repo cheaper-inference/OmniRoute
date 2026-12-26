@@ -54,12 +54,16 @@ function getDbPath(): string | null {
     join(process.cwd(), "..", ".codegraph", "codegraph.db"),
   ];
 
-  // Try to resolve from the project root
-  const __dirname = dirname(fileURLToPath(import.meta.url));
+  // Try to resolve from the project root (skip if bundled CI URL fails fileURLToPath on Windows)
+  let dir: string | null = null;
+  try {
+    dir = dirname(fileURLToPath(import.meta.url));
+  } catch {
+    dir = null;
+  }
 
   // Walk up to find .codegraph/
-  let dir = __dirname;
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; dir && i < 10; i++) {
     const candidate = join(dir, ".codegraph", "codegraph.db");
     if (existsSync(candidate)) return candidate;
     const parent = join(dir, "..");

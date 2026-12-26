@@ -7,6 +7,7 @@
  * Pure filter kept separate from `virtualFactory.ts` for unit testing, mirroring
  * `paidModelFilter.ts` and `candidateOverrides.ts` in this directory.
  */
+import { TERMINAL_TEST_STATUSES as TERMINAL_CONNECTION_STATUSES } from "../../utils/parkedStatus.ts";
 import { isAccountUnavailable, isModelLocked } from "../accountFallback.ts";
 import { isOpencodeFreeTierSkipped } from "../opencodeFreeTierSkip.ts";
 import { recordAutoExclusion } from "./autoEvaluationTrace";
@@ -27,13 +28,6 @@ export function allowlistPermitsSyntheticNoAuth(
   if (!Array.isArray(allowedConnections) || allowedConnections.length === 0) return true;
   return allowedConnections.includes(SYNTHETIC_NOAUTH_CONNECTION_ID);
 }
-
-const TERMINAL_CONNECTION_STATUSES = new Set([
-  "banned",
-  "expired",
-  "credits_exhausted",
-  "deactivated",
-]);
 
 interface ResilienceFilterCandidate {
   provider: string;

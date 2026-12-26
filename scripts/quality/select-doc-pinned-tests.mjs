@@ -30,7 +30,6 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 
 import { classifyPaths } from "./classify-pr-changes.mjs";
 import { pathLiteralCandidates, trackedFiles } from "./lib/pathLiteralEdges.mjs";
@@ -269,8 +268,7 @@ function main() {
   if (selected.length) process.stdout.write(`${selected.join("\n")}\n`);
 }
 
-const isMain =
-  process.argv[1] && path.resolve(fileURLToPath(import.meta.url)) === path.resolve(process.argv[1]);
+const isMain = process.argv[1] && fs.realpathSync(process.argv[1]) === import.meta.filename;
 
 if (isMain) {
   try {

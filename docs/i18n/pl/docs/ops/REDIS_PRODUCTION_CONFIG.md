@@ -114,11 +114,11 @@ activedefrag yes                     # auto‑defragment when fragmentation >10%
 
 ### 3. Docker Ustawienia tworzenia wiadomości
 
-Prod compose (`docker-compose.prod.yml`) używa `redis:8.6.2-alpine`. Dodać:
+Prod compose (`docker-compose.prod.yml`) używa `redis:8.8.5-alpine`. Dodać:
 
 ```yaml
 redis:
-  image: redis:8.6.2-alpine
+  image: redis:8.8.5-alpine
   command:
     [
       "redis-server",
@@ -197,7 +197,7 @@ flowchart LR
 | `src/lib/db/apiKeys.ts`            | Pamięć podręczna uwierzytelniania — Redis→SQLite rezerwowa                    |
 | `src/lib/quota/redisQuotaStore.ts` | Oddzielny klient Redis dla opcjonalnego magazynu kwot                         |
 | `src/lib/quota/storeFactory.ts`    | Przełącza między sterownikami kwotowymi `sqlite` i `redis`                    |
-| `docker-compose.prod.yml`          | Pojemnik Prod Redis (obrazek `redis:8.6.2-alpine`)                            |
+| `docker-compose.prod.yml`          | Pojemnik Prod Redis (obrazek `redis:8.8.5-alpine`)                            |
 | `.env.example`                     | Redis env vars dokumentacja                                                   |
 | `src/app/api/local/redis/`         | trasy API do orkiestracji kontenerów deweloperskich                           |
 | `bin/cli/commands/redis.mjs`       | Polecenia CLI do orkiestracji kontenerów deweloperskich                       |

@@ -25,6 +25,7 @@ const RETIRED = [
   "grok-4.5",
   "mai-code-1-flash",
   "mai-code-1-flash-picker",
+  "mai-code-1.1-flash",
   "gpt-5-mini",
   "gpt-5.3-codex",
   "gpt-5.4",
@@ -74,22 +75,22 @@ test("Selected replacements remain eligible", () => {
   }
 });
 
-test("Copilot static catalog and fallback contain exactly the approved fifteen models", () => {
+test("Copilot static catalog and fallback contain exactly the approved sixteen models", () => {
   const expected = [
     "gpt-6-astra",
+    "gpt-6-luna",
     "gpt-5.6-sol",
     "gpt-5.6-terra",
     "gpt-5.6-luna",
     "claude-fable-5.1",
     "claude-opus-5",
     "claude-sonnet-5",
-    // claude-sonnet-5-5 joined the curated catalog on the release tip (#15035).
-    "claude-sonnet-5-5",
+    "claude-sonnet-5.5",
     "claude-opus-4.8-fast",
     "claude-opus-4.8",
     "claude-haiku-4.5",
     "gemini-3.8-flash",
-    "mai-code-1.1-flash",
+    "mai-code-2-flash",
     "kimi-k3",
     "grok-4.6",
     // Copilot-side model selection (Copilot Free); resolved per request via /auto.

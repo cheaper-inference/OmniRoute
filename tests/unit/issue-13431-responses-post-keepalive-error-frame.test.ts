@@ -35,7 +35,9 @@ async function readAll(response: Response): Promise<string> {
 }
 
 function lastDataPayload(body: string): Record<string, unknown> {
-  const dataLines = [...body.matchAll(/^data: (.+)$/gm)].map((m) => m[1]);
+  const dataLines = [...body.matchAll(/^data: (.+)$/gm)]
+    .map((m) => m[1])
+    .filter((payload) => payload !== "[DONE]");
   return JSON.parse(dataLines[dataLines.length - 1]);
 }
 
@@ -80,10 +82,10 @@ test(
         `frame without \`type\` and reports "stream disconnected before completion" ` +
         `instead of surfacing the real upstream error.`
     );
-    assert.equal(lastPayload.type, "error");
+    assert.equal(lastPayload.type, "response.failed");
     assert.equal(typeof lastPayload.sequence_number, "number");
-    assert.equal(lastPayload.message, 'Unknown name "encrypted" ... Cannot find field.');
-    assert.equal(lastPayload.code, "bad_request");
+    assert.equal((lastPayload.response as { error?: { message?: string } })?.error?.message, 'Unknown name "encrypted" ... Cannot find field.');
+    assert.equal((lastPayload.response as { error?: { code?: string } })?.error?.code, "bad_request");
   }
 );
 
@@ -108,17 +110,17 @@ test(
 
     const lastPayload = lastDataPayload(await readAll(result));
 
-    assert.equal(lastPayload.type, "error");
+    assert.equal(lastPayload.type, "response.failed");
     assert.equal(typeof lastPayload.sequence_number, "number");
     assert.ok(
-      typeof lastPayload.message === "string" && lastPayload.message.length > 0,
-      `fallback frame must never be opaque/empty; got ${JSON.stringify(lastPayload)}`
+    typeof (lastPayload.response as { error?: { message?: string } })?.error?.message === "string" &&
+    ((lastPayload.response as { error?: { message?: string } })?.error?.message || "").length > 0,
     );
   }
 );
 
 test(
-  "Chat Completions route: post-keepalive JSON error body stays verbatim pass-through (regression guard) (#13431)",
+  "Chat Completions route: post-keepalive JSON error preserves its identifier and terminal framing (#13431, #18557)",
   { timeout: 5_000 },
   async () => {
     const upstreamErrorBody = JSON.stringify({
@@ -140,11 +142,16 @@ test(
       })
     );
 
-    const lastPayload = lastDataPayload(await readAll(result));
+    const body = await readAll(result);
+    const lastPayload = lastDataPayload(body);
 
-    // Unchanged: verbatim pass-through, top-level `error` key, no reshaping.
+    // Chat remains a top-level error object, retaining its public identifier while
+    // adding the status lost once the keepalive committed HTTP 200.
     assert.equal(lastPayload.type, undefined);
     assert.equal((lastPayload as { error: { message: string } }).error.message, "boom");
+    assert.equal((lastPayload as { error: { code: string } }).error.code, "bad_request");
+    assert.equal((lastPayload as { error: { status: number } }).error.status, 400);
+    assert.equal((body.match(/^data: \[DONE\]$/gm) ?? []).length, 1);
   }
 );
 

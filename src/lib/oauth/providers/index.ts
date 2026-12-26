@@ -30,6 +30,7 @@ import { devinCli, devinDesktop } from "./devin-desktop";
 import { grokCli } from "./grok-cli";
 import { xaiOauth } from "./xai-oauth";
 import { openference } from "./openference";
+import { infCode } from "./inf-code";
 import { renderhour } from "./renderhour";
 import { codebuddyCn } from "./codebuddy-cn";
 import { freebuff } from "./freebuff";
@@ -39,7 +40,9 @@ import { zed } from "./zed";
 import { zedHosted } from "./zed-hosted";
 import { museCode } from "./muse-code";
 import { minimaxCode } from "./minimax-code";
+import { mistralVibe } from "./mistral-vibe";
 import { copilotM365 } from "./copilot-m365-web";
+import { googleAiUltra } from "./googleAiUltra";
 
 export const PROVIDERS = {
   claude,
@@ -72,6 +75,7 @@ export const PROVIDERS = {
   "grok-cli": grokCli,
   "xai-oauth": xaiOauth,
   openference,
+  "inf-code": infCode,
   renderhour,
   "codebuddy-cn": codebuddyCn,
   freebuff,
@@ -89,7 +93,13 @@ export const PROVIDERS = {
   // local MiniMax Code profile (the profile the CLI and the local agent
   // read), so the provider itself still stores no credential.
   "minimax-code": minimaxCode,
+  // Mistral Vibe CLI — a Vibe plan key created at console.mistral.ai's own
+  // browser sign-in (no client_id, no redirect). See providers/mistral-vibe.ts.
+  "mistral-vibe": mistralVibe,
   "copilot-m365-web": copilotM365,
+  // Google AI Ultra via the Hermes desktop client (PKCE + DPoP, inference on
+  // generativelanguage). Distinct from `gemini`, whose key signs AI Studio.
+  "google-ai-ultra-hermes": googleAiUltra,
 };
 
 export default PROVIDERS;

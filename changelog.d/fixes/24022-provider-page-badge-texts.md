@@ -1,0 +1,1 @@
+- **fix(dashboard):** Provider pages now read "Token expired", "Weekly" and "Images" on account and model badges instead of the names of their translation keys, and the API format, Video and Music labels of custom models follow the chosen language ([#24022](https://github.com/cheaper-inference/OmniRoute/pull/24022))

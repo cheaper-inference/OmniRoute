@@ -57,6 +57,7 @@ export const COMBO_COOLDOWN_RETRYABLE_REASONS: ReadonlySet<string> = new Set([
   "overloaded",
   "server_error",
   "circuit_open",
+  "cross_key_model_cooldown",
 ]);
 
 export interface ComboCooldownWaitSettings {

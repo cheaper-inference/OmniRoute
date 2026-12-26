@@ -23,12 +23,36 @@ Dispetçer hər bir çatdırılmanı HMAC-SHA256 ilə imzalayır, keçici nasazl
 | `proxy.pool.exhausted`    | Proksi hovuz dairəsinin hər bir üzvü bir kənara qoyulur                                                           |
 | `provider.reset_redeemed` | Banklaşdırılmış sıfırlamaları avtomatik tətbiq edin, sıfırlanmış kredit və ya Claude həftəlik sessiya sıfırlaması |
 | `provider.exhausted`      | Provayderin hər hesabı soyuyur (hər 10 dəqiqədə bir provayderə ən azı bir dəfə)                                   |
+| `connection.auth_failed`  | Bir hesabın autentifikasiyası uğursuz oldu və ya yenidən autentifikasiya tələb olunur (açıq abunə tələb olunur)   |
 | `token.refresh_failed`    | Provayder bağlantısı üçün OAuth nişanı yeniləməsi uğursuz oldu (açıq abunə tələb olunur)                          |
 | `test.ping`               | Testin son nöqtəsi tərəfindən istifadə edilən sintetik hadisə                                                     |
 
-Abunəliklər standart hadisələr üçün `"*"` qəbul edir. `"*"` ilə abunə olan zaman da daxil olmaqla, OAuth yeniləmə xəbərdarlıqlarını almaq üçün açıq şəkildə `"token.refresh_failed"` əlavə edin. Yeniləmə siqnalları provayderi, əlaqə ID və sabit `refresh_failed` təsnifatını daşıyır. Etibarnamələr və yuxarı xəta təfərrüatları istisna edilir.
+Abunəliklər standart tədbirlər üçün `"*"` qəbul edir. `"*"` ilə abunə olan zaman da daxil olmaqla, OAuth yeniləmə xəbərdarlıqlarını almaq üçün açıq şəkildə `"token.refresh_failed"` əlavə edin. Yeniləmə siqnalları provayderi, əlaqə ID və sabit `refresh_failed` təsnifatını daşıyır. Etibarnamələr və yuxarı xəta təfərrüatları istisna edilir.
 
 > Qeyd: dispetçer API simlidir, lakin bəzi qeyri-`test.ping` hadisələri üçün istehsal zəng saytları hələ də eniş edir. Hazırda buraxılışınızda dispetçeri hansı yolların işə saldığını görmək üçün `grep dispatchEvent` yoxlayın.
+
+### `connection.auth_failed`
+
+İdentifikasiyası uğursuz olan provayder hovuzunun bir hesabını (bağlantısını) adlandırır, beləliklə, marşrutlaşdırıcı digər hesablardan müştərilərə xidmət göstərməyə davam edərkən operator ləğv edilmiş giriş haqqında öyrənir. İki mənbə onu göndərir:
+
+- `stage: "request"`: canlı sorğu bu hesab üçün 401/403 auth hökmü aldı və marşrutlaşdırıcı hərəkətə keçdi. Hər 10 dəqiqədən bir hesab başına ən çoxu bir dəfə. Tokeni vaxtında yenilənmiş və təkrar cəhdi uğurlu olan sorğu heç nə göndərmir.
+- `needsReauth: true`: hesabın statusu `expired` -ə köçürüldü (rədd edilmiş yeniləmə nişanı, çatışmayan yeniləmə nişanı, ləğv edilmiş giriş). Epizod başına bir dəfə göndərilib, heç vaxt silinməyib; `stage` canlı sorğu hesabı park etdikdə `"request"` olur və fon yeniləmələri və sağlamlıq yoxlamaları üçün `"refresh"`. Təqaüdçü provayder barədə məlumat verilmir.
+
+```json
+{
+  "provider": "codex",
+  "connectionId": "conn-a",
+  "account": "ali*******@*******com",
+  "stage": "refresh",
+  "status": null,
+  "code": "refresh_token_reused",
+  "needsReauth": true
+}
+```
+
+`account` əlaqənin görünən adı və ya onun maskalanmış e-poçtudur. `code` qısa maşın kodudur (yuxarı xəta kodu və ya OmniRoute-nin xəta sinfi); pulsuz mətn silinir. Faydalı yük heç vaxt tokenləri, yeniləmə əlamətlərini və ya yuxarı axın cavab orqanlarını daşımır.
+
+`token.refresh_failed` kimi, bu hadisə də `*` abunəsi ilə əhatə olunmur: webhook onu yalnız hadisə siyahısı `connection.auth_failed` adlandırdıqda qəbul edir.
 
 ## Memarlıq
 

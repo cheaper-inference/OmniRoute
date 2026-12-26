@@ -324,14 +324,14 @@ CREATE INDEX IF NOT EXISTS idx_combos_priority ON combos(priority);
 
 ---
 
-## Glabāto datu šifrēšana
+## Šifrēšana miera stāvoklī
 
-Sensitīvi lauki (API atslēgas, OAuth pilnvaras, savienojumu virknes) glabāšanas laikā tiek šifrēti, izmantojot **AES-256-GCM**.
+Sensitīvie lauki (API atslēgas, OAuth marķieri, savienojuma virknes) tiek šifrēti miera stāvoklī, izmantojot**AES-256-GCM** .
 
-### Darbības princips
+### Kā tas darbojas
 
 ```ts
-// src/lib/db/encryption.ts (vienkāršots)
+// src/lib/db/encryption.ts (simplified)
 const key = deriveKeyFromPassphrase(passphrase, salt);
 const iv = randomBytes(12);
 const cipher = createCipheriv("aes-256-gcm", key, iv);
@@ -340,35 +340,38 @@ const authTag = cipher.getAuthTag();
 return { encrypted, iv, authTag };
 ```
 
-### Kur šifrēšana tiek izmantota
+### Kur tas tiek izmantots
 
 - `provider_connections.api_key` — šifrēts lietojumprogrammas līmenī
 - `provider_connections.access_token`, `refresh_token`, `id_token` — šifrēti lietojumprogrammas līmenī
 - `key_value` ieraksti ar `namespace = "secrets"` — šifrēti lietojumprogrammas līmenī
-- `proxy_registry.auth` — šifrēts lietojumprogrammas līmenī (ja norādīts)
+- `proxy_registry.password` — šifrēts lietojumprogrammas līmenī
+- `webhooks.secret` — šifrēts lietojumprogrammas līmenī (atslēga, ar kuru tiek izveidots tīmekļa aizķeres paraksts)
+
+Starpniekservera paroles un tīmekļa aizķeres noslēpumi tiek šifrēti, kad tie tiek saglabāti ar `STORAGE_ENCRYPTION_KEY` komplektu. Rindas, kas saglabātas pirms atslēgas iestatīšanas, startēšanas laikā netiek pārrakstītas: tās paliek vienkārša teksta formātā, līdz tiek rediģētas un atkal saglabātas, un tikmēr tās turpina darboties. Lai šifrētu vecu rindu, informācijas panelī atveriet starpniekserveri vai tīmekļa aizķeri un saglabājiet to vēlreiz.
 
 ### Šifrēšanas atslēga
 
-Šifrēšanas atslēga tiek atvasināta no **paroles frāzes** (iestatīta, izmantojot vides mainīgo `STORAGE_ENCRYPTION_KEY`) un **sāls** (glabāta datubāzē). Datu atšifrēšanai ir nepieciešamas abas vērtības.
+Šifrēšanas atslēga ir iegūta no a** ieejas frāze** (iestatīts, izmantojot `STORAGE_ENCRYPTION_KEY` env var) un a** sāls** (saglabāts DB). Abi ir nepieciešami datu atšifrēšanai.
 
 ```bash
-# Ģenerējiet drošu paroles frāzi
+# Generate a secure passphrase
 openssl rand -hex 32
 
-# Iestatiet failā .env
+# Set in .env
 STORAGE_ENCRYPTION_KEY=<your-key>
 ```
 
-> **Kritiski svarīgi**: šifrēšanas atslēgas pazaudēšana nozīmē piekļuves zaudēšanu visiem šifrētajiem datiem. **Glabājiet atslēgas rezerves kopiju atsevišķi no datubāzes**.
+> **Kritiski** : pazaudējot šifrēšanas atslēgu, tiek zaudēta piekļuve visiem šifrētajiem datiem.** Dublējiet atslēgu atsevišķi no datu bāzes** .
 
-### Kas NETIEK šifrēts
+### Kas ir NOT šifrēts
 
-Veiktspējas apsvērumu dēļ tālāk norādītā informācija tiek glabāta kā nešifrēts teksts:
+Veiktspējas apsvērumu dēļ vienkāršā tekstā tiek saglabāti šādi dati:
 
-- Pakalpojumu sniedzēju attēlojamie nosaukumi
-- Modeļu definīcijas (jau ir publiskas)
-- Maršrutēšanas kārtulas
-- Lietojuma ieraksti (nesatur personu identificējošu informāciju)
+- Pakalpojumu sniedzēju parādāmie nosaukumi
+- Modeļu definīcijas (jau publiskas)
+- Maršrutēšanas noteikumi
+- Lietošanas ieraksti (bez PII)
 
 ---
 

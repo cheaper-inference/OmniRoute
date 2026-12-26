@@ -10,7 +10,7 @@
  */
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
 import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
-import { saveCallLog } from "@/lib/usageDb";
+import { saveCallLog, saveRequestUsage } from "@/lib/usageDb";
 import { cloneLogPayload } from "@/lib/logPayloads";
 import { redactVideoTranscriptFieldsForLog } from "@/lib/guardrails/videoBridgeSnapshotRedaction";
 import * as log from "../utils/logger";
@@ -57,6 +57,28 @@ export async function logAdmissionRejection(
       correlationId: entry.correlationId,
       sessionTag: null,
     });
+    // A rejection that names an API key also counts against that key in usage_history
+    // (success:false), as recordRejectedRequestUsage does; the per-key usage report reads this
+    // table, so a key whose traffic is all rejected would otherwise show zero requests.
+    // One call per rejected request, so the natural-key dedup (meant for replays of one
+    // write) is off: two rejections in the same millisecond are two requests.
+    if (entry.apiKeyId) {
+      await saveRequestUsage(
+        {
+          provider: "-",
+          model: entry.model,
+          apiKeyId: entry.apiKeyId,
+          apiKeyName: entry.apiKeyName,
+          tokens: {},
+          serviceTier: "standard",
+          status: String(rejection.status),
+          success: false,
+          latencyMs: 0,
+          endpoint: entry.path,
+        },
+        { deduplicate: false }
+      );
+    }
   } catch {}
 }
 
@@ -68,12 +90,15 @@ export function logHandlerRejection(
   return rejection;
 }
 
-type ChatPayloadRequest = { url: string };
+type ChatPayloadRequest = { url: string; headers?: Headers };
+
+// The limit /api/models/probe and /api/v1/session-leases already use for a model name.
+const MAX_MODEL_LENGTH = 512;
 
 function payloadModel(body: unknown): string {
   if (body !== null && typeof body === "object" && !Array.isArray(body)) {
     const model = (body as { model?: unknown }).model;
-    if (typeof model === "string" && model) return model;
+    if (typeof model === "string" && model) return model.slice(0, MAX_MODEL_LENGTH);
   }
   return "-";
 }
@@ -103,7 +128,17 @@ export function rejectPayload(body: unknown, request: ChatPayloadRequest, reqId:
     log.warn("CHAT", "Rejecting request whose body is not a JSON object");
     return rejectWith(request, reqId, null, "Request body must be a JSON object");
   }
-  const record = body as { tools?: unknown; input?: unknown };
+  const record = body as { model?: unknown; tools?: unknown; input?: unknown };
+  const names = [record.model, request.headers?.get("x-route-model")];
+  if (names.some((name) => typeof name === "string" && name.length > MAX_MODEL_LENGTH)) {
+    log.warn("CHAT", "Rejecting request with a model name that is too long");
+    return rejectWith(
+      request,
+      reqId,
+      body,
+      `model: Expected at most ${MAX_MODEL_LENGTH} characters`
+    );
+  }
   if (
     Array.isArray(record.tools) &&
     record.tools.some(

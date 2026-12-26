@@ -100,6 +100,20 @@ Search Tools Studio הופך את `/dashboard/search-tools` מסביבת ניס�
 
 ## קטלוג ספקים
 
+### DeepSeek חיפוש ואחזר
+
+ה**DeepSeek חיפוש** כרטיס שייך מתחת** ספקי חיפוש** ב- `/dashboard/providers`, עם יכולות חיפוש וגם אחזור. הוא משתמש בכלי DeepSeek העצמאיים APIs, ללא תלות במודל הצ'אט DeepSeek. הוסף מפתח DeepSeek API ל- `deepseek-search`, או תן לנתיבי החיפוש והאחזור לעשות שימוש חוזר בחיבור צ'אט פעיל `deepseek`. הגבלות חיבור מפתחות API עדיין חלות על החזרה זו.
+
+`POST /v1/search` משתמש רק DeepSeek Search כאשר הבקשה נותנת לו שם. בקשה ללא `provider` ממשיכה לבחור בין ספקי החיפוש האחרים, גם כאשר חיבור DeepSeek פעיל.
+
+השתמש `provider: "deepseek-search"` עם `POST /v1/search` או `POST /v1/web/fetch` (זמין גם דרך כלי האינטרנט הקיימים MCP ). החיפוש מקבל בנוסף את הבקשה כינוי `deepseek`. החיפוש תומך בתוצאות אינטרנט, 1–50 תוצאות ושאילתות של 1–128 תווי Unicode כולל מסננים. `domain_filter`, `language` ו- day/week/month/year `time_range` ממפים לאופרטורים של שאילתות. אופרטורי שאילתה קיימים נשמרים. `provider_options` תומך ב- `need_content`, `ori_question` ו- `localization` מבוסס-IP; `content_options.full_page` גם מאפשר `need_content`.
+
+מדינה, היסט עימוד, טווחי שעה ו- `content_options.max_characters` נדחים ולא מתעלמים בשקט. אחזור מקבל HTTP(S) URLs ללא אישורים משובצים, מחזיר Markdown בלבד, מגביל תוכן שהוחזר ב-100,000 תווים ואינו תומך בעומק סריקה או בהמתנה לבוררים. שתי נקודות הקצה במעלה הזרם קבועות והפניות מחדש מושבתות כדי להגן על מפתח API.
+
+כל בקשה מוצלחת שאינה ריקה במעלה הזרם עולה** $0.00075** , ללא תלות בספירת התוצאות. תוצאות חיפוש ריקות וכישלונות עולים אפס; תגובות חיפוש במטמון אינן מבצעות שיחה נוספת במעלה הזרם. זהו תמחור API עצמאי: חיפושים שהמודל רץ דרך הכלים בצד השרת של DeepSeek אינם מחויבים לפי בקשה (רק אסימוני מודל מחויבים). עיין [במדריך הרשמי לחיפוש ואחזור](https://api-docs.deepseek.com/guides/search/).
+
+### תגובת קטלוג
+
 `ProviderCatalog.tsx` חושפת את רשימת הספקים המלאה מ- `GET /api/search/providers` (מורחבת ב-F4 לכלול ספקי אחזור):
 
 | `kind` | `"search"` (24 ספקים) או `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, nimble-search, anysearch-search, parallel-search, keenable-search) |

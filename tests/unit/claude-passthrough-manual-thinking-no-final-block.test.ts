@@ -153,9 +153,11 @@ test("passthrough: anthropic marks the last user turn on the Claude Code path, a
   }
 });
 
-test("passthrough: anthropic adds no breakpoint a non-Claude-Code client did not ask for", () => {
-  const out = buildFor(bodyWith({ type: "adaptive" }), "anthropic", false);
-  assert.equal(countBreakpoints(out), 0);
+test("passthrough: anthropic gets the injected breakpoints on the plain path, as claude does", () => {
+  for (const provider of ["claude", "anthropic"]) {
+    const out = buildFor(bodyWith({ type: "adaptive" }), provider, false);
+    assert.ok(countBreakpoints(out) > 0, provider);
+  }
 });
 
 test("passthrough: a body at the breakpoint limit stays at four on either anthropic path", () => {

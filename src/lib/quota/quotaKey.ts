@@ -12,6 +12,7 @@ import { getCachedProviderConnectionById } from "@/lib/db/readCache";
 import { getApiKeyById, updateApiKeyPermissions } from "@/lib/db/apiKeys";
 import { quotaGroupSlug } from "./quotaModelNaming";
 import { getGroupName } from "@/lib/db/quotaGroups";
+import { registerQuotaComboSync } from "./quotaComboBridge";
 
 // ---------------------------------------------------------------------------
 // Public interface
@@ -200,3 +201,7 @@ export async function reconcilePoolExclusivity(
     }
   }
 }
+
+registerQuotaComboSync({
+  resolveQuotaKeyScope: (allowedQuotas) => resolveQuotaKeyScope(allowedQuotas),
+});

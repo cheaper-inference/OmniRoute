@@ -41,6 +41,7 @@ export function AutoStartToggle({ name, label, description }: AutoStartTogglePro
           <p className="text-xs text-text-muted mt-0.5">{displayDescription}</p>
         </div>
         <Toggle
+          ariaLabel={displayLabel}
           checked={data?.autoStart ?? false}
           onChange={handleToggle}
           disabled={pending || !data}

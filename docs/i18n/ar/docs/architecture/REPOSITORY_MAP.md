@@ -36,7 +36,7 @@ OmniRoute/
 └── (root files — see below)
 ```
 
-المسارات المحلية أو المولدة أو الخاصة (جميعها تم تجاهلها، ولم يتم الالتزام بها مطلقًا، ولم يتم وصفها بشكل أكبر):
+المسارات المحلية أو المُنشأة أو الخاصة (جميعها تم تجاهلها، ولم يتم الالتزام بها مطلقًا، ولم يتم وصفها بشكل أكبر):
 
 ```
 node_modules/            # npm dependencies
@@ -491,7 +491,6 @@ scripts/
 | `quality/eslint-suppressions.json`       | عمليات قمع ESLint المجمدة التي يطبقها `npm run lint`                                                                 |
 | `quality/gate-manifest.json`             | تم فحص بيان البوابة بواسطة `scripts/quality/gate-manifest.mjs`                                                       |
 | `quality/vitest-exclusions.json`         | جرد الحجر الصحي ل `vitest.quarantine.config.ts`                                                                      |
-| `quality/skill-templates/`               | تم فحص قوالب SKILL.md الأساسية بواسطة `scripts/quality/check-skill-contract.mjs`                                     |
 | `quality/release-acceptance.schema.json` | مخطط دليل قبول الإصدار — راجع [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                           |
 | `release/`                               | تسويات سجل التغيير والبيان الأصلي لـ wreq-js ومخزون التراخيص والإشعارات                                              |
 

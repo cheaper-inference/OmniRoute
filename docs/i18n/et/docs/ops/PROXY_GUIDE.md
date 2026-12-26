@@ -132,32 +132,32 @@ Kasutatakse esimest vastet. See tähendab, et saate määrata globaalse puhverse
 
 ---
 
-## Puhverserverite register (CRUD)
+## Puhverserveri register (CRUD)
 
-Puhverserverite register on SQLite'i tabel (`proxy_registry`), mis talletab kõik teie puhverserverid. Igal puhverserveril on:
+Puhverserveri register on SQLite tabel (`proxy_registry`), mis salvestab kõik teie puhverserverid. Igal puhverserveril on:
 
-| Väli       | Tüüp    | Kirjeldus                                            |
-| ---------- | ------- | ---------------------------------------------------- |
-| `id`       | UUID    | Kordumatu identifikaator                             |
-| `name`     | String  | Inimloetav silt                                      |
-| `type`     | String  | Protokoll: `http`, `https`, `socks5`                 |
-| `host`     | String  | Puhverserveri hostinimi või IP                       |
-| `port`     | Integer | Pordinumber                                          |
-| `username` | String  | Autentimise kasutajanimi (talletamisel krüpteeritud) |
-| `password` | String  | Autentimise parool (talletamisel krüpteeritud)       |
-| `region`   | String  | Geograafilise piirkonna silt                         |
-| `notes`    | String  | Vabas vormis märkmed                                 |
-| `status`   | String  | `active` või `inactive`                              |
-| `source`   | String  | `manual` või `oneproxy`                              |
+| Väli       | Tüüp    | Kirjeldus                                           |
+| ---------- | ------- | --------------------------------------------------- |
+| `id`       | UUID    | Unikaalne identifikaator                            |
+| `name`     | String  | Inimloetav silt                                     |
+| `type`     | String  | Protokoll: `http`, `https`, `socks5`                |
+| `host`     | String  | Puhverserveri hostinimi või IP                      |
+| `port`     | Täisarv | Pordi number                                        |
+| `username` | String  | Kasutajanimi autentimine (puhkeolekus krüpteeritud) |
+| `password` | String  | Auth parool (puhkeolekus krüpteeritud)              |
+| `region`   | String  | Geograafilise piirkonna silt                        |
+| `notes`    | String  | Vabatekstilised märkmed                             |
+| `status`   | String  | `active` või `inactive`                             |
+| `source`   | String  | `manual` või `oneproxy`                             |
 
 ### Puhverserveri loomine
 
 **Juhtpaneeli kaudu:**
 
-1. Avage **Seaded → Puhverserver**
-2. Klõpsake **Lisa puhverserver**
-3. Sisestage tüüp, host, port ja valikulised autentimisandmed
-4. Salvestage
+1. Mine aadressile** Seaded → Proxy**
+2. Klõpsake** Lisa puhverserver**
+3. Sisestage tüüp, host, port ja valikulised autentimismandaadid
+4. Salvesta
 
 **API kaudu:**
 
@@ -187,19 +187,23 @@ curl -X PATCH http://localhost:20128/api/v1/management/proxies \
   }'
 ```
 
-> **Märkus:** autentimisandmed säilitatakse, kui te ei saada sõnaselgelt mittetühje asendusväärtusi. Tühjade stringide saatmisel väljade `username`/`password` jaoks säilitatakse talletatud väärtused.
+HTTP, HTTPS ja SOCKS5 puhul jätke salvestatud mandaatide säilitamiseks `username` ja `password` välja. Selgesõnaline tühi string tühjendab selle välja.
+
+### Relee redigeerimine
+
+Cloudflare, Vercel ja Deno puhul muutke hostiks ainult sama relee usaldusväärne lõpp-punkt. OmniRoute saadab selle relee mandaadi konfigureeritud hostile. Tavalised muudatused säilitavad selle, sealhulgas selle krüpteeritud esituse. Armatuurlaud redigeerib operaatori märkmeid eraldi. Tühjad või nullmärkmed kustutavad ainult selle teksti. 1000 tähemärgi piirang hõlmab kõiki privaatseid metaandmeid. Taustaprogrammide vahetamiseks looge eraldi kirje.
 
 ### Puhverserveri kustutamine
 
 ```bash
-# Nurjub, kui puhverserver on määratud mis tahes ulatusele
+# Fails if proxy is assigned to any scope
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid"
 
-# Sundkustutamine (eemaldab ka määrangud)
+# Force delete (removes assignments too)
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid&force=1"
 ```
 
-### Puhverserverite loetlemine
+### Nimekirja puhverserverid
 
 ```bash
 curl "http://localhost:20128/api/v1/management/proxies?limit=50&offset=0"
@@ -208,25 +212,25 @@ curl "http://localhost:20128/api/v1/management/proxies?limit=50&offset=0"
 ### Puhverserverite määramine ulatustele
 
 ```bash
-# Määramine globaalsele ulatusele
+# Assign to global scope
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "global", "proxy": {"type":"http","host":"proxy.example.com","port":8080}}'
 
-# Määramine konkreetsele teenusepakkujale
+# Assign to a specific provider
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "provider", "id": "openai", "proxy": {"type":"socks5","host":"socks.example.com","port":1080}}'
 
-# Määramine konkreetsele ühendusele/võtmele
+# Assign to a specific connection/key
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "key", "id": "connection-uuid", "proxy": {"type":"http","host":"key-proxy.com","port":3128}}'
 ```
 
-### Kehtiva puhverserveri lahendamine
+### Tõhusa puhverserveri lahendamine
 
-Kontrollige, millist puhverserverit antud ühenduse jaoks kasutataks:
+Kontrollige, millist puhverserverit antud ühenduse jaoks kasutatakse:
 
 ```bash
 curl "http://localhost:20128/api/settings/proxy?resolve=connection-uuid"
@@ -234,9 +238,9 @@ curl "http://localhost:20128/api/settings/proxy?resolve=connection-uuid"
 
 Tagastab lahendatud puhverserveri koos selle taseme (`account`, `provider` või `global`) ja allikaga.
 
-### Hulgimääramine
+### Hulgiülesanne
 
-Määrake üks puhverserver korraga mitmele teenusepakkujale või ühendusele:
+Määrake üks puhverserver korraga mitmele pakkujale või ühendusele:
 
 ```bash
 curl -X POST http://localhost:20128/api/v1/management/proxies/bulk-assign \
@@ -248,25 +252,25 @@ curl -X POST http://localhost:20128/api/v1/management/proxies/bulk-assign \
   }'
 ```
 
-### Import/eksport
+### Import/Export
 
-Puhverserverid sisalduvad **varundus-/taastesüsteemis**. OmniRoute'i konfiguratsiooni eksportimiseks:
+Puhverserverid on lisatud**Backup/Restore** süsteem. Kui ekspordite oma OmniRoute konfiguratsiooni:
 
-1. Avage **Juhtpaneel → Seaded → Varundamine**
-2. Klõpsake **Ekspordi** — kaasatakse puhverserverite register ja määrangud
-3. Taastamiseks klõpsake **Impordi** ja laadige varundusfail üles
+1. Mine aadressile** Armatuurlaud → Seaded → Varundamine**
+2. Klõpsake** Ekspordi** — puhverserveri register ja ülesanded on kaasas
+3. Taastamiseks klõpsake nuppu** Import** ja laadige üles varukoopiafail
 
-Puhverserverite register toetab ka **hosti+pordi alusel lisamist või värskendamist** — kui impordite juba olemasoleva puhverserveri (sama host ja port), värskendatakse seda duplikaadi loomise asemel.
+Toetab ka puhverserveri register** katkestas host + port** — kui impordite puhverserveri, mis on juba olemas (sama host ja port), värskendatakse seda duplikaadi loomise asemel.
 
-### Pärandandmete migreerimine
+### Pärandränne
 
-Kui seadistasite puhverserverid vanemas versioonis (enne registri kasutuselevõttu), migreerib OmniRoute need automaatselt:
+Kui konfigureerisite puhverserverid vanemas versioonis (eelregistris), migreerib OmniRoute need automaatselt:
 
 ```
-Vana key_value hoidla → proxy_registry + proxy_assignments
+Legacy key_value store → proxy_registry + proxy_assignments
 ```
 
-See toimub üks kord esimesel käivitamisel pärast versiooniuuendust. Uuesti käivitamiseks kasutage funktsiooni `migrateLegacyProxyConfigToRegistry({ force: true })`.
+See juhtub üks kord esimesel käivitamisel pärast täiendamist. Kasutage uuesti käivitamiseks `migrateLegacyProxyConfigToRegistry({ force: true })`.
 
 ---
 

@@ -1,0 +1,1 @@
+- **fix(bedrock):** DeepSeek R1 on Bedrock is now known as a model without tool calling, which Bedrock rejects. A combo skips it when your request has tools, a direct request with tools gets a clear error, and earlier tool calls are sent as text. ([#23954](https://github.com/cheaper-inference/OmniRoute/pull/23954))

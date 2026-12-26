@@ -160,6 +160,21 @@ export const APIKEY_PROVIDERS_SPECIALTY = {
     freeNote:
       "Eligible embedding and rerank models include up to 200M free tokens per account (50M on some specialized models), once (https://docs.voyageai.com/docs/pricing, checked 2026-12-07).",
   },
+  assetfeed: {
+    id: "assetfeed",
+    serviceKinds: [],
+    alias: "assetfeed",
+    name: "AssetFeed",
+    icon: "sort",
+    color: "#111827",
+    textIcon: "AF",
+    website: "https://assetfeed.com/models",
+    authHint:
+      "Bearer API key from assetfeed.com/api-keys for the AssetFeed embeddings and rerank APIs.",
+    notice: {
+      apiKeyUrl: "https://assetfeed.com/api-keys",
+    },
+  },
   "jina-ai": {
     id: "jina-ai",
     serviceKinds: [],
@@ -393,6 +408,20 @@ export const APIKEY_PROVIDERS_SPECIALTY = {
       "Use your deAPI API key (sk-dp-<id>-<secret>) from deapi.ai. OmniRoute sends it as Authorization: Bearer <key>.",
     apiHint:
       "deAPI serves images, video, text-to-speech, transcription and embeddings through its OpenAI-compatible gateway at https://oai.deapi.ai/v1 (no chat/completions). Model ids are deAPI's native ids (Flux1schnell, Ltx2_3_22B_Dist_INT8, Kokoro, WhisperLargeV3, Bge_M3_FP16, ...) — there are no dall-e-3 / tts-1 / whisper-1 aliases.",
+  },
+  wavespeed: {
+    id: "wavespeed",
+    serviceKinds: [],
+    alias: "wavespeed",
+    name: "WaveSpeedAI",
+    icon: "image",
+    color: "#0F172A",
+    textIcon: "WS",
+    website: "https://wavespeed.ai",
+    authHint:
+      "Use your WaveSpeedAI API key from wavespeed.ai/accesskey. OmniRoute sends it as Authorization: Bearer <key>.",
+    apiHint:
+      "WaveSpeedAI serves image and video generation through its prediction API at https://api.wavespeed.ai/api/v3 (no chat/completions). Address a model as wavespeed/<model id>, e.g. wavespeed/wavespeed-ai/z-image/turbo or wavespeed/google/veo3.1-fast/text-to-video. Request fields other than model, n and response_format are forwarded as the model's input (aspect_ratio, resolution, duration, seed, ...).",
   },
   "cursor-api": {
     id: "cursor-api",

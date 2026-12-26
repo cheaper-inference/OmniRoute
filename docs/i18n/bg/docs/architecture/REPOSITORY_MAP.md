@@ -476,22 +476,21 @@ scripts/
 
 Инвентаризация и политики на вратата: [QUALITY_GATES.md](QUALITY_GATES.md).
 
-## `config/` — версияна конфигурация и състояние на портата
+## `config/` — версияна конфигурация и състояние на порта
 
 | Пътека                                   | Цел                                                                                                                                    |
 | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | `i18n.json` / `i18n-schema.json`         | Поддържани локали (източник на броя на локалите) и тяхната схема                                                                       |
 | `payloadRules.json`                      | Правила за полезен товар нагоре по веригата (`open-sse/services/payloadRules.ts`)                                                      |
 | `cli-tools-manifest.json`                | Манифест на интегрируеми CLI инструменти (`bin/cli/cli-manifest.mjs`)                                                                  |
-| `alibaba-free-tier-allowlist.json`       | Alibaba безплатен списък с разрешени модели                                                                                            |
+| `alibaba-free-tier-allowlist.json`       | Alibaba свободен списък с разрешени модели на ниво                                                                                     |
 | `ci/toolchain.json`                      | CI toolchain версии                                                                                                                    |
-| `quality/quality-baseline.json`          | Мултиметрична базова линия на тресчотка (покритие, предупреждения, дублиране, …)                                                       |
+| `quality/quality-baseline.json`          | Мултиметрична базова линия на тресчотка (покритие, предупреждения, дублиране, ...)                                                     |
 | `quality/*-baseline.json`                | Замразени базови линии за отделни портове (сложност, дублиране, размер на файла, срезове за проверка на типа, откриване на тестове, …) |
 | `quality/*-allowlist.json`               | Gate разрешени списъци (зависимости, лицензи, AI приписване, тестове за забравени братя, …)                                            |
 | `quality/eslint-suppressions.json`       | Замразени ESLint потискания, прилагани от `npm run lint`                                                                               |
 | `quality/gate-manifest.json`             | Манифестът на вратата е проверен от `scripts/quality/gate-manifest.mjs`                                                                |
 | `quality/vitest-exclusions.json`         | Карантинен инвентар за `vitest.quarantine.config.ts`                                                                                   |
-| `quality/skill-templates/`               | Канонични SKILL.md шаблони, проверени от `scripts/quality/check-skill-contract.mjs`                                                    |
 | `quality/release-acceptance.schema.json` | Схема за доказателство за освобождаване-приемане — вижте [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                  |
 | `release/`                               | Съпоставяне на регистъра на промените и родния манифест на wreq-js, инвентаризация на лицензи и известия                               |
 

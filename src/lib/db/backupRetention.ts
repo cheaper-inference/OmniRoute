@@ -334,6 +334,42 @@ export function removeStaleSnapshotTemps(
   return removed;
 }
 
+// A backup copy is written to `<name>.sqlite.tmp` and renamed when whole (backup.ts).
+const BACKUP_TEMP_FILE = /^db_.+\.sqlite\.tmp$/;
+
+/**
+ * Remove `db_*.sqlite.tmp` copies that a process killed during a backup left behind. A running
+ * copy keeps writing its temp file, so only a file idle for `maxIdleMs` goes. Returns how many
+ * files were removed.
+ */
+export function removeStaleBackupTemps(
+  backupDir: string,
+  maxIdleMs = STALE_SNAPSHOT_TEMP_MS
+): number {
+  let entries: string[];
+  try {
+    entries = fs.readdirSync(backupDir);
+  } catch {
+    return 0;
+  }
+
+  let removed = 0;
+  for (const name of entries) {
+    if (!BACKUP_TEMP_FILE.test(name)) continue;
+    const file = path.join(backupDir, name);
+    try {
+      const stat = fs.lstatSync(file);
+      if (!stat.isFile() || Date.now() - stat.mtimeMs < maxIdleMs) continue;
+      fs.unlinkSync(file);
+      removed++;
+      console.warn(`[Cleanup] Removed stale backup temp file: ${name}`);
+    } catch (err) {
+      console.warn(`[Cleanup] Could not remove backup temp file ${name}:`, err);
+    }
+  }
+  return removed;
+}
+
 /** Removes one temp directory when it is ours, holds only the snapshot file (and its journal), and is idle. */
 function removeStaleSnapshotTemp(dir: string, maxIdleMs: number): boolean {
   const stat = fs.lstatSync(dir);

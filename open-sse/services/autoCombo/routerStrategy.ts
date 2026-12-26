@@ -58,6 +58,11 @@ export interface RoutingDecision {
   candidatesConsidered: number;
   finalScore: number;
   connectionId?: string;
+  /**
+   * Full ranking, best first, when the strategy computes one (latency). The auto combo
+   * orders its fallback tail by it instead of by the weighted score (#20624).
+   */
+  ranking?: Array<{ provider: string; model: string }>;
 }
 
 export interface RouterStrategy {
@@ -210,6 +215,7 @@ class LatencyStrategyImpl implements RouterStrategy {
       candidatesConsidered: ranked.length,
       finalScore: winner.score,
       connectionId: winner.connectionId,
+      ranking: ranked.map(({ provider, model }) => ({ provider, model })),
     };
   }
 }

@@ -229,34 +229,34 @@ Varjabbli tal-ambjent relatati:
 docker compose up -d --scale redis=0
 ```
 
-## Compose għall-Produzzjoni
+## Produzzjoni Ikkomponu
 
-Għal snapshot iżolat tal-produzzjoni li jaħdem flimkien mal-ambjent tal-iżvilupp, uża `docker-compose.prod.yml`.
+Għal stampa ta' produzzjoni iżolata li taħdem flimkien ma' dev, uża `docker-compose.prod.yml`.
 
-| Dettall                       | Valur                                                                                      |
-| ----------------------------- | ------------------------------------------------------------------------------------------ |
-| Fajl                          | `docker-compose.prod.yml`                                                                  |
-| Port predefinit tad-dashboard | `PROD_DASHBOARD_PORT=20130` (immappjat għall-port intern `${DASHBOARD_PORT:-20128}`)       |
-| Port predefinit tal-API       | `PROD_API_PORT=20131`                                                                      |
-| Immaġni                       | `omniroute:prod` (mibnija mit-target `runner-cli`)                                         |
-| Container ta’ Redis           | `omniroute-redis-prod` (`redis:8.6.2`, volum dedikat `redis-prod-data`)                    |
-| Volum tad-data                | `omniroute-prod-data` (b’isem, ippersistit bejn rebuilds)                                  |
-| Kontrolli tas-saħħa           | `node healthcheck.mjs` + `redis-cli ping`, b’`depends_on` ikkontrollat mis-saħħa ta’ Redis |
+| Dettall                    | Valur                                                                            |
+| -------------------------- | -------------------------------------------------------------------------------- |
+| Fajl                       | `docker-compose.prod.yml`                                                        |
+| Port tad-dashboard default | `PROD_DASHBOARD_PORT=20130` (mappat għal `${DASHBOARD_PORT:-20128}` intern)      |
+| Default API port           | `PROD_API_PORT=20131`                                                            |
+| Immaġni                    | `omniroute:prod` (mibnija minn `runner-cli` target)                              |
+| Redis container            | `omniroute-redis-prod` (`redis:8.8.5`, volum dedikat `redis-prod-data` )         |
+| Volum tad-dejta            | `omniroute-prod-data` (imsemmi, ippersisti matul il-bini mill-ġdid)              |
+| Kontrolli tas-saħħa        | `node healthcheck.mjs` + `redis-cli ping`, bi `depends_on` gated on Redis health |
 
-Kif tużah:
+Kif tuża:
 
 ```bash
-# Ibni u niedi l-istack tal-produzzjoni
+# Build & start the production stack
 docker compose -f docker-compose.prod.yml up -d --build
 
-# Uri l-logs kontinwament
+# Stream logs
 docker compose -f docker-compose.prod.yml logs -f
 
-# Waqqaf kollox (żomm il-volumi)
+# Tear down (keep volumes)
 docker compose -f docker-compose.prod.yml down
 ```
 
-L-istack tal-produzzjoni jaħdem b’mod parallel mal-compose tal-iżvilupp (b’ismijiet tal-containers, ports u volumi differenti), għalhekk tista’ tkompli taħdem lokalment filwaqt li l-produzzjoni tibqa’ taħdem.
+Il-munzell tal-prod jimxi b'mod parallel mal-komponiment tad-dev (ismijiet ta 'kontenituri, portijiet u volumi differenti), sabiex tkun tista' tibqa' tgħaddi lokalment waqt li l-produzzjoni tibqa' għaddejja.
 
 ## Stadji Dockerfile
 
@@ -407,7 +407,7 @@ Għall-orkestraturi (Kubernetes, Nomad, eċċ.):
 
 `/healthz` jirrapporta ċiklu tal-ħajja tal-proċess (`ok` / `starting` / `stopping`). `/livez` huwa proċess-alive biss (200 kull meta l-handler jista 'jidħol; ma jistenna li jkun lest). It-tnejn għadhom jimxu fuq l-istess linja ta 'avvenimenti Node bħall-immaniġġjar tat-talbiet, għalhekk il-katalgu marbut mas-CPU jew ix-xogħol ta' kompressjoni jista 'jdewwemhom — busy ≠ dead. Ippreferi TCP liveness jekk HTTP sondi time out. Gwida sħiħa tas-sonda: [Gwida tal-monitoraġġ — Rakkomandazzjonijiet tas-sonda Kubernetes](../ops/MONITORING_GUIDE.md#kubernetes-probe-recommendations).
 
-## Docker Ikkomponi ma' Caddy (HTTPS Auto-TLS)
+## Docker Ikkomponi ma Caddy (HTTPS Auto-TLS)
 
 OmniRoute jista 'jiġi espost b'mod sigur bl-użu ta' forniment awtomatiku ta ' SSL ta' Caddy. Kun żgur li r-rekord DNS A tad-dominju tiegħek jindika IP tas-server tiegħek.
 
@@ -459,10 +459,10 @@ Il-pannelli tat-tunnels tal-endpoints (Cloudflare, Tailscale, ngrok) jistgħu ji
 
 ## Tikketti tal-Immaġni
 
-| Immaġni                      | Tag      | Daqs    | Deskrizzjoni                                             |
-| ---------------------------- | -------- | ------- | -------------------------------------------------------- |
-| `cheaperinference/omniroute` | `latest` | ~ 250MB | L-ogħla** ippubblikat** SemVer stabbli (mhux git `main`) |
-| `cheaperinference/omniroute` | `3.8.54` | ~ 250MB | Pin din il-klassi ta tag gall- GitOps                    |
+| Immaġni                      | Tag      | Daqs                | Deskrizzjoni                                              |
+| ---------------------------- | -------- | ------------------- | --------------------------------------------------------- |
+| `cheaperinference/omniroute` | `latest` | ~ 530 MB kompressat | L-ogħla** ippubblikata** SemVer stabbli (mhux git `main`) |
+| `cheaperinference/omniroute` | `3.8.54` | ~ 530 MB kompressat | Pin din il-klassi ta tag gall- GitOps                     |
 
 L-istess immaġini huma ppubblikati fi tliet repożitorji, bl-istess diġesti għal kull arkitettura: `cheaperinference/omniroute` (Docker Hub, l-organizzazzjoni tal-Inferenza Cheaper, minn 3.8.53 'il quddiem), `ghcr.io/cheaper-inference/omniroute` u l-legacy `diegosouzapw/omniroute`, li żżomm l-istorja tal-ġibda tagħha u għadha tirċievi kull rilaxx. L-iskjeramenti eżistenti `diegosouzapw/omniroute` jibqgħu jaġġornaw; il-bidla tal-isem tal-immaġni hija fakultattiva. Il-kanal ta' qabel ir-rilaxx `:next` / `:next-web` hawn taħt huwa ppubblikat għal `diegosouzapw/omniroute` u GHCR biss.
 
@@ -516,21 +516,21 @@ docker compose up -d
 
 #### Sigurtà u rollback
 
-`next` huwa kanal floating qabel ir-rilaxx. Jista 'jinbidel fuq kwalunkwe push għall-fergħa ta' rilaxx attiv u huwa** mhux appoġġjat għall-użu fil-produzzjoni** . Pin id-diġest tal-immaġni waqt li tevalwa bini speċifiku:
+`next` huwa kanal floating pre-rilaxx. Jista 'jinbidel fuq kwalunkwe push għall-fergħa ta' rilaxx attiv u huwa** mhux appoġġjat għall-użu fil-produzzjoni** . Pin id-diġest tal-immaġni waqt li tevalwa bini speċifiku:
 
 ```bash
 docker pull diegosouzapw/omniroute:next
 docker image inspect diegosouzapw/omniroute:next --format '{{index .RepoDigests 0}}'
 ```
 
-Qabel l-ittestjar, agħmel backup tal-volum tad-dejta OmniRoute jew tad-direttorju tad-dejta immuntat fuq il-bind. Biex terġa 'lura, restawra l-verżjoni stabbli użata qabel jew iddiġerixxi u ħolqu mill-ġdid il-kontenitur:
+Qabel l-ittestjar, agħmel backup tal-volum tad-dejta OmniRoute jew tad-direttorju tad-dejta immuntat fuq il-bind. Biex tirritorna lura, restawra l-verżjoni stabbli użata qabel jew iddiġerixxi u oħloq mill-ġdid il-kontenitur:
 
 ```bash
 docker pull cheaperinference/omniroute:<stable-version>
 docker compose up -d
 ```
 
-A release-branch build qatt ma tista tiċċaqlaq `latest`; verżjoni semantika stabbli eliġibbli biss tista' tippromwovi l-pointer stabbli. L-immaġini `next` iżommu l-ispezzjoni tal-immaġni tar-rilaxx u l-imblukkar tal-bieb tal-vulnerabbiltà KRITIKA.
+A release-branch build qatt ma tista tiċċaqlaq `latest`; verżjoni semantika stabbli eliġibbli biss tista' tippromwovi l-pointer stabbli. L-immaġini `next` iżommu l-ispezzjoni tal-immaġni tar-rilaxx u l-imblukkar tal-bieb KRITIKU-vulnerabbiltà.
 
 **`latest` mhix garanzija tal-munita għal git.** Fixs magħquda fuq `main` jew fuq il-fergħa attiva `release/v*` huma** le** fi `:latest` sakemm tiġi ppubblikata immaġni SemVer stabbli u l-impjieg tal-pubblikazzjoni jippromwovi `:latest` (l-istess diġest bħal dak SemVer). Jekk `latest` jidher iffriżat waqt li GitHub diġà juri l-iffissar, iġbed `:next` biex tittestja l-fergħa tar-rilaxx jew stenna t-tikketta SemVer.
 

@@ -114,11 +114,11 @@ activedefrag yes                     # auto‑defragment when fragmentation >10%
 
 ### 3. Paramètres de composition Docker
 
-Le prod compose (`docker-compose.prod.yml`) utilise `redis:8.6.2-alpine`. Ajouter:
+Le prod compose (`docker-compose.prod.yml`) utilise `redis:8.8.5-alpine`. Ajouter:
 
 ```yaml
 redis:
-  image: redis:8.6.2-alpine
+  image: redis:8.8.5-alpine
   command:
     [
       "redis-server",
@@ -166,7 +166,7 @@ Indicateurs clés à surveiller :
 
 ### 6. Serveurs compatibles Redis
 
-Tout serveur utilisé ici doit exécuter des scripts Lua : le limiteur de débit est un `EVAL`. Sur un serveur sans Lua, `checkRateLimit()` enregistre `[RATE_LIMITER] Redis eval failed, falling back to in-memory rate limiting` et compte par processus, de sorte que chaque réplique applique la limite de manière indépendante. Le magasin d'affinité de session partagé (`OMNIROUTE_SESSION_AFFINITY_STORE=redis`) lit et met également à jour les broches avec `EVAL`; sans Lua, il enregistre `[SESSION_AFFINITY] Redis error; falling back to SQLite.` et chaque réplique conserve ses propres broches. Les autres charges de travail utilisent des commandes simples (`SET ... EX`, `GET`, `DEL`, `MGET`, `EXPIRE`, `INCRBYFLOAT`, hashes et sets), et le backend Redis du cache sémantique n'envoie aucune commande `FT.*`.
+Tout serveur utilisé ici doit exécuter des scripts Lua : le limiteur de débit est un `EVAL`. Sur un serveur sans Lua, `checkRateLimit()` enregistre `[RATE_LIMITER] Redis eval failed, falling back to in-memory rate limiting` et compte par processus, de sorte que chaque réplique applique la limite de manière indépendante. Le magasin d'affinité de session partagé opt-in (`OMNIROUTE_SESSION_AFFINITY_STORE=redis`) lit et met également à jour les broches avec `EVAL`; sans Lua, il enregistre `[SESSION_AFFINITY] Redis error; falling back to SQLite.` et chaque réplique conserve ses propres broches. Les autres charges de travail utilisent des commandes simples (`SET ... EX`, `GET`, `DEL`, `MGET`, `EXPIRE`, `INCRBYFLOAT`, hashes et sets), et le backend Redis du cache sémantique n'envoie aucune commande `FT.*`.
 
 Testé avec OmniRoute 3.8.52 : KiviDB 1.2.0 avec son image Lua (`kividb/kividb:v1.2.0-lua`). Le limiteur de débit (y compris un deuxième processus partageant les compteurs), le cache d'authentification, le magasin de quotas, le disjoncteur de préchauffage, le magasin de cache sémantique et une requête `/v1/chat/completions` via le gestionnaire de discussion ont réussi 18 des 19 vérifications réussies sur Redis 8.10.3. Celui qui diffère : `INCRBYFLOAT` stocke `0.1 + 0.2` sous la forme `0.30000000000000004` où Redis stocke `0.3` ( [kividbio/kividb#387](https://github.com/kividbio/kividb/issues/387) ). Le magasin de quotas analyse les deux avec `parseFloat`, mais les deux nombres diffèrent dans les derniers chiffres, donc une comparaison qui correspond exactement à une limite de quota peut donner un résultat différent. Le magasin d'affinité de session ne faisait pas partie de cette exécution. ( [mise en place](https://github.com/kividbio/kividb/blob/master/docs/integrations/omniroute.md), [résultats](https://github.com/kividbio/kividb/tree/master/benchmarks/omniroute-compat) )
 
@@ -197,7 +197,7 @@ flowchart LR
 | `src/lib/db/apiKeys.ts`            | Cache d'authentification — Redis→SQLite secours                               |
 | `src/lib/quota/redisQuotaStore.ts` | Client Redis séparé pour le magasin de quotas facultatif                      |
 | `src/lib/quota/storeFactory.ts`    | Bascule entre les pilotes de quota `sqlite` et `redis`                        |
-| `docker-compose.prod.yml`          | Prod conteneur Redis (image `redis:8.6.2-alpine`)                             |
+| `docker-compose.prod.yml`          | Prod conteneur Redis (image `redis:8.8.5-alpine`)                             |
 | `.env.example`                     | documentation des variables d'environnement Redis                             |
 | `src/app/api/local/redis/`         | routes API pour l'orchestration des conteneurs de développement               |
 | `bin/cli/commands/redis.mjs`       | Commandes CLI pour l'orchestration des conteneurs de développement            |

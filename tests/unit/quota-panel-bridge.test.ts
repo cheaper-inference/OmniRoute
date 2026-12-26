@@ -821,10 +821,12 @@ test("the panel port answers with its own keep-alive, not the main port's", asyn
       req.on("error", reject);
       req.end();
     });
-  // The panel bridge gets the keep-alive value the listener sets on its server.
+  // Each bridge listener gets the keep-alive value set on its own HTTP server (RFC 9110 §7.6.1
+  // hop-by-hop headers from the main port are stripped for both roles, #21884).
   const panelFront = bridge.createApiBridgeServer(mainPort, bridge.createQuotaPanelRole());
   panelFront.keepAliveTimeout = panel.QUOTA_PANEL_KEEP_ALIVE_TIMEOUT_MS;
   const apiFront = bridge.createApiBridgeServer(mainPort);
+  apiFront.keepAliveTimeout = 12_000;
   const panelPort = await listen(panelFront);
   const apiPort = await listen(apiFront);
   try {
@@ -833,10 +835,11 @@ test("the panel port answers with its own keep-alive, not the main port's", asyn
     assert.doesNotMatch(panelAnswer.keepAlive, /timeout=65/);
     assert.match(panelAnswer.keepAlive, /^timeout=5\b/);
     assert.equal(panelAnswer.connection.toLowerCase(), "keep-alive");
-    // The API role still copies the main port's answer.
     const apiAnswer = await keepAliveOf(apiPort, "/v1/models");
     assert.equal(apiAnswer.status, 200);
-    assert.match(apiAnswer.keepAlive, /timeout=65/);
+    assert.doesNotMatch(apiAnswer.keepAlive, /timeout=65/);
+    assert.match(apiAnswer.keepAlive, /^timeout=12\b/);
+    assert.equal(apiAnswer.connection.toLowerCase(), "keep-alive");
   } finally {
     shut(panelFront, apiFront, upstream);
   }

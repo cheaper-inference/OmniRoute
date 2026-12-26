@@ -26,6 +26,23 @@ Hãy hình dung nhà cung cấp giống như một **nhà mạng di động**. C
 Xem **[WEB-COOKIE-GUIDE.md](./WEB-COOKIE-GUIDE.md)** để biết hướng dẫn thiết lập chung, các hạn chế, cách khắc phục sự cố và hướng dẫn xác thực dành riêng cho từng nhà cung cấp.
 ---
 
+## khả năng tương thích Kimi API
+
+Nền tảng mở Moonshot API sử dụng tiền tố mô hình và `kimi` của nhà cung cấp ID, ví dụ `kimi/k3`. Các yêu cầu `moonshot/...` hiện tại vẫn hoạt động. Mã Kimi, khóa API mã Kimi và Web Kimi vẫn tích hợp riêng biệt.
+
+Các kết nối khóa API mã Kimi và mã Kimi cũng có thể sử dụng điểm cuối Phản hồi của Kimi. Chỉnh sửa kết nối và thiết lập** giao thức API** ĐẾN** Tương thích với phản hồi** . Các kết nối không có lựa chọn đó sẽ giữ nguyên giao thức hiện tại của chúng.
+
+Khi nâng cấp, `20261115232030_canonical_kimi_provider` di chuyển duy trì kết nối IDs, thông tin xác thực và URLs cơ sở tùy chỉnh trong khi hợp nhất các cài đặt nhà cung cấp API đã lưu, mục tiêu định tuyến, quy tắc truy cập và ngân sách của nhà cung cấp. Nhật ký cuộc gọi và sử dụng lịch sử sẽ giữ nguyên tên đã ghi của chúng. Cài đặt Kimi rõ ràng sẽ chiến thắng các xung đột thông thường; ghi đè mô hình thủ công vẫn được ưu tiên. Ngân sách mã thông báo của nhà cung cấp giữ lại mức sử dụng đã chi và giới hạn kích hoạt chặt chẽ hơn. Chính sách mã thông báo mô hình giữ các chuỗi phạm vi chính xác, IDs, giới hạn, lịch trình, bộ đếm và nhật ký đặt lại một cách độc lập. Lịch trình đặt lại nhà cung cấp được kích hoạt không tương thích, xung đột với các cửa sổ hạn ngạch Kimi đang hoạt động hoặc xung đột bộ chọn Hỗn loạn sẽ mở rộng lựa chọn tài khoản, ngăn chặn quá trình di chuyển nguyên tử; giải quyết những xung đột đó trước khi thử nâng cấp lại. JSON kế thừa không thể đọc được vẫn được giữ nguyên. Ghi đè Chaos được lưu trữ có tên `kimi` hoặc `moonshot` cũng dừng di chuyển khi kết nối ID khớp với tên đó và một kết nối nâng cấp trước khác sử dụng cùng tên nhà cung cấp thô, bao gồm ghi đè bị vô hiệu hóa và kết nối không hoạt động; đổi tên kết nối xung đột hoặc giải quyết ghi đè trước khi thử lại.
+
+Khám phá mô hình sử dụng cơ sở URL của kết nối đã chọn, bao gồm các điểm cuối CN. Cả máy khách truyền phát và không phát trực tuyến đều sử dụng SSE ngược dòng; các máy khách không phát trực tuyến nhận được JSON được lưu vào bộ đệm.
+
+## Nhà cung cấp được tiền tố sử dụng
+
+Các nhà cung cấp này sử dụng kết nối khóa API và mô hình trò chuyện của họ cần tiền tố của nhà cung cấp:
+
+- **LunaRoute** (`lunaroute/` hoặc `lr/`) bao gồm trò chuyện, Phản hồi, Tin nhắn, nhúng, xếp hạng lại, phiên âm âm thanh, tạo hình ảnh và chỉnh sửa hình ảnh bằng một phím. Ví dụ: `lunaroute/glm-5.3-flash` hoạt động trên `/v1/chat/completions`. Chỉnh sửa hình ảnh chấp nhận tối đa 4 hình ảnh tham chiếu. Các mô hình quyết định của nó được liệt kê trong phần [Quyết định được đánh máy](../reference/API_REFERENCE.md#typed-decisions).
+- **ScaleDown** (`scaledown/`) cung cấp `scaledown/summarize` và `scaledown/extract` trên `/v1/chat/completions`.
+
 ## Bắt đầu nhanh: Kết nối nhà cung cấp đầu tiên của bạn
 
 ### Thiết lập nhà cung cấp miễn phí tùy chọn trong lần chạy đầu tiên

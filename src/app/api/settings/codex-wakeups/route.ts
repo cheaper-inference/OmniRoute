@@ -5,6 +5,7 @@ import {
   CodexWakeupStoreError,
   createCodexWakeupTask,
   deleteCodexWakeupTask,
+  getCodexWakeupTask,
   listCodexWakeupRuns,
   listCodexWakeupTasks,
   updateCodexWakeupTask,
@@ -57,7 +58,16 @@ async function saveTask(task: CodexWakeupTaskInput, id: string | null) {
     if (unusable.length > 0) return invalid("Choose active Codex OAuth accounts");
   }
   const nowMs = Date.now();
-  const nextRunAt = task.enabled ? nextWakeupAt(task.schedule, nowMs) : null;
+  let nextRunAt: string | null = null;
+  if (task.enabled) {
+    const previous = id === null ? null : getCodexWakeupTask(id);
+    nextRunAt =
+      previous?.enabled &&
+      previous.nextRunAt !== null &&
+      JSON.stringify(previous.schedule) === JSON.stringify(task.schedule)
+        ? previous.nextRunAt
+        : nextWakeupAt(task.schedule, nowMs);
+  }
   const saved = id
     ? updateCodexWakeupTask(id, task, nextRunAt, nowMs)
     : createCodexWakeupTask(task, nextRunAt, nowMs);

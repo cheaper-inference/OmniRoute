@@ -23,15 +23,15 @@ function runProbe(version, env = {}) {
   );
 }
 
-for (const version of ["26.5.0", "26.12.0", "25.9.0", "27.0.0"]) {
+for (const version of ["26.5.0", "26.12.0", "26.12.1", "26.15.0", "25.9.0", "27.0.0"]) {
   test(`image runtime probe rejects Node ${version}`, () => {
     const result = runProbe(version);
     assert.equal(result.status, 1);
-    assert.match(result.stderr, /requires Node 26\.12\.1 or newer in the 26\.x line/);
+    assert.match(result.stderr, /requires Node 26\.15\.1 or newer in the 26\.x line/);
   });
 }
 
-for (const version of ["26.12.1", "26.12.2", "26.13.0"]) {
+for (const version of ["26.15.1", "26.15.2", "26.16.0"]) {
   test(`image runtime probe accepts patched Node ${version}`, () => {
     const result = runProbe(version);
     assert.equal(result.status, 0, result.stderr);
@@ -40,9 +40,9 @@ for (const version of ["26.12.1", "26.12.2", "26.13.0"]) {
 }
 
 test("image runtime probe checks the running binary rather than NODE_VERSION metadata", () => {
-  const result = runProbe("26.5.0", { NODE_VERSION: "26.12.1" });
+  const result = runProbe("26.15.0", { NODE_VERSION: "26.15.1" });
   assert.equal(result.status, 1);
-  assert.match(result.stderr, /26\.5\.0/);
+  assert.match(result.stderr, /26\.15\.0/);
 });
 
 function verificationStep() {
@@ -78,7 +78,7 @@ const { spawnSync } = require("node:child_process");
 const args = process.argv.slice(2);
 fs.appendFileSync(process.env.PROBE_LOG, JSON.stringify(args) + "\\n");
 const source = fs.readFileSync(0, "utf8");
-const version = process.env.PROBE_FAIL === "true" ? "26.5.0" : "26.12.1";
+const version = process.env.PROBE_FAIL === "true" ? "26.15.0" : "26.15.1";
 const result = spawnSync(process.execPath, ["--input-type=module", "-e",
   'Object.defineProperty(process.versions, "node", { value: ' + JSON.stringify(version) + ' });\\n' + source
 ], { stdio: ["ignore", "inherit", "inherit"] });

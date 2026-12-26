@@ -119,9 +119,9 @@ Ti a lo si: awọn bulọọki `system`, gbogbo `messages[].content`, ati `tools
 
 Fun awọn relays Anthropic ẹni-kẹta ti o gba “koodu Claude gidi” ijabọ nikan:
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` nipa aiyipada
 - Asopọ-kọọkan “Jeki beta ironupiwada ṣiṣẹ” ṣe afikun `redact-thinking-2026-02-12` nigbati CC Ibamu ni oke ni pataki nilo awọn ṣiṣan ironu tunṣe
 - Asopọ-kọọkan “Jeki ifihan ero akopọ ṣiṣẹ” yipada awọn ile itaja `providerSpecificData.requestDefaults.summarizeThinking` ati ṣafikun `display: "summarized"` si CC Awọn ibeere ironu ibaramu ti ko ṣeto ipo ifihan tẹlẹ
@@ -153,7 +153,7 @@ Imudani ti oke wa ni titan** ẹgbẹ Google** , kii ṣe ohunkohun ti OmniRoute
 **Kini idi ti eyi fa wiwa ilokulo diẹ sii ni ibinu ju lilo ipele-ọfẹ lọ:**
 
 - Awọn inawo adaṣe adaṣe iduroṣinṣin lori awọn asia akọọlẹ Google ẹyọkan ti o yatọ ju ipele-ọfẹ deba ipin ati awọn iduro.
-- Awọn overages kirẹditi ko ni orule oṣuwọn, nitorinaa alabara ti ko ni atunto le jo nipasẹ ọpọlọpọ awọn ọgọrun USD ni awọn iṣẹju ati dabi atunlo bọtini API tabi ijabọ bot.
+- Awọn iwọn kirẹditi ko ni orule oṣuwọn, nitorinaa alabara ti ko ni atunto le sun nipasẹ ọpọlọpọ awọn ọgọrun USD ni awọn iṣẹju ati dabi atunlo bọtini API tabi ijabọ bot.
 - Ọpọ awọn olumulo OmniRoute lilu awọn kirediti overage ni afiwe lati inu IP ita kanna ti o ṣajọpọ ifihan agbara naa.
 
 **Iduro ti a ṣeduro:**
@@ -193,6 +193,30 @@ Awọn aaye ifọwọkan:
 - `open-sse/executors/antigravity.ts` — `process.env.ANTIGRAVITY_CREDITS`
 - `src/lib/oauth/providers/antigravity.ts` — ẹrí Plumbing
 - Iroyin iṣẹlẹ atilẹba: ijiroro [#1183](https://github.com/cheaper-inference/OmniRoute/discussions/1183)
+
+### Iyan Go TLS sidecar fun profaili `cli`
+
+Asia ẹya `ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED` (aiyipada `false`) nfiranṣẹ awọn ibeere HTTP ti njade ti profaili alabara `cli` ti `antigravity` ati awọn olupese `agy` nipasẹ oluranlọwọ Go kekere kan, nitorinaa fifi ọwọ TLS ati fireemu HTTP/1.1 wa lati ile-ikawe boṣewa Go, bi wọn ṣe ṣe fun Antigravity CLI funrararẹ. Awọn profaili alabara miiran ati awọn olupese miiran ko lo. O ti firanṣẹ ni #21477 gẹgẹbi gbigbe gbigbe-jade (atunyẹwo atilẹyin: #22565), ati pe ko yi awọn akọsilẹ eewu akọọlẹ pada.
+
+**Awọn agbegbe atilẹyin**
+
+- Oluranlọwọ jẹ alakomeji lọtọ ti a ṣe lati `open-sse/native/antigravity-go-tls/` pẹlu Go 1.22 tabi tuntun, fun ipilẹ ile-iṣẹ ile-iṣẹ nigba ti o jẹ Linux, macOS tabi Windows lori x64 tabi arm64. `npm run build` kọ ọ nigbati `go` wa lori PATH ti o si daakọ rẹ sinu lapapo adaduro; laisi Go, kọ awọn akọọlẹ `Antigravity Go TLS sidecar skipped` ati tẹsiwaju. Ni ibi isanwo orisun, `npm run build:native:antigravity-go-tls` kọ ọ ni aaye.
+- Ni ibẹrẹ, OmniRoute n wa `open-sse/native/antigravity-go-tls/build/antigravity-go-tls` (`antigravity-go-tls.exe` lori Windows) labẹ root app: root ise agbese ṣeto ni `next.config.mjs`, tabi awọn liana ti `server.js` ninu awọn standalone Kọ.
+- Awọn aworan ti a ṣe lati ibi ipamọ `Dockerfile` ko ni oluranlọwọ, nitori pe ipele kikọ ko ni ohun elo irinṣẹ Go. Nibẹ ni asia ko ni ipa.
+
+**Awọn idiwọn ti a mọ**
+
+- Oluranlọwọ bẹrẹ nikan nigbati olupin bata bata, nitorina titan asia si nilo tun bẹrẹ.
+- Ti alakomeji ba sonu, ko ṣe ijabọ ṣetan laarin iṣẹju-aaya 5, tabi jade nigbamii, awọn ibeere lo ọna `fetch` boṣewa. OmniRoute ko tun oluranlọwọ bẹrẹ titi olupin yoo tun bẹrẹ.
+- Ibeere tun nlo ọna `fetch` boṣewa nigbati o ba lọ nipasẹ aṣoju yii tabi aṣoju ti ero rẹ kii ṣe `http`, `https`, `socks5` tabi `socks5h`, nigbati ara rẹ jẹ ṣiṣan tabi `FormData`, tabi nigbati o nilo olupin aṣa tabi pinning DNS.
+- Ibeere kan ṣubu si ọna `fetch` boṣewa nigbati ko de ọdọ oluranlọwọ, tabi nigbati oluranlọwọ ṣe ijabọ aṣiṣe kan ti o fihan pe a ko fi nkan ranṣẹ si oke: asopọ kọ, a ko rii agbalejo, ijẹrisi TLS ti a kọ, eto aṣoju ti ko ṣee lo, tabi beere metadata ko le ka. Ibere ti olupe ti fagile, opin irin ajo ti dinamọ nipasẹ oluso ti o njade lo, ati atunṣe ibeere naa ko gba laaye lati kuna dipo. Lẹhin eyikeyi aṣiṣe miiran, awọn akoko ipari pẹlu, `GET`, `HEAD` ati awọn ibeere `OPTIONS` nikan ni a tun gbiyanju; eyikeyi ibeere miiran, gẹgẹbi iwiregbe `POST`, kuna dipo ti a firanṣẹ lẹmeji.
+- Oluranlọwọ ngbọ nikan lori `127.0.0.1`, lori ibudo ti OS ṣe ipinnu, o si gba awọn ibeere nikan ti o gbe ami OmniRoute ti o kọja si i ni ibẹrẹ.
+
+Awọn aaye ifọwọkan:
+
+- `open-sse/utils/antigravityGoFetch.ts` — eyiti awọn ibeere lo oluranlọwọ, ati awọn ofin isubu
+- `open-sse/utils/antigravityGoTlsStartup.ts` — wiwa alakomeji ati ibẹrẹ
+- `scripts/build/build-antigravity-go-tls.mjs` — awọn iyan Kọ
 
 ---
 
@@ -265,14 +289,16 @@ Gbogbo àwọn endpoint MITM nílò ìfàṣẹsí ìṣàkóso (`requireCliTool
 
 | Ayípadà             | Aiyipada                                      |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(a ko ṣeto; wo akọsilẹ ni isalẹ)_            |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 Je nipasẹ `open-sse/executors/base.ts::buildHeaders()` nipasẹ wiwa ìmúdàgba.** Kọlu iwọnyi nigbati awọn olupese ba tu awọn ẹya CLI tuntun silẹ** — stale UA awọn gbolohun ọrọ bẹrẹ nini kọ bi awọn onibara igba atijọ.
+
+Kiro kọ idanimọ rẹ ni `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version>-<machineId>`, machineId a hash ti idanimọ akọọlẹ) ati pe o kan `KIRO_USER_AGENT` ni `open-sse/executors/kiro.ts` nikan nigbati o ba darukọ ẹya Kiro IDE tuntun ju pin. Lati tẹle ijalu ilẹ ti ẹya Kiro, ṣeto `KIRO_IDE_VERSION` dipo.
 
 ## Àwọn Yíyí Ìpo Ìbámu CLI (`.env.example` abala 13)
 
