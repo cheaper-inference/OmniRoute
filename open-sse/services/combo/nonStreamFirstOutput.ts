@@ -103,15 +103,18 @@ function safeCall(listener: () => void): void {
  * Whether chatCore should stream this request from the upstream only so first output can be
  * observed. Limited to Claude-format targets: their streamed answer is assembled back into JSON
  * by the existing non-streaming reader, and Anthropic picks streaming from the body's `stream`
- * field, which the caller sets. Upstreams that already stream need no change.
+ * field, which the caller sets. Upstreams that already stream need no change. A cache-warm
+ * request (`max_tokens: 0`) has no output to observe, and Anthropic rejects it when it streams.
  */
 export function shouldStreamUpstreamForFirstOutput(options: {
+  maxTokens?: unknown;
   stream: boolean;
   upstreamStream: boolean;
   targetFormat: string;
   onFirstOutput: ComboFirstOutputHook | (() => void) | null;
 }): boolean {
   return (
+    options.maxTokens !== 0 &&
     !options.stream &&
     !options.upstreamStream &&
     options.targetFormat === FORMATS.CLAUDE &&

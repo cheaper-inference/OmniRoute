@@ -1,0 +1,1 @@
+- **fix(sse):** Accept `max_tokens: 0` on a non-streaming `/v1/messages` request and send it unchanged to a Claude target, so an Anthropic cache warm-up works through OmniRoute instead of getting a 400. Streaming requests, other targets and negative values still get a 400. ([#23930](https://github.com/cheaper-inference/OmniRoute/pull/23930))

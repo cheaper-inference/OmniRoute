@@ -179,6 +179,28 @@ function claudeOverflowMessage(budget: RejectedBudget): string {
   return `prompt is too long: ${budget.estimatedInputTokens} tokens > ${budget.maxInputTokens ?? budget.contextLimit} maximum`;
 }
 
+/**
+ * Anthropic cache-warm ping: a non-streaming Messages request with max_tokens 0. The translators
+ * would turn a 0 into the default, so only a Claude-to-Claude request keeps it.
+ */
+function keepsZeroMaxTokens(sourceFormat: string, targetFormat: string, stream?: boolean): boolean {
+  return sourceFormat === FORMATS.CLAUDE && targetFormat === FORMATS.CLAUDE && stream === false;
+}
+
+/** A Messages warm-up ping that this target cannot run: without the 0 it would buy a full answer. */
+export function isUnsupportedCacheWarmPing(
+  body: Record<string, unknown>,
+  sourceFormat: string,
+  targetFormat: string,
+  stream?: boolean
+): boolean {
+  return (
+    sourceFormat === FORMATS.CLAUDE &&
+    body.max_tokens === 0 &&
+    !keepsZeroMaxTokens(sourceFormat, targetFormat, stream)
+  );
+}
+
 export function enforceFinalOutputTokenBudget({
   body,
   finalEstimatedInputTokens,
@@ -190,6 +212,7 @@ export function enforceFinalOutputTokenBudget({
   effectiveModel,
   sourceFormat,
   targetFormat,
+  stream,
   log,
 }: {
   body: Record<string, unknown>;
@@ -203,6 +226,8 @@ export function enforceFinalOutputTokenBudget({
   effectiveModel: string;
   sourceFormat: string;
   targetFormat: string;
+  /** Client-facing stream flag; only an explicit `false` lets a Claude `max_tokens: 0` through. */
+  stream?: boolean;
   log?: LoggerLike;
 }):
   | { ok: false; message: string }
@@ -215,7 +240,8 @@ export function enforceFinalOutputTokenBudget({
       : finalContextLimit,
     targetFormat === FORMATS.CLAUDE && sourceFormat !== FORMATS.CLAUDE ? DEFAULT_MAX_TOKENS : 0,
     modelOutputCap,
-    effectiveInputCap
+    effectiveInputCap,
+    keepsZeroMaxTokens(sourceFormat, targetFormat, stream)
   );
   if (outputBudget.ok === false) {
     const message = rejectionMessage(outputBudget, provider, effectiveModel);

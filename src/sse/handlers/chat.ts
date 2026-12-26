@@ -7,7 +7,7 @@ import { resolveCodexAdvertisedVersion } from "@omniroute/open-sse/config/codexC
 import { isAstraSlug } from "@omniroute/open-sse/config/gpt62Models.ts";
 import * as agFailover from "./chat/antigravityAccountFailover.ts";
 import { randomUUID } from "crypto";
-import { resolveChatRequestBody } from "./requestBody";
+import { isAcceptedMaxTokens, resolveChatRequestBody } from "./requestBody";
 import { createComboCredentialPreflight } from "./chat/comboCredentialPreflight.ts";
 import {
   comboDispatchConnectionOptions,
@@ -709,7 +709,7 @@ async function handleAdmittedChat(
       }
     }
     if (b.max_tokens !== undefined) {
-      if (typeof b.max_tokens !== "number" || !Number.isInteger(b.max_tokens) || b.max_tokens < 1) {
+      if (!isAcceptedMaxTokens(b, sourceFormat)) {
         return badParam("max_tokens", "must be a positive integer");
       }
     }

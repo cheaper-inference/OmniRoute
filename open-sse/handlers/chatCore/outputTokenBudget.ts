@@ -23,9 +23,11 @@ type OutputTokenAdjustment = { field: string; value?: number; remove?: boolean }
 function getOutputTokenAdjustment(
   field: string,
   value: unknown,
-  effectiveCap: number
+  effectiveCap: number,
+  keepZeroMaxTokens: boolean
 ): OutputTokenAdjustment | null {
   if (typeof value !== "number") return null;
+  if (keepZeroMaxTokens && field === "max_tokens" && value === 0) return null;
   if (!Number.isFinite(value) || value <= 0) return { field, remove: true };
 
   const capped = Math.min(Math.floor(value), effectiveCap);
@@ -41,10 +43,11 @@ function hasTranslatorOutputTokenLimit(body: Record<string, unknown>): boolean {
 
 function adjustOutputTokenFields(
   body: Record<string, unknown>,
-  effectiveCap: number
+  effectiveCap: number,
+  keepZeroMaxTokens: boolean
 ): Pick<Extract<OutputTokenBudgetResult, { ok: true }>, "body" | "adjustedFields"> {
   const adjustments = OUTPUT_TOKEN_FIELDS.map((field) =>
-    getOutputTokenAdjustment(field, body[field], effectiveCap)
+    getOutputTokenAdjustment(field, body[field], effectiveCap, keepZeroMaxTokens)
   ).filter((adjustment): adjustment is OutputTokenAdjustment => adjustment !== null);
   if (adjustments.length === 0) return { body, adjustedFields: [] };
 
@@ -82,6 +85,10 @@ function adjustOutputTokenFields(
  * and remains responsible for reserving output room; the input cap never
  * double-counts a requested output. Absent / null / non-positive input caps
  * leave behavior byte-identical (fail-open).
+ *
+ * `keepZeroMaxTokens` keeps an explicit `max_tokens: 0` (and only that field): Anthropic accepts
+ * it on a non-streaming Messages request as a prompt-cache warm-up. The caller sets it only for
+ * that case; negative and non-finite values are removed either way.
  */
 export function enforceOutputTokenBudget(
   body: Record<string, unknown> | null | undefined,
@@ -89,7 +96,8 @@ export function enforceOutputTokenBudget(
   contextLimit: number,
   defaultOutputTokens = 0,
   maxOutputTokenCap?: number | null,
-  maxInputTokenCap?: number | null
+  maxInputTokenCap?: number | null,
+  keepZeroMaxTokens = false
 ): OutputTokenBudgetResult {
   const normalizedInputTokens = Math.max(0, Math.ceil(estimatedInputTokens));
   const normalizedContextLimit = Math.max(1, Math.floor(contextLimit));
@@ -156,6 +164,6 @@ export function enforceOutputTokenBudget(
     };
   }
 
-  const adjusted = adjustOutputTokenFields(body, effectiveCap);
+  const adjusted = adjustOutputTokenFields(body, effectiveCap, keepZeroMaxTokens);
   return { ok: true, ...adjusted, availableOutputTokens };
 }
