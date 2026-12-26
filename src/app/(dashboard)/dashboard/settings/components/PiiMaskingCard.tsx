@@ -54,7 +54,11 @@ export default function PiiMaskingCard() {
   const [patterns, setPatterns] = useState<CustomPattern[]>([]);
   const [draft, setDraft] = useState(EMPTY_DRAFT);
   const [sample, setSample] = useState("");
-  const [testResult, setTestResult] = useState<{ count: number; preview: string } | null>(null);
+  const [testResult, setTestResult] = useState<{
+    count: number;
+    preview: string;
+    masksInStream: boolean;
+  } | null>(null);
   const [status, setStatus] = useState<{ ok: boolean; message: string } | null>(null);
   const [saving, setSaving] = useState(false);
   const sampleId = useId();
@@ -121,8 +125,10 @@ export default function PiiMaskingCard() {
       body: JSON.stringify({ ...draft, sampleText: sample }),
     });
     const body = await res.json();
-    if (res.ok) setTestResult({ count: body.count, preview: body.preview });
-    else
+    if (res.ok) {
+      const { count, preview, masksInStream } = body;
+      setTestResult({ count, preview, masksInStream });
+    } else
       setStatus({
         ok: false,
         message: t("piiMasking.testFailed", { message: errorMessageOf(body) }),
@@ -292,6 +298,9 @@ export default function PiiMaskingCard() {
         <div className="text-sm mb-3">
           <p>{t("piiMasking.testMatches", { count: testResult.count })}</p>
           <pre className="whitespace-pre-wrap break-all text-text-muted">{testResult.preview}</pre>
+          {!testResult.masksInStream && (
+            <p className="text-warning">{t("piiMasking.notMaskedInStream")}</p>
+          )}
         </div>
       )}
 

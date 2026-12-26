@@ -3772,7 +3772,7 @@
       "agent-deck": "Agent Deck მრავალაგენტიანი ორკესტრატორი",
       "5dive": "5dive — კოდირების აგენტების თვითჰოსტირებადი ფლოტი; ავთენტიფიკაციის ერთი პროფილი ყველა მათგანს OmniRoute-თან აკავშირებს",
       "whycodes": "WhyCodes ავტონომიური CLI აგენტი OpenAI-თან თავსებადი საბაზისო URL-ით",
-      "mistral-vibe": "Mistral Vibe CLI & vibe-acp კოდირების აგენტი — საბაჟო პროვაიდერი ~/-ით.vibe/config.toml",
+      "mistral-vibe": "Mistral Vibe CLI & vibe-acp კოდირების აგენტი — ინდივიდუალური პროვაიდერი ~/.vibe/config.toml ფაილით",
       "zed": "Zed კოდის რედაქტორი — ჩაშენებული აგენტი OpenAI-თან თავსებადი პროვაიდერის მეშვეობით"
     },
     "guides": {
