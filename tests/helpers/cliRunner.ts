@@ -137,6 +137,7 @@ export class CliRunner {
       DATA_DIR: path.join(this.home, "data"),
       OMNIROUTE_CONTEXT_KEYCHAIN_DISABLED: "1",
       OMNIROUTE_NO_DEPRECATION: "1",
+      OMNIROUTE_LANG: "en",
     });
     // Some commands write to the current folder.
     process.chdir(this.home);

@@ -1,6 +1,7 @@
 import { writeFileSync, appendFileSync, existsSync, unlinkSync } from "node:fs";
 import { t } from "../i18n.mjs";
 import { getBaseUrl, buildHeaders } from "../api.mjs";
+import { parseTimeoutMs } from "../utils/positiveInteger.mjs";
 
 export function registerLogs(program) {
   program
@@ -9,7 +10,7 @@ export function registerLogs(program) {
     .option("--follow", t("logs.follow"))
     .option("--filter <level>", t("logs.filter"))
     .option("--lines <n>", t("logs.lines"), "100")
-    .option("--timeout <ms>", t("logs.timeout"), "30000")
+    .option("--timeout <ms>", t("logs.timeout"), parseTimeoutMs, 30000)
     .option("--request-id <id>", t("logs.requestId"))
     .option("--combo <name>", t("logs.combo"))
     .option("--status <code>", t("logs.status"))

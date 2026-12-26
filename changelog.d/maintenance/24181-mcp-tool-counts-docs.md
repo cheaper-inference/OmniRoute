@@ -1,0 +1,1 @@
+- **docs:** twelve documents and diagrams no longer repeat an old number of MCP tools or scopes. The README, the MCP server guide and the MCP server README keep the current numbers ([#24181](https://github.com/cheaper-inference/OmniRoute/pull/24181))

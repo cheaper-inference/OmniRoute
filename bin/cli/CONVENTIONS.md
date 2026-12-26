@@ -31,6 +31,10 @@ omniroute add-key openai sk-xxx       # ❌ hyphen at the top level
 - Booleans: `--no-foo` (negative) and `--foo` (positive). Default `false` unless
   documented.
 - Multi-value: repeat the flag (`--header X-A=1 --header X-B=2`).
+- Do not give a command an option or a short flag that the program has (`program.mjs`): the program
+  takes it, wherever it was typed. Only `--timeout`, `--base-url`, `--context` and `--api-key` are
+  handed back to the command, and `--timeout` only when it was typed after the command. Read them
+  from the `opts` of the action: `optsWithGlobals()` has the values of the program.
 
 ## 3. Output (`--output`)
 
