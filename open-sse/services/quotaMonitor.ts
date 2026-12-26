@@ -12,6 +12,7 @@ import {
   registerQuotaFetcher,
   resolveDynamicQuotaFetcher,
   type QuotaFetcher,
+  type QuotaInfo,
 } from "./quotaPreflight.ts";
 import { getSessionInfo } from "./sessionManager.ts";
 
@@ -191,6 +192,25 @@ function sortSnapshots(snapshots: QuotaMonitorSnapshot[]): QuotaMonitorSnapshot[
   });
 }
 
+function finiteMeasurement(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
+function recordSuccessfulPoll(current: MonitorState, quota: QuotaInfo | null) {
+  const percentUsed = finiteMeasurement(quota?.percentUsed);
+  current.lastSuccessAt = Date.now();
+  current.lastError = null;
+  current.lastErrorAt = null;
+  current.consecutiveFailures = 0;
+  current.lastQuotaPercent = percentUsed;
+  current.lastQuotaUsed = finiteMeasurement(quota?.used);
+  current.lastQuotaTotal = finiteMeasurement(quota?.total);
+  current.lastResetAt =
+    typeof quota?.resetAt === "string" && quota.resetAt.trim().length > 0 ? quota.resetAt : null;
+  current.status = getMonitorStatus(percentUsed);
+  return percentUsed;
+}
+
 function scheduleNextPoll(sessionId: string, intervalMs: number): void {
   const state = activeMonitors.get(sessionId);
   if (!state || state.stopped) return;
@@ -222,49 +242,23 @@ function scheduleNextPoll(sessionId: string, intervalMs: number): void {
       current.totalPolls += 1;
       const previousStatus = current.status;
       const quota = await fetcher(accountId, current.connectionSnapshot || undefined);
-      const percentUsed =
-        quota && typeof quota.percentUsed === "number" && Number.isFinite(quota.percentUsed)
-          ? quota.percentUsed
-          : null;
-      current.lastSuccessAt = Date.now();
-      current.lastError = null;
-      current.lastErrorAt = null;
-      current.consecutiveFailures = 0;
-      current.lastQuotaPercent = percentUsed;
-      current.lastQuotaUsed =
-        quota && typeof quota.used === "number" && Number.isFinite(quota.used) ? quota.used : null;
-      current.lastQuotaTotal =
-        quota && typeof quota.total === "number" && Number.isFinite(quota.total)
-          ? quota.total
-          : null;
-      current.lastResetAt =
-        quota && typeof quota.resetAt === "string" && quota.resetAt.trim().length > 0
-          ? quota.resetAt
-          : null;
-      current.status = getMonitorStatus(percentUsed);
-
-      if (percentUsed !== null && percentUsed >= EXHAUSTION_THRESHOLD) {
-        const emittedAlert = suppressedAlert(sessionId, provider, accountId, percentUsed);
-        if (emittedAlert) {
-          current.lastAlertAt = Date.now();
-          current.totalAlerts += 1;
-        }
-        if (emittedAlert || previousStatus !== "exhausted") {
-          console.info(
-            `[QuotaMonitor] session=${sessionId}: marking ${accountId} for next-session cooldown`
-          );
-        }
-        scheduleNextPoll(sessionId, CRITICAL_INTERVAL_MS);
-      } else if (percentUsed !== null && percentUsed >= WARN_THRESHOLD) {
-        const emittedAlert = suppressedAlert(sessionId, provider, accountId, percentUsed);
-        if (emittedAlert) {
-          current.lastAlertAt = Date.now();
-          current.totalAlerts += 1;
-        }
-        scheduleNextPoll(sessionId, CRITICAL_INTERVAL_MS);
-      } else {
+      const percentUsed = recordSuccessfulPoll(current, quota);
+      if (percentUsed === null || percentUsed < WARN_THRESHOLD) {
         scheduleNextPoll(sessionId, NORMAL_INTERVAL_MS);
+        return;
       }
+
+      const emittedAlert = suppressedAlert(sessionId, provider, accountId, percentUsed);
+      if (emittedAlert) {
+        current.lastAlertAt = Date.now();
+        current.totalAlerts += 1;
+      }
+      if (current.status === "exhausted" && (emittedAlert || previousStatus !== "exhausted")) {
+        console.info(
+          `[QuotaMonitor] session=${sessionId}: marking ${accountId} for next-session cooldown`
+        );
+      }
+      scheduleNextPoll(sessionId, CRITICAL_INTERVAL_MS);
     } catch (error) {
       current.lastErrorAt = Date.now();
       current.lastError = error instanceof Error ? error.message : String(error);

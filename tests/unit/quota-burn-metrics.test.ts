@@ -59,6 +59,29 @@ describe("quota burn metrics", () => {
     });
   });
 
+  it("uses a reported previous window up to the reset tolerance", () => {
+    const resetAt = new Date(NOW + 5 * HOUR).toISOString();
+    const previous = { remainingPercentage: 80, resetAt };
+    const current = { remainingPercentage: 70, resetAt };
+    const result = updateQuotaBurnMetrics(
+      {
+        close: { ...previous, resetAt: new Date(NOW + 5 * HOUR + 60_000).toISOString() },
+        changed: { ...previous, resetAt: new Date(NOW + 5 * HOUR + 60_001).toISOString() },
+        unreported: { ...previous, fractionReported: false },
+      },
+      NOW,
+      null,
+      { close: current, changed: current, unreported: current },
+      NOW + HOUR
+    );
+
+    assert.deepEqual(result.rates, {
+      close: { fractionPerHour: 0.1, resetAt, observedAt: NOW + HOUR },
+    });
+    assert.deepEqual(result.observations.changed, { ...current, observedAt: NOW + HOUR });
+    assert.deepEqual(result.observations.unreported, result.observations.changed);
+  });
+
   it("smooths burn estimates for repeated observations in the same window", () => {
     const resetAt = new Date(NOW + 5 * HOUR).toISOString();
     const first = updateQuotaBurnMetrics(
