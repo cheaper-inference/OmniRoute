@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import {
   canonicalAutoComboProviderId,
   hasNativeAutoComboInventory,
@@ -1261,8 +1262,12 @@ export async function createVirtualAutoComboFromPrepared(
   const providerPool = [...new Set(effectivePool.map((c) => c.provider))];
   const breakerStates = readBreakerStates(providerPool);
   const snapshotScores = computeSnapshotWeights(effectivePool, weights, breakerStates);
-  const models = effectivePool.map((candidate, index) => ({
-    id: `virtual-auto-${variant || "default"}-${index + 1}-${candidate.provider}`,
+  const models = effectivePool.map((candidate) => ({
+    // Virtual pools are rebuilt per request. The candidate's identity must survive
+    // a preceding candidate entering cooldown or changing its priority.
+    id: `virtual-auto-${variant || "default"}-${createHash("sha256")
+      .update(JSON.stringify([candidate.provider, candidate.modelStr, candidate.connectionId]))
+      .digest("hex")}`,
     kind: "model" as const,
     model: candidate.modelStr,
     providerId: candidate.provider,

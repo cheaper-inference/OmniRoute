@@ -29,7 +29,7 @@ import { RadioGroup } from "@omniroute/ui-kit/radio-group";
 import { Tile } from "@omniroute/ui-kit/tile";
 import Badge from "@/shared/components/Badge";
 import Button from "@/shared/components/Button";
-import GlobalModelSearchPanel from "./GlobalModelSearchPanel";
+import GlobalModelSearchPanel, { useGlobalModelSearchSelection } from "./GlobalModelSearchPanel";
 import Card from "@/shared/components/Card";
 import { CardSkeleton } from "@/shared/components/Loading";
 import EmptyState from "@/shared/components/EmptyState";
@@ -99,6 +99,7 @@ import {
   isIntelligentBuilderStrategy,
   parseQualifiedModel,
   resolveComboBuilderProviderId,
+  type ComboBuilderGlobalModelEntry,
   type ComboBuilderStage,
 } from "@/lib/combos/builderDraft";
 import { isReservedComboName } from "@/shared/constants/autoComboNames";
@@ -2827,6 +2828,8 @@ function ComboFormModal({
   const [dragOverIndex, setDragOverIndex] = useState(null);
   const [builderSelectionMode, setBuilderSelectionMode] = useState<"step" | "global">("step");
   const [globalSearchQuery, setGlobalSearchQuery] = useState("");
+  const globalSearchScope = JSON.stringify([combo?.id ?? null, isOpen, activeEndpoint]);
+  const globalSearchSelection = useGlobalModelSearchSelection(globalSearchScope, models);
 
   const builderProviders = useMemo(
     () =>
@@ -2856,8 +2859,8 @@ function ComboFormModal({
     setModels((prev) => addGlobalModelStep(prev, step) as typeof prev);
   };
 
-  const handleAddAllGlobalSearchMatches = () => {
-    setModels((prev) => addAllGlobalSearchMatches(prev, filteredGlobalModels) as typeof prev);
+  const handleAddGlobalSearchMatches = (matches: ComboBuilderGlobalModelEntry[]) => {
+    setModels((prev) => addAllGlobalSearchMatches(prev, matches) as typeof prev);
   };
 
   const builderComboRefs = (builderOptions.comboRefs || []).filter(
@@ -4106,14 +4109,16 @@ function ComboFormModal({
                 )}
 
                 <GlobalModelSearchPanel
+                  key={globalSearchScope}
                   builderSelectionMode={builderSelectionMode}
                   onSelectionModeChange={setBuilderSelectionMode}
                   globalSearchQuery={globalSearchQuery}
                   onGlobalSearchQueryChange={setGlobalSearchQuery}
+                  allGlobalModels={allGlobalModels}
                   filteredGlobalModels={filteredGlobalModels}
-                  models={models}
+                  selection={globalSearchSelection}
                   onAddOne={handleAddGlobalModelStep}
-                  onAddAll={handleAddAllGlobalSearchMatches}
+                  onAddMatches={handleAddGlobalSearchMatches}
                   t={t}
                 />
 
@@ -4803,7 +4808,7 @@ function ComboFormModal({
                         help={getI18nOrFallback(
                           t,
                           "advancedHelp.disableSessionStickiness",
-                          "Rotate to a different connection on every request instead of pinning a whole conversation to one connection by the first-message hash. Overrides the global default. Leave on Inherit to preserve prompt-cache hits for multi-turn chats."
+                          "Rotate to a different connection on every request instead of keeping a conversation on the account that served it. Overrides the global default. Leave on Inherit to preserve prompt-cache hits for multi-turn chats."
                         )}
                         showHelp={!isExpertMode}
                         htmlFor="combo-cfg-disable-session-stickiness"

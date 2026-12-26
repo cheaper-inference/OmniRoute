@@ -390,7 +390,10 @@ OmniRoute's combo engine supports **22 routing strategies** (declared in `src/sh
 
 The `jev` strategy makes paid TypeSafe calls only when `COMBO_JEV_STRATEGY_ENABLED` is enabled.
 A stored TypeSafe key alone does not enable it. With the flag off, the combo keeps the
-operator's order without making that call (`open-sse/services/combo/jevAsk.ts`).
+operator's order without making that call (`open-sse/services/combo/jevAsk.ts`). When OmniRoute
+finds no user text to send, the combo also keeps that order without a call. It reads only
+`messages`, `input` and `prompt`, so this covers a search, a page fetch, a rerank, an embeddings
+request whose `input` is a list, and an image in a conversation with no text.
 
 ### Priority order and request compatibility
 

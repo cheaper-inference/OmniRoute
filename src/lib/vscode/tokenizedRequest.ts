@@ -53,14 +53,15 @@ export function withPathTokenApiKey(request: Request, token?: string) {
   warnTokenInUrlOnce();
 
   const headers = new Headers(request.headers);
+  const isBlank = (name: string) => !headers.get(name)?.trim();
 
-  if (!headers.has("x-api-key")) {
+  if (isBlank("x-api-key")) {
     headers.set("x-api-key", resolvedToken);
   }
 
-  if (!headers.has("authorization")) {
+  if (isBlank("authorization")) {
     headers.set("authorization", `Bearer ${resolvedToken}`);
-  } else if (!headers.has("x-goog-api-key")) {
+  } else if (isBlank("x-goog-api-key")) {
     // The client sent an Authorization of its own (VS Code Copilot does). The path key used to be
     // read from the URL after every header; this is the last header read, so the order holds.
     headers.set("x-goog-api-key", resolvedToken);
