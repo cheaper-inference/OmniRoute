@@ -207,8 +207,6 @@ if (_bypassLoaded > 0) {
   console.log(`[MITM] Loaded ${_bypassLoaded} user bypass pattern(s) from bypass.json`);
 }
 
-let _sqliteDb = null;
-
 // Toggle logging (set true to enable file logging for debugging)
 const ENABLE_FILE_LOG = false;
 
@@ -393,17 +391,13 @@ function extractModel(body, url) {
 }
 
 /**
- * Get a lazy SQLite connection for reading MITM aliases.
+ * Open the OmniRoute database to read MITM aliases.
  * Falls back to null if better-sqlite3 is unavailable.
  */
-function getSqliteDb() {
-  if (_sqliteDb) return _sqliteDb;
+function openSqliteDb() {
   try {
     const Database = require("better-sqlite3");
-    if (fs.existsSync(SQLITE_FILE)) {
-      _sqliteDb = new Database(SQLITE_FILE, { readonly: true });
-      return _sqliteDb;
-    }
+    if (fs.existsSync(SQLITE_FILE)) return new Database(SQLITE_FILE, { readonly: true });
   } catch {
     // better-sqlite3 not available in this process
   }
@@ -415,14 +409,22 @@ function getSqliteDb() {
  * `normalizeAliasMappings` upgrades legacy plain-string mappings into the structured
  * shape. The route-only namespace is reserved for client-facing OmniRoute model ids;
  * fall back to `mitmAlias` until a route-alias writer is available.
+ *
+ * The database is open only for this read. A connection kept open blocks a restore on Windows, and
+ * on other systems it keeps reading the file that the restore replaced (#23817).
  */
 function getMappedOverride(model, agentId = "antigravity") {
-  return standaloneRoutingShim.resolveMappedOverride(model, agentId, {
-    fs,
-    dbFile: DB_FILE,
-    getSqliteDb,
-    aliasConfigShim,
-  });
+  let db = null;
+  try {
+    return standaloneRoutingShim.resolveMappedOverride(model, agentId, {
+      fs,
+      dbFile: DB_FILE,
+      getSqliteDb: () => (db = openSqliteDb()),
+      aliasConfigShim,
+    });
+  } finally {
+    db?.close();
+  }
 }
 
 async function passthrough(req, res, bodyBuffer) {
