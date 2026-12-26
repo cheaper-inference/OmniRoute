@@ -61,9 +61,9 @@ Client → API Route (/v1/chat/completions)
 \`\`\`
 
 ### Data Layer (SQLite)
-- \`src/lib/db/\`: 45+ domain-specific modules
+- \`src/lib/db/\`: domain-specific modules
 - \`core.ts\`: Singleton better-sqlite3 with WAL journaling
-- \`migrationRunner.ts\`: Versioned SQL migrations (55+ files)
+- \`migrationRunner.ts\`: Versioned SQL migrations
 - \`src/lib/db/*\`: domain modules only — no barrel layer
 
 ### Key Modules
