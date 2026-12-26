@@ -146,12 +146,15 @@ test("a token that cannot be renewed refuses the route until the next sign-in", 
   assert.equal(served.status, 200, served.text);
 });
 
-for (const [label, used, hours] of [
-  ["one window used up", [100, 40], 2],
-  ["both windows used up", [100, 100], 48],
+for (const [label, used, hours, exitCutoffPercent] of [
+  ["one window used up", [100, 40], 2, undefined],
+  ["both windows used up", [100, 100], 48, undefined],
+  ["one window under the configured cutoff", [92, 40], 2, 10],
+  ["one used up, the other under the configured cutoff", [100, 92], 48, 10],
 ] as const) {
   test(`a used-up plan says when it comes back: ${label}`, async () => {
-    const name = `spent-${hours}`;
+    const name = `spent-${hours}-${exitCutoffPercent}`;
+    await h.settingsDb.updateSettings({ subscriptionLadder: { exitCutoffPercent } });
     await addPlan(name, `new-${name}`, after(HOUR));
     serveAnthropic({ name, used: [...used] });
     const { status, headers, text } = await ask();

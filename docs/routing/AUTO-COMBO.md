@@ -145,8 +145,8 @@ excluded accounts. It may be refused at once where the route itself would wait f
 
 A step of a stored combo is not refused: when its route is empty the next step answers, and if no
 step can, the global fallback model still may. A plain `auto` step waits for the quota first; an
-`auto/…` step does not. The key's excluded accounts are not read for the steps of a stored combo,
-for a global fallback model set to `auto`, or for an alias used while auto routing is switched off.
+`auto/…` step does not. The accounts the key excluded from a route stay out of it also as a step,
+and as the global fallback model.
 
 ### Per-key candidate control (#7819, Level 1+2)
 

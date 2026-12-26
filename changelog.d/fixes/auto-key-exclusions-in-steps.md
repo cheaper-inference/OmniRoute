@@ -1,0 +1,1 @@
+- **fix(auto-combo):** the accounts an API key excludes from an `auto` route stay out however the request reaches it: by name, as a step of a stored combo, as the global fallback model or through an alias. The reason given for an empty route counts only the accounts that key can use.

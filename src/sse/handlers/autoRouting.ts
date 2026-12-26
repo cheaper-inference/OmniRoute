@@ -210,14 +210,14 @@ export function emptyAutoRouteResponse(
 }
 
 /** The API key that asks for a route: what it excludes, and the accounts it can use. */
-type RouteKey = {
+export type RouteKey = {
   id?: string;
   allowedConnections?: string[] | null;
   allowedQuotas?: string[] | null;
 };
 
 /** Leaves the accounts the key cannot use, by the rules of dispatch, out of the explanation. */
-async function explainForKey(
+export async function explainForKey(
   route: VirtualAutoCombo,
   key?: RouteKey | null
 ): Promise<VirtualAutoCombo> {
