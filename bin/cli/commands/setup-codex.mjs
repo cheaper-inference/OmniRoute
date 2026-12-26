@@ -359,7 +359,8 @@ export function resolveModelSource(opts = {}) {
   if (!opts.remote && (opts.context || !opts.port)) {
     const context = resolveActiveContext(opts.context ?? process.env.OMNIROUTE_CONTEXT);
     baseUrl = context.baseUrl || baseUrl;
-    apiKey ??= contextCredentialFor(context, baseUrl);
+    // /v1/models takes the API key of a context, not its access token.
+    apiKey ??= contextCredentialFor({ ...context, accessToken: undefined }, baseUrl);
   }
   return {
     baseUrl: getBaseUrl({ baseUrl }),

@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { registerHooks } from "node:module";
 import path from "node:path";
+import { PassThrough } from "node:stream";
+import { setTimeout as sleep } from "node:timers/promises";
 import { stripVTControlCharacters } from "node:util";
 import type { Command } from "commander";
 import { CliRunner, CONTEXTS } from "../helpers/cliRunner.ts";
@@ -149,6 +151,7 @@ test("an address without http:// stops the command before any request", async ()
 test("spaces and line ends around a typed value do not count", async () => {
   // $(cat url.txt) keeps the \r of a file written on Windows.
   const typed = ["--base-url", " https://typed.example\r", "--api-key", "typed-key\r"];
+  saveContext("prod", { ...CONTEXTS.contexts.prod, apiKey: "prod-key" });
   for (const command of [
     ["nodes", "list"],
     ["mcp", "call", "x"],
@@ -163,7 +166,7 @@ test("spaces and line ends around a typed value do not count", async () => {
     );
     assert.equal(
       await target([...command, "--context", "prod\r"]),
-      "https://prod.example Bearer prod-token",
+      `https://prod.example Bearer ${name.startsWith("setup-codex") ? "prod-key" : "prod-token"}`,
       name
     );
   }
@@ -561,13 +564,15 @@ test("a command with its own --remote receives what was typed", async () => {
   ];
   // These only ask whether the server is up, which needs no credential.
   const probes = ["launch-codex", "launch", "run claude"];
+  // These ask /v1/models, which takes no access token.
+  const catalogs = ["setup-codex --dry-run", "setup-claude --dry-run"];
   for (const command of commands) {
     const name = command.join(" ");
     const env = { OMNIROUTE_BASE_URL: "https://env.example" };
     const how = { env, respond: down };
     assert.equal(
       await target([...command, "--context", "prod"], how),
-      `https://prod.example ${probes.includes(name) ? null : "Bearer prod-token"}`,
+      `https://prod.example ${[...probes, ...catalogs].includes(name) ? null : "Bearer prod-token"}`,
       name
     );
     const url = ["--base-url", "https://typed.example", "--api-key", "typed-key"];
@@ -652,11 +657,14 @@ test("setup-codex and setup-claude follow the context in use, and --port on this
   const respond = () => ({ data: [] });
   for (const command of ["setup-codex", "setup-claude"]) {
     const args = [command, "--dry-run"];
-    cli.saveContexts();
-    assert.equal(await target(args, { respond }), "https://active.example Bearer active-token");
+    // /v1/models takes the context's API key and not its access token.
+    saveContext("keyed", KEYED, "keyed");
+    assert.equal(await target(args, { respond }), "https://keyed.example Bearer keyed-key");
+    saveContext("keyed", KEYED);
+    assert.equal(await target(args, { respond }), "https://active.example null");
     assert.equal(
-      await target(args, { env: { OMNIROUTE_CONTEXT: "prod" }, respond }),
-      "https://prod.example Bearer prod-token"
+      await target(args, { env: { OMNIROUTE_CONTEXT: "keyed" }, respond }),
+      "https://keyed.example Bearer keyed-key"
     );
     const { requests } = await omniroute([...args, "--remote", "https://remote.example/v1/"], {
       respond,
@@ -669,15 +677,15 @@ test("setup-codex and setup-claude follow the context in use, and --port on this
     const port = [...args, "--port", "3000"];
     assert.equal(await target(port, { respond }), "http://localhost:3000 null");
     assert.equal(
-      await target([...port, "--context", "prod"], { respond }),
-      "https://prod.example Bearer prod-token"
+      await target([...port, "--context", "keyed"], { respond }),
+      "https://keyed.example Bearer keyed-key"
     );
     // The saved address wins over PORT, as in the other commands.
     cli.saveContexts({ ...CONTEXTS, currentContext: "default" });
     const env = { PORT: "3000" };
     assert.equal(await target(args, { env, respond }), "http://localhost:20128 null");
     saveContext("tunnel", TUNNEL, "tunnel");
-    assert.equal(await target(args, { respond }), "http://localhost:30128 Bearer tunnel-token");
+    assert.equal(await target(args, { respond }), "http://localhost:30128 null");
   }
 });
 
@@ -875,6 +883,7 @@ test("the terminal screens open on the chosen server, signed in", async () => {
   });
   const isTTY = process.stdout.isTTY;
   process.stdout.isTTY = true;
+  saveContext("keyed", KEYED);
   try {
     for (const command of [
       ["repl"],
@@ -890,7 +899,12 @@ test("the terminal screens open on the chosen server, signed in", async () => {
       });
       const url = ["--base-url", "https://typed.example", "--api-key", "typed-key"];
       for (const [typed, baseUrl, apiKey] of [
-        [["--context", "prod"], "https://prod.example", "prod-token"],
+        // The REPL asks /v1, which does not take the access token.
+        [
+          ["--context", "keyed"],
+          "https://keyed.example",
+          name === "repl" ? "keyed-key" : "keyed-token",
+        ],
         [url, "https://typed.example", "typed-key"],
         [[], "https://env.example", "env-key"],
       ] as const) {
@@ -916,4 +930,40 @@ test("the terminal screens open on the chosen server, signed in", async () => {
     process.stdout.isTTY = isTTY;
     screens.deregister();
   }
+});
+
+test("the REPL sends /v1 the API key of the context, not its access token", async (t) => {
+  saveContext("keyed", KEYED, "keyed");
+  await omniroute(["nodes", "list"]); // Forgets what another test typed.
+  // The test above leaves a stand-in under the plain name.
+  const { runRepl } = await import("../../bin/cli/tui/Repl.jsx?screen");
+  const ignore = () => {};
+  const keyboard = { isTTY: true, setRawMode: ignore, ref: ignore, unref: ignore };
+  const stdin = Object.assign(new PassThrough(), keyboard);
+  const stdout = Object.assign(new PassThrough().resume(), { columns: 80, rows: 30 });
+  const real = { stdin: process.stdin, stdout: process.stdout };
+  const use = (streams: object) => {
+    for (const [name, value] of Object.entries(streams)) {
+      Object.defineProperty(process, name, { value, configurable: true });
+    }
+  };
+  t.after(() => use(real));
+  use({ stdin, stdout });
+  const sent = Promise.withResolvers<string | null>();
+  // Replaced after the import: ink loads its layout engine through fetch.
+  t.mock.method(globalThis, "fetch", async (input: string, init: RequestInit) => {
+    sent.resolve(new Request(input, init).headers.get("authorization"));
+    return Response.json({ choices: [] });
+  });
+  const closed = runRepl({ baseUrl: KEYED.baseUrl, apiKey: null });
+  const type = async (text: string) => {
+    for (const key of [text, "\r"]) {
+      await sleep(100);
+      stdin.write(key);
+    }
+  };
+  await type("hi");
+  assert.equal(await sent.promise, "Bearer keyed-key");
+  await type("/exit");
+  await closed;
 });

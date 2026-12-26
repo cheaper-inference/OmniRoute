@@ -96,7 +96,7 @@ function typedAround(program, path, option) {
  */
 function cleaned(option, text) {
   const value = text.trim();
-  if (!value || /^-|[\r\n]/.test(value)) {
+  if (!value || value.startsWith("-") || /[\r\n]/.test(value)) {
     throw new Error(`${option.long} needs a value, on one line.`);
   }
   return value;
