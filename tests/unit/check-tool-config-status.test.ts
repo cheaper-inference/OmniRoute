@@ -105,6 +105,15 @@ test("codex: returns 'not_configured' when TOML has OmniRoute URL but auth key i
   assert.equal(result, "not_configured");
 });
 
+test("codex: the key in OmniRoute's provider entry counts, without auth.json", async () => {
+  const entry = (value: string) =>
+    `[model_providers.omniroute]\nbase_url = "http://localhost:20128/v1"\nexperimental_bearer_token = "${value}"\n`;
+  const real = await writeTempFile("config.toml", entry("placeholder-gateway-value-0123"));
+  assert.equal(await checkToolConfigStatus("codex", real), "configured");
+  const masked = await writeTempFile("config.toml", entry("placehol****0123"));
+  assert.equal(await checkToolConfigStatus("codex", masked), "not_configured");
+});
+
 test("codex: returns 'not_configured' when TOML does not mention OmniRoute", async () => {
   const configPath = await writeCodexConfig({ hasOmniRoute: false });
   const result = await checkToolConfigStatus("codex", configPath);

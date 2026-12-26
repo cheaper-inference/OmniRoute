@@ -4,6 +4,16 @@ import { computeReferenceClosurePins } from "./referenceClosure.ts";
 import type { ShallowGroup } from "./shallow.ts";
 import { PIN_REASONS, type HistoryPinReason, type PinEntry } from "./types.ts";
 
+function intrinsicPinReasons(group: ShallowGroup): Set<HistoryPinReason> {
+  const reasons = new Set<HistoryPinReason>();
+  if (group.isSystem) reasons.add("system");
+  if (group.isSpecialFirst) reasons.add("specialFirst");
+  if (group.hasConfigUpdate) reasons.add("configuration_update");
+  if (group.hasAdditionalTools) reasons.add("additional_tools");
+  if (group.isStandaloneReasoning) reasons.add("reasoning");
+  return reasons;
+}
+
 export function computeGroupPinReasons(
   groups: readonly ShallowGroup[],
   referenceEdges: readonly ReferenceEdge[]
@@ -11,14 +21,8 @@ export function computeGroupPinReasons(
   const pinMap = new Map<number, Set<HistoryPinReason>>();
   let latestUser: number | null = null;
   for (const group of groups) {
-    const reasons = new Set<HistoryPinReason>();
-    if (group.isSystem) reasons.add("system");
-    if (group.isSpecialFirst) reasons.add("specialFirst");
-    if (group.hasConfigUpdate) reasons.add("configuration_update");
-    if (group.hasAdditionalTools) reasons.add("additional_tools");
-    if (group.isStandaloneReasoning) reasons.add("reasoning");
     if (group.isRealUser) latestUser = group.index;
-    pinMap.set(group.index, reasons);
+    pinMap.set(group.index, intrinsicPinReasons(group));
   }
   if (latestUser !== null) (pinMap.get(latestUser) as Set<HistoryPinReason>).add("latestUser");
   if (groups.length > 0) {

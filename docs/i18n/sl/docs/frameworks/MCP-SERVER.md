@@ -4,9 +4,9 @@
 
 ---
 
-> Strežnik Model Context Protocol s 110 orodji za operacije usmerjanja, predpomnilnika, stiskanja, pomnilnika, veščin, posredniškega strežnika, nabora, Radarja in virov konteksta.
+> Strežnik Model Context Protocol s 129 orodji za operacije usmerjanja, predpomnilnika, stiskanja, pomnilnika, veščin, posredniškega strežnika, nabora, Radarja in virov konteksta.
 >
-> Verodostojni vir: `open-sse/mcp-server/server.ts` izračuna **110 edinstvenih orodij** s funkcijo `countUniqueMcpTools()`: 45 kanoničnih definicij (vključno s šestimi orodji življenjskega cikla CCR, trojico agent-skills, `omniroute_radar_catalog` in `omniroute_x_search`), poleg tega pa še orodja za pomnilnik (3), veščine (4), veščine GitHub (3), nabor (6), igrifikacijo (8), vtičnike (8), Notion (6), Obsidian (22), lokalni korpus (3) in dve orodji za stiskanje, namenjeni izključno RTK.
+> Vir resnice: `open-sse/mcp-server/server.ts` šteje različna imena orodij z `countUniqueMcpTools()`. Združuje kanonične definicije v `schemas/tools.ts` s pomnilnikom, veščinami, veščinami agenta, veščinami GitHub, bazenom, igrifikacijo, vtičnikom, Notion, Obsidian, lokalnim korpusom, stiskanjem in moduli Rosebud. Orodje, definirano v več kot enem modulu, šteje enkrat. Za trenutno številko zaženite `npm run facts -- --key=code.mcpTools` iz preverjanja vira.
 
 ## Namestitev
 
@@ -50,6 +50,8 @@ Strežnik MCP izpostavlja tri transporte, vse podpira ista tovarna `createMcpSer
 Aktivni transport HTTP (`sse` ali `streamable-http`) je izbran z nastavitvijo `mcpTransport`. Preklop transporta zapre obstoječe seje na drugem transportu.
 
 ### Oddaljeni dostop (manage-scope bypass)
+
+[Sredstvo Rosebud in orodja za igre](../providers/ROSEBUD.md) zahtevajo poverilnico za upravljanje in lokalnega ali LAN klicatelja. veljajo tudi omejitve povezave ključa API.
 
 `/api/mcp/*` je na ravni LOCAL_ONLY (`src/server/authz/routeGuard.ts`). Stražar poti prepozna povratno zanko in zaupanja vredne vrstnike zasebnega omrežja LAN. Drugi odjemalci lahko dosežejo transporte, ko je konfiguriran obvod `/api/mcp/` omogočen in predložijo `Authorization: Bearer <api-key>` z `mcp:connect`, `manage` ali `admin`. Preverjena seja nadzorne plošče lahko prav tako zadosti temu obvodu.
 
@@ -237,9 +239,7 @@ Za celoten katalog in navodila, kako ga uporabljajo zunanji agenti, glejte [AGEN
 
 ## Sorodna ogrodja (v3.8.0)
 
-Zgornji inventar orodij MCP (110 edinstvenih orodij, izračunanih s `countUniqueMcpTools()`) je namenoma
-omejen na izvajalne operacije usmerjanja/predpomnjenja/stiskanja/pomnilnika/veščin/posredniškega strežnika/vira konteksta. Dve sosednji
-ogrodji sta v v3.8.0 dobavljeni skupaj s strežnikom MCP in dokumentirani ločeno:
+Zgornji popis orodij MCP (šteto z `countUniqueMcpTools()`) je namerno omejen na operacije routing/cache/compression/memory/skills/proxy/context-source med izvajanjem. Dva sosednja ogrodja sta dobavljena skupaj s strežnikom MCP v različici 3.8.0 in sta dokumentirana ločeno:
 
 ### Agenti v oblaku
 
@@ -433,7 +433,7 @@ Registri orodij, pozivov in virov MCP lahko ob registraciji oziroma izpisu stisn
 
 Stiskanje opisov zmanjša metapodatke posameznega orodja; **zmanjšanje kardinalnosti orodij** gre še korak dlje, saj zmanjša _število_ orodij, ki so sploh objavljena. Oglaševanje manjšega števila orodij v manifestu `tools/list` zmanjša strošek žetonov na zahtevo, ki ga model odjemalca plača za katalog orodij (stiskanje »5. plasti«). Implementacija je čisti filter brez stanja v `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`), ki je vključen v registracijsko zanko v `createMcpServer()` (`open-sse/mcp-server/server.ts`).
 
-**Izbirno, privzeto izklopljeno.** Filter se izvede samo, kadar je nastavljena vsaj ena od dveh okoljskih spremenljivk; če ni nastavljena nobena, se vseh 110 orodij objavi nespremenjenih.
+**Izbirno, privzeto izklopljeno.** Filter se izvede samo, kadar je nastavljena vsaj ena od dveh okoljskih spremenljivk; če ni nastavljena nobena, se vseh 129 orodij objavi nespremenjenih.
 
 | Spremenljivka    | Način                                                                                             |
 | :--------------- | :------------------------------------------------------------------------------------------------ |

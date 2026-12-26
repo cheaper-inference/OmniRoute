@@ -82,6 +82,18 @@ function finish(group: MutableGroup): ShallowGroup {
   };
 }
 
+function appendReasoning(
+  groups: MutableGroup[],
+  openTool: MutableGroup | null,
+  itemIndex: number,
+  fact: ItemFacts
+): void {
+  const last = groups[groups.length - 1];
+  if (openTool !== null) appendToGroup(openTool, itemIndex, fact);
+  else if (last?.acceptsReasoning) appendToGroup(last, itemIndex, fact);
+  else groups.push(createGroup(groups.length + 1, itemIndex, fact, true));
+}
+
 function applySpecialFirst(groups: ShallowGroup[], protocol: HistoryProtocol): void {
   if (protocol === "claude_messages") {
     // Spec section 13: preserve Claude's first user-role message (including a
@@ -121,14 +133,7 @@ export function buildShallowGroups(
       return;
     }
     if (fact.boundary === "reasoning") {
-      const last = raw.length > 0 ? raw[raw.length - 1] : null;
-      if (openTool !== null) {
-        appendToGroup(openTool, itemIndex, fact);
-      } else if (last !== null && last.acceptsReasoning) {
-        appendToGroup(last, itemIndex, fact);
-      } else {
-        raw.push(createGroup(raw.length + 1, itemIndex, fact, true));
-      }
+      appendReasoning(raw, openTool, itemIndex, fact);
       return;
     }
     if (fact.boundary === "result") {

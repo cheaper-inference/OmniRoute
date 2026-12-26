@@ -1,1 +1,0 @@
-- `resilience config set` rejects malformed `--p2c-latency-weight` values before saving and uses the final value when the flag is repeated with valid integers. ([#22535](https://github.com/cheaper-inference/OmniRoute/pull/22535)) — thanks @EntropyRoot

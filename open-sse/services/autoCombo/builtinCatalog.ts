@@ -262,6 +262,21 @@ export function resolveBuiltinAutoMaterialization(
 }
 
 /**
+ * Pure: the route an alias of `auto/<suffix>` stands for, and the arguments it is built with, or
+ * null when the suffix names no built-in. A suffix that is enough by itself keeps the alias as the
+ * name; otherwise the name is the catalog id, `auto/best-<suffix>` before `auto/<suffix>`.
+ */
+export function resolveBuiltinAutoAlias(alias: string, suffix: string) {
+  const direct = resolveBuiltinAutoMaterialization(alias, suffix);
+  if (direct) return { name: alias, route: `auto/${suffix}`, materialization: direct };
+  for (const route of [`auto/best-${suffix}`, `auto/${suffix}`]) {
+    const materialization = resolveBuiltinAutoMaterialization(route, route.slice("auto/".length));
+    if (materialization) return { name: route, route, materialization };
+  }
+  return null;
+}
+
+/**
  * `includeResolvedCapabilities` defaults to true (the /v1/models catalog caller).
  * The request path (chatHelpers.ts) passes false unless the operator opts in:
  * resolved capabilities feed the snapshot weights, so they change scoring.

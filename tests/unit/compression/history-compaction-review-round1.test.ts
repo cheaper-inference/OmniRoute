@@ -9,7 +9,9 @@ import {
   canonicalizePinEntries,
   formatCacheEpoch,
 } from "../../../open-sse/services/historyCompaction/canonicalizer.ts";
+import { inspectItems } from "../../../open-sse/services/historyCompaction/adapters/index.ts";
 import { validateHistoryConfig } from "../../../open-sse/services/historyCompaction/config.ts";
+import { validateToolPairs } from "../../../open-sse/services/historyCompaction/toolPairs.ts";
 import { deepScanGroups } from "../../../open-sse/services/historyCompaction/deepScan.ts";
 import { planHistoryCompaction } from "../../../open-sse/services/historyCompaction/planner.ts";
 import {
@@ -561,7 +563,36 @@ describe("review round 1: config safe integers, prototype keys, and linear part 
     }
   });
 
-  it("pairs 20,000 Gemini calls and results in linear time without quadratic event-loop stalls", () => {
+  it("does not rescan open Gemini calls to find each result", () => {
+    const count = 512;
+    const names = Array.from({ length: count }, (_, i) => "tool_" + i);
+    const items = [
+      { role: "model", parts: names.map((name) => ({ functionCall: { name, args: {} } })) },
+      {
+        role: "user",
+        parts: [...names].reverse().map((name) => ({ functionResponse: { name, response: {} } })),
+      },
+      { role: "model", parts: [{ text: "done" }] },
+    ];
+    const { groups } = buildShallowGroups(items, "gemini_generate");
+    const facts = inspectItems(items, "gemini_generate");
+    let reads = 0;
+    for (const fact of facts) {
+      for (const op of fact.ops) {
+        const name = op.name;
+        Object.defineProperty(op, "name", {
+          get() {
+            reads++;
+            return name;
+          },
+        });
+      }
+    }
+    assert.equal(validateToolPairs(facts, groups, "gemini_generate"), true);
+    assert.ok(reads >= 2 * count && reads <= 8 * count, "bounded reads per call and result");
+  });
+
+  it("keeps 20,000 Gemini calls and results in one atomic group", () => {
     const calls = Array.from({ length: 20000 }, (_, i) => ({
       functionCall: { name: `fn_${i}`, args: {} },
     }));
@@ -575,16 +606,13 @@ describe("review round 1: config safe integers, prototype keys, and linear part 
       { role: "model", parts: [{ text: "after" }] },
       { role: "model", parts: [{ text: "tail" }] },
     ];
-    const start = performance.now();
     const p = runPlan("gemini_generate", contents, 3, 1);
-    const elapsedMs = performance.now() - start;
     assert.equal(p.itemCount, 5);
     assert.equal(p.originalGroups, 4);
     assert.equal(p.outcome, "plan");
     assert.equal(p.predictedOmittedGroups, 2);
     assert.equal(p.emittedGroups, 2);
     assert.deepEqual(p.pinEntries, []);
-    assert.ok(elapsedMs < 2500, `pairing 20,000 calls/results took ${elapsedMs.toFixed(1)}ms`);
   });
 
   it("preview POST returns 200 for prototype item types, 400 for unsafe maxGroups, and keeps tool_calls in default messages", async () => {

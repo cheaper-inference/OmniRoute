@@ -112,6 +112,7 @@ import { getVercelAiGatewayUsage } from "./usage/vercelAiGateway.ts";
 import { getXkiroUsage } from "./usage/xkiro.ts";
 import { getZedHostedUsage } from "./usage/zedHosted.ts";
 import { getMuseUsage } from "./usage/museCode.ts";
+import { getOpenadapterUsage } from "./usage/openadapter.ts";
 
 type JsonRecord = Record<string, unknown>;
 type UsageProviderConnection = JsonRecord & {
@@ -343,6 +344,8 @@ export async function getUsageForProvider(
       return await getConolUsage(apiKey || accessToken, providerSpecificData, id || "");
     case "synthetic":
       return await getSyntheticUsage(apiKey, id);
+    case "openadapter":
+      return await getOpenadapterUsage(apiKey, id, providerSpecificData);
     case "syntx":
     case "stx":
       return await getSyntxUsage(apiKey, accessToken, providerSpecificData, id || "");

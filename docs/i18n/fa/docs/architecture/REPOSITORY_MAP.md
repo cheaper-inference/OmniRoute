@@ -36,7 +36,7 @@ OmniRoute/
 └── (root files — see below)
 ```
 
-مسیرهای محلی، تولید شده یا خصوصی (همه نادیده گرفته شده، هرگز متعهد نشده اند، بیشتر توضیح داده نشده اند):
+مسیرهای محلی، تولید شده یا خصوصی (همه نادیده گرفته شده اند، هرگز متعهد نشده اند، بیشتر توضیح داده نشده اند):
 
 ```
 node_modules/            # npm dependencies
@@ -269,7 +269,7 @@ src/
 | `db/migrationRunner/` | دونده مهاجرت                                                                                                             |
 | `db/adapters/`        | آداپتورهای درایور SQLite (better-sqlite3، node:sqlite، bun:sqlite، sql.js)                                               |
 | `db/repositories/`    | پیاده سازی مخزن SQLite (ترکیب ها، ایستگاه های پیش تنظیم زمین بازی، پیکربندی مسیریابی)                                    |
-| `db/<domain>.ts`      | حدود 175 ماژول دامنه (ارائه دهندگان، ترکیبها، apiKeys، تنظیمات، استفاده، ...) — همیشه این ماژولها را مستقیما وارد میکند. |
+| `db/<domain>.ts`      | حدود 213 ماژول دامنه (ارائه دهندگان، ترکیبها، apiKeys، تنظیمات، استفاده، ...) — همیشه این ماژولها را مستقیما وارد میکند. |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 
@@ -491,7 +491,6 @@ scripts/
 | `quality/eslint-suppressions.json`       | سرکوبهای منجمد ESLint توسط `npm run lint` اعمال میشود                                         |
 | `quality/gate-manifest.json`             | مانیفست دروازه توسط `scripts/quality/gate-manifest.mjs` بررسی شد                              |
 | `quality/vitest-exclusions.json`         | موجودی قرنطینه برای `vitest.quarantine.config.ts`                                             |
-| `quality/skill-templates/`               | الگوهای متعارف SKILL.md توسط `scripts/quality/check-skill-contract.mjs` بررسی شده است         |
 | `quality/release-acceptance.schema.json` | طرح شواهد انتشار-پذیرش — ببینید [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)  |
 | `release/`                               | تطبیقهای تغییرات و مانیفست بومی wreq-js، فهرست مجوزها و اعلامیهها                             |
 

@@ -337,7 +337,7 @@ export default function EditConnectionModal({
     ? getWebSessionCredentialHint(t, webSessionCredential, providerDisplayName, true)
     : (vertexCredentialHint ??
       (isLocalSelfHostedProvider
-        ? t("localProviderApiKeyOptionalHint", {
+        ? t("localServerApiKeyOptionalHint", {
             provider: localProviderMetadata?.name || provider || "",
           })
         : apiKeyOptional
@@ -1585,7 +1585,7 @@ export default function EditConnectionModal({
                 placeholder={
                   isAnthropicCompatibleProvider(provider)
                     ? "claude-3-5-sonnet-latest"
-                    : "gpt-4o-mini"
+                    : "gpt-6-luna"
                 }
                 hint={t("compatibleDefaultModelHint")}
                 data-testid="compat-default-model-input"

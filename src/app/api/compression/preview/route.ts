@@ -24,9 +24,10 @@ import { summarizeEncoderCandidates } from "@omniroute/open-sse/services/compres
 import { DEFAULT_MIN_ROWS } from "@omniroute/open-sse/services/compression/engines/headroom/smartcrusher";
 import { HistoryConfigError } from "@omniroute/open-sse/services/historyCompaction/config.ts";
 import { planHistoryCompaction } from "@omniroute/open-sse/services/historyCompaction/planner.ts";
-import type {
-  HistoryPlanPreview,
-  HistoryProtocol,
+import {
+  HISTORY_PROTOCOLS,
+  type HistoryPlanPreview,
+  type HistoryProtocol,
 } from "@omniroute/open-sse/services/historyCompaction/types.ts";
 
 export const PreviewCompressionConfigSchema = compressionPreviewConfigSchema;
@@ -73,12 +74,7 @@ export const PreviewRequestSchema = z.object({
   // supply their native history field (`input` for Responses, `contents` for Gemini).
   historyBudget: z
     .object({
-      protocol: z.enum([
-        "chat_completions",
-        "responses_inline",
-        "claude_messages",
-        "gemini_generate",
-      ]),
+      protocol: z.enum(HISTORY_PROTOCOLS),
       config: z.unknown(),
       body: z.record(z.string(), z.unknown()).optional(),
     })

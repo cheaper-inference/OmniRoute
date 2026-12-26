@@ -808,11 +808,11 @@ test("auto/vision delivers the original image with a warm caption cache", async 
 
 test("auto/vision reads the first turn's image after a text-only model received a caption", async (t) => {
   const model = "auto/vision";
-  const textModel = "mistral/codestral-latest";
+  const textModel = "cerebras/gpt-oss-120b";
   const visionModel = "gpt-6.1-terra";
   const image =
     "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGP8v5SB8XYDQwNDw38GBgAohQUBn9IsNQAAAABJRU5ErkJggg==";
-  const textOnly = await seedConnection("mistral", { apiKey: "mistral-history-test" });
+  const textOnly = await seedConnection("cerebras", { apiKey: "cerebras-history-test" });
   const vision = await seedConnection("codex", {
     authType: "oauth",
     accessToken: "codex-history-test",
@@ -846,8 +846,8 @@ test("auto/vision reads the first turn's image after a text-only model received 
     const serialized = String(init.body);
     const body = JSON.parse(serialized);
     completionBodies.push(serialized);
-    if (endpoint.hostname === "api.mistral.ai") {
-      assert.equal(body.model, "codestral-latest");
+    if (endpoint.hostname === "api.cerebras.ai") {
+      assert.equal(body.model, "gpt-oss-120b");
       return buildOpenAIResponse("The diagram shows a grid.", body.model);
     }
     assert.match(String(url), /\/backend-api\/codex\/responses$/);
@@ -1016,11 +1016,11 @@ test("KEA-10934 auto/best-vision delivers the original image with a warm caption
 
 test("KEA-10934 auto/best-vision reads the first turn's image after a text-only model received a caption", async (t) => {
   const model = "auto/best-vision";
-  const textModel = "mistral/codestral-latest";
+  const textModel = "cerebras/gpt-oss-120b";
   const visionModel = "gpt-6.1-terra";
   const image =
     "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGP8v5SB8XYDQwNDw38GBgAohQUBn9IsNQAAAABJRU5ErkJggg==";
-  const textOnly = await seedConnection("mistral", { apiKey: "mistral-history-test" });
+  const textOnly = await seedConnection("cerebras", { apiKey: "cerebras-history-test" });
   const vision = await seedConnection("codex", {
     authType: "oauth",
     accessToken: "codex-history-test",
@@ -1054,8 +1054,8 @@ test("KEA-10934 auto/best-vision reads the first turn's image after a text-only 
     const serialized = String(init.body);
     const body = JSON.parse(serialized);
     completionBodies.push(serialized);
-    if (endpoint.hostname === "api.mistral.ai") {
-      assert.equal(body.model, "codestral-latest");
+    if (endpoint.hostname === "api.cerebras.ai") {
+      assert.equal(body.model, "gpt-oss-120b");
       return buildOpenAIResponse("The diagram shows a grid.", body.model);
     }
     assert.match(String(url), /\/backend-api\/codex\/responses$/);

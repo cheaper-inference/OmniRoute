@@ -12,7 +12,7 @@ import {
   looksEncrypted,
   migrateLegacyEncryptedString,
 } from "../encryption";
-import { invalidateDbCache } from "../readCache";
+import { invalidateDbCache } from "../cacheInvalidation";
 import { parseProviderSpecificData } from "../webSessionDedup";
 import { mapProviderSpecificDataSecrets } from "./providerSpecificDataSecrets";
 

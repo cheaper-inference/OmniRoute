@@ -5,11 +5,11 @@
  * request: shutdown models are rejected, deprecated models remain callable until
  * their shutdown date, and untracked models pass through unchanged.
  *
- * Dated vendor rows in MODEL_LIFECYCLE_RECORDS (OpenAI, Mistral) stay provider-scoped
- * (a warn-before-shutdown date on `openai` must not leak onto an aggregator that still
- * serves the id). Snapshot `status: "retired"` ids from config/quality/model-lifecycle.json
- * are id-scoped and prefix-stripped (#11625): `openai/gpt-5.2-codex` on openrouter
- * is the same retired vendor id as `gpt-5.2-codex`.
+ * Dated vendor rows in MODEL_LIFECYCLE_RECORDS (OpenAI, Mistral) cover the vendor's own
+ * API only: a date on `openai` must not leak onto an aggregator that still serves the id,
+ * nor onto an `openai` connection pointed at another server. Snapshot `status: "retired"`
+ * ids from config/quality/model-lifecycle.json are id-scoped and prefix-stripped (#11625):
+ * `openai/gpt-5.2-codex` on openrouter is the same retired vendor id as `gpt-5.2-codex`.
  */
 import { readFileSync } from "node:fs";
 
@@ -19,7 +19,16 @@ export const MISTRAL_MODEL_DEPRECATIONS_URL = "https://docs.mistral.ai/getting-s
 export type ModelLifecycleStatus = "untracked" | "deprecated" | "shutdown";
 export type ModelLifecycleAction = "allow" | "warn" | "reject";
 export type ModelLifecycleKind =
-  "audio" | "computer-use" | "deep-research" | "realtime" | "search" | "speech" | "text";
+  | "audio"
+  | "computer-use"
+  | "deep-research"
+  | "image"
+  | "realtime"
+  | "search"
+  | "speech"
+  | "text"
+  | "transcription"
+  | "video";
 
 export type ModelLifecycleReplacement = {
   provider: string;
@@ -34,6 +43,8 @@ export type ModelLifecycleRecord = {
   replacement: ModelLifecycleReplacement | null;
   kind: ModelLifecycleKind;
   source: string;
+  /** Domain of the API the row describes; see `reachesVendorApi`. */
+  vendorDomain: string;
 };
 
 export type ModelLifecycleDecision = {
@@ -68,6 +79,7 @@ function openAiRecord(
       : null,
     kind,
     source: OPENAI_SOURCE,
+    vendorDomain: "openai.com",
   };
 }
 
@@ -90,20 +102,19 @@ function mistralRecord(
     replacement: replacement ? { provider: "mistral", model: replacement } : null,
     kind,
     source: MISTRAL_MODEL_DEPRECATIONS_URL,
+    vendorDomain: "mistral.ai",
   };
 }
 
 /**
- * Unambiguous shutdowns from the official OpenAI deprecations page, verified
- * 2026-07-26. The page lists gpt-4-1106-preview with conflicting shutdown dates,
- * so that model is intentionally omitted until the upstream conflict is resolved.
+ * Shutdowns from the official OpenAI deprecations page, verified 2026-12-24. Where the page
+ * offers two replacements, a row names the one that takes the same kind of request.
  */
 export const MODEL_LIFECYCLE_RECORDS: readonly ModelLifecycleRecord[] = Object.freeze([
   openAiRecord("computer-use-preview-2025-03-11", "2026-07-23", "gpt-5.6-terra", "computer-use"),
   openAiRecord("computer-use-preview", "2026-07-23", "gpt-5.6-terra", "computer-use"),
   openAiRecord("gpt-4o-mini-search-preview-2025-03-11", "2026-07-23", "gpt-5.6-terra", "search"),
   openAiRecord("gpt-4o-search-preview-2025-03-11", "2026-07-23", "gpt-5.6-terra", "search"),
-  openAiRecord("gpt-4o-mini-tts-2025-03-20", "2026-07-23", "gpt-4o-mini-tts-2025-12-15", "speech"),
   openAiRecord("gpt-5-chat-latest", "2026-07-23", "gpt-5.6-sol", "text"),
   openAiRecord("gpt-5-codex", "2026-07-23", "gpt-5.6-sol", "text"),
   openAiRecord("gpt-5.1-chat-latest", "2026-07-23", "gpt-5.6-sol", "text"),
@@ -123,6 +134,106 @@ export const MODEL_LIFECYCLE_RECORDS: readonly ModelLifecycleRecord[] = Object.f
   openAiRecord("gpt-4-0314", "2026-03-26", null, "text"),
   openAiRecord("gpt-4-0125-preview", "2026-03-26", null, "text"),
   openAiRecord("gpt-4-turbo-preview", "2026-03-26", null, "text"),
+  openAiRecord("gpt-4o-realtime-preview-2025-06-03", "2026-05-07", "gpt-realtime-1.5", "realtime"),
+  openAiRecord("gpt-4o-realtime-preview-2024-12-17", "2026-05-07", "gpt-realtime-1.5", "realtime"),
+  openAiRecord("sora-2", "2026-09-24", null, "video"),
+  openAiRecord("sora-2-pro", "2026-09-24", null, "video"),
+  openAiRecord("sora-2-2025-10-06", "2026-09-24", null, "video"),
+  openAiRecord("sora-2-2025-12-08", "2026-09-24", null, "video"),
+  openAiRecord("sora-2-pro-2025-10-06", "2026-09-24", null, "video"),
+  openAiRecord("gpt-3.5-turbo-instruct", "2026-09-28", "gpt-5.6-terra", "text"),
+  openAiRecord("babbage-002", "2026-09-28", "gpt-5.6-terra", "text"),
+  openAiRecord("davinci-002", "2026-09-28", "gpt-5.6-terra", "text"),
+  openAiRecord("gpt-3.5-turbo-1106", "2026-09-28", "gpt-5.6-terra", "text"),
+  openAiRecord("gpt-5.4-cyber", "2026-10-01", null, "text"),
+  openAiRecord("gpt-3.5-turbo", "2026-10-23", "gpt-5.6-terra", "text"),
+  openAiRecord("gpt-4-0613", "2026-10-23", "gpt-5.6-sol", "text"),
+  openAiRecord("gpt-4", "2026-10-23", "gpt-5.6-sol", "text"),
+  openAiRecord("gpt-4-1106-preview", "2026-10-23", "gpt-5.6-sol", "text"),
+  openAiRecord("gpt-4-turbo", "2026-10-23", "gpt-5.6-sol", "text"),
+  openAiRecord("gpt-4-turbo-2024-04-09", "2026-10-23", "gpt-5.6-sol", "text"),
+  openAiRecord("gpt-4.1-nano", "2026-10-23", "gpt-5.6-luna", "text"),
+  openAiRecord("gpt-4.1-nano-2025-04-14", "2026-10-23", "gpt-5.6-luna", "text"),
+  openAiRecord("gpt-4o-2024-05-13", "2026-10-23", "gpt-5.6-sol", "text"),
+  openAiRecord("gpt-image-1", "2026-10-23", "gpt-image-2.5-sunburst", "image"),
+  openAiRecord("o1-2024-12-17", "2026-10-23", "gpt-5.6-sol", "text"),
+  openAiRecord("o1", "2026-10-23", "gpt-5.6-sol", "text"),
+  openAiRecord("o1-pro-2025-03-19", "2026-10-23", "gpt-5.6-sol", "text"),
+  openAiRecord("o1-pro", "2026-10-23", "gpt-5.6-sol", "text"),
+  openAiRecord("o3-mini-2025-01-31", "2026-10-23", "gpt-5.6-sol", "text"),
+  openAiRecord("o3-mini", "2026-10-23", "gpt-5.6-sol", "text"),
+  openAiRecord("o4-mini-2025-04-16", "2026-10-23", "gpt-5.6-terra", "text"),
+  openAiRecord("o4-mini", "2026-10-23", "gpt-5.6-terra", "text"),
+  openAiRecord("gpt-image-1-mini", "2026-12-01", "gpt-image-2.6-sunburst", "image"),
+  openAiRecord("gpt-image-1.5", "2026-12-01", "gpt-image-2.6-sunburst", "image"),
+  openAiRecord("gpt-image-1.5-2025-12-16", "2026-12-01", "gpt-image-2.6-sunburst", "image"),
+  openAiRecord("chatgpt-image-latest", "2026-12-01", "gpt-image-2.6-sunburst", "image"),
+  openAiRecord("gpt-5", "2026-12-11", "gpt-6.2-sol", "text"),
+  openAiRecord("gpt-5-2025-08-07", "2026-12-11", "gpt-6.2-sol", "text"),
+  openAiRecord("gpt-5-mini", "2026-12-11", "gpt-6.1-terra", "text"),
+  openAiRecord("gpt-5-mini-2025-08-07", "2026-12-11", "gpt-6.1-terra", "text"),
+  openAiRecord("gpt-5-nano", "2026-12-11", "gpt-6-luna", "text"),
+  openAiRecord("gpt-5-nano-2025-08-07", "2026-12-11", "gpt-6-luna", "text"),
+  openAiRecord("gpt-5-pro", "2026-12-11", "gpt-6.2-sol", "text"),
+  openAiRecord("gpt-5-pro-2025-10-06", "2026-12-11", "gpt-6.2-sol", "text"),
+  openAiRecord("o3", "2026-12-11", "gpt-6.2-sol", "text"),
+  openAiRecord("o3-2025-04-16", "2026-12-11", "gpt-6.2-sol", "text"),
+  openAiRecord("o3-pro", "2026-12-11", "gpt-6.2-sol", "text"),
+  openAiRecord("o3-pro-2025-06-10", "2026-12-11", "gpt-6.2-sol", "text"),
+  // The page offers gpt-realtime-2.1-mini for these five. It runs on the Realtime API alone, so
+  // nothing from OpenAI takes over /v1/audio/speech.
+  openAiRecord("tts-1", "2027-01-06", null, "speech"),
+  openAiRecord("tts-1-hd", "2027-01-06", null, "speech"),
+  openAiRecord("gpt-4o-mini-tts", "2027-01-06", null, "speech"),
+  openAiRecord("gpt-4o-mini-tts-2025-03-20", "2027-01-06", null, "speech"),
+  openAiRecord("gpt-4o-mini-tts-2025-12-15", "2027-01-06", null, "speech"),
+  openAiRecord("gpt-4o", "2027-01-14", "gpt-6-luna", "text"),
+  openAiRecord("gpt-4o-2024-08-06", "2027-01-14", "gpt-6-luna", "text"),
+  openAiRecord("gpt-4o-2024-11-20", "2027-01-14", "gpt-6-luna", "text"),
+  openAiRecord("gpt-4o-mini", "2027-01-14", "gpt-6-luna", "text"),
+  openAiRecord("gpt-4o-mini-2024-07-18", "2027-01-14", "gpt-6-luna", "text"),
+  openAiRecord("gpt-4.1", "2027-01-14", "gpt-6-luna", "text"),
+  openAiRecord("gpt-4.1-2025-04-14", "2027-01-14", "gpt-6-luna", "text"),
+  openAiRecord("gpt-4.1-mini", "2027-01-14", "gpt-6-luna", "text"),
+  openAiRecord("gpt-4.1-mini-2025-04-14", "2027-01-14", "gpt-6-luna", "text"),
+  openAiRecord("gpt-realtime", "2027-01-20", "gpt-realtime-2.1", "realtime"),
+  openAiRecord("gpt-realtime-2025-08-28", "2027-01-20", "gpt-realtime-2.1", "realtime"),
+  openAiRecord("gpt-audio", "2027-01-20", "gpt-audio-1.5", "audio"),
+  openAiRecord("gpt-audio-2025-08-28", "2027-01-20", "gpt-audio-1.5", "audio"),
+  openAiRecord("gpt-4o-audio", "2027-01-20", "gpt-audio-1.5", "audio"),
+  openAiRecord("gpt-4o-realtime", "2027-01-20", "gpt-realtime-2.1", "realtime"),
+  openAiRecord("gpt-realtime-mini", "2027-01-20", "gpt-realtime-2.1-mini", "realtime"),
+  openAiRecord("gpt-realtime-mini-2025-12-15", "2027-01-20", "gpt-realtime-2.1-mini", "realtime"),
+  openAiRecord("gpt-audio-mini", "2027-01-20", "gpt-audio-1.5", "audio"),
+  openAiRecord("gpt-audio-mini-2025-12-15", "2027-01-20", "gpt-audio-1.5", "audio"),
+  openAiRecord("gpt-4o-mini-realtime", "2027-01-20", "gpt-realtime-2.1-mini", "realtime"),
+  openAiRecord("gpt-4o-mini-audio", "2027-01-20", "gpt-audio-1.5", "audio"),
+  openAiRecord(
+    "gpt-4o-mini-transcribe-2025-03-20",
+    "2027-01-20",
+    "gpt-4o-mini-transcribe-2025-12-15",
+    "transcription"
+  ),
+  openAiRecord("gpt-5.5-cyber-preview", "2027-02-01", null, "text"),
+  openAiRecord("gpt-image-2", "2027-02-10", "gpt-image-2.6-sunburst", "image"),
+  openAiRecord("gpt-image-2-2026-04-21", "2027-02-10", "gpt-image-2.6-sunburst", "image"),
+  openAiRecord("whisper-1", "2027-02-26", "gpt-transcribe", "transcription"),
+  openAiRecord("gpt-4o-transcribe", "2027-02-26", "gpt-transcribe", "transcription"),
+  openAiRecord("gpt-4o-mini-transcribe", "2027-02-26", "gpt-transcribe", "transcription"),
+  openAiRecord(
+    "gpt-4o-mini-transcribe-2025-12-15",
+    "2027-02-26",
+    "gpt-transcribe",
+    "transcription"
+  ),
+  openAiRecord("gpt-4o-transcribe-diarize", "2027-02-26", "gpt-transcribe", "transcription"),
+  openAiRecord("gpt-5.3-codex", "2027-04-01", "gpt-6.2-sol", "text"),
+  openAiRecord("gpt-5.4-nano", "2027-04-01", "gpt-6-luna", "text"),
+  openAiRecord("gpt-5.4-nano-2026-03-17", "2027-04-01", "gpt-6-luna", "text"),
+  openAiRecord("gpt-5.1", "2027-04-01", "gpt-6.2-sol", "text"),
+  openAiRecord("gpt-5.1-2025-11-13", "2027-04-01", "gpt-6.2-sol", "text"),
+  openAiRecord("gpt-realtime-2", "2027-06-01", "gpt-realtime-2.1", "realtime"),
+  openAiRecord("gpt-live-1", "2027-06-01", "gpt-live-1.1", "realtime"),
   // #21894: Mistral retires Codestral 25.08 (codestral-2508, alias codestral-latest) on
   // 2026-12-31 with no replacement ("Deprecated & retired models" table, verified
   // 2026-12-01). Requests warn until then and are rejected with 410 from that date.
@@ -152,6 +263,17 @@ for (const record of MODEL_LIFECYCLE_RECORDS) {
   }
   if (record.replacement) Object.freeze(record.replacement);
   RECORDS_BY_KEY.set(key, Object.freeze(record));
+}
+
+let testClock: (() => number) | null = null;
+
+/** Only the test suite sets this; see tests/_setup/modelLifecycleClock.ts. */
+export function __setModelLifecycleClockForTests(clock: (() => number) | null): void {
+  testClock = clock;
+}
+
+function lifecycleNow(): number {
+  return testClock ? testClock() : Date.now();
 }
 
 function toTimestamp(asOf: Date | number | string): number {
@@ -228,14 +350,31 @@ export function rejectRetiredAutoComboCandidates<T extends { model: string }>(
   return candidates.filter((candidate) => !isVendorRetiredId(candidate.model));
 }
 
+/**
+ * A connection can send its provider to another server with `providerSpecificData.baseUrl`
+ * (#6147). The vendor's dates say nothing about what that server keeps.
+ */
+function reachesVendorApi(baseUrl: unknown, vendorDomain: string): boolean {
+  if (typeof baseUrl !== "string" || !baseUrl.trim()) return true;
+  try {
+    const { hostname } = new URL(baseUrl);
+    return hostname === vendorDomain || hostname.endsWith(`.${vendorDomain}`);
+  } catch {
+    return false;
+  }
+}
+
+/** `baseUrl` is the connection's own `providerSpecificData.baseUrl`, when it has one. */
 export function getModelLifecycleDecision(
   provider: string | null | undefined,
   model: string | null | undefined,
-  asOf: Date | number | string = Date.now()
+  asOf: Date | number | string = lifecycleNow(),
+  baseUrl?: unknown
 ): ModelLifecycleDecision {
   const normalizedProvider = typeof provider === "string" ? provider.trim().toLowerCase() : "";
   const normalizedModel = typeof model === "string" ? model.trim() : "";
-  const record = RECORDS_BY_KEY.get(lifecycleKey(normalizedProvider, normalizedModel));
+  const dated = RECORDS_BY_KEY.get(lifecycleKey(normalizedProvider, normalizedModel));
+  const record = dated && reachesVendorApi(baseUrl, dated.vendorDomain) ? dated : null;
 
   if (!record) {
     if (isVendorRetiredId(normalizedModel)) {
@@ -294,42 +433,37 @@ export function formatModelLifecycleMessage(decision: ModelLifecycleDecision): s
   return `Model "${modelRef}" is deprecated and is scheduled to shut down on ${decision.shutdownAt}.${replacement}`;
 }
 
+export type ModelSelectionOptions = {
+  asOf?: Date | number | string;
+  /**
+   * Off for automatic picks, which should not settle on a model about to leave. On for every
+   * catalog: the model answers until its shutdown date, and routing refuses an id that the
+   * synced catalog lacks.
+   */
+  includeDeprecated?: boolean;
+  includeShutdown?: boolean;
+  baseUrl?: unknown;
+};
+
 export function filterSelectableModels<T extends { id: string }>(
   provider: string,
   models: readonly T[],
-  {
-    asOf = Date.now(),
-    includeDeprecated = false,
-    includeShutdown = false,
-  }: {
-    asOf?: Date | number | string;
-    includeDeprecated?: boolean;
-    includeShutdown?: boolean;
-  } = {}
+  { asOf = lifecycleNow(), ...options }: ModelSelectionOptions = {}
 ): T[] {
-  return models.filter((model) =>
-    isModelSelectable(provider, model.id, {
-      asOf,
-      includeDeprecated,
-      includeShutdown,
-    })
-  );
+  return models.filter((model) => isModelSelectable(provider, model.id, { asOf, ...options }));
 }
 
 export function isModelSelectable(
   provider: string,
   model: string,
   {
-    asOf = Date.now(),
+    asOf = lifecycleNow(),
     includeDeprecated = false,
     includeShutdown = false,
-  }: {
-    asOf?: Date | number | string;
-    includeDeprecated?: boolean;
-    includeShutdown?: boolean;
-  } = {}
+    baseUrl,
+  }: ModelSelectionOptions = {}
 ): boolean {
-  const decision = getModelLifecycleDecision(provider, model, asOf);
+  const decision = getModelLifecycleDecision(provider, model, asOf, baseUrl);
   if (decision.status === "deprecated") return includeDeprecated;
   if (decision.status === "shutdown") return includeShutdown;
   return true;

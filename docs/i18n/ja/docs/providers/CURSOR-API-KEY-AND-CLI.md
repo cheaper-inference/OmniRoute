@@ -75,37 +75,35 @@ Cursor executor はライブカタログとの完全一致を維持します。�
 または Vertex ルートの effort 正規化を変更するものではありません。利用可否は、選択した Cursor アカウントの
 カタログとエンタイトルメントに引き続き依存します。
 
-## Cursor CLI パススルー
+## トークンの使用状況とキャッシュされたトークン
 
-ルート: `src/app/api/cursor-cli/[...path]/route.ts` →
-`open-sse/handlers/cursorCliProxy.ts`。プレフィックス `/api/cursor-cli/` は、
-ハンドラーが独自に認証を実施するため、`src/shared/constants/publicApiRoutes.ts` に
-登録されています。
+Cursor 、ターンを終了する`turn_ended`更新でのみ正確なトークン数、キャッシュ読み取りおよびキャッシュ書き込みを報告し、その更新は実行全体を合計します。 `tool_calls`で一時停止し、同じストリームで再開するセグメントにはそのような更新がないため、 OmniRouteその使用量を推定します。 `usage.estimated`は`true`、プロンプトはリクエストからカウントされ、 `prompt_tokens_details.cached_tokens`は前のセグメントのプロンプトであり、このセグメントのプロンプトで上限が定められています (最初のセグメントはキャッシュされたトークンを報告しません)。再開されたターンの最後のセグメントも同様に推定されます。つまり、 Cursorの実行合計を無視し、独自のプロンプト ( `open-sse/executors/cursor.ts`の`buildCursorUsage` ) を報告します。実行合計から以前のセグメントが報告したものを差し引いたものは、そのセグメントのプロンプトのサイズではなく請求の残りであり、クライアントは`prompt_tokens`からコンテキストのサイズを決定します。 `estimated: true`を含むセグメント上の`cached_tokens` 、 Cursor自身の数値としてではなく推定値として扱います。
 
-| パス                                                                                                                            | CLI から想定される認証       | OmniRoute の処理                                                                                                                                                                 |
-| ------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST /auth/exchange_user_api_key`                                                                                              | `Bearer <OmniRoute APIキー>` | キーを検証し、1時間有効な HS256 JWT（`JWT_SECRET` で署名）を発行して返します                                                                                                     |
-| その他すべてのパス（`/aiserver.v1.*`、`/agent.v1.AgentService/RunSSE`、`/aiserver.v1.BidiService/BidiAppend`、`/v1/traces`、…） | `Bearer <そのJWT>`           | 発行者、オーディエンス、有効期限を検証し、アクティブな `cursor-api` 接続を選択して、Authorization ヘッダーを交換済みの Cursor トークンに置き換え、応答をストリーミングで返します |
+## Cursor CLIパススルー
 
-CLI は受け取ったトークンから `exp` をデコードするため、不透明な
-トークンを渡すと、ほぼすべてのリクエストの前に再交換が行われます。発行された JWT により、
-これを回避できます。OmniRoute から 401 が返されると、CLI は再度交換します。
+ルート: `src/app/api/cursor-cli/[...path]/route.ts` → `open-sse/handlers/cursorCliProxy.ts`。ハンドラーが独自の認証を強制するため、プレフィックス`/api/cursor-cli/`が`src/shared/constants/publicApiRoutes.ts`に登録されます。
 
-### セットアップ
+| パス                                                                                                                          | CLIから期待される認証        | OmniRoute行うこと                                                                                                                                               |
+| ----------------------------------------------------------------------------------------------------------------------------- | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /auth/exchange_user_api_key`                                                                                            | `Bearer <OmniRoute API key>` | キーを検証し、1h HS256 JWT ( `JWT_SECRET`で署名) を作成して返します。                                                                                           |
+| 1 つおきのパス (`/aiserver.v1.*`、 `/agent.v1.AgentService/RunSSE`、 `/aiserver.v1.BidiService/BidiAppend`、 `/v1/traces`、…) | `Bearer <that JWT>`          | issuer/audience/expiryを検証し、アクティブな`cursor-api`接続を選択し、交換されたCursorトークンの Authorization ヘッダーを交換し、応答をストリームバックします。 |
 
-1. OmniRoute API キー（ダッシュボード → API キー）と `cursor-api`
-   接続を作成します。
-2. エージェントストリームで HTTP/1.1 を使用するよう CLI を設定します。
-   `~/.cursor/cli-config.json` で次のように設定します。
+`/aiserver.v1.*`、 `/agent.v1.*`および`/v1/traces`のみが転送されます。他のパスは 404 で応答し、 Cursorに送信されることはありません。接続は、 OmniRoute APIキーが使用できる`cursor-api`接続 (チャットの場合は`allowedConnections`リスト) から選択されます。そのリストのないキーは、それらのいずれかを使用できます。
+
+CLI 、受信したトークンから`exp`をデコードするため、不透明なトークンを渡すと、ほぼすべてのリクエストの前に再交換が行われます。鋳造されたJWTはそれを回避します。 OmniRouteからの 401 により、再びCLI交換が行われます。
+
+### 設定
+
+1. OmniRoute APIキー (ダッシュボード→ APIキー) と`cursor-api`接続を作成します。
+2. エージェント ストリームにHTTP/1.1を使用するようにCLIに指示します。 `~/.cursor/cli-config.json`で:
 
    ```json
    { "network": { "useHttp1ForAgent": true } }
    ```
 
-   この設定がない場合、CLI は個別に設定されたエージェントホストへのエージェントターンを
-   HTTP/2 で開始し、コントロールプレーン RPC のみがこのエンドポイントを経由します。
+   これを行わないと、 CLIエージェントを開き、 HTTP/2個別に構成されたエージェント ホストに引き継ぎ、コントロール プレーンRPCsのみがエンドポイントを通過します。
 
-3. OmniRoute に対して CLI を実行します。
+3. OmniRouteに対してCLI実行します。
 
    ```bash
    export CURSOR_API_ENDPOINT=http://localhost:20128/api/cursor-cli
@@ -113,19 +111,19 @@ CLI は受け取ったトークンから `exp` をデコードするため、不
    agent -p --trust "Reply with exactly OK"
    ```
 
-各ホップは、プロバイダー `cursor-api`、リクエストタイプ `cursor-cli`、
-パス `/api/cursor-cli/<rpc>` としてログに記録され、OmniRoute API キーと、
-リクエストを処理した接続に紐付けられます。
+すべてのホップは、プロバイダー`cursor-api`、リクエスト タイプ`cursor-cli`、パス`/api/cursor-cli/<rpc>`としてログに記録され、 OmniRoute APIキーとそれにサービスを提供した接続に起因します。
 
-### 失敗モード
+### 故障モード
 
-| 状況                                             | CLI への応答                                          |
-| ------------------------------------------------ | ----------------------------------------------------- |
-| 不明な OmniRoute キーかつ `REQUIRE_API_KEY=true` | 交換時に 401 `unauthenticated`                        |
-| `REQUIRE_API_KEY=false`                          | 匿名セッション（`/v1/*` の動作と同様）                |
-| 期限切れ / 外部発行 / 改ざんされたセッション JWT | 401、CLI が再交換                                     |
-| 交換後に OmniRoute API キーが失効                | 次の RPC で 401                                       |
-| アクティブな `cursor-api` 接続がない             | 503 `unavailable`                                     |
-| Cursor が接続のキーを拒否                        | 401 `unauthenticated`、キャッシュ済みセッションを破棄 |
-| アップストリームに到達不能                       | 502 `unavailable`（サニタイズされたメッセージ）       |
-| `JWT_SECRET` が未設定                            | 交換時に 503                                          |
+| 状況                                        | CLIへの返答                                                           |
+| ------------------------------------------- | --------------------------------------------------------------------- |
+| 不明なOmniRouteキーと`REQUIRE_API_KEY=true` | 401 `unauthenticated`交換                                             |
+| `REQUIRE_API_KEY=false`                     | 匿名セッション ( `/v1/*`動作をミラーリング)                           |
+| 期限切れ/外部/改ざんされたセッションJWT     | 401、 CLI再交換                                                       |
+| OmniRoute APIキーは交換後に取り消されました | 次のRPCの401                                                          |
+| アクティブな`cursor-api`接続がありません    | 503 `unavailable`                                                     |
+| キーは他の接続のみに許可されます            | 403 `permission_denied`                                               |
+| 転送されたプレフィックスの外側のパス        | 404 `unimplemented`                                                   |
+| Cursor接続のキーを拒否します                | 401 `unauthenticated`、キャッシュされたセッションがドロップされました |
+| 上流に到達不能                              | 502 `unavailable` (サニタイズされたメッセージ)                        |
+| `JWT_SECRET`設定を解除する                  | 交換の503                                                             |

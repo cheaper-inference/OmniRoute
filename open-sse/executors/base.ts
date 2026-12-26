@@ -80,6 +80,7 @@ import {
 } from "../services/provider.ts";
 import { usesCcWireImage } from "../services/ccWireImageBuiltins.ts";
 import { getForcedReasoningEffort } from "../utils/reasoningRuleContext.ts";
+import { acceptsReasoningOnlyTurns } from "../utils/reasoningOnlyTurn.ts";
 import {
   runWithOnPersist,
   getRefreshLeadMs,
@@ -371,6 +372,8 @@ export type ExecutorExecuteResult =
       headers?: Record<string, string>;
       transformedBody?: unknown;
       transport?: string;
+      /** Internal slot selected on the credentials used to build the sending headers. */
+      selectedApiKeySlot?: string;
       /** Wire model id actually sent upstream (from the serialized body). */
       model?: unknown;
       /**
@@ -1002,6 +1005,7 @@ export class BaseExecutor {
         undefined,
         body
       );
+      const selectedApiKeySlot = requestCredentials?.providerSpecificData?.selectedKeyId;
       const sanitizeAnthropicApiKeyIdentity = isOfficialAnthropicApiKeyRequest(
         this.provider,
         url,
@@ -1575,7 +1579,9 @@ export class BaseExecutor {
             tb.input = stripTrailingAssistantInputForProvider(tb.input, this.provider);
           }
           if (Array.isArray(tb?.messages)) {
-            const fixed = fixToolPairs(tb.messages as Record<string, unknown>[]);
+            const fixed = fixToolPairs(tb.messages as Record<string, unknown>[], {
+              keepReasoningOnlyTurns: acceptsReasoningOnlyTurns(this.provider),
+            });
             // fixToolAdjacency enforces Claude's strict adjacency rule
             // (tool_result must be in immediately next message).
             // Only apply for Claude/Claude-compatible — OpenAI allows results
@@ -1763,8 +1769,6 @@ export class BaseExecutor {
           headers: finalHeaders,
           body: bodyString,
           ...(nonReplayableRequest ? { [PROXY_FETCH_NO_REPLAY]: true } : {}),
-          // A followed 307/308 would re-send the chat body, even to an http:// target.
-          ...(this.provider === "infomaniak" ? { redirect: "error" as const } : {}),
         };
 
         // OpenRouter `:free`-variant local window (#6842): record every dispatch
@@ -2147,6 +2151,7 @@ export class BaseExecutor {
           url,
           headers: finalHeaders,
           transformedBody: serializedBody,
+          ...(typeof selectedApiKeySlot === "string" ? { selectedApiKeySlot } : {}),
           model: (serializedBody as Record<string, unknown> | null)?.model,
         };
       } catch (error) {

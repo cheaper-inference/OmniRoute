@@ -1,1 +1,0 @@
-- **feat(compression):** add counterfactual group-budget planner for the history compaction design and an optional `historyBudget` preview on `/api/compression/preview` that reports the proposed group window, pin signature and budget-413 predictions without changing outbound requests

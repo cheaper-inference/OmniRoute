@@ -269,7 +269,7 @@ Modul tingkat atas yang perlu diketahui:
 | `db/migrationRunner/` | Pelari migrasi                                                                                                       |
 | `db/adapters/`        | adaptor driver SQLite (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                              |
 | `db/repositories/`    | implementasi repositori SQLite (kombo, preset taman bermain, konfigurasi perutean)                                   |
-| `db/<domain>.ts`      | Sekitar 175 modul domain (penyedia, kombo, apiKeys, pengaturan, penggunaan,…) — selalu mengimpornya secara langsung  |
+| `db/<domain>.ts`      | Sekitar 213 modul domain (penyedia, kombo, apiKeys, pengaturan, penggunaan,…) — selalu mengimpornya secara langsung  |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 
@@ -491,7 +491,6 @@ Inventaris dan kebijakan gerbang: [QUALITY_GATES.md](QUALITY_GATES.md).
 | `quality/eslint-suppressions.json`       | Penindasan ESLint beku diterapkan oleh `npm run lint`                                                                                         |
 | `quality/gate-manifest.json`             | Manifes gerbang diperiksa oleh `scripts/quality/gate-manifest.mjs`                                                                            |
 | `quality/vitest-exclusions.json`         | Inventaris karantina untuk `vitest.quarantine.config.ts`                                                                                      |
-| `quality/skill-templates/`               | Templat SKILL.md kanonik diperiksa oleh `scripts/quality/check-skill-contract.mjs`                                                            |
 | `quality/release-acceptance.schema.json` | Skema bukti penerimaan rilis — lihat [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                                             |
 | `release/`                               | Rekonsiliasi changelog dan manifes asli wreq-js, inventaris lisensi, dan pemberitahuan                                                        |
 

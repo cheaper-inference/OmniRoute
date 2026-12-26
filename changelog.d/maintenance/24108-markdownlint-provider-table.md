@@ -1,0 +1,1 @@
+- **docs:** the generated provider table names each website instead of repeating "link", turns bare addresses into links and no longer shows cookie names such as `__Secure-…` in bold. `npm run lint:md` skips the generated changelog and two rules that do not fit how the docs are written.

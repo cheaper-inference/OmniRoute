@@ -188,7 +188,7 @@ export function useModelImportHandlers({
           ...prev,
           phase: "error",
           status: t("failedFetchModels"),
-          error: data.error || t("failedImportModels"),
+          error: extractApiErrorMessage(data, t("failedImportModels")),
         }));
         return;
       }

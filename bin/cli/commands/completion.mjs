@@ -48,7 +48,8 @@ async function refreshCache(opts = {}) {
     }
     if (pr.status === "fulfilled" && pr.value.ok) {
       const j = await pr.value.json();
-      providers = (j.providers || j.items || []).map((p) => p.id || p.name).filter(Boolean);
+      // One entry per account; the commands that complete from this list take a provider id.
+      providers = [...new Set((j.connections || []).map((c) => c.provider).filter(Boolean))];
     }
   } catch (err) {
     if (process.env.OMNIROUTE_DEBUG_COMPLETION) {
@@ -168,7 +169,7 @@ _omniroute() {
           esac ;;
         providers|keys)
           case $words[2] in
-            add|remove|test)
+            add|remove)
               local -a providers
               providers=($(_omniroute_get_cache providers))
               _describe 'provider' providers ;;

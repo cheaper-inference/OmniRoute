@@ -45,8 +45,20 @@ interface ReferenceResolution {
   edges: ReferenceEdge[];
 }
 
+function indexReferenceTargets(facts: ReturnType<typeof inspectItems>) {
+  const targetCounts = new Map<string, number>();
+  const targetItemIndex = new Map<string, number>();
+  for (let index = 0; index < facts.length; index += 1) {
+    for (const id of facts[index].ownItemIds) {
+      targetCounts.set(id, (targetCounts.get(id) ?? 0) + 1);
+      targetItemIndex.set(id, index);
+    }
+  }
+  return { targetCounts, targetItemIndex };
+}
+
 function resolveReferences(
-  items: readonly unknown[],
+  facts: ReturnType<typeof inspectItems>,
   protocol: HistoryProtocol,
   body: Record<string, unknown>,
   groups: ShallowGroup[]
@@ -59,20 +71,12 @@ function resolveReferences(
     };
   }
 
-  const itemGroup = new Array<number>(items.length).fill(0);
+  const itemGroup = new Array<number>(facts.length).fill(0);
   for (const group of groups) {
     for (const itemIndex of group.itemIndices) itemGroup[itemIndex] = group.index;
   }
 
-  const facts = inspectItems(items, protocol);
-  const targetCounts = new Map<string, number>();
-  const targetItemIndex = new Map<string, number>();
-  for (let index = 0; index < facts.length; index += 1) {
-    for (const id of facts[index].ownItemIds) {
-      targetCounts.set(id, (targetCounts.get(id) ?? 0) + 1);
-      targetItemIndex.set(id, index);
-    }
-  }
+  const { targetCounts, targetItemIndex } = indexReferenceTargets(facts);
 
   const seenRefIds = new Set<string>();
   const edges: ReferenceEdge[] = [];
@@ -124,7 +128,7 @@ export function deepScanGroups(input: {
   const facts = inspectItems(items, protocol);
   if (!validateToolPairs(facts, groups, protocol)) return invalidInput();
 
-  const refs = resolveReferences(items, protocol, body, groups);
+  const refs = resolveReferences(facts, protocol, body, groups);
   if (refs.invalid) return invalidInput();
   if (refs.unresolvedProviderOwned) {
     return fail("unsupported", 422, "history_compaction_unsupported");

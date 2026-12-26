@@ -124,47 +124,46 @@ Sau prin panoul de control: **Setări → Tuneluri → Cloudflare**.
 
 ## 2. ngrok
 
-`src/lib/ngrokTunnel.ts` utilizează **SDK-ul `@ngrok/ngrok`** (în cadrul procesului, fără subproces CLI). Modulul nativ este importat la cerere, la prima pornire, astfel încât platformele fără fișiere binare precompilate să nu provoace blocarea aplicației la inițializare.
+`src/lib/ngrokTunnel.ts` folosește**`@ngrok/ngrok` SDK** (în proces, fără subproces CLI ). Modulul nativ este importat leneș la prima pornire, astfel încât platformele fără binare prefabricate să nu rupă aplicația la pornire.
 
 ### Cerințe preliminare
 
-1. Înregistrați-vă la <https://ngrok.com>.
-2. Copiați-vă authtoken-ul din panoul de control ngrok.
-3. Furnizați-l prin una dintre următoarele metode:
+1. Înscrieți-vă la <https://ngrok.com>.
+2. Copiați codul de autorizare din tabloul de bord ngrok.
+3. Furnizați-l fie prin:
    - `.env`: `NGROK_AUTHTOKEN=<token>`, sau
-   - Panoul de control: **Settings → Tunnels → ngrok**, sau
-   - Corpul cererii REST (pentru o singură utilizare): `{"action":"enable","authToken":"<token>"}`.
+   - Bord:** Setări → Tuneluri → ngrok** , sau
+   - REST body (one-shot): `{"action":"enable","authToken":"<token>"}`, acceptat numai de la această mașină sau rețeaua locală a acesteia (loopback sau privat LAN, niciodată printr-un proxy invers). Un tablou de bord la distanță activează tunelul cu `NGROK_AUTHTOKEN` ul serverului.
 
-Dacă nu este configurată niciuna dintre acestea, starea returnează `phase: "needs_auth"`.
+Dacă niciunul nu este configurat, starea returnează `phase: "needs_auth"`.
 
-### Activarea / dezactivarea prin REST
+### Activați/dezactivați prin REST
 
 ```bash
-# Activare (utilizează NGROK_AUTHTOKEN din mediul de execuție)
+# Enable (uses NGROK_AUTHTOKEN from env)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"enable"}'
 
-# Activare cu token inclus direct
+# Enable with inline token (this machine or its LAN only; a remote caller gets 403)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"enable","authToken":"2abc..."}'
 
-# Stare
+# Status
 curl http://localhost:20128/api/tunnels/ngrok \
   -H "Cookie: auth_token=..."
 
-# Dezactivare
+# Disable
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"disable"}'
 ```
 
-Răspunsul include `publicUrl` atribuit (de exemplu,
-`https://abcd-1234.ngrok-free.app`). Domeniile personalizate, regiunile și regulile de politică trebuie configurate în panoul de control ngrok — OmniRoute transmite către SDK doar URL-ul țintei locale.
+Răspunsul include `publicUrl` alocat (de ex. `https://abcd-1234.ngrok-free.app`). Domeniile, regiunile și regulile de politică personalizate trebuie configurate în tabloul de bord ngrok — OmniRoute însuși redirecționează numai URL țintă local către SDK.
 
 ## 3. Tailscale Funnel
 
@@ -215,24 +214,25 @@ Dacă Funnel nu este activat în consola de administrare, răspunsul include `fu
 | --------------- | ------------------------------------------------- |
 | `TAILSCALE_BIN` | Suprascrie calea către fișierul binar `tailscale` |
 
-## Rezumatul endpointurilor
+## Rezumatul punctului final
 
-| Endpoint                              | Metodă | Corp                                | Autentificare |
-| ------------------------------------- | ------ | ----------------------------------- | ------------- |
-| `/api/tunnels/cloudflared`            | `GET`  | —                                   | management    |
-| `/api/tunnels/cloudflared`            | `POST` | `{action: "enable" \| "disable"}`   | management    |
-| `/api/tunnels/ngrok`                  | `GET`  | —                                   | management    |
-| `/api/tunnels/ngrok`                  | `POST` | `{action, authToken?}`              | management    |
-| `/api/tunnels/tailscale`              | `GET`  | —                                   | management    |
-| `/api/tunnels/tailscale/check`        | `GET`  | —                                   | management    |
-| `/api/tunnels/tailscale/install`      | `POST` | `{sudoPassword?}` (SSE)             | management    |
-| `/api/tunnels/tailscale/start-daemon` | `POST` | `{sudoPassword?}`                   | management    |
-| `/api/tunnels/tailscale/login`        | `POST` | `{hostname?}`                       | management    |
-| `/api/tunnels/tailscale/enable`       | `POST` | `{sudoPassword?, hostname?, port?}` | management    |
-| `/api/tunnels/tailscale/disable`      | `POST` | `{sudoPassword?}`                   | management    |
+| Punct final                           | Metodă | Corp                                | Auth       |
+| ------------------------------------- | ------ | ----------------------------------- | ---------- |
+| `/api/tunnels/cloudflared`            | `GET`  | —                                   | management |
+| `/api/tunnels/cloudflared`            | `POST` | `{action: "enable" \| "disable"}`   | management |
+| `/api/tunnels/ngrok`                  | `GET`  | —                                   | management |
+| `/api/tunnels/ngrok`                  | `POST` | `{action, authToken?}`              | management |
+| `/api/tunnels/tailscale`              | `GET`  | —                                   | management |
+| `/api/tunnels/tailscale/check`        | `GET`  | —                                   | management |
+| `/api/tunnels/tailscale/install`      | `POST` | `{sudoPassword?}` (SSE)             | management |
+| `/api/tunnels/tailscale/start-daemon` | `POST` | `{sudoPassword?}`                   | management |
+| `/api/tunnels/tailscale/login`        | `POST` | `{hostname?}`                       | management |
+| `/api/tunnels/tailscale/enable`       | `POST` | `{sudoPassword?, hostname?, port?}` | management |
+| `/api/tunnels/tailscale/disable`      | `POST` | `{sudoPassword?}`                   | management |
 
-Nu există un endpoint central `/api/settings/tunnels` — fiecare backend este
-independent.
+Nu există un punct final central `/api/settings/tunnels` — fiecare backend este independent.
+
+ngrok `POST` acceptă un `authToken` în corp numai din loopback sau LAN privat; un apelant de la distanță primește `403` și activează tunelul cu `NGROK_AUTHTOKEN` al serverului.
 
 ## Considerații privind callbackurile OAuth
 
@@ -272,35 +272,27 @@ simultană a mai multor backenduri; OmniRoute va urmări fiecare backend
 
 ## Depanare
 
-### „Fișierul binar cloudflared nu a fost găsit”
+### „binarul cloudflared nu a fost găsit”
 
-OmniRoute încearcă instalarea automată la prima utilizare. Dacă instalarea este blocată
-(rețea restricționată, fără acces la GitHub), descărcați manual `cloudflared` de la
-<https://github.com/cloudflare/cloudflared/releases> și setați
+OmniRoute încearcă să se instaleze automat la prima utilizare. Dacă instalarea este blocată (rețea restricționată, fără acces GitHub ), descărcați manual `cloudflared` de la
+<https://github.com/cloudflare/cloudflared/releases> și set
 `CLOUDFLARED_BIN=/path/to/cloudflared`.
 
-### „ngrok: este necesar un authtoken”
+### „ngrok: este necesar un token de autorizare”
 
-`phase: "needs_auth"` înseamnă că nu a fost găsit niciun authtoken. Setați `NGROK_AUTHTOKEN` în
-`.env`, configurați-l prin intermediul tabloului de bord sau transmiteți `authToken` în corpul
-cererii POST de activare.
+`phase: "needs_auth"` înseamnă că nu a fost găsit niciun simbol de autorizare. Setați `NGROK_AUTHTOKEN` în `.env`, configurați-l prin tabloul de bord sau, de pe această mașină sau din rețeaua sa locală, treceți `authToken` în corpul de activare POST.
 
-### „tailscale: funnel nu este activat”
+### „tailscale: canalul nu este activat”
 
-Atunci când răspunsul de activare include `funnelNotEnabled: true`, Funnel este dezactivat
-pentru tailnetul dvs. Deschideți valoarea `enableUrl` returnată (sau pagina funcției din consola de administrare)
-și activați Funnel.
+Când răspunsul de activare include `funnelNotEnabled: true`, Canalul este dezactivat pentru rețeaua ta de acces. Deschideți `enableUrl` returnat (sau pagina cu caracteristicile consolei de administrare) și activați Funnel.
 
-### Modificările URL-ului tunelului întrerup OAuth
+### Tunelul URL modificări break OAuth
 
-Utilizați ngrok cu un domeniu rezervat sau Tailscale Funnel (ambele sunt stabile pentru fiecare nod).
-Tunelurile Cloudflare Quick Tunnel sunt efemere prin proiectare și nu sunt recomandate pentru
-callbackuri OAuth de lungă durată.
+Utilizați ngrok cu un domeniu rezervat sau Tailscale Funnel (ambele stabile pe nod). Tunelele rapide Cloudflare sunt efemere prin design și nu sunt recomandate pentru apelurile OAuth de lungă durată.
 
 ### Permisiune refuzată pe Linux/macOS pentru Tailscale
 
-`tailscaled` necesită privilegii root. Furnizați `sudoPassword` endpointului POST relevant
-sau porniți dvs. daemonul (`sudo systemctl start tailscaled`).
+`tailscaled` are nevoie de root. Furnizați `sudoPassword` la punctul final POST relevant sau rulați singur demonul (`sudo systemctl start tailscaled`).
 
 ## Vezi și
 

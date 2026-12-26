@@ -4,9 +4,9 @@
 
 ---
 
-> Marşrutlaşdırma, keş, sıxılma, yaddaş, bacarıqlar, proksi, hovuz, Radar və kontekst mənbəyi əməliyyatları üzrə 110 alətə malik Model Context Protocol serveri.
+> Marşrutlaşdırma, keş, sıxılma, yaddaş, bacarıqlar, proksi, hovuz, Radar və kontekst mənbəyi əməliyyatları üzrə 129 alətə malik Model Context Protocol serveri.
 >
-> Həqiqətin əsas mənbəyi: `open-sse/mcp-server/server.ts` faylı `countUniqueMcpTools()` ilə **110 unikal alət** hesablayır: 45 kanonik tərif (altı CCR həyat dövrü aləti, agent bacarıqları üçlüyü, `omniroute_radar_catalog` və `omniroute_x_search` daxil olmaqla), üstəgəl yaddaş (3), bacarıqlar (4), GitHub bacarıqları (3), hovuz (6), oyunlaşdırma (8), plaginlər (8), Notion (6), Obsidian (22), lokal korpus (3) və yalnız RTK-yə aid iki sıxılma aləti.
+> Həqiqət mənbəyi: `open-sse/mcp-server/server.ts` fərqli alət adlarını `countUniqueMcpTools()` ilə hesablayır. O, yaddaş, bacarıq, agent bacarıqları, GitHub bacarıqları, hovuz, oyunlaşdırma, plagin, Notion, Obsidian, yerli korpus, sıxılma və Rosebud modulları ilə `schemas/tools.ts` -də kanonik təriflərə qoşulur. Birdən çox modulda müəyyən edilmiş alət bir dəfə sayılır. Cari nömrə üçün mənbə yoxlamasından `npm run facts -- --key=code.mcpTools` işlədin.
 
 ## Quraşdırma
 
@@ -50,6 +50,8 @@ MCP serveri eyni `createMcpServer()` fabriki tərəfindən dəstəklənən üç 
 Aktiv HTTP nəqli (`sse` və ya `streamable-http`) `mcpTransport` parametri ilə seçilir. Nəqliyyatların dəyişdirilməsi digər nəqliyyatda mövcud seansları bağlayır.
 
 ### Uzaqdan giriş (əhatə dairəsini idarə etmə)
+
+[Rosebud aktivi və oyun alətləri](../providers/ROSEBUD.md) idarəetmə etimadnaməsini və yerli və ya LAN zəng edən tələb edir. API açarı bağlantısı məhdudiyyətləri də tətbiq olunur.
 
 `/api/mcp/*` LOCAL_ONLY səviyyəsindədir (`src/server/authz/routeGuard.ts`). Marşrut qoruyucusu geri dönmə və etibarlı şəxsi LAN həmyaşıdlarını tanıyır. Konfiqurasiya edilmiş `/api/mcp/` bypass aktivləşdirildikdə və onlar `mcp:connect`, `manage` və ya `admin` ilə `Authorization: Bearer <api-key>` təqdim etdikdə digər müştərilər nəqliyyatlara çata bilər. Doğrulanmış idarə paneli sessiyası da bu keçidi təmin edə bilər.
 
@@ -237,9 +239,7 @@ Tam kataloq və xarici agentlərin ondan necə istifadə etdiyi barədə məluma
 
 ## Əlaqəli Freymvörklər (v3.8.0)
 
-Yuxarıdakı MCP alət inventarı (`countUniqueMcpTools()` tərəfindən hesablanan 110 unikal alət) məqsədli şəkildə
-icra vaxtı marşrutlaşdırma/keşləmə/sıxılma/yaddaş/bacarıqlar/proksi/kontekst-mənbə əməliyyatları ilə məhdudlaşdırılıb. İki əlaqəli
-freymvörk v3.8.0 versiyasında MCP serveri ilə birlikdə təqdim olunur və ayrıca sənədləşdirilir:
+Yuxarıdakı MCP alət inventarı ( `countUniqueMcpTools()` ilə sayılır) qəsdən icra müddəti routing/cache/compression/memory/skills/proxy/context-source əməliyyatları üçün əhatə olunub. İki bitişik çərçivə v3.8.0-da MCP serveri ilə birlikdə göndərilir və ayrıca sənədləşdirilir:
 
 ### Bulud Agentləri
 
@@ -433,7 +433,7 @@ MCP alət, sorğu və resurs reyestrləri müştərilərə təqdim edilən metad
 
 Təsvirin sıxılması hər bir alətin metadatasını kiçildir; **alət sayının azaldılması** isə ümumiyyətlə elan edilən alətlərin _sayını_ azaltmaqla bir addım daha irəli gedir. `tools/list` manifestində daha az alətin təqdim edilməsi müştəri modelinin alət kataloqu üçün hər sorğu üzrə ödədiyi token xərcini azaldır ("layer 5" sıxılması). İcra `open-sse/mcp-server/toolCardinality.ts` faylında (`reduceToolManifest`) saf, vəziyyətsiz filtrdir və `createMcpServer()` daxilindəki qeydiyyat dövrünə (`open-sse/mcp-server/server.ts`) qoşulub.
 
-**Könüllü aktivləşdirilir, standart olaraq deaktivdir.** Filtr yalnız iki mühit dəyişənindən ən azı biri təyin edildikdə işləyir; heç biri təyin edilmədikdə bütün 110 alət dəyişdirilmədən elan olunur.
+**Könüllü aktivləşdirilir, standart olaraq deaktivdir.** Filtr yalnız iki mühit dəyişənindən ən azı biri təyin edildikdə işləyir; heç biri təyin edilmədikdə bütün 129 alət dəyişdirilmədən elan olunur.
 
 | Dəyişən          | Rejim                                                                                         |
 | :--------------- | :-------------------------------------------------------------------------------------------- |

@@ -269,7 +269,7 @@ Bilmeye değer üst düzey modüller:
 | `db/migrationRunner/` | Taşıma koşucusu                                                                                                                    |
 | `db/adapters/`        | SQLite sürücü adaptörleri (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                        |
 | `db/repositories/`    | SQLite deposu uygulamaları (kombinasyonlar, oyun alanı ön ayarları, yönlendirme yapılandırması)                                    |
-| `db/<domain>.ts`      | Yaklaşık 175 alan adı modülü (sağlayıcılar, kombinasyonlar, apiKeys, ayarlar, kullanım,…) — bunları her zaman doğrudan içe aktarır |
+| `db/<domain>.ts`      | Yaklaşık 213 alan adı modülü (sağlayıcılar, kombinasyonlar, apiKeys, ayarlar, kullanım,…) — bunları her zaman doğrudan içe aktarır |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 
@@ -491,7 +491,6 @@ Kapı envanteri ve politikaları: [QUALITY_GATES.md](QUALITY_GATES.md).
 | `quality/eslint-suppressions.json`       | `npm run lint` tarafından uygulanan donmuş ESLint bastırmaları                                                                   |
 | `quality/gate-manifest.json`             | Kapı manifestosu `scripts/quality/gate-manifest.mjs` tarafından kontrol edildi                                                   |
 | `quality/vitest-exclusions.json`         | `vitest.quarantine.config.ts` için karantina envanteri                                                                           |
-| `quality/skill-templates/`               | `scripts/quality/check-skill-contract.mjs` tarafından kontrol edilen kanonik SKILL.md şablonları                                 |
 | `quality/release-acceptance.schema.json` | Yayın kabul kanıtı şeması — bkz [.QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                                    |
 | `release/`                               | Değişiklik günlüğü mutabakatları ve wreq-js yerel bildirimi, lisans envanteri ve bildirimleri                                    |
 

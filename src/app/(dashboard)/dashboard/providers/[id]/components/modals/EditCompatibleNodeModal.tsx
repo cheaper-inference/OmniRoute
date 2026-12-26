@@ -4,6 +4,7 @@ import Icon from "@/shared/components/Icon";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button, Badge, Input, Modal, Select, Toggle, Notice } from "@/shared/components";
+import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 import { isValidProviderIconUrl } from "@/shared/validation/iconUrl";
 import { DEFAULT_COMPATIBLE_QUOTA_PATH } from "@/shared/utils/compatibleQuotaCheck";
 import { CC_COMPATIBLE_DEFAULT_CHAT_PATH } from "../../providerDetailConstants";
@@ -241,7 +242,7 @@ export default function EditCompatibleNodeModal({
       const data = await res.json();
       setValidationResult({
         valid: !!data.valid,
-        error: data.error ?? null,
+        error: extractApiErrorMessage(data, "") || null,
         method: data.method ?? null,
       });
     } catch {

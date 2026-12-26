@@ -12,29 +12,21 @@ function pairIdGroupValid(
   lastGroupIndex: number,
   seenCallIds: Set<string>
 ): boolean {
-  const openById = new Map<string, number>();
-  let openTotal = 0;
-
+  // Call ids are unique across groups, so a matching result consumes the only open call.
+  const open = new Set<string>();
   for (const fact of groupFacts) {
     for (const op of fact.ops) {
+      const id = op.id as string;
       if (op.kind === "call") {
-        const id = op.id as string;
         if (seenCallIds.has(id)) return false;
         seenCallIds.add(id);
-        openById.set(id, (openById.get(id) ?? 0) + 1);
-        openTotal += 1;
-      } else {
-        const id = op.id as string;
-        const count = openById.get(id) ?? 0;
-        if (count < 1) return false;
-        if (count === 1) openById.delete(id);
-        else openById.set(id, count - 1);
-        openTotal -= 1;
+        open.add(id);
+      } else if (!open.delete(id)) {
+        return false;
       }
     }
   }
-
-  return openTotal === 0 || groupIndex === lastGroupIndex;
+  return open.size === 0 || groupIndex === lastGroupIndex;
 }
 
 type GeminiIdKey = string | null;

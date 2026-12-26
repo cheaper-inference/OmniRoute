@@ -75,38 +75,35 @@ curl -sS http://localhost:20128/v1/chat/completions \
 תואמי Claude או נתיבי Vertex. הזמינות עדיין תלויה בקטלוג ובהרשאות של חשבון
 Cursor שנבחר.
 
-## העברה שקופה של Cursor CLI
+## שימוש באסימונים ואסימונים במטמון
 
-נתיב: `src/app/api/cursor-cli/[...path]/route.ts` ←
-`open-sse/handlers/cursorCliProxy.ts`. הקידומת `/api/cursor-cli/`
-רשומה ב-`src/shared/constants/publicApiRoutes.ts` מכיוון שהמטפל
-אוכף אימות משלו:
+Cursor מדווח על ספירת אסימונים מדויקת, קריאת מטמון וכותבת מטמון רק בעדכון `turn_ended` שסוגר סיבוב, והעדכון הזה מסכם את כל הריצה. לקטע שמשהה ב- `tool_calls` ומתחדש באותו זרם אין עדכון כזה, אז OmniRoute מעריך את השימוש שלו: `usage.estimated` הוא `true`, ההנחיה נספרת מהבקשה, ו- `prompt_tokens_details.cached_tokens` היא ההנחיה של הקטע הקודם, מוגבלת בהנחיה של הפלח הזה (הקטע הראשון מדווח שאין אסימונים שמורים במטמון). הקטע האחרון של סיבוב מחודש מוערך באותו אופן: הוא מתעלם מסך הריצה של Cursor ומדווח על הנחיה משלו (`buildCursorUsage` in `open-sse/executors/cursor.ts`). סך הריצה פחות מה שהפלחים הקודמים דיווחו הוא יתרת חיוב, לא גודל ההנחיה של אותו פלח, ולקוחות מגדילים את ההקשר שלהם מ- `prompt_tokens`. התייחס `cached_tokens` על קטע עם `estimated: true` כאומדן, לא כאל נתון של Cursor עצמו.
 
-| נתיב                                                                                                                    | האימות המצופה מה-CLI         | מה OmniRoute עושה                                                                                                                        |
-| ----------------------------------------------------------------------------------------------------------------------- | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST /auth/exchange_user_api_key`                                                                                      | `Bearer <OmniRoute API key>` | מאמת את המפתח, מנפיק JWT מסוג HS256 שתקף לשעה אחת (חתום באמצעות `JWT_SECRET`) ומחזיר אותו                                                |
-| כל נתיב אחר (`/aiserver.v1.*`, `/agent.v1.AgentService/RunSSE`, `/aiserver.v1.BidiService/BidiAppend`, `/v1/traces`, …) | `Bearer <that JWT>`          | מאמת מנפיק/קהל יעד/תפוגה, בוחר חיבור `cursor-api` פעיל, מחליף את כותרת Authorization באסימון Cursor שהתקבל בהחלפה ומזרים את התשובה בחזרה |
+## Cursor CLI מעבר
 
-ה-CLI מפענח את `exp` מכל אסימון שהוא מקבל, ולכן מסירת אסימון אטום
-גורמת לו לבצע החלפה מחדש לפני כמעט כל בקשה; ה-JWT המונפק מונע
-זאת. תגובת 401 מ-OmniRoute גורמת ל-CLI לבצע החלפה מחדש.
+מסלול: `src/app/api/cursor-cli/[...path]/route.ts` → `open-sse/handlers/cursorCliProxy.ts`. הקידומת `/api/cursor-cli/` רשומה ב- `src/shared/constants/publicApiRoutes.ts` מכיוון שהמטפל אוכף את האימות שלו:
+
+| נָתִיב                                                                                                                  | סמכות צפויה CLI              | מה ש- OmniRoute עושה                                                                                                             |
+| ----------------------------------------------------------------------------------------------------------------------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /auth/exchange_user_api_key`                                                                                      | `Bearer <OmniRoute API key>` | מאמת את המפתח, מטביע 1h HS256 JWT (חתום עם `JWT_SECRET`) ומחזיר אותו                                                             |
+| כל נתיב אחר (`/aiserver.v1.*`, `/agent.v1.AgentService/RunSSE`, `/aiserver.v1.BidiService/BidiAppend`, `/v1/traces`, …) | `Bearer <that JWT>`          | מאמת את issuer/audience/expiry, בוחר חיבור `cursor-api` פעיל, מחליף את כותרת ההרשאה לאסימון Cursor שהוחלף ומזרים את התשובה בחזרה |
+
+רק `/aiserver.v1.*`, `/agent.v1.*` ו- `/v1/traces` מועברים. כל נתיב אחר עונה ל-404 ולעולם לא נשלח ל- Cursor. החיבור נבחר מתוך חיבורי `cursor-api` שמפתח OmniRoute API מותר להשתמש בו (רשימת `allowedConnections` שלו, כמו לצ'אט); מפתח ללא רשימה זו עשוי להשתמש בכל אחד מהם.
+
+ה- CLI מפענח `exp` מכל אסימון שהוא מקבל, כך שהעברת לו אסימון אטום גורמת להחלפה מחדש לפני כמעט כל בקשה; ה- JWT המוטבע נמנע מכך. 401 מ- OmniRoute עושה שוב את החלפת CLI.
 
 ### הגדרה
 
-1. צרו מפתח API של OmniRoute (לוח הבקרה ← מפתחות API) וחיבור
-   `cursor-api`.
-2. הגדירו את ה-CLI להשתמש ב-HTTP/1.1 עבור זרם הסוכן. בקובץ
-   `~/.cursor/cli-config.json`:
+1. צור מקש OmniRoute API (מפתחות → API של לוח המחוונים) וחיבור `cursor-api`.
+2. אמור ל- CLI להשתמש HTTP/1.1 עבור זרם הסוכן. ב- `~/.cursor/cli-config.json`:
 
    ```json
    { "network": { "useHttp1ForAgent": true } }
    ```
 
-   ללא הגדרה זו, ה-CLI פותח את תור הסוכן דרך HTTP/2 מול מארח סוכן
-   שמוגדר בנפרד, ורק קריאות ה-RPC של מישור הבקרה עוברות דרך
-   נקודת הקצה.
+   בלי זה ה- CLI פותח את ה-agent turn over HTTP/2 למארח סוכן מוגדר בנפרד ורק מישור השליטה RPCs עובר דרך נקודת הקצה.
 
-3. הפעילו את ה-CLI מול OmniRoute:
+3. הפעל את CLI נגד OmniRoute:
 
    ```bash
    export CURSOR_API_ENDPOINT=http://localhost:20128/api/cursor-cli
@@ -114,19 +111,19 @@ Cursor שנבחר.
    agent -p --trust "Reply with exactly OK"
    ```
 
-כל קפיצה נרשמת ביומנים עם הספק `cursor-api`, סוג הבקשה `cursor-cli`,
-הנתיב `/api/cursor-cli/<rpc>`, ומשויכת למפתח ה-API של OmniRoute ולחיבור
-ששירת אותה.
+כל הופ נוחת ב-Logs כספק `cursor-api`, סוג בקשה `cursor-cli`, path `/api/cursor-cli/<rpc>`, מיוחס למפתח OmniRoute API ולחיבור ששירת אותו.
 
 ### מצבי כשל
 
-| מצב                                                | תגובה ל-CLI                                       |
-| -------------------------------------------------- | ------------------------------------------------- |
-| מפתח OmniRoute לא מוכר כאשר `REQUIRE_API_KEY=true` | 401 `unauthenticated` בעת ההחלפה                  |
-| `REQUIRE_API_KEY=false`                            | הפעלה אנונימית (תואמת להתנהגות של `/v1/*`)        |
-| JWT של הפעלה שפג תוקפו / זר / ששונה                | 401, ה-CLI מבצע החלפה מחדש                        |
-| מפתח ה-API של OmniRoute בוטל לאחר ההחלפה           | 401 בקריאת ה-RPC הבאה                             |
-| אין חיבור `cursor-api` פעיל                        | 503 `unavailable`                                 |
-| Cursor דוחה את מפתח החיבור                         | 401 `unauthenticated`, ההפעלה השמורה במטמון נמחקת |
-| המקור במעלה הזרם אינו נגיש                         | 502 `unavailable` (הודעה שעברה סינון)             |
-| `JWT_SECRET` אינו מוגדר                            | 503 בעת ההחלפה                                    |
+| מַצָב                                              | תגובה CLI                                  |
+| -------------------------------------------------- | ------------------------------------------ |
+| מפתח OmniRoute ו- `REQUIRE_API_KEY=true` לא ידועים | 401 `unauthenticated` בהחלפה               |
+| `REQUIRE_API_KEY=false`                            | מפגש אנונימי (משקף התנהגות `/v1/*` )       |
+| פג תוקף / זר / פגישה מזויפת JWT                    | 401, ה- CLI מחליפים מחדש                   |
+| מפתח OmniRoute API נשלל לאחר החלפה                 | 401 ב- RPC הבא                             |
+| אין חיבור `cursor-api` פעיל                        | 503 `unavailable`                          |
+| מפתח מותר רק חיבורים אחרים                         | 403 `permission_denied`                    |
+| נתיב מחוץ לקידומות המועברות                        | 404 `unimplemented`                        |
+| Cursor דוחה את מפתח החיבור                         | 401 `unauthenticated`, הפעלה במטמון הופסקה |
+| במעלה הזרם לא ניתן להגיע                           | 502 `unavailable` (הודעה מחוטאת)           |
+| `JWT_SECRET` לא מוגדר                              | 503 בהחלפה                                 |

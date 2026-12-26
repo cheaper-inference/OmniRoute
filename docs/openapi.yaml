@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: OmniRoute API
-  version: 3.8.56
+  version: 3.8.57
   description: |
     OmniRoute is a local-first AI API proxy router. It provides an OpenAI-compatible
     endpoint that routes requests to multiple AI providers with load balancing,
@@ -1446,6 +1446,11 @@ paths:
                   type: integer
                   minimum: 0
                   default: 0
+                  description: >-
+                    Number of results to skip. `serpsearch-search` and `serpbase-search` have
+                    fixed pages of ten results, and each request reads one page. To read them
+                    without gaps, raise `offset` by `max_results` and keep `max_results` at 1, 2,
+                    5 (the default) or 10.
                 country:
                   type: string
                   maxLength: 2
@@ -2732,6 +2737,13 @@ paths:
     post:
       tags: [Providers]
       summary: Extract `.json` token files from an uploaded ZIP for agy bulk import
+      requestBody:
+        required: true
+        content:
+          application/zip:
+            schema:
+              type: string
+              format: binary
       responses:
         "200":
           description: Extracted token-file entries
@@ -2742,6 +2754,13 @@ paths:
       summary: Auto-detect and import the local Antigravity CLI (agy) login from disk
       x-loopback-only: true
       x-always-protected: true
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
       responses:
         "200":
           description: Created or updated provider connection
@@ -3924,7 +3943,7 @@ paths:
                       enum: [chat_completions, responses_inline, claude_messages, gemini_generate]
                     config:
                       type: object
-                      description: Combo historyCompaction parameter object (`mode` off|shadow|enforce, integer `maxGroups` >= 3, optional `targetGroups`, optional `protocols`).
+                      description: Preview-only group budget (`mode` off|shadow|enforce, integer `maxGroups` >= 3, optional `targetGroups`, optional `protocols`). Does not change routing or stored history.
                       additionalProperties: true
                     body:
                       type: object
@@ -7779,7 +7798,7 @@ paths:
       summary: Authenticate with cloud worker
       description: Authenticates with the OmniRoute cloud worker for remote access.
       requestBody:
-        required: true
+        required: false
         content:
           application/json:
             schema:
@@ -7932,6 +7951,13 @@ paths:
         Login step 2 (public). Trades the MFA-pending cookie set by `/api/auth/login`
         plus a TOTP or recovery code for the dashboard session cookie. Shares the
         login brute-force lockout; a TOTP step and a recovery code are each accepted once.
+      parameters:
+        - name: Cookie
+          in: header
+          required: false
+          description: Session cookies. Forward the pending-login cookie set by /api/auth/login (for example omniroute_mfa_pending=...).
+          schema:
+            type: string
       requestBody:
         required: true
         content:
@@ -8058,6 +8084,9 @@ paths:
 
   /api/auth/oidc/login:
     get:
+      # Browser OIDC flow: sets an oidc_state cookie and redirects to the identity provider.
+      # It cannot complete as a stateless generated CLI request, so skip CLI codegen.
+      x-cli-skip: true
       tags: [System]
       summary: Start OIDC login for the dashboard admin gate
       description: |
@@ -8073,6 +8102,8 @@ paths:
 
   /api/auth/oidc/callback:
     get:
+      # Requires the browser-held oidc_state cookie; skipped for CLI codegen (see oidc/login).
+      x-cli-skip: true
       tags: [System]
       summary: Complete OIDC login for the dashboard admin gate
       description: |
@@ -8084,6 +8115,9 @@ paths:
         both must match. Without either policy the callback returns `not_configured`.
         On success it mints the same 30-day `auth_token` dashboard-session JWT
         used by password login and redirects to `/dashboard`.
+        With `oidcSessionRevalidationMinutes` above 0, the provider must also return a
+        refresh token (`no_refresh_token` otherwise). It is stored encrypted on the server
+        and used to check the session again.
       parameters:
         - name: code
           in: query
@@ -8099,7 +8133,7 @@ paths:
         "302":
           description: >-
             Redirect to `/dashboard` on success, or to
-            `/login?oidc_error={missing_code|invalid_state|not_configured|token_exchange|token_response|no_id_token|subject_not_allowed|role_not_allowed|id_token_invalid|server_misconfigured}`
+            `/login?oidc_error={missing_code|invalid_state|not_configured|token_exchange|token_response|no_id_token|no_refresh_token|subject_not_allowed|role_not_allowed|id_token_invalid|server_misconfigured}`
             on failure.
 
   /api/init:
@@ -8557,6 +8591,13 @@ paths:
         reply dispatch is queued. Mini App requests must include Telegram-signed
         initData, which is verified with TELEGRAM_BOT_TOKEN before chat proxying.
       security: []
+      parameters:
+        - name: x-telegram-bot-api-secret-token
+          in: header
+          required: false
+          description: Telegram webhook secret header. Required when the server has a Telegram webhook secret configured.
+          schema:
+            type: string
       requestBody:
         required: true
         content:
@@ -9652,22 +9693,28 @@ paths:
   /api/tools/agent-bridge/cert:
     post:
       tags: [AgentBridge]
-      summary: Download or regenerate the AgentBridge CA certificate
+      summary: Trust the active AgentBridge CA certificate
       x-loopback-only: true
       requestBody:
-        required: true
+        required: false
         content:
           application/json:
             schema:
               type: object
-              required: [action]
               properties:
+                sudoPassword:
+                  type: string
                 action:
                   type: string
-                  enum: [download, regenerate]
+                  deprecated: true
+                  description: >-
+                    Ignored legacy field kept for contract compatibility. POST trusts the
+                    active AgentBridge CA certificate; no action selection is accepted.
       responses:
         "200":
-          description: CA certificate PEM (download) or regeneration confirmation
+          description: >-
+            Trust result for the active AgentBridge CA certificate (`{ ok, trusted }`
+            on success, or a skippable failure payload with manual-install guidance)
 
   /api/tools/agent-bridge/upstream-ca:
     get:
@@ -10610,7 +10657,9 @@ paths:
       description: >-
         Streams the request body to `POST https://api.elevenlabs.io/v1/speech-to-text`
         using the stored `elevenlabs` provider credentials. `content-type` and
-        `accept` are forwarded; the upstream body is relayed unchanged.
+        `accept` are forwarded; the upstream body is relayed unchanged. The audio
+        comes from either the uploaded `file` or a `source_url`; only `model_id`
+        is required.
       security:
         - BearerAuth: []
       requestBody:
@@ -10619,10 +10668,21 @@ paths:
           multipart/form-data:
             schema:
               type: object
+              required:
+                - model_id
               properties:
                 file:
                   type: string
                   format: binary
+                  description: Audio file to transcribe; alternative to `source_url`
+                source_url:
+                  type: string
+                  description: >-
+                    URL of the audio to transcribe; an alternative to uploading
+                    `file`. Provide one of `file` or `source_url`.
+                model_id:
+                  type: string
+                  description: Transcription model ID
       responses:
         "200":
           description: Transcription payload, relayed verbatim from ElevenLabs.
@@ -13756,6 +13816,7 @@ paths:
         "200":
           description: OK
     post:
+      x-cli-default-body: "{}"
       tags:
         - Pricing
       summary: "POST pricing › sync"
@@ -13988,6 +14049,13 @@ paths:
       tags:
         - Providers
       summary: "POST providers › claude auth › zip extract"
+      requestBody:
+        required: true
+        content:
+          application/zip:
+            schema:
+              type: string
+              format: binary
       responses:
         "200":
           description: OK
@@ -14012,6 +14080,13 @@ paths:
       tags:
         - Providers
       summary: "POST providers › codex auth › zip extract"
+      requestBody:
+        required: true
+        content:
+          application/zip:
+            schema:
+              type: string
+              format: binary
       responses:
         "200":
           description: OK
@@ -14028,6 +14103,13 @@ paths:
       tags:
         - Providers
       summary: "POST providers › command code › auth › callback"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
       responses:
         "200":
           description: OK
@@ -14044,6 +14126,13 @@ paths:
       tags:
         - Providers
       summary: "GET providers › command code › auth › status"
+      parameters:
+        - name: state
+          in: query
+          required: true
+          description: Auth flow state token
+          schema:
+            type: string
       responses:
         "200":
           description: OK
@@ -14051,6 +14140,24 @@ paths:
       tags:
         - Providers
       summary: "POST providers › command code › auth › status"
+      parameters:
+        - name: state
+          in: query
+          required: false
+          description: Auth flow state token (or supply it in the JSON body)
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              properties:
+                state:
+                  type: string
+                  description: Auth flow state token
       responses:
         "200":
           description: OK
@@ -14232,6 +14339,13 @@ paths:
       tags:
         - Providers
       summary: "POST providers › zed › import"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
       responses:
         "200":
           description: OK
@@ -14895,6 +15009,13 @@ paths:
         - Settings
       summary: "PATCH settings › database"
       x-always-protected: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
       responses:
         "200":
           description: OK
@@ -14903,6 +15024,13 @@ paths:
         - Settings
       summary: "PUT settings › database"
       x-always-protected: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
       responses:
         "200":
           description: OK
@@ -15012,6 +15140,19 @@ paths:
       tags:
         - Settings
       summary: "DELETE settings › free proxies"
+      parameters:
+        - name: id
+          in: query
+          required: false
+          description: Free proxy id to delete
+          schema:
+            type: string
+        - name: source
+          in: query
+          required: false
+          description: Delete all free proxies from this source
+          schema:
+            type: string
       responses:
         "200":
           description: OK
@@ -15062,6 +15203,13 @@ paths:
         - Settings
       summary: "POST settings › import json"
       x-always-protected: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
       responses:
         "200":
           description: OK
@@ -15246,6 +15394,20 @@ paths:
       tags:
         - Settings
       summary: "DELETE settings › oneproxy"
+      x-cli-target-path: /api/settings/free-proxies
+      parameters:
+        - name: id
+          in: query
+          required: false
+          description: Free proxy id to delete
+          schema:
+            type: string
+        - name: source
+          in: query
+          required: false
+          description: Delete all free proxies from this source
+          schema:
+            type: string
       responses:
         "200":
           description: OK
@@ -15253,6 +15415,7 @@ paths:
       tags:
         - Settings
       summary: "GET settings › oneproxy"
+      x-cli-target-path: /api/settings/free-proxies
       responses:
         "200":
           description: OK
@@ -15260,6 +15423,7 @@ paths:
       tags:
         - Settings
       summary: "POST settings › oneproxy"
+      x-cli-target-path: /api/settings/free-proxies/sync
       responses:
         "200":
           description: OK
@@ -15268,6 +15432,7 @@ paths:
       tags:
         - Settings
       summary: "POST settings › oneproxy › rotate"
+      x-cli-target-path: /api/settings/free-proxies/sync
       responses:
         "200":
           description: OK
@@ -15276,6 +15441,19 @@ paths:
       tags:
         - Settings
       summary: "DELETE settings › proxies"
+      parameters:
+        - name: id
+          in: query
+          required: true
+          description: Proxy id to delete
+          schema:
+            type: string
+        - name: force
+          in: query
+          required: false
+          description: Set to 1 to delete even when the proxy is in use
+          schema:
+            type: string
       responses:
         "200":
           description: OK
@@ -15290,6 +15468,13 @@ paths:
       tags:
         - Settings
       summary: "PATCH settings › proxies"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
       responses:
         "200":
           description: OK
@@ -15297,6 +15482,13 @@ paths:
       tags:
         - Settings
       summary: "POST settings › proxies"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
       responses:
         "200":
           description: OK
@@ -15333,6 +15525,13 @@ paths:
       tags:
         - Settings
       summary: "PUT settings › proxies › assignments"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
       responses:
         "200":
           description: OK
@@ -15365,6 +15564,13 @@ paths:
       tags:
         - Settings
       summary: "PUT settings › proxies › bulk assign"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
       responses:
         "200":
           description: OK
@@ -15419,6 +15625,19 @@ paths:
       tags:
         - Settings
       summary: "GET settings › proxies › pool"
+      parameters:
+        - name: scope
+          in: query
+          required: true
+          description: Proxy pool scope (global, provider, account, combo, key)
+          schema:
+            type: string
+        - name: scopeId
+          in: query
+          required: false
+          description: Scope identifier (required for non-global scopes)
+          schema:
+            type: string
       responses:
         "200":
           description: OK
@@ -16402,6 +16621,13 @@ paths:
       tags:
         - Usage
       summary: "GET usage › codex reset credit"
+      parameters:
+        - name: connectionId
+          in: query
+          required: true
+          description: Codex connection id
+          schema:
+            type: string
       responses:
         "200":
           description: OK
@@ -16425,6 +16651,20 @@ paths:
       tags:
         - Usage
       summary: "GET usage › combo health"
+      parameters:
+        - name: range
+          in: query
+          required: true
+          description: Time range for combo health
+          schema:
+            type: string
+            enum: [1h, 24h, 7d, 30d]
+        - name: comboId
+          in: query
+          required: false
+          description: Optional combo id to filter to one combo
+          schema:
+            type: string
       responses:
         "200":
           description: OK
@@ -16498,6 +16738,19 @@ paths:
       tags:
         - Usage
       summary: "GET usage › provider window costs"
+      parameters:
+        - name: provider
+          in: query
+          required: true
+          description: Provider id
+          schema:
+            type: string
+        - name: connectionId
+          in: query
+          required: false
+          description: Optional connection id
+          schema:
+            type: string
       responses:
         "200":
           description: OK
@@ -16532,6 +16785,13 @@ paths:
       tags:
         - Usage
       summary: "DELETE usage › token limits"
+      parameters:
+        - name: id
+          in: query
+          required: true
+          description: Token limit id
+          schema:
+            type: string
       responses:
         "200":
           description: OK
@@ -16539,6 +16799,13 @@ paths:
       tags:
         - Usage
       summary: "GET usage › token limits"
+      parameters:
+        - name: apiKeyId
+          in: query
+          required: true
+          description: API key id whose token limits are listed
+          schema:
+            type: string
       responses:
         "200":
           description: OK
@@ -16562,6 +16829,27 @@ paths:
       tags:
         - Usage
       summary: "GET usage › utilization"
+      parameters:
+        - name: range
+          in: query
+          required: true
+          description: Time range for utilization buckets
+          schema:
+            type: string
+            enum: [1h, 24h, 7d, 30d]
+        - name: provider
+          in: query
+          required: false
+          description: Optional provider id filter
+          schema:
+            type: string
+        - name: aggregateBy
+          in: query
+          required: false
+          description: Bucket aggregation dimension (defaults to provider)
+          schema:
+            type: string
+            enum: [provider, connection]
       responses:
         "200":
           description: OK
@@ -19076,6 +19364,7 @@ paths:
       - { in: path, name: id, required: true, schema: { type: string } }
     get:
       x-agent-skill-excluded: true
+      x-cli-binary-response-query: artifact
       tags: [Providers]
       summary: Poll a saved Fal job or retrieve its result without resubmission
       security:
@@ -19137,6 +19426,9 @@ paths:
       x-agent-skill-excluded: true
       tags: [Providers]
       summary: Search Fal models or load a schema for a managed connection
+      parameters:
+        - { in: query, name: endpoint_id, required: false, schema: { type: string } }
+        - { in: query, name: refresh, required: false, schema: { type: string } }
       responses:
         "200": { description: Catalog page or validated endpoint schema }
     put:
