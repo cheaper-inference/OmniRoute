@@ -162,10 +162,12 @@ for (const provider of READERS) {
     const empty = await read(t, provider, () => Response.json(answers[provider]({})));
     assert.equal(empty.result.status, 502);
 
-    const late = await read(t, provider, () => {
-      throw new DOMException("The operation timed out", "TimeoutError");
-    });
-    assert.equal(late.result.status, 504);
+    for (const name of ["TimeoutError", "AbortError"]) {
+      const late = await read(t, provider, () => {
+        throw new DOMException("The operation timed out", name);
+      });
+      assert.equal(late.result.status, 504, name);
+    }
 
     const keyless = await read(t, provider, () => Response.json({}), {}, "");
     assert.equal(keyless.result.status, 401);

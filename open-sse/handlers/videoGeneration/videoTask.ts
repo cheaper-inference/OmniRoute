@@ -57,6 +57,26 @@ export function firstImage(body: JsonObject): string | undefined {
   return typeof image === "string" ? image.trim() : undefined;
 }
 
+/** The result of a task that ended, or that was still pending when its time ran out. */
+function taskResult({ name }: VideoTask, taskId: unknown, last: VideoTaskState): VideoJobResult {
+  if (last.state === "pending") {
+    return videoFailure(504, `${name} video task ${taskId} timed out`);
+  }
+  if (last.state === "failed") {
+    return videoFailure(last.status, sanitizeErrorMessage(last.error).slice(0, 300));
+  }
+  if (typeof last.url !== "string" || !last.url) {
+    return videoFailure(502, `${name} finished without a video URL`);
+  }
+  return {
+    success: true,
+    data: {
+      created: Math.floor(Date.now() / 1000),
+      data: [{ url: last.url, format: "mp4" }],
+    },
+  };
+}
+
 async function runTask(
   { body, signal }: VideoTaskArgs,
   task: VideoTask,
@@ -120,22 +140,7 @@ async function runTask(
     current = task.readState(answer);
   }
 
-  if (current.state === "pending") {
-    return videoFailure(504, `${task.name} video task ${taskId} timed out`);
-  }
-  if (current.state === "failed") {
-    return videoFailure(current.status, sanitizeErrorMessage(current.error).slice(0, 300));
-  }
-  if (typeof current.url !== "string" || !current.url) {
-    return videoFailure(502, `${task.name} finished without a video URL`);
-  }
-  return {
-    success: true,
-    data: {
-      created: Math.floor(Date.now() / 1000),
-      data: [{ url: current.url, format: "mp4" }],
-    },
-  };
+  return taskResult(task, taskId, current);
 }
 
 /** Create one task, poll it on the provider's own host and return the video URL. */
