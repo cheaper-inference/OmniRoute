@@ -261,7 +261,7 @@ changes your active/default Claude config, auth, or the `~/.claude/settings.json
 ### Generating + using profiles
 
 ```bash
-# Local OmniRoute
+# The active context, or this machine when there is none
 omniroute setup-claude
 
 # Remote VPS (bakes the VPS URL into every profile)

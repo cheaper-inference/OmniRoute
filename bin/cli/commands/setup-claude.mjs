@@ -23,12 +23,13 @@ import { printHeading, printInfo, printSuccess, printError, printWarning } from 
 import { guardHostConfigTarget } from "../utils/config-home-guard.mjs";
 import { detectLocalCliProvider } from "../utils/localCliAvailability.mjs";
 import { loadAvailableProviders } from "../provider-catalog.mjs";
-import { isLoopbackUrl } from "../api.mjs";
+import { isLocalServer } from "../api.mjs";
 import { claudeWindowEnv } from "../utils/claudeWindowEnv.mjs";
 import {
   categoriseModel,
   isCodexCompatibleTextModel,
   profileNameFromModelId,
+  resolveModelSource,
 } from "./setup-codex.mjs";
 
 // Claude Code effortLevel values, lowest first. `minimal`/`none` are catalog tiers but not
@@ -273,15 +274,11 @@ export function formatUnavailableSummary(unavailable) {
 }
 
 /**
- * @param {{remote?:string, port?:string, apiKey?:string, claudeHome?:string, dryRun?:boolean, only?:string, includeLocal?:boolean, all?:boolean}} opts
+ * @param {{remote?:string, context?:string, port?:string, apiKey?:string, claudeHome?:string, dryRun?:boolean, only?:string, includeLocal?:boolean, all?:boolean}} opts
  * @returns {Promise<number>}
  */
 export async function runSetupClaudeCommand(opts = {}) {
-  const port = Number(opts.port ?? process.env.PORT ?? 20128) || 20128;
-  const baseUrl = (opts.remote ?? `http://localhost:${port}`)
-    .replace(/\/+$/, "")
-    .replace(/\/v1$/, "");
-  const apiKey = opts.apiKey ?? opts["api-key"] ?? process.env.OMNIROUTE_API_KEY ?? "";
+  const { baseUrl, apiKey } = resolveModelSource(opts);
   const claudeHome = opts.claudeHome ?? opts["claude-home"] ?? join(os.homedir(), ".claude");
   const profilesRoot = join(claudeHome, "profiles");
   const dryRun = Boolean(opts.dryRun ?? opts["dry-run"]);
@@ -332,7 +329,8 @@ export async function runSetupClaudeCommand(opts = {}) {
   // this machine. Against a remote OmniRoute the binaries live on the server,
   // and a local probe would drop profiles that work there (#14363).
   const includeLocalFlag = Boolean(opts.includeLocal ?? opts["include-local"] ?? opts.all);
-  const remoteTarget = !isLoopbackUrl(baseUrl);
+  const portHere = opts.port && !opts.remote && !opts.context;
+  const remoteTarget = !portHere && !isLocalServer({ baseUrl });
   if (remoteTarget && !includeLocalFlag) {
     printInfo("Remote target: local-CLI provider availability is not checked on this host");
   }
@@ -380,13 +378,6 @@ export async function runSetupClaudeCommand(opts = {}) {
   return 0;
 }
 
-export function mergeSetupClaudeOptions(opts = {}, globalOpts = {}) {
-  return {
-    ...opts,
-    apiKey: opts.apiKey ?? opts["api-key"] ?? globalOpts.apiKey,
-  };
-}
-
 export function registerSetupClaude(program) {
   program
     .command("setup-claude")
@@ -394,7 +385,7 @@ export function registerSetupClaude(program) {
       "Fetch the live model catalog from OmniRoute (local or remote VPS) and generate " +
         "~/.claude/profiles/<name>/ Claude Code profiles (CLAUDE_CONFIG_DIR) for each model"
     )
-    .option("--port <port>", "Local OmniRoute port (ignored when --remote is set)", "20128")
+    .option("--port <port>", "Local OmniRoute port (default: 20128, ignored when --remote is set)")
     .option("--remote <url>", "Remote OmniRoute URL, e.g. http://192.168.0.15:20128")
     .option("--api-key <key>", "OmniRoute API key (defaults to OMNIROUTE_API_KEY env var)")
     .option("--claude-home <dir>", "Claude home dir (default: ~/.claude)")
@@ -412,12 +403,8 @@ export function registerSetupClaude(program) {
       "--allow-container-write",
       "Write even when the target is inside a container and not mounted from the host"
     )
-    .action(async (opts, cmd) => {
-      // Commander binds `--api-key` to the root program option declared in
-      // bin/cli/program.mjs (bound to .env("OMNIROUTE_API_KEY")) even when
-      // passed after `setup-claude`, leaving local `opts.apiKey` undefined (#20356).
-      const resolvedOpts = mergeSetupClaudeOptions(opts, cmd?.optsWithGlobals?.() ?? {});
-      const exitCode = await runSetupClaudeCommand(resolvedOpts);
+    .action(async (opts) => {
+      const exitCode = await runSetupClaudeCommand(opts);
       if (exitCode !== 0) process.exit(exitCode);
     });
 }

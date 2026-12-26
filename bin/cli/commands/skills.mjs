@@ -60,7 +60,6 @@ export async function runSkillsList(opts, cmd) {
   if (opts.type) params.set("type", opts.type);
   if (opts.enabled) params.set("enabled", "true");
   if (opts.disabled) params.set("enabled", "false");
-  if (opts.apiKey) params.set("apiKey", opts.apiKey);
   const res = await apiFetch(`/api/skills?${params}`);
   if (!res.ok) {
     process.stderr.write(`Error: ${res.status}\n`);
@@ -361,7 +360,6 @@ export function registerSkills(program) {
     .option("--type <type>", t("skills.list.type"))
     .option("--enabled", t("skills.list.enabled"))
     .option("--disabled", t("skills.list.disabled"))
-    .option("--api-key <key>", t("skills.list.api_key"))
     .action(runSkillsList);
 
   skills.command("get <id>").description(t("skills.get.description")).action(runSkillsGet);

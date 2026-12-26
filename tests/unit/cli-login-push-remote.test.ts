@@ -24,15 +24,18 @@ import {
 // works from behind a firewall that cannot reach the VPS at all. A failed push must
 // therefore fall back to printing the blob, never abort the login.
 
-test("isRemoteBaseUrl: loopback hosts are local, everything else is remote", () => {
+test("isRemoteBaseUrl: this machine's server is local, everything else is remote", () => {
   assert.equal(isRemoteBaseUrl("http://localhost:20128"), false);
   assert.equal(isRemoteBaseUrl("http://127.0.0.1:20128"), false);
   assert.equal(isRemoteBaseUrl("http://[::1]:20128"), false);
+  // Another port of this machine can be a tunnel to the server.
+  assert.equal(isRemoteBaseUrl("http://localhost:30128"), true);
   assert.equal(isRemoteBaseUrl("http://192.168.0.15:20128"), true);
   assert.equal(isRemoteBaseUrl("https://omni.example.com"), true);
   // Unparseable / absent → treated as local, so we never auto-push into the unknown.
   assert.equal(isRemoteBaseUrl(""), false);
   assert.equal(isRemoteBaseUrl(undefined), false);
+  assert.equal(isRemoteBaseUrl("not an address"), false);
 });
 
 test("pushCredentialBlob POSTs the blob to the provider's paste-credentials route", async () => {
@@ -125,6 +128,22 @@ test("a remote context auto-pushes and does NOT print the blob", async () => {
   );
 });
 
+test("a context that does not exist stops the login before the browser opens", async () => {
+  let opened = false;
+  const deps = loginDeps({
+    openBrowser: async () => {
+      opened = true;
+    },
+    resolveContext: () => {
+      throw new Error("No such context: missing");
+    },
+  });
+  await assert.rejects(runAntigravityLogin({}, deps), /No such context: missing/);
+  assert.equal(opened, false);
+  // With --no-push no server receives anything, so the context does not matter.
+  assert.match(await runAntigravityLogin({ push: false }, deps), /^omniroute-cred-v1\./);
+});
+
 test("a FAILED push falls back to printing the blob — the firewall case still works", async () => {
   const printed: string[] = [];
 
@@ -199,6 +218,28 @@ test("--push forces the push even when the context looks local", async () => {
   );
 
   assert.equal(pushCalls, 1, "an explicit --push must be honoured regardless of the baseUrl");
+});
+
+test("the server named on the screen is the one that receives the credential", async () => {
+  // A typed or exported address wins over the context in use, here and in apiFetch().
+  const real = { fetch: globalThis.fetch, baseUrl: process.env.OMNIROUTE_BASE_URL };
+  const asked: string[] = [];
+  const logged: string[] = [];
+  process.env.OMNIROUTE_BASE_URL = "https://chosen.example";
+  globalThis.fetch = async (url) => {
+    asked.push(String(url));
+    return Response.json({ success: true });
+  };
+  try {
+    await runAntigravityLogin({}, loginDeps({ log: (s: string) => logged.push(s) }));
+  } finally {
+    globalThis.fetch = real.fetch;
+    if (real.baseUrl === undefined) delete process.env.OMNIROUTE_BASE_URL;
+    else process.env.OMNIROUTE_BASE_URL = real.baseUrl;
+  }
+  assert.deepEqual(asked, ["https://chosen.example/api/oauth/antigravity/paste-credentials"]);
+  assert.match(logged.join(""), /Sending the credential to https:\/\/chosen\.example/);
+  assert.match(logged.join(""), /connected on https:\/\/chosen\.example/);
 });
 
 test("a context without a token still pushes — auth may be disabled server-side", async () => {
