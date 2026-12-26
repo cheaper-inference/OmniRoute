@@ -630,7 +630,12 @@ export const editImageInput = z.object({
     .min(1, "At least one image is required")
     .max(16)
     .describe("Source image(s) as data URLs (data:image/png;base64,...) or http(s) URLs"),
-  mask: z.string().optional().describe("Optional mask as data URL or http(s) URL"),
+  mask: z
+    .string()
+    .optional()
+    .describe(
+      "Optional mask as an inline PNG data URL (data:image/png;base64,...). OpenAI image edits reject a mask sent as a link. Not every provider supports masks."
+    ),
   n: z.number().int().min(1).max(10).optional().default(1).describe("Number of images (default 1)"),
   size: z.string().optional().describe('Output size, e.g. "1024x1024"'),
   quality: z.string().optional().describe("Quality hint"),

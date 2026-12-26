@@ -627,6 +627,7 @@ export function createMcpServer(options?: CreateMcpServerOptions): McpServer {
       description:
         "Generates image(s) from a text prompt via OmniRoute's /v1/images/generations gateway. Returns MCP image content (base64) plus model/revised-prompt text. Use omniroute_list_image_models to pick a model.",
       inputSchema: generateImageInput,
+      annotations: { readOnlyHint: false, openWorldHint: true },
     },
     withScopeEnforcement("omniroute_generate_image", (args) =>
       handleGenerateImage(generateImageInput.parse(args))
@@ -639,6 +640,7 @@ export function createMcpServer(options?: CreateMcpServerOptions): McpServer {
       description:
         "Edits/composes image(s) from source images (data URLs or http(s) URLs) and a prompt via OmniRoute's /v1/images/edits gateway. Returns MCP image content (base64).",
       inputSchema: editImageInput,
+      annotations: { readOnlyHint: false, openWorldHint: true },
     },
     withScopeEnforcement("omniroute_edit_image", (args) =>
       handleEditImage(editImageInput.parse(args))
@@ -651,6 +653,7 @@ export function createMcpServer(options?: CreateMcpServerOptions): McpServer {
       description:
         "Lists image-capable models available through OmniRoute (capability=image) for use with omniroute_generate_image / omniroute_edit_image.",
       inputSchema: listImageModelsInput,
+      annotations: { readOnlyHint: true, openWorldHint: false },
     },
     withScopeEnforcement("omniroute_list_image_models", (args) =>
       handleListImageModels(listImageModelsInput.parse(args))

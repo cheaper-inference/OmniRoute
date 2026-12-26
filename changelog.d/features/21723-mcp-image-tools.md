@@ -1,0 +1,1 @@
+- **feat(mcp):** MCP clients can generate, edit and list image models through three new tools, `omniroute_generate_image`, `omniroute_edit_image` and `omniroute_list_image_models`. Generating and editing need the new `generate:images` scope; listing uses the existing `read:models` ([#21723](https://github.com/cheaper-inference/OmniRoute/pull/21723)) — thanks @hadagalberto
