@@ -72,7 +72,7 @@ OmniRoute दर्जनों AI प्रदाताओं के निः�
 <div align="center">
   <b>🌐 67 भाषाओं में</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="अंग्रेज़ी (en)" title="अंग्रेज़ी (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="अंग्रेज़ी (en)" title="अंग्रेज़ी (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="पुर्तगाली — ब्राज़ील (pt-BR)" title="पुर्तगाली — ब्राज़ील (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="पुर्तगाली (pt)" title="पुर्तगाली (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="स्पेनी (es)" title="स्पेनी (es)"></a>
@@ -301,7 +301,7 @@ omniroute combo create my-pool --strategy fill-first \
 
 CLI 22 में से 15 रणनीतियों को स्वीकार करता है। डैशबोर्ड और कॉम्बो API सभी 22 को स्वीकार करते हैं।
 
-| Strategy            | Behavior                                                                                                                                                                                              |
+| रणनीति              | व्यवहार                                                                                                                                                                                                |
 | :------------------ | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `auto`              | 16-फ़ैक्टर Auto-Combo स्कोरर के साथ उम्मीदवारों को लाइव रैंक करें।                                                                                                                                               |
 | `cache-optimized`   | उस खाते को प्राथमिकता दें जिसके कैश में प्रॉम्प्ट प्रीफ़िक्स होने की सबसे अधिक संभावना हो।                                                                                                                             |
@@ -650,7 +650,7 @@ omniroute configure codex   # also: claude opencode qwen aider goose gemini whyc
 | [Cline](https://docs.cline.bot/)                                                             | `omniroute configure cline`    | ~/.cline/data/globalState.json      |
 | [Continue](https://docs.continue.dev/)                                                       | `omniroute configure continue` | ~/.continue/config.yaml             |
 | [Kilo Code](https://github.com/Kilo-Org/kilocode)                                            | `omniroute configure kilo`     | ~/.local/share/kilo/auth.json       |
-| [5dive](https://5dive.ai)                                                                    | `omniroute configure 5dive`    | 5dive auth profile                  |
+| [5dive](https://5dive.ai)                                                                    | `omniroute configure 5dive`    | 5dive प्रमाणीकरण प्रोफ़ाइल             |
 | [Cursor](https://docs.cursor.com/settings/models)                                            | `omniroute setup-cursor`       | कुछ नहीं; Cursor सेटिंग चरण प्रिंट करता है |
 | [Roo Code](https://docs.roocode.com/)                                                        | `omniroute setup-roo`          | Roo इंपोर्ट JSON और autoImport पॉइंटर  |
 | [Crush](https://github.com/charmbracelet/crush)                                              | `omniroute setup-crush`        | ~/.config/crush/crush.json          |
@@ -1210,8 +1210,8 @@ API कुंजी:  [डैशबोर्ड → API Keys से प्रा
 > omniroute
 > ```
 >
-> npm consumer tree SQLite prebuild, platform-specific wreq binding,
-> और optional ONNX CPU runtime प्रदान करता है। यदि आप पहले से CLI credentials
+> npm consumer tree SQLite प्रीबिल्ड, प्लेटफ़ॉर्म-विशिष्ट wreq बाइंडिंग,
+> और वैकल्पिक ONNX CPU runtime प्रदान करता है। यदि आप पहले से CLI credentials
 > system keychain में संग्रहीत करते हैं, तो उस binding को स्पष्ट रूप से तैयार करने के लिए
 > `omniroute runtime repair --keytar` चलाएँ। [npm install troubleshooting](docs/guides/TROUBLESHOOTING.md#npm-install-scripts-blocked-warning-global-install) देखें।
 >
@@ -1222,12 +1222,12 @@ API कुंजी:  [डैशबोर्ड → API Keys से प्रा
     <td valign="top" width="50%">
       <b>इंस्टॉल करने के अन्य तरीके</b><br/>
       Docker, source, pnpm, Arch Linux और desktop app।<br/>
-      <sub><a href="docs/guides/SETUP_GUIDE.md#install-methods">Setup Guide → Install Methods</a> · <a href="docs/guides/DOCKER_GUIDE.md">Docker Guide</a></sub>
+      <sub><a href="docs/guides/SETUP_GUIDE.md#install-methods">सेटअप गाइड → इंस्टॉल करने के तरीके</a> · <a href="docs/guides/DOCKER_GUIDE.md">Docker गाइड</a></sub>
     </td>
     <td valign="top" width="50%">
       <b>कुछ काम नहीं कर रहा?</b><br/>
       <code>omniroute doctor</code> database और server health endpoint की जाँच करता है।<br/>
-      <sub><a href="docs/guides/TROUBLESHOOTING.md">Troubleshooting</a></sub>
+      <sub><a href="docs/guides/TROUBLESHOOTING.md">समस्या निवारण</a></sub>
     </td>
   </tr>
 </table>
@@ -1458,9 +1458,9 @@ Linux/systemd Quadlet सेटअप।
 | ✈️ **Telegram**                              | [t.me/omnirouteOficial](https://t.me/omnirouteOficial)                                                               |
 | 🟢 **WhatsApp — 🌍 Global**                  | [समूह में शामिल हों](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4)                                    |
 | 🟢 **WhatsApp — 🇧🇷 Brasil**                  | [समूह में प्रवेश करें](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4)                                     |
-| 🌍 **Website**                               | [omniroute.online](https://omniroute.online)                                                                         |
-| 🌍 **🌍StHub OmniRoute Community (free)**    | [StHub पोर्टल](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)                 |
-| 📦 **Source code**                           | [github.com/cheaper-inference/OmniRoute](https://github.com/cheaper-inference/OmniRoute)                             |
+| 🌍 **वेबसाइट**                                | [omniroute.online](https://omniroute.online)                                                                         |
+| 🌍 **🌍StHub OmniRoute समुदाय (निःशुल्क)**      | [StHub पोर्टल](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)                 |
+| 📦 **सोर्स कोड**                              | [github.com/cheaper-inference/OmniRoute](https://github.com/cheaper-inference/OmniRoute)                             |
 | 🐛 **बग की रिपोर्ट करें**                       | [इश्यू खोलें](https://github.com/cheaper-inference/OmniRoute/issues) — `npm run system-info` का आउटपुट संलग्न करें            |
 | 🤝 **योगदान करें**                             | [CONTRIBUTING.md](CONTRIBUTING.md) · [ब्रांचिंग और रिलीज़ मॉडल](docs/ops/BRANCHING_MODEL.md) · कोई `good first issue` चुनें |
 | 💚 **प्रोजेक्ट का समर्थन करें**                    | [समर्थन के तरीके ↑](#-support-omniroute) · [GitHub Sponsors](https://github.com/sponsors/diegosouzapw)                  |
@@ -1483,7 +1483,7 @@ Linux/systemd Quadlet सेटअप।
   <tr><td nowrap><b>रनटाइम</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x, 22.22.2 से, और 24.x से 26.x तक)। Bun 1.4.5 को केवल कुछ बिल्ड स्क्रिप्ट चलाने और सर्वोत्तम-प्रयास संगतता पथ के लिए पिन किया गया है; यह समर्थित रनटाइम नहीं है</td></tr>
   <tr><td nowrap><b>भाषा</b></td><td>ऐप और स्ट्रीमिंग इंजन के लिए TypeScript 6 (<code>src/</code> और <code>open-sse/</code>); <code>omniroute</code> CLI <code>bin/</code> में ES-मॉड्यूल JavaScript है</td></tr>
   <tr><td nowrap><b>फ़्रेमवर्क</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, साथ में विक्रेता-समाविष्ट Keak CI UI Kit (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>डेटाबेस</b></td><td>better-sqlite3 के माध्यम से WAL journaling वाला SQLite, driver fallback chain के साथ — <code>src/lib/db/</code> में 178 modules, 281 migrations</td></tr>
+  <tr><td nowrap><b>डेटाबेस</b></td><td>better-sqlite3 के माध्यम से WAL journaling वाला SQLite, driver fallback chain के साथ — <code>src/lib/db/</code> में 213 modules, 281 migrations</td></tr>
   <tr><td nowrap><b>मेमोरी</b></td><td>SQLite FTS5 फुल-टेक्स्ट सर्च + टाइप्ड डीके के साथ int8-क्वांटाइज़्ड वेक्टर एम्बेडिंग; वैकल्पिक Qdrant</td></tr>
   <tr><td nowrap><b>स्कीमा</b></td><td>Zod 4 — API कॉन्ट्रैक्ट और MCP टूल इनपुट/आउटपुट सत्यापन</td></tr>
   <tr><td nowrap><b>प्रोटोकॉल</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129 टूल) + A2A v0.3 (JSON-RPC 2.0 + SSE), साथ में A2A v1.0 क्लाइंट संगतता</td></tr>
@@ -1747,7 +1747,7 @@ HTTP API, OpenAPI, MCP, A2A, ACP और cloud agents। विषय: **APIs औ
 | [Relay बैकएंड रणनीति](docs/reference/RELAY_BACKEND_STRATEGY.md)       | `/api/v1/relay/chat/completions` के लिए तीन Relay मोड          | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
 | [Relay समस्या निवारण](docs/reference/RELAY_TROUBLESHOOTING.md)       | Vercel, Deno और Cloudflare Relay समस्याएँ                       | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
 | [MCP सर्वर मार्गदर्शिका](docs/frameworks/MCP-SERVER.md)                | इंस्टॉलेशन, ट्रांसपोर्ट और 129-टूल संदर्भ                              | `docs/frameworks/MCP-SERVER.md`            |
-| [MCP सर्वर README](../../../open-sse/mcp-server/README.md)           | MCP tools, IDE configs, Python/TS/Go clients                  | `open-sse/mcp-server/README.md`            |
+| [MCP सर्वर README](../../../open-sse/mcp-server/README.md)           | MCP टूल, IDE कॉन्फ़िगरेशन, Python/TS/Go क्लाइंट                     | `open-sse/mcp-server/README.md`            |
 | [MarkItDown MCP](../../integrations/MARKITDOWN_MCP.md)              | दस्तावेज़-से-Markdown MCP सर्वर एकीकरण                             | `docs/integrations/MARKITDOWN_MCP.md`      |
 | [एकीकरण अनुक्रमणिका](../../integrations/README.md)                    | OmniRoute के साथ एकीकृत होने वाली बाहरी सेवाएँ और टूल               | `docs/integrations/README.md`              |
 | [A2A सर्वर मार्गदर्शिका](docs/frameworks/A2A-SERVER.md)                | एजेंट कार्ड, टास्क, कौशल और स्ट्रीमिंग                               | `docs/frameworks/A2A-SERVER.md`            |
@@ -1778,7 +1778,7 @@ HTTP API, OpenAPI, MCP, A2A, ACP और cloud agents। विषय: **APIs औ
 | [Webhooks](docs/frameworks/WEBHOOKS.md)                               | प्लेटफ़ॉर्म इवेंट पर HTTP webhooks                                  | `docs/frameworks/WEBHOOKS.md`            |
 | [Log Export](docs/frameworks/LOG-EXPORT.md)                           | कॉल लॉग को analytics stores में निरंतर निर्यात करना               | `docs/frameworks/LOG-EXPORT.md`          |
 | [Evals](docs/frameworks/EVALS.md)                                     | रूटिंग और मॉडल की गुणवत्ता का बेंचमार्क                              | `docs/frameworks/EVALS.md`               |
-| [Traffic Inspector](docs/frameworks/TRAFFIC_INSPECTOR.md)             | LLM-aware HTTPS traffic debugger                              | `docs/frameworks/TRAFFIC_INSPECTOR.md`   |
+| [Traffic Inspector](docs/frameworks/TRAFFIC_INSPECTOR.md)             | LLM-जागरूक HTTPS ट्रैफ़िक डीबगर                                   | `docs/frameworks/TRAFFIC_INSPECTOR.md`   |
 | [Playground Studio](docs/frameworks/PLAYGROUND_STUDIO.md)             | डैशबोर्ड playground                                             | `docs/frameworks/PLAYGROUND_STUDIO.md`   |
 | [Search Tools Studio](docs/frameworks/SEARCH_TOOLS_STUDIO.md)         | एक ही studio में web search और fetch providers                  | `docs/frameworks/SEARCH_TOOLS_STUDIO.md` |
 | [Radar](docs/frameworks/RADAR.md)                                     | वैकल्पिक हस्ताक्षरित free-model catalog overlay                   | `docs/frameworks/RADAR.md`               |
@@ -2326,7 +2326,9 @@ OmniRoute दिग्गजों के कंधों पर खड़ा �
   <tr><td nowrap><b><a href="https://github.com/ayghri/i-have-adhd">i-have-adhd</a></b></td><td align="center">61,370</td><td>इसकी action-first, ADHD-friendly response style को पाँच भाषाओं में OmniRoute की concise output style के रूप में अपनाया गया।</td></tr>
 </table>
 
-### Compact formats, token research & code-aware tooling
+<a id="compact-formats-token-research--code-aware-tooling"></a>
+
+### कॉम्पैक्ट प्रारूप, टोकन शोध और कोड-जागरूक टूलिंग
 
 <table>
   <tr><th align="left">प्रोजेक्ट</th><th align="center">⭐</th><th align="left">इसने OmniRoute को कैसे प्रेरित किया</th></tr>

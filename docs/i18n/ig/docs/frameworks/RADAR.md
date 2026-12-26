@@ -102,6 +102,8 @@ Faịlụ v3 ga-edobe otu ids na steeti ịgbalite dị ka `news.json` (ntinye R
 
 ---
 
+<a id="data-sync-is-a-separate-opt-in--the-privacy-promise"></a>
+
 ## Mmekọrịta data bụ nhọrọ ịbanye NKE DỊ ICHE — nkwa nzuzo
 
 A na-echekwa nhọrọ ịbanye na mmekọrịta n'ime `radar_settings.opt_in` (`src/lib/db/radar.ts`,

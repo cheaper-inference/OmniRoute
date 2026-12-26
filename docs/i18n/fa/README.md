@@ -72,7 +72,7 @@ OmniRoute سطوح رایگان دهها ارائهدهنده هوش مصنوع�
 <div align="center">
   <b>🌐 در ۶۷ زبان</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="انگلیسی (en)" title="انگلیسی (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="انگلیسی (en)" title="انگلیسی (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="پرتغالی — برزیل (pt-BR)" title="پرتغالی — برزیل (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="پرتغالی (pt)" title="پرتغالی (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="اسپانیایی (es)" title="اسپانیایی (es)"></a>
@@ -1478,7 +1478,7 @@ podman compose --profile base up -d --build
   <tr><td nowrap><b>محیط اجرا</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (نسخههای 22.x از 22.22.2، و نسخههای 24.x تا 26.x). Bun 1.4.5 فقط برای اجرای چند اسکریپت ساخت و یک مسیر سازگاری با بهترین تلاش ثابت شده است؛ محیط اجرای پشتیبانیشده نیست</td></tr>
   <tr><td nowrap><b>زبان</b></td><td>TypeScript 6 برای برنامه و موتور استریم (<code>src/</code> و <code>open-sse/</code>)؛ CLI با نام <code>omniroute</code> در <code>bin/</code>، جاوااسکریپت ماژول ES است</td></tr>
   <tr><td nowrap><b>چارچوب</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4، همراه با Keak CI UI Kit موجود در مخزن (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>پایگاه داده</b></td><td>SQLite با ثبت ژورنال WAL از طریق better-sqlite3، همراه با زنجیرهٔ جایگزینی درایورها — 178 ماژول در <code>src/lib/db/</code> و 281 مهاجرت</td></tr>
+  <tr><td nowrap><b>پایگاه داده</b></td><td>SQLite با ثبت ژورنال WAL از طریق better-sqlite3، همراه با زنجیرهٔ جایگزینی درایورها — 213 ماژول در <code>src/lib/db/</code> و 281 مهاجرت</td></tr>
   <tr><td nowrap><b>حافظه</b></td><td>جستوجوی تماممتنی SQLite FTS5 + تعبیههای برداری کوانتیزهشدهٔ int8 با زوال نوعدار؛ Qdrant اختیاری</td></tr>
   <tr><td nowrap><b>طرحوارهها</b></td><td>Zod 4 — قراردادهای API و اعتبارسنجی ورودی/خروجی ابزار MCP</td></tr>
   <tr><td nowrap><b>پروتکلها</b></td><td>MCP (stdio / SSE / Streamable HTTP، شامل 129 ابزار) + A2A v0.3 (JSON-RPC 2.0 + SSE) با سازگاری کلاینت A2A v1.0</td></tr>

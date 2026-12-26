@@ -29,6 +29,8 @@ Kui avastate rakenduses OmniRoute turvaauku, teavitage sellest vastutustundlikul
 | 3.7.x    | ✅ Turvatugi                                       |
 | < 3.7.0  | ❌ Toetamata                                       |
 
+<a id="lts-support-window-v39x"></a>
+
 ## LTS tugiaken (v3.9.x)
 
 Pärast 3.8.59 on järgmine versioon** 3.9.0** , mis avab `stable/v3` harul pikaajalise tugiliini (vt [`ROADMAP.md`](../../../ROADMAP.md) → "Phase 3 — v3.9.0 LTS").

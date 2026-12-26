@@ -99,6 +99,8 @@ gacha bo'ylab bir xil query/URL ishlaydi** 4 ta provayder parallel ravishda** (D
 
 ## Provayderlar katalogi
 
+<a id="deepseek-search-and-fetch"></a>
+
 ### DeepSeek Qidirish va olish
 
 The**DeepSeek qidiruvi** karta tegishli** Provayderlarni qidirish** `/dashboard/providers` da, Qidiruv va Fetch imkoniyatlari bilan. DeepSeek chat modelidan mustaqil APIs mustaqil DeepSeek vositalaridan foydalanadi. `deepseek-search` ga DeepSeek API kalitini qo‘shing yoki qidiruv va olish marshrutlariga faol `deepseek` chat ulanishidan foydalanishiga ruxsat bering. API-kalitli ulanish cheklovlari hali ham ushbu zaxira uchun amal qiladi.

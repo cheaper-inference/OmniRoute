@@ -102,6 +102,8 @@
 
 ---
 
+<a id="data-sync-is-a-separate-opt-in--the-privacy-promise"></a>
+
 ## Ο συγχρονισμός δεδομένων απαιτεί ΞΕΧΩΡΙΣΤΗ ρητή επιλογή — η υπόσχεση απορρήτου
 
 Η ρητή επιλογή συγχρονισμού αποθηκεύεται στο `radar_settings.opt_in` (`src/lib/db/radar.ts`,

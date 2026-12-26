@@ -72,7 +72,7 @@ OmniRoute ofrece los niveles gratuitos de docenas de proveedores de IA detrás d
 <div align="center">
   <b>🌐 En 67 idiomas</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="Inglés (en)" title="Inglés (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="Inglés (en)" title="Inglés (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="Portugués — Brasil (pt-BR)" title="Portugués — Brasil (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="Portugués (pt)" title="Portugués (pt)"></a>
   <a href="README.md"><img src="../../assets/flags/es.svg" width="30" alt="Español (es)" title="Español (es)"></a>
@@ -1483,7 +1483,7 @@ Con qué está construido OmniRoute, según se declara en [`package.json`](../..
   <tr><td nowrap><b>Entorno de ejecución</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x desde 22.22.2, y 24.x a 26.x). Bun 1.4.5 está fijado únicamente para ejecutar algunos scripts de compilación y una ruta de compatibilidad como mejor esfuerzo; no es un entorno de ejecución compatible</td></tr>
   <tr><td nowrap><b>Lenguaje</b></td><td>TypeScript 6 para la aplicación y el motor de streaming (<code>src/</code> y <code>open-sse/</code>); la CLI <code>omniroute</code> en <code>bin/</code> es JavaScript de módulos ES</td></tr>
   <tr><td nowrap><b>Framework</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, con el kit de interfaz de usuario Keak CI incluido en el repositorio (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Base de datos</b></td><td>SQLite con registro WAL mediante better-sqlite3, con una cadena de respaldo de controladores — 178 módulos en <code>src/lib/db/</code>, 281 migraciones</td></tr>
+  <tr><td nowrap><b>Base de datos</b></td><td>SQLite con registro WAL mediante better-sqlite3, con una cadena de respaldo de controladores — 213 módulos en <code>src/lib/db/</code>, 281 migraciones</td></tr>
   <tr><td nowrap><b>Memoria</b></td><td>Búsqueda de texto completo SQLite FTS5 + embeddings vectoriales cuantizados a int8 con decaimiento tipado; Qdrant opcional</td></tr>
   <tr><td nowrap><b>Esquemas</b></td><td>Zod 4 — contratos de API y validación de entrada/salida de herramientas MCP</td></tr>
   <tr><td nowrap><b>Protocolos</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129 herramientas) + A2A v0.3 (JSON-RPC 2.0 + SSE) con compatibilidad de cliente con A2A v1.0</td></tr>

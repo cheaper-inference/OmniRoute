@@ -615,6 +615,8 @@ För att koppla bort en klient från OmniRoute, följ [Återställ klientkonfigu
 
 Routing hoppar över bekräftade mål och kan fortfarande välja en annan anslutning eller ett kombinerat mål. Om inget mål fortfarande är kvalificerat på grund av bekräftad frånvaro, returnerar direktchatt `404 model_not_found`. Utgångsdatumet ger aldrig en klientvänd `Retry-After`. Katalogsynlighet och vanliga nedkylningar hanteras separat.
 
+<a id="runtime-state--agent-quick-reference"></a>
+
 ## Runtime state — agent snabbreferens
 
 > Flyttade ordagrant från `AGENTS.md` → "Resilience Runtime State" (PR #12743) så att agentguiden håller sig under 40k kontextbudgeten. Det är den förtätade vyn som vänder mot agenten av sektionerna ovan; de numrerade avsnitten förblir den fullständiga referensen.

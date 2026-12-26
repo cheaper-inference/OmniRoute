@@ -72,7 +72,7 @@ OmniRoute डझनावधी AI प्रदात्यांचे मो�
 <div align="center">
   <b>🌐 ६७ भाषांमध्ये</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="इंग्रजी (en)" title="इंग्रजी (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="इंग्रजी (en)" title="इंग्रजी (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="पोर्तुगीज — ब्राझील (pt-BR)" title="पोर्तुगीज — ब्राझील (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="पोर्तुगीज (pt)" title="पोर्तुगीज (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="स्पॅनिश (es)" title="स्पॅनिश (es)"></a>
@@ -1483,7 +1483,7 @@ Linux/systemd Quadlet सेटअप.
   <tr><td nowrap><b>रनटाइम</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x हे 22.22.2 पासून, आणि 24.x ते 26.x पर्यंत). काही बिल्ड स्क्रिप्ट्स चालवण्यासाठी आणि सर्वोत्तम-प्रयत्न सुसंगतता मार्गासाठी फक्त Bun 1.4.5 पिन केलेले आहे; हा समर्थित रनटाइम नाही</td></tr>
   <tr><td nowrap><b>भाषा</b></td><td>अॅप आणि स्ट्रीमिंग इंजिनसाठी TypeScript 6 (<code>src/</code> आणि <code>open-sse/</code>); <code>omniroute</code> CLI <code>bin/</code> मध्ये ES-मॉड्यूल JavaScript आहे</td></tr>
   <tr><td nowrap><b>फ्रेमवर्क</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, विक्रेता-समाविष्ट Keak CI UI Kit (<code>packages/ui-kit</code>) सह</td></tr>
-  <tr><td nowrap><b>Database</b></td><td>better-sqlite3 द्वारे WAL journaling असलेले SQLite, driver fallback chain सह — <code>src/lib/db/</code> मधील 178 modules, 281 migrations</td></tr>
+  <tr><td nowrap><b>Database</b></td><td>better-sqlite3 द्वारे WAL journaling असलेले SQLite, driver fallback chain सह — <code>src/lib/db/</code> मधील 213 modules, 281 migrations</td></tr>
   <tr><td nowrap><b>मेमरी</b></td><td>SQLite FTS5 पूर्ण-पाठ शोध + टाइप्ड डीकेसह int8-क्वांटाइझ्ड व्हेक्टर एम्बेडिंग्स; पर्यायी Qdrant</td></tr>
   <tr><td nowrap><b>स्कीमा</b></td><td>Zod 4 — API करार आणि MCP टूल इनपुट/आउटपुट प्रमाणीकरण</td></tr>
   <tr><td nowrap><b>प्रोटोकॉल</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129 टूल्स) + A2A v0.3 (JSON-RPC 2.0 + SSE), A2A v1.0 क्लायंट सुसंगततेसह</td></tr>

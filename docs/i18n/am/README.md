@@ -72,7 +72,7 @@ OmniRoute የበርካታ የAI አቅራቢዎችን ነፃ ደረጃዎች ከ
 <div align="center">
   <b>🌐 በ67 ቋንቋዎች</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="እንግሊዝኛ (en)" title="እንግሊዝኛ (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="እንግሊዝኛ (en)" title="እንግሊዝኛ (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="ፖርቱጋልኛ — ብራዚል (pt-BR)" title="ፖርቱጋልኛ — ብራዚል (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="ፖርቱጋልኛ (pt)" title="ፖርቱጋልኛ (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="ስፓኒሽ (es)" title="ስፓኒሽ (es)"></a>
@@ -983,6 +983,8 @@ omniroute doctor          # ውቅር፣ የውሂብ ጎታ፣ ወደቦች፣ 
 
 ዓለም-አቀፉ `--output table|json|jsonl|csv` ባንዲራ ተመሳሳይ ትዕዛዞችን ከስክሪፕቶች እና CI ጋር እንዲጠቀሙ ያደርጋል።
 
+<a id="remote-mode-the-cli-on-your-laptop-omniroute-on-a-server"></a>
+
 ### የርቀት ሁነታ፦ CLI በላፕቶፕዎ፣ OmniRoute በአገልጋይ ላይ
 
 አንድ ጊዜ ወደ ርቀት አገልጋይ ይግቡ። CLI እንደ **አውድ** ያስቀምጠዋል፣ እና በኋላ ወደ አካባቢያዊው እስኪመለሱ ድረስ ትዕዛዞች በዚያ አገልጋይ ላይ ይሰራሉ።
@@ -1477,7 +1479,7 @@ podman compose --profile base up -d --build
   <tr><td nowrap><b>የማስኬጃ አካባቢ</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x ከ 22.22.2 ጀምሮ፣ እና 24.x እስከ 26.x)። Bun 1.4.5 የተወሰኑ የግንባታ ስክሪፕቶችን ለማስኬድ እና ምርጥ-ጥረት የተኳኋኝነት መንገድን ለማቅረብ ብቻ ተወስኗል፤ የሚደገፍ የማስኬጃ አካባቢ አይደለም</td></tr>
   <tr><td nowrap><b>ቋንቋ</b></td><td>TypeScript 6 ለመተግበሪያው እና ለዥረት ሞተሩ (<code>src/</code> እና <code>open-sse/</code>)፤ በ <code>bin/</code> ውስጥ ያለው <code>omniroute</code> CLI ደግሞ ES-module JavaScript ነው</td></tr>
   <tr><td nowrap><b>ፍሬምወርክ</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4፣ ከተካተተው Keak CI UI Kit (<code>packages/ui-kit</code>) ጋር</td></tr>
-  <tr><td nowrap><b>የውሂብ ጎታ</b></td><td>SQLite ከWAL journaling ጋር በbetter-sqlite3፣ የdriver fallback chain ያለው — በ<code>src/lib/db/</code> ውስጥ 178 modules፣ 281 migrations</td></tr>
+  <tr><td nowrap><b>የውሂብ ጎታ</b></td><td>SQLite ከWAL journaling ጋር በbetter-sqlite3፣ የdriver fallback chain ያለው — በ<code>src/lib/db/</code> ውስጥ 213 modules፣ 281 migrations</td></tr>
   <tr><td nowrap><b>ማስታወሻ</b></td><td>SQLite FTS5 ሙሉ-ጽሑፍ ፍለጋ + int8-quantized የቬክተር ኢምቤዲንጎች ከተየበ መቀነስ ጋር፤ Qdrant እንደ አማራጭ</td></tr>
   <tr><td nowrap><b>ስኪማዎች</b></td><td>Zod 4 — የ API ኮንትራቶች እና የ MCP መሣሪያ ግቤት/ውጤት ማረጋገጫ</td></tr>
   <tr><td nowrap><b>ፕሮቶኮሎች</b></td><td>MCP (stdio / SSE / Streamable HTTP፣ 129 መሣሪያዎች) + A2A v0.3 (JSON-RPC 2.0 + SSE) ከ A2A v1.0 የደንበኛ ተኳኋኝነት ጋር</td></tr>

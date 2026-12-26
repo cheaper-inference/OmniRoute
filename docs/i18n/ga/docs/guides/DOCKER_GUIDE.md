@@ -320,6 +320,8 @@ Iompar cuimhne i Docker:
 - Úsáideann Nód an luach `--max-old-space-size` deireanach arís agus arís eile, mar sin rialaíonn socrú `OMNIROUTE_MEMORY_MB` teorainn éifeachtach an charn Docker.
 - Toisc go leagann an íomhá í i gcónaí, ní bhíonn feidhm ag cúl-ais-chalabrú RAM-chalabraithe an lainseálaí féin faoi Docker. Ardaigh go sainráite é don ualach oibre (tábla thíos). tá `2048` fós róbheag le haghaidh códaithe-ghníomhaire `/v1/responses`.
 
+<a id="runtime-ram-for-coding-agents"></a>
+
 ### Runtime RAM le haghaidh gníomhairí códaithe
 
 Is é an réamhshocrú 1 GiB Docker urlár dashboard/light-chat, ní méid táirgeachta. Coinníonn comhlachtaí fada `POST /v1/responses` (na céadta teachtaireachtaí, na mílte uirlisí) graif ilchuimhne le linn comhbhrú. Tá deireadh tagtha le dhá iarratas forluiteacha ~ 3 MiB / ~ 750k-chomhartha V8 ag a** 12 GiB** sean-spás (`FATAL ERROR: Reached heap limit`) agus freisin bhuail 16 GiB cgroup OOM. Féach [#7849](https://github.com/cheaper-inference/OmniRoute/issues/7849).
@@ -469,6 +471,8 @@ Is féidir painéil tolláin críochphointe (Cloudflare, Tailscale, ngrok) a tha
 Foilsítear na híomhánna céanna i dtrí stór, leis na achoimrí céanna in aghaidh na hailtireachta: `cheaperinference/omniroute` (Docker Hub, an eagraíocht Tátal Saoire, ó 3.8.53 ar aghaidh), `ghcr.io/cheaper-inference/omniroute` agus an oidhreacht `diegosouzapw/omniroute`, a choinníonn a stair tarraingthe agus a fhaigheann gach eisiúint fós. Coinníonn imscaradh `diegosouzapw/omniroute` reatha cothrom le dáta; tá sé roghnach ainm na híomhá a athrú. Foilsítear an cainéal réamhscaoilte `:next` / `:next-web` thíos go `diegosouzapw/omniroute` agus GHCR amháin.
 
 Léiriú il-ardán: `linux/amd64` + `linux/arm64` dúchais (Apple Silicon, AWS Graviton, Raspberry Pi). roghnaíonn Docker an ailtireacht mheaitseála go huathoibríoch; pas `--platform linux/amd64` más gá duit aithrise AMD64 a bhrú ar óstach ARM.
+
+<a id="release-channels"></a>
 
 ### Cainéil Eisiúna
 

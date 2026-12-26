@@ -318,6 +318,8 @@ Atmiņas uzvedība Docker:
 - Mezgls izmanto pēdējo atkārtoto `--max-old-space-size` vērtību, tāpēc `OMNIROUTE_MEMORY_MB` iestatīšana kontrolē efektīvo Docker kaudzes ierobežojumu.
 - Tā kā attēls vienmēr to nosaka, paša palaišanas programmas RAM kalibrētais atkāpšanās punkts nekad netiek lietots zem Docker. Palieliniet to tieši darba slodzei (tabula zemāk). `2048` joprojām ir pārāk mazs kodēšanas aģentam `/v1/responses`.
 
+<a id="runtime-ram-for-coding-agents"></a>
+
 ### Izpildlaika RAM kodēšanas aģentiem
 
 1 GiB Docker noklusējuma vērtība ir dashboard/light-chat grīda, nevis ražošanas lielums. Garie `POST /v1/responses` korpusi (simtiem ziņojumu, desmitiem rīku) saspiešanas laikā saglabā vairākus atmiņā esošos grafikus. Divi pārklājoši ~ 3 MiB / ~ 750k marķiera pieprasījumi ir pārtraucuši V8** 12 GiB** old-space (`FATAL ERROR: Reached heap limit`), kā arī trāpīja 16 GiB cgroup OOM. Skatiet [#7849](https://github.com/cheaper-inference/OmniRoute/issues/7849).
@@ -467,6 +469,8 @@ Galapunktu tuneļu paneļus (Cloudflare, Tailscale, ngrok) var parādīt vai pas
 Vieni un tie paši attēli tiek publicēti trīs krātuvēs ar vienādiem arhitektūras īssavilkumiem: `cheaperinference/omniroute` (Docker Hub, Cheaper Inference organizācija, sākot no 3.8.53), `ghcr.io/cheaper-inference/omniroute` un mantotajā `diegosouzapw/omniroute`, kas saglabā savu piesaistes vēsturi un joprojām saņem katru izlaidumu. Esošie `diegosouzapw/omniroute` izvietojumi tiek pastāvīgi atjaunināti; attēla nosaukuma maiņa nav obligāta. Tālāk norādītais `:next` / `:next-web` pirmsizlaides kanāls ir publicēts tikai `diegosouzapw/omniroute` un GHCR.
 
 Vairāku platformu manifests: `linux/amd64` + `linux/arm64` native (Apple Silicon, AWS Graviton, Raspberry Pi). Docker automātiski atlasa atbilstošo arhitektūru; nododiet `--platform linux/amd64`, ja nepieciešams piespiest AMD64 emulāciju ARM saimniekiem.
+
+<a id="release-channels"></a>
 
 ### Izlaiduma kanāli
 

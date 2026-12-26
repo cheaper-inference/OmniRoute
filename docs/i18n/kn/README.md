@@ -72,7 +72,7 @@ OmniRoute ಅನೇಕ AI ಪೂರೈಕೆದಾರರ ಉಚಿತ ಟಿಯ�
 <div align="center">
   <b>🌐 67 ಭಾಷೆಗಳಲ್ಲಿ</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="ಇಂಗ್ಲಿಷ್ (en)" title="ಇಂಗ್ಲಿಷ್ (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="ಇಂಗ್ಲಿಷ್ (en)" title="ಇಂಗ್ಲಿಷ್ (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="ಪೋರ್ಚುಗೀಸ್ — ಬ್ರೆಜಿಲ್ (pt-BR)" title="ಪೋರ್ಚುಗೀಸ್ — ಬ್ರೆಜಿಲ್ (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="ಪೋರ್ಚುಗೀಸ್ (pt)" title="ಪೋರ್ಚುಗೀಸ್ (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="ಸ್ಪ್ಯಾನಿಷ್ (es)" title="ಸ್ಪ್ಯಾನಿಷ್ (es)"></a>
@@ -1481,7 +1481,7 @@ source checkout ನಲ್ಲಿ `npm ci` ಅನ್ನು ರನ್ ಮಾಡಿ,
   <tr><td nowrap><b>ರನ್ಟೈಮ್</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x ನಲ್ಲಿ 22.22.2ರಿಂದ, ಮತ್ತು 24.x ನಲ್ಲಿ 26.xವರೆಗೆ). Bun 1.4.5 ಅನ್ನು ಕೆಲವು ಬಿಲ್ಡ್ ಸ್ಕ್ರಿಪ್ಟ್ಗಳನ್ನು ನಡೆಸಲು ಮತ್ತು ಉತ್ತಮ-ಪ್ರಯತ್ನದ ಹೊಂದಾಣಿಕೆ ಮಾರ್ಗಕ್ಕಾಗಿ ಮಾತ್ರ ಪಿನ್ ಮಾಡಲಾಗಿದೆ; ಇದು ಬೆಂಬಲಿತ ರನ್ಟೈಮ್ ಅಲ್ಲ</td></tr>
   <tr><td nowrap><b>ಭಾಷೆ</b></td><td>ಆ್ಯಪ್ ಮತ್ತು ಸ್ಟ್ರೀಮಿಂಗ್ ಎಂಜಿನ್ಗಾಗಿ TypeScript 6 (<code>src/</code> ಮತ್ತು <code>open-sse/</code>); <code>omniroute</code> CLI <code>bin/</code> ನಲ್ಲಿ ES-ಮಾಡ್ಯೂಲ್ JavaScript ಆಗಿದೆ</td></tr>
   <tr><td nowrap><b>ಫ್ರೇಮ್ವರ್ಕ್</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, vendored Keak CI UI Kit (<code>packages/ui-kit</code>) ಜೊತೆಗೆ</td></tr>
-  <tr><td nowrap><b>ಡೇಟಾಬೇಸ್</b></td><td>better-sqlite3 ಮೂಲಕ WAL journaling ಹೊಂದಿರುವ SQLite, driver fallback chain ಜೊತೆಗೆ — <code>src/lib/db/</code> ನಲ್ಲಿ 178 modules, 281 migrations</td></tr>
+  <tr><td nowrap><b>ಡೇಟಾಬೇಸ್</b></td><td>better-sqlite3 ಮೂಲಕ WAL journaling ಹೊಂದಿರುವ SQLite, driver fallback chain ಜೊತೆಗೆ — <code>src/lib/db/</code> ನಲ್ಲಿ 213 modules, 281 migrations</td></tr>
   <tr><td nowrap><b>ಮೆಮೊರಿ</b></td><td>SQLite FTS5 ಪೂರ್ಣ-ಪಠ್ಯ ಹುಡುಕಾಟ + typed decay ಹೊಂದಿರುವ int8-quantized vector embeddings; ಐಚ್ಛಿಕ Qdrant</td></tr>
   <tr><td nowrap><b>ಸ್ಕೀಮಾಗಳು</b></td><td>Zod 4 — API ಒಪ್ಪಂದಗಳು ಮತ್ತು MCP ಟೂಲ್ ಇನ್ಪುಟ್/ಔಟ್ಪುಟ್ ಪರಿಶೀಲನೆ</td></tr>
   <tr><td nowrap><b>ಪ್ರೋಟೋಕಾಲ್ಗಳು</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129 ಟೂಲ್ಗಳು) + A2A v0.3 (JSON-RPC 2.0 + SSE), A2A v1.0 ಕ್ಲೈಂಟ್ ಹೊಂದಾಣಿಕೆಯೊಂದಿಗೆ</td></tr>
