@@ -75,6 +75,8 @@ Lai palielinātu ierobežojumu, saglabājiet lielāku vērtību pie `/dashboard/
 
 ---
 
+<a id="npm-install-warnings-eresolve--peer--deprecated"></a>
+
 ## `npm install` brīdinājumi (ERESOLVE / vienādranga atkarības / novecojušas pakotnes)
 
 Palaižot `npm install -g omniroute`, var tikt parādīts liels skaits brīdinājumu, piemēram, `npm warn ERESOLVE`, paziņojumi par vienādranga atkarībām un `deprecated` ziņojumi. **Tie ir sagaidāmi un nekaitīgi.** Instalēšana ir izdevusies, ja izvadē redzat `added <N> packages`.
@@ -141,6 +143,8 @@ npm run setup:dev
 Kase pēc noklusējuma bloķē dzīves cikla āķus. `setup:dev` sagatavo pārskatītos izstrādātāju rīkus, apstiprina vietējās atkarības, sinhronizē `.env` no `.env.example` un instalē Git āķus.
 
 ---
+
+<a id="gemini-web-and-playwright-chromium"></a>
 
 ## Gemini Web un Playwright Chromium
 

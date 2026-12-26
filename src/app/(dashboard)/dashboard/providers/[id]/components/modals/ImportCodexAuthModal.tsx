@@ -17,6 +17,7 @@ import {
   Textarea,
   Notice,
 } from "@/shared/components";
+import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 interface ImportCodexAuthModalProps {
   onClose: () => void;
   onSuccess: () => void;
@@ -202,7 +203,7 @@ export function ImportCodexAuthModal({ onClose, onSuccess }: ImportCodexAuthModa
           data.code === "duplicate_account"
             ? t("codexImportDuplicate") ||
                 "Account already exists — enable Replace existing to overwrite"
-            : data.error || t("codexImportFailed") || "Failed to import"
+            : extractApiErrorMessage(data, t("codexImportFailed") || "Failed to import")
         );
         return;
       }
@@ -266,7 +267,9 @@ export function ImportCodexAuthModal({ onClose, onSuccess }: ImportCodexAuthModa
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setBulkZipError(data.error || t("codexImportBulkZipError") || "Failed to extract ZIP");
+        setBulkZipError(
+          extractApiErrorMessage(data, t("codexImportBulkZipError") || "Failed to extract ZIP")
+        );
         return;
       }
       const extracted: BulkEntry[] = (data.entries || []).map(

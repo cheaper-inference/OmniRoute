@@ -269,7 +269,7 @@ Awọn modulu ipele oke ti o yẹ lati mọ:
 | `db/migrationRunner/` | Isare ijira                                                                                                                  |
 | `db/adapters/`        | awọn oluyipada awakọ SQLite (better-sqlite3, node: sqlite, bun: sqlite, sql.js)                                              |
 | `db/repositories/`    | awọn imuse ibi ipamọ SQLite (combos, awọn tito tẹlẹ ibi-iṣere, atunto ipa-ọna)                                               |
-| `db/<domain>.ts`      | Nipa awọn modulu agbegbe 175 (awọn olupese, awọn akojọpọ, apiKeys, awọn eto, lilo,…) — nigbagbogbo gbe awọn wọnyi wọle taara |
+| `db/<domain>.ts`      | Nipa awọn modulu agbegbe 213 (awọn olupese, awọn akojọpọ, apiKeys, awọn eto, lilo,…) — nigbagbogbo gbe awọn wọnyi wọle taara |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 

@@ -1,0 +1,1 @@
+- **fix(sse):** keep Claude Code's auto mode verdict (`message_delta.delta.safeguard_results`) when a streamed Claude upstream response is assembled into JSON for a non-streaming client, instead of dropping it ([#24051](https://github.com/cheaper-inference/OmniRoute/pull/24051), refs [#17899](https://github.com/cheaper-inference/OmniRoute/issues/17899))

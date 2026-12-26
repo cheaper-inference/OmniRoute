@@ -105,6 +105,11 @@ export class CodexAppServerClient {
   private readonly defaultTimeoutMs: number;
   private readonly autoApproveApprovals: boolean;
   private closed = false;
+  /**
+   * The one thread this connection serves: null = no filter, "" = not known yet. A notification
+   * or server request that names another thread is not acted on.
+   */
+  threadId: string | null = null;
 
   constructor(options: CodexAppServerClientOptions = {}) {
     this.websocketFn = options.websocketFn ?? null;
@@ -231,26 +236,39 @@ export class CodexAppServerClient {
 
     if (hasMethod && hasId) {
       // A server -> client REQUEST → we MUST reply with the matching id or the turn stalls.
-      const id = msg.id as number;
-      const method = msg.method as string;
-      // A harness function-tool invocation is routed to the passthrough handler
-      // (if registered) so the executor can surface it as a Responses function_call
-      // and complete the turn. The handler owns settling the id.
-      if (method === TOOL_CALL_REQUEST_METHOD && this.toolCallHandler) {
-        this.toolCallHandler(id, msg.params, {
-          respond: (result) => this.respondToRequest(id, result),
-          respondError: (code, message) => this.respondErrorToRequest(id, code, message),
-        });
-        return;
-      }
-      this.answerServerRequest(id, method);
+      this.onServerRequest(msg.id as number, msg.method as string, msg.params);
       return;
     }
 
-    if (hasMethod) {
+    if (hasMethod && !this.isForeignThread(msg.params)) {
       // A server -> client NOTIFICATION → hand to the stream.
       this.notificationHandler(msg.method as string, msg.params);
     }
+  }
+
+  private onServerRequest(id: number, method: string, params: unknown): void {
+    // Settled with an error: the app-server must not wait on us for another thread's request.
+    if (this.isForeignThread(params)) {
+      this.respondErrorToRequest(id, -32601, "router: request belongs to another thread");
+      return;
+    }
+    // A harness function-tool invocation is routed to the passthrough handler
+    // (if registered) so the executor can surface it as a Responses function_call
+    // and complete the turn. The handler owns settling the id.
+    if (method === TOOL_CALL_REQUEST_METHOD && this.toolCallHandler) {
+      this.toolCallHandler(id, params, {
+        respond: (result) => this.respondToRequest(id, result),
+        respondError: (code, message) => this.respondErrorToRequest(id, code, message),
+      });
+      return;
+    }
+    this.answerServerRequest(id, method);
+  }
+
+  private isForeignThread(params: unknown): boolean {
+    if (this.threadId === null) return false;
+    const id = (params as { threadId?: unknown } | null | undefined)?.threadId;
+    return typeof id === "string" && id !== this.threadId;
   }
 
   /**

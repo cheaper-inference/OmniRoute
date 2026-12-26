@@ -18,6 +18,8 @@
 
 ---
 
+<a id="install-methods"></a>
+
 ## Phương pháp cài đặt
 
 ### npm (được khuyến nghị)

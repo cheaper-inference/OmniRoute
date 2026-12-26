@@ -84,6 +84,8 @@ Alamar fasalin `RADAR_ENABLED` tana nuna fuskokin Radar a tsohuwa
 
 ---
 
+<a id="data-sync-is-a-separate-opt-in--the-privacy-promise"></a>
+
 ## Daidaita bayanai zaɓi ne na musamman — alƙawarin sirri
 
 Ana adana zaɓin daidaitawa a cikin `radar_settings.opt_in` (`src/lib/db/radar.ts`,

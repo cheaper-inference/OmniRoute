@@ -72,7 +72,7 @@ OmniRoute o‘nlab AI provayderlarining bepul tariflarini yagona `/v1` API ortig
 <div align="center">
   <b>🌐 67 ta tilda</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="Inglizcha (en)" title="Inglizcha (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="Inglizcha (en)" title="Inglizcha (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="Portugalcha — Braziliya (pt-BR)" title="Portugalcha — Braziliya (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="Portugalcha (pt)" title="Portugalcha (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="Ispancha (es)" title="Ispancha (es)"></a>
@@ -868,8 +868,8 @@ Provayder limitlari va foydalanish huquqi o‘zgarishi mumkin; kvotaga tayanishd
 | npm yuklamalari, so‘nggi 30 kun                |   249,000+ | `omniroute`, yig‘ish sanasidan oldingi 30 kun                                                                       |
 | Docker tortib olishlari, ikkala image          | 2,688,000+ | `diegosouzapw/omniroute` va `cheaperinference/omniroute`, 2026-yil fevralidan beri                                  |
 | GitHub’dagi barcha reliz assetlari yuklamalari |   775,000+ | Installerlar va yangilanish manifestlari, manba arxivlari, SBOM’lar hamda ixtiyoriy paketlar                        |
-| Discord a’zolari                               |      2,572 | Loyihaning Discord serveri a’zolari                                                                                 |
-| Telegram a’zolari                              |      2,410 | Loyihaning Telegram guruhi a’zolari                                                                                 |
+| Discord a’zolari                               |      2,578 | Loyihaning Discord serveri a’zolari                                                                                 |
+| Telegram a’zolari                              |      2,414 | Loyihaning Telegram guruhi a’zolari                                                                                 |
 | WhatsApp kuzatuvchilari                        |        379 | Loyihaning WhatsApp kanali kuzatuvchilari                                                                           |
 | Birinchi nashrdan beri npm yuklamalari         | 1,450,000+ | `omniroute`, 14-fevral – 15-noyabr 2026                                                                             |
 | Docker tortib olishlari, tarixiy image         |  2,167,893 | `diegosouzapw/omniroute`, fevral – 29-noyabr 2026                                                                   |
@@ -1425,12 +1425,12 @@ Yaratuvchi nomlari va sarlavhalari ularning o‘ziga tegishli. Ayrimlari OmniRou
 
 | <img width="2000" height="0" alt=""> Platforma |  Videolar | Maʼlum ko‘rishlar |
 | ---------------------------------------------- | --------: | ----------------: |
-| YouTube                                        |     2,528 |        17,527,377 |
-| Instagram                                      |       675 |        18,210,203 |
-| TikTok                                         |       825 |        13,668,846 |
-| **Jami**                                       | **4,028** |    **49,406,426** |
+| YouTube                                        |     2,547 |        17,527,377 |
+| Instagram                                      |       680 |        18,210,203 |
+| TikTok                                         |       838 |        13,668,846 |
+| **Jami**                                       | **4,065** |    **49,406,426** |
 
-2026-12-23 holatidagi surat: **4,028 ta noyob video** (YouTube 2,528 · TikTok 825 · Instagram 675), **49,406,426 ta maʼlum ko‘rish**, **2,481 ta kanal va profil**. Dublikatlar kanonik URL bo‘yicha birlashtirilib, eng yuqori hisob saqlanadi; hali ko‘rishlar soni mavjud bo‘lmagan videolar hisobga olinmaydi. To‘plash vaqtlari platformaga qarab farq qiladi.
+2026-12-23 holatidagi surat: **4,065 ta noyob video** (YouTube 2,547 · TikTok 838 · Instagram 680), **49,406,426 ta maʼlum ko‘rish**, **2,505 ta kanal va profil**. Dublikatlar kanonik URL bo‘yicha birlashtirilib, eng yuqori hisob saqlanadi; hali ko‘rishlar soni mavjud bo‘lmagan videolar hisobga olinmaydi. To‘plash vaqtlari platformaga qarab farq qiladi.
 
 ### Agar video yaratgan bo‘lsangiz
 
@@ -1481,7 +1481,7 @@ OmniRoute [`package.json`](../../../package.json) faylida `release/v3.8.56` uchu
   <tr><td nowrap><b>Ishlash muhiti</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x — 22.22.2 dan boshlab, 24.x — 26.x gacha). Bun 1.4.5 faqat ayrim build skriptlarini ishga tushirish va imkon qadar moslik yo‘lini ta’minlash uchun mahkamlangan; u qo‘llab-quvvatlanadigan ishlash muhiti emas</td></tr>
   <tr><td nowrap><b>Til</b></td><td>Ilova va oqimlash dvigateli uchun TypeScript 6 (<code>src/</code> va <code>open-sse/</code>); <code>omniroute</code> CLI dasturi <code>bin/</code> ichida ES-modul JavaScript tilida yozilgan</td></tr>
   <tr><td nowrap><b>Freymvork</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, vendorga kiritilgan Keak CI UI Kit (<code>packages/ui-kit</code>) bilan</td></tr>
-  <tr><td nowrap><b>Ma’lumotlar bazasi</b></td><td>better-sqlite3 orqali WAL jurnal yuritishiga ega SQLite, drayver uchun zaxira zanjiri bilan — <code>src/lib/db/</code> ichida 178 ta modul, 281 ta migratsiya</td></tr>
+  <tr><td nowrap><b>Ma’lumotlar bazasi</b></td><td>better-sqlite3 orqali WAL jurnal yuritishiga ega SQLite, drayver uchun zaxira zanjiri bilan — <code>src/lib/db/</code> ichida 213 ta modul, 281 ta migratsiya</td></tr>
   <tr><td nowrap><b>Xotira</b></td><td>SQLite FTS5 to‘liq matnli qidiruvi + tiplangan so‘nishga ega int8-kvantlangan vektorli embeddinglar; ixtiyoriy Qdrant</td></tr>
   <tr><td nowrap><b>Sxemalar</b></td><td>Zod 4 — API shartnomalari hamda MCP vositalari kirish/chiqishini tekshirish</td></tr>
   <tr><td nowrap><b>Protokollar</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129 ta vosita) + A2A v0.3 (JSON-RPC 2.0 + SSE), A2A v1.0 mijoz mosligi bilan</td></tr>
