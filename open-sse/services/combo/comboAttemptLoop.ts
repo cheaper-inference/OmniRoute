@@ -71,7 +71,11 @@ import { buildComboDiag } from "./executeTargetClassify.ts";
 import { attemptCompatRejectedFallback } from "./comboCompatFallback.ts";
 import { isProviderInCooldown } from "../providerCooldownTracker.ts";
 import type { AttemptLoopDeps, AttemptLoopState, ExecuteTargetResult } from "./attemptLoopTypes.ts";
-import { noteModelLock, resolveWaitWithFreedModels } from "./observedModelLocks.ts";
+import {
+  hasTimeForExtraRound,
+  noteModelLock,
+  resolveWaitWithFreedModels,
+} from "./observedModelLocks.ts";
 import { getStrategyTraits } from "./strategyRegistry.ts";
 import { resolveSkippedConnectionCooldownTerminal } from "./skippedConnectionCooldown.ts";
 
@@ -1002,11 +1006,14 @@ export async function dispatchWithCooldownRetry(opts: {
       // only the ceiling — which does NOT cover a quota_exhausted lock carrying a
       // SHORT upstream retry-after. Model lockouts are recorded for all strategies,
       // so the real reason is always available.
+      // A failover-only failure ends the request even in an extra round: waiting for the other
+      // models would start a pass that dials that connection again (#23766).
       if (
         !state.cachedQuotaFallbackUsed &&
         !state.failoverOnlyFailureSeen &&
         extra.comboCooldownWaitEnabled &&
-        state.earliestRetryAfter
+        // A failed extra round may bring no retry time: the other models still have their locks.
+        (state.earliestRetryAfter || state.freedModelsTried)
       ) {
         const decision = resolveWaitWithFreedModels(state, lookupComboModelLockout, {
           targets: state.orderedTargets,
@@ -1024,12 +1031,17 @@ export async function dispatchWithCooldownRetry(opts: {
             return lookupComboModelLockout(provider, connectionId, rawModel);
           },
           computeWaitMs: (retryAfter) => computeClosestRetryAfter(retryAfter).waitMs,
+          extraRoundAllowed: hasTimeForExtraRound(
+            extra.comboTimeoutMs,
+            extra.comboStartTime,
+            deps.startTime
+          ),
         });
 
         if (decision.wait) {
           deps.log.info(
             "COMBO",
-            `${deps.strategy} cooldown wait: ${msg} — waiting ${Math.ceil(
+            `${deps.strategy} ${decision.extraRound ? "extra round, not counted" : "cooldown wait"}: ${msg} — waiting ${Math.ceil(
               decision.waitMs / 1000
             )}s (reason=${decision.reason ?? "?"}) then retrying (attempt ${
               extra.comboCooldownAttempt.current + 1
@@ -1040,7 +1052,7 @@ export async function dispatchWithCooldownRetry(opts: {
             deps.log.info("COMBO", `${deps.strategy} cooldown wait aborted by client disconnect`);
             return errorResponse(499, "Request aborted");
           }
-          extra.comboCooldownAttempt.current += 1;
+          if (!decision.extraRound) extra.comboCooldownAttempt.current += 1;
           extra.comboCooldownBudgetLeftMs.current = Math.max(
             0,
             extra.comboCooldownBudgetLeftMs.current - decision.waitMs

@@ -180,7 +180,7 @@ export interface ResolveComboCooldownDecisionInput {
   ) => ComboCooldownLockInfo | null;
   /** Derives the wait (ms) from the retry-after hint (computeClosestRetryAfter). */
   computeWaitMs: (retryAfter: unknown) => number | null;
-  /** Reason of a target whose lock already ran out (findFreedModel). */
+  /** Reason of a target whose lock already ran out (findFreedModels). */
   freedReason?: string | null;
 }
 
