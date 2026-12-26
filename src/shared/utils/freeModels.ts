@@ -8,7 +8,11 @@ import {
   resolveProviderId,
 } from "@/shared/constants/providers";
 import { globToRegex } from "@/shared/utils/globPattern";
-import { hasPayloadFreeEvidence, hasPayloadPaidEvidence } from "@/shared/utils/payloadFreeEvidence";
+import {
+  hasPayloadFreeEvidence,
+  hasPayloadPaidEvidence,
+  hasPayloadZeroPriceEvidence,
+} from "@/shared/utils/payloadFreeEvidence";
 import { AI_MODELS } from "@/shared/constants/models";
 
 /**
@@ -332,6 +336,16 @@ export function isFreeForCompatibleImport(model: FreeModelCandidate): boolean {
 }
 
 /**
+ * Import-time free verdict for a priced-payload provider (e.g. Vercel AI Gateway): stricter
+ * than {@link isFreeForCompatibleImport}. Only numeric zero input AND output prices count;
+ * a `free` tag or `isFree` flag on an unpriced entry is not enough, and any paid signal vetoes.
+ */
+export function isFreeForPricedPayloadImport(model: FreeModelCandidate): boolean {
+  if (typeof model.tier === "string" && model.tier.trim().toLowerCase() === "paid") return false;
+  return hasPayloadZeroPriceEvidence(model) && !hasPayloadPaidEvidence(model);
+}
+
+/**
  * Decide which fetched models to import. When `importFreeOnly` is false the list
  * passes through unchanged. When true, only free models are kept. Compatible nodes are
  * judged by their payload evidence only; enabling their import option does not grant
@@ -345,12 +359,14 @@ export function selectModelsForImport<T extends FreeModelCandidate>(
   if (!importFreeOnly) {
     return { models: fetchedModels, freeFilterEmpty: false };
   }
-  const isFree =
-    isCompatibleFreeImportProvider(provider) ||
-    isLiveEvidenceImportOnlyProvider(provider) ||
-    isPricedPayloadImportProvider(provider)
-      ? isFreeForCompatibleImport
-      : (m: T) => isFreeModel(provider, m);
+  let isFree: (m: T) => boolean;
+  if (isCompatibleFreeImportProvider(provider) || isLiveEvidenceImportOnlyProvider(provider)) {
+    isFree = isFreeForCompatibleImport;
+  } else if (isPricedPayloadImportProvider(provider)) {
+    isFree = isFreeForPricedPayloadImport;
+  } else {
+    isFree = (m: T) => isFreeModel(provider, m);
+  }
   const models = fetchedModels.filter((m) => isFree(m));
   const freeFilterEmpty = fetchedModels.length > 0 && models.length === 0;
   return { models, freeFilterEmpty };

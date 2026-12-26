@@ -49,6 +49,20 @@ describe("free-only import for providers that publish live pricing", () => {
     assert.equal(result.freeFilterEmpty, true);
   });
 
+  it("ignores free tags and isFree flags on unpriced vercel-ai-gateway models", () => {
+    const result = selectModelsForImport(
+      "vercel-ai-gateway",
+      [
+        { id: "vendor/tagged-unpriced", tags: ["free"] },
+        { id: "vendor/flagged-unpriced", isFree: true },
+        { id: "vendor/suffix:free" },
+        { id: "vendor/zero", pricing: { input: "0", output: "0" } },
+      ],
+      true
+    );
+    assert.deepEqual(ids(result.models), ["vendor/zero"]);
+  });
+
   it("passes the whole list through when the option is off", () => {
     const result = selectModelsForImport("vercel-ai-gateway", VAG_PAYLOAD, false);
     assert.equal(result.models.length, VAG_PAYLOAD.length);
