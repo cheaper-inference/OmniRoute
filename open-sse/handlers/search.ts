@@ -23,7 +23,7 @@ import { randomUUID } from "crypto";
  */
 
 export { resolveSearchBaseUrl, SearchBaseUrlOverrideError } from "./search/baseUrl.ts";
-import { resolveSearchBaseUrl, searchBaseUrlGuard } from "./search/baseUrl.ts";
+import { resolveSearchBaseUrl, searchBaseUrlGuard, type SearchUrlGuard } from "./search/baseUrl.ts";
 import type { SearchUsage } from "./search/reportedCost.ts";
 import {
   getSearchProvider,
@@ -40,7 +40,17 @@ import * as xquikSearch from "./search/xquikSearch.ts";
 import * as anysearchSearch from "./search/anysearchSearch.ts";
 import * as kimiSearch from "./search/kimiSearch.ts";
 import * as parallelSearch from "./search/parallelSearch.ts";
+import * as deepseekSearch from "./search/deepseekSearch.ts";
 import * as keenableSearch from "./search/keenableSearch.ts";
+import * as desearchSearch from "./search/desearchSearch.ts";
+import * as serpsearchSearch from "./search/serpsearchSearch.ts";
+import * as outcrawlSearch from "./search/outcrawlSearch.ts";
+import * as wikipediaSearch from "./search/wikipediaSearch.ts";
+import * as serpbaseSearch from "./search/serpbaseSearch.ts";
+import * as fastcrwSearch from "./search/fastcrwSearch.ts";
+import * as apiserpentSearch from "./search/apiserpentSearch.ts";
+import * as dataforseoSearch from "./search/dataforseoSearch.ts";
+import { DESEARCH_SEARCH_PROVIDER_ID } from "../config/desearch.ts";
 import { AIMLAPI_SEARCH_PROVIDER_ID } from "../config/aimlapiToolbox.ts";
 import {
   buildAimlapiSearchRequest,
@@ -55,7 +65,11 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 import { z } from "zod";
 import { sanitizeErrorMessage } from "../utils/error.ts";
 import { isValidContext7LibraryId } from "../executors/context7-fetch.ts";
-import { resolveSearchProxy, executeProviderFetch } from "./search/searchProxy.ts";
+import {
+  resolveSearchProxy,
+  executeProviderFetch,
+  type NormalizedSearchResponse,
+} from "./search/searchProxy.ts";
 import { formatSearchProviderFailure } from "./search/providerFailure.ts";
 import {
   compactProviderRaw,
@@ -802,8 +816,17 @@ const requestBuilders: Record<string, SearchRequestBuilder> = {
   "xquik-search": xquikSearch.buildXquikSearchRequest,
   "anysearch-search": anysearchSearch.buildAnysearchSearchRequest,
   "parallel-search": parallelSearch.buildParallelSearchRequest,
+  "deepseek-search": deepseekSearch.buildDeepSeekSearchRequest,
   "keenable-search": keenableSearch.buildKeenableSearchRequest,
+  [DESEARCH_SEARCH_PROVIDER_ID]: desearchSearch.buildDesearchSearchRequest,
   [AIMLAPI_SEARCH_PROVIDER_ID]: buildAimlapiSearchRequest,
+  "serpsearch-search": serpsearchSearch.buildSerpsearchSearchRequest,
+  outcrawl: outcrawlSearch.buildOutcrawlSearchRequest,
+  "wikipedia-search": wikipediaSearch.buildWikipediaSearchRequest,
+  "serpbase-search": serpbaseSearch.buildSerpbaseSearchRequest,
+  fastcrw: fastcrwSearch.buildFastcrwSearchRequest,
+  "apiserpent-search": apiserpentSearch.buildApiserpentSearchRequest,
+  "dataforseo-search": dataforseoSearch.buildDataforseoSearchRequest,
 };
 
 function buildRequest(
@@ -1352,6 +1375,7 @@ async function tryZaiMCPProvider(
 
     const results = normalized.results.slice(0, maxResults);
     const duration = Date.now() - startTime;
+    const usage = { queries_used: 1, search_cost_usd: config.costPerQuery };
 
     saveCallLog({
       method: config.method,
@@ -1361,6 +1385,7 @@ async function tryZaiMCPProvider(
       provider: config.id,
       duration,
       requestType: "search",
+      costUsd: usage.search_cost_usd,
       tokens: { prompt_tokens: 0, completion_tokens: 0 },
       requestBody: { query: query.slice(0, 200), search_type: searchType, max_results: maxResults },
       responseBody: { results_count: results.length, cached: false },
@@ -1375,7 +1400,7 @@ async function tryZaiMCPProvider(
         query,
         results,
         answer: null,
-        usage: { queries_used: 1, search_cost_usd: config.costPerQuery },
+        usage,
         metrics: {
           response_time_ms: duration,
           upstream_latency_ms: duration,
@@ -1415,7 +1440,19 @@ type SearchResponseNormalizer = (
   query: string,
   searchType: string,
   domainFilter?: string[]
-) => { results: SearchResult[]; totalResults: number | null };
+) => NormalizedSearchResponse;
+
+/** Adapts a normalizer that applies the caller's domain filter to its own results. */
+const withDomainFilter =
+  (
+    normalize: (
+      data: unknown,
+      make: typeof makeResult,
+      domainFilter?: string[]
+    ) => ReturnType<SearchResponseNormalizer>
+  ): SearchResponseNormalizer =>
+  (data, _query, _searchType, domainFilter) =>
+    normalize(data, makeResult, domainFilter);
 
 const responseNormalizers: Record<string, SearchResponseNormalizer> = {
   "serper-search": normalizeSerperResponse,
@@ -1439,10 +1476,20 @@ const responseNormalizers: Record<string, SearchResponseNormalizer> = {
   "xquik-search": (data) => xquikSearch.normalizeXquikSearchResponse(data, makeResult),
   "anysearch-search": (data) => anysearchSearch.normalizeAnysearchSearchResponse(data, makeResult),
   "parallel-search": (data) => parallelSearch.normalizeParallelSearchResponse(data, makeResult),
+  "deepseek-search": (data) => deepseekSearch.normalizeDeepSeekSearchResponse(data, makeResult),
   // Keenable cannot express exclusions or several includes upstream; it filters its results.
   "keenable-search": (data, _query, _searchType, domainFilter) =>
     keenableSearch.normalizeKeenableSearchResponse(data, makeResult, domainFilter),
+  [DESEARCH_SEARCH_PROVIDER_ID]: (data, _query, _searchType, domainFilter) =>
+    desearchSearch.normalizeDesearchSearchResponse(data, makeResult, domainFilter),
   [AIMLAPI_SEARCH_PROVIDER_ID]: (data) => normalizeAimlapiSearchResponse(data, makeResult),
+  "serpsearch-search": withDomainFilter(serpsearchSearch.normalizeSerpsearchSearchResponse),
+  outcrawl: withDomainFilter(outcrawlSearch.normalizeOutcrawlSearchResponse),
+  "wikipedia-search": withDomainFilter(wikipediaSearch.normalizeWikipediaSearchResponse),
+  "serpbase-search": withDomainFilter(serpbaseSearch.normalizeSerpbaseSearchResponse),
+  fastcrw: withDomainFilter(fastcrwSearch.normalizeFastcrwSearchResponse),
+  "apiserpent-search": withDomainFilter(apiserpentSearch.normalizeApiserpentSearchResponse),
+  "dataforseo-search": withDomainFilter(dataforseoSearch.normalizeDataforseoSearchResponse),
 };
 
 function normalizeResponse(
@@ -1451,7 +1498,7 @@ function normalizeResponse(
   query: string,
   searchType: string,
   domainFilter?: string[]
-): { results: SearchResult[]; totalResults: number | null } {
+): NormalizedSearchResponse {
   const normalizer = responseNormalizers[providerId];
   if (normalizer) return normalizer(data, query, searchType, domainFilter);
   return { results: [], totalResults: null };
@@ -1719,6 +1766,7 @@ async function tryDuckDuckGoFreeProvider(
         makeResult(config.id, { title: r.title, url: r.url, snippet: r.snippet }, idx, now)
       );
     const duration = Date.now() - startTime;
+    const usage = { queries_used: 1, search_cost_usd: 0 };
 
     saveCallLog({
       method: config.method,
@@ -1728,6 +1776,7 @@ async function tryDuckDuckGoFreeProvider(
       provider: config.id,
       duration,
       requestType: "search",
+      costUsd: usage.search_cost_usd,
       tokens: { prompt_tokens: 0, completion_tokens: 0 },
       requestBody,
       responseBody: { results_count: results.length, cached: false },
@@ -1742,7 +1791,7 @@ async function tryDuckDuckGoFreeProvider(
         query,
         results,
         answer: null,
-        usage: { queries_used: 1, search_cost_usd: 0 },
+        usage,
         metrics: {
           response_time_ms: duration,
           upstream_latency_ms: duration,
@@ -1842,8 +1891,10 @@ async function tryProvider(
 
   let url = "";
   let init: RequestInit = {};
+  let guard: SearchUrlGuard;
   try {
     ({ url, init } = buildRequest(config, { ...params, token, providerSpecificData }));
+    guard = searchBaseUrlGuard(config, { ...params, providerSpecificData });
   } catch (err: any) {
     return {
       success: false,
@@ -1871,12 +1922,13 @@ async function tryProvider(
     config,
     url,
     init,
-    guard: searchBaseUrlGuard(config, { ...params, providerSpecificData }),
+    guard,
     controller,
     timer,
     query,
     searchType,
     maxResults,
+    offset: params.offset,
     startTime,
     connectionId,
     proxy,

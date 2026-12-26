@@ -159,3 +159,168 @@ test(
     assert.deepEqual(keptDirs(xdg, "omniroute"), []);
   }
 );
+
+test(
+  "uninstall --full refuses to erase the home directory or a directory that contains it",
+  { skip },
+  () => {
+    for (const pick of [(s: Sandbox) => s.home, (s: Sandbox) => s.root]) {
+      const sandbox = makeSandbox();
+      const canary = path.join(sandbox.home, "notes.txt");
+      fs.writeFileSync(canary, "mine");
+      const dataDir = pick(sandbox);
+
+      const result = runUninstall(sandbox, ["--full"], { DATA_DIR: dataDir });
+
+      assert.equal(result.status, 1, result.stdout + result.stderr);
+      assert.match(result.stderr, /Refusing to erase/);
+      assert.equal(fs.readFileSync(canary, "utf8"), "mine", "nothing under the home was erased");
+      assert.equal(fs.existsSync(sandbox.calls), false, "neither pm2 nor npm ran");
+    }
+  }
+);
+
+test(
+  "uninstall --full with an empty DATA_DIR erases only the default data directory",
+  { skip },
+  () => {
+    const sandbox = makeSandbox();
+    const dataDir = path.join(sandbox.home, ".omniroute");
+    fs.mkdirSync(dataDir, { recursive: true });
+    fs.writeFileSync(path.join(dataDir, "storage.sqlite"), "database");
+    const canary = path.join(sandbox.home, "notes.txt");
+    fs.writeFileSync(canary, "mine");
+
+    const result = runUninstall(sandbox, ["--full"], { DATA_DIR: "" });
+
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    assert.equal(fs.existsSync(dataDir), false);
+    assert.equal(fs.readFileSync(canary, "utf8"), "mine");
+  }
+);
+
+test(
+  "uninstall --full removes a symbolic link inside the data directory, not what it points to",
+  { skip },
+  () => {
+    const sandbox = makeSandbox();
+    const dataDir = path.join(sandbox.root, "custom-data");
+    const outside = path.join(sandbox.root, "outside");
+    fs.mkdirSync(dataDir, { recursive: true });
+    fs.mkdirSync(outside, { recursive: true });
+    fs.writeFileSync(path.join(dataDir, "storage.sqlite"), "database");
+    fs.writeFileSync(path.join(outside, "notes.txt"), "mine");
+    fs.symlinkSync(outside, path.join(dataDir, "linked"));
+
+    const result = runUninstall(sandbox, ["--full"], { DATA_DIR: dataDir });
+
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    assert.equal(fs.existsSync(dataDir), false);
+    assert.equal(fs.readFileSync(path.join(outside, "notes.txt"), "utf8"), "mine");
+  }
+);
+
+// Permission bits do not stop root, so these cases only mean something for a normal user.
+const asRoot = typeof process.getuid === "function" && process.getuid() === 0;
+const skipUnreadable = skip || (asRoot ? "root can read files whatever their mode" : false);
+
+for (const [label, makeUnreadable] of [
+  [
+    "a client backup's metadata",
+    (dataDir: string) => {
+      const dir = path.join(dataDir, "backups", "claude");
+      const meta = fs.readdirSync(dir).find((name) => name.endsWith(".meta.json"));
+      fs.chmodSync(path.join(dir, meta ?? ""), 0o000);
+      return () => fs.chmodSync(path.join(dir, meta ?? ""), 0o600);
+    },
+  ],
+  [
+    "the backups folder",
+    (dataDir: string) => {
+      const dir = path.join(dataDir, "backups");
+      fs.chmodSync(dir, 0o000);
+      return () => fs.chmodSync(dir, 0o700);
+    },
+  ],
+] as const) {
+  test(
+    `uninstall --full keeps the data directory when ${label} cannot be read`,
+    { skip: skipUnreadable },
+    () => {
+      const sandbox = makeSandbox();
+      const dataDir = path.join(sandbox.root, "custom-data");
+      fs.mkdirSync(dataDir, { recursive: true });
+      fs.writeFileSync(path.join(dataDir, "storage.sqlite"), "database");
+      const settingsPath = path.join(sandbox.home, ".claude", "settings.json");
+      writeClientBackup(dataDir, "claude", settingsPath, JSON.stringify({ env: {} }));
+      const restore = makeUnreadable(dataDir);
+      try {
+        const result = runUninstall(sandbox, ["--full"], { DATA_DIR: dataDir });
+
+        assert.equal(result.status, 1, result.stdout + result.stderr);
+        assert.equal(
+          fs.existsSync(path.join(dataDir, "storage.sqlite")),
+          true,
+          "nothing was erased"
+        );
+        assert.match(
+          result.stdout + result.stderr,
+          /Could not copy the client configuration backups/
+        );
+        assert.deepEqual(keptDirs(sandbox.root, "custom-data"), []);
+      } finally {
+        restore();
+      }
+    }
+  );
+}
+
+test(
+  "uninstall --full exits 1 when the data directory cannot be removed",
+  { skip: skipUnreadable },
+  () => {
+    const sandbox = makeSandbox();
+    const dataDir = path.join(sandbox.root, "custom-data");
+    const locked = path.join(dataDir, "locked");
+    fs.mkdirSync(locked, { recursive: true });
+    fs.writeFileSync(path.join(locked, "storage.sqlite"), "database");
+    // Without write permission on its folder, the file cannot be unlinked.
+    fs.chmodSync(locked, 0o500);
+    try {
+      const result = runUninstall(sandbox, ["--full"], { DATA_DIR: dataDir });
+
+      assert.equal(result.status, 1, result.stdout + result.stderr);
+      assert.match(result.stdout + result.stderr, /Failed to remove data directory/);
+    } finally {
+      fs.chmodSync(locked, 0o700);
+    }
+  }
+);
+
+test("uninstall exits 1 when npm cannot remove the global package", { skip }, () => {
+  const sandbox = makeSandbox();
+  // The fake npm stays first on PATH; this one records the call and fails.
+  const npmStub = path.join(sandbox.bin, "npm");
+  fs.writeFileSync(npmStub, `#!/bin/sh\necho "npm $*" >> "${sandbox.calls}"\nexit 1\n`);
+  fs.chmodSync(npmStub, 0o755);
+  const dataDir = path.join(sandbox.root, "custom-data");
+  fs.mkdirSync(dataDir, { recursive: true });
+
+  // OMNIROUTE_SKIP_UNINSTALL_HOOK=0 lets the script call npm. PATH holds only the stubs, so the
+  // real npm and pm2 cannot be reached.
+  const onlyStubs = { PATH: sandbox.bin };
+  const resolved = spawnSync("/bin/sh", ["-c", "command -v npm"], {
+    env: onlyStubs,
+    encoding: "utf8",
+  });
+  assert.equal(resolved.stdout.trim(), npmStub, "npm resolves to the stub");
+  const result = runUninstall(sandbox, [], {
+    ...onlyStubs,
+    DATA_DIR: dataDir,
+    OMNIROUTE_SKIP_UNINSTALL_HOOK: "0",
+  });
+
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+  assert.match(fs.readFileSync(sandbox.calls, "utf8"), /^npm uninstall -g omniroute$/m);
+  assert.ok(fs.existsSync(dataDir), "without --full the data directory stays");
+});

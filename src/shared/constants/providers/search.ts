@@ -3,6 +3,17 @@
  * Pure data literal; re-exported by the providers.ts barrel. No behavior change.
  */
 export const SEARCH_PROVIDERS = {
+  "deepseek-search": {
+    id: "deepseek-search",
+    alias: "deepseek-search",
+    name: "DeepSeek Search",
+    icon: "search",
+    color: "#4D6BFE",
+    textIcon: "DS",
+    website: "https://api-docs.deepseek.com/guides/search/",
+    authHint: "Same API key as DeepSeek; Search and Fetch are billed per successful request",
+    serviceKinds: ["webSearch", "webFetch"],
+  },
   "codex-search": {
     id: "codex-search",
     alias: "codex_search",
@@ -151,6 +162,17 @@ export const SEARCH_PROVIDERS = {
     freeNote: "Get up to $80 in signup credits. The $5 monthly credit requires a card on file.",
     serviceKinds: ["webSearch", "webFetch"],
   },
+  "desearch-search": {
+    id: "desearch-search",
+    alias: "desearch",
+    name: "Desearch",
+    icon: "travel_explore",
+    color: "#1E4094",
+    textIcon: "DS",
+    website: "https://desearch.ai",
+    authHint: "API key from desearch.ai",
+    serviceKinds: ["webSearch"],
+  },
   "keenable-search": {
     id: "keenable-search",
     alias: "keenable",
@@ -284,5 +306,104 @@ export const SEARCH_PROVIDERS = {
     authHint:
       "API key optional (ctx7sk-...) — anonymous tier works without a key; a key raises the rate limit",
     serviceKinds: ["webSearch", "webFetch"],
+  },
+  "serpsearch-search": {
+    id: "serpsearch-search",
+    alias: "serpsearch-search",
+    name: "SerpSearch",
+    icon: "search",
+    color: "#2563EB",
+    textIcon: "SS",
+    website: "https://serpsearch.com",
+    hasFree: true,
+    // https://serpsearch.com/pricing
+    freeNote: "1,000 requests a month, with no credit card.",
+    authHint: "API key (gt_live_...) from the SerpSearch dashboard",
+    serviceKinds: ["webSearch"],
+  },
+  outcrawl: {
+    id: "outcrawl",
+    alias: "outcrawl",
+    name: "Outcrawl",
+    icon: "travel_explore",
+    color: "#4B1BF3",
+    textIcon: "OC",
+    website: "https://outcrawl.ai",
+    hasFree: true,
+    // https://outcrawl.ai/pricing
+    freeNote:
+      "1,000 credits a month, with no credit card: about 200 searches of 10 results. Other Outcrawl tools spend the same credits.",
+    authHint: "API key (ock_...) from the Outcrawl console",
+    serviceKinds: ["webSearch"],
+  },
+  "wikipedia-search": {
+    id: "wikipedia-search",
+    alias: "wikipedia-search",
+    name: "Wikipedia",
+    icon: "menu_book",
+    color: "#54595D",
+    textIcon: "W",
+    website: "https://www.wikipedia.org",
+    hasFree: true,
+    // https://www.mediawiki.org/wiki/Wikimedia_APIs/Rate_limits
+    freeNote: "Free, with no key and no monthly cap. Wikimedia limits requests per minute.",
+    authHint:
+      "No API key. Name it as the provider in /v1/search; the MCP tool needs a saved connection, which can stay without a key.",
+    serviceKinds: ["webSearch"],
+  },
+  "serpbase-search": {
+    id: "serpbase-search",
+    alias: "serpbase-search",
+    name: "SerpBase",
+    icon: "travel_explore",
+    color: "#2563EB",
+    textIcon: "SB",
+    website: "https://serpbase.dev",
+    hasFree: true,
+    // https://serpbase.dev/pricing
+    freeNote: "500 one-time credits at signup, with no card. One credit per search.",
+    authHint: "API key from the SerpBase dashboard",
+    serviceKinds: ["webSearch"],
+  },
+  fastcrw: {
+    id: "fastcrw",
+    alias: "fastcrw",
+    name: "fastCRW",
+    icon: "travel_explore",
+    color: "#EA580C",
+    textIcon: "FC",
+    website: "https://fastcrw.com",
+    hasFree: true,
+    // https://docs.fastcrw.com/credit-costs
+    freeNote:
+      "Up to 1,000 one-time credits, with no card: 500 at signup and the rest from onboarding tasks. A search costs 2 credits.",
+    authHint: "API key from the fastCRW dashboard",
+    serviceKinds: ["webSearch"],
+  },
+  "apiserpent-search": {
+    id: "apiserpent-search",
+    alias: "apiserpent-search",
+    name: "API Serpent",
+    icon: "travel_explore",
+    color: "#15803D",
+    textIcon: "AS",
+    website: "https://apiserpent.com",
+    authHint: "API key (sk_live_...) from the API Serpent dashboard",
+    serviceKinds: ["webSearch"],
+  },
+  "dataforseo-search": {
+    id: "dataforseo-search",
+    alias: "dataforseo-search",
+    name: "DataForSEO",
+    icon: "travel_explore",
+    color: "#1E3A8A",
+    textIcon: "DF",
+    website: "https://dataforseo.com",
+    hasFree: true,
+    // https://dataforseo.com/pricing
+    freeNote: "$1 one-time trial credit for new accounts.",
+    authHint:
+      "API login and password from the DataForSEO dashboard, joined as login:password. The minimum top-up is $50.",
+    serviceKinds: ["webSearch"],
   },
 };

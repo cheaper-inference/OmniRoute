@@ -40,6 +40,139 @@
     "error": "கணக்குகளை ஏற்ற முடியவில்லை. மீண்டும் முயற்சிக்க திருத்தியை மீண்டும் திறக்கவும்.",
     "missing": "கிடைக்காத கணக்கு ({id})"
   },
+  "budgetRules": {
+    "tabGroups": "குழு விதிகள்",
+    "tabPeople": "மக்கள்",
+    "loading": "ஏற்றுகிறது…",
+    "retry": "மீண்டும் முயற்சிக்கவும்",
+    "cancel": "ரத்து செய்",
+    "save": "சேமிக்கவும்",
+    "close": "மூடு",
+    "errorfailed": "ஏதோ தவறாகிவிட்டது. மீண்டும் முயற்சிக்கவும்.",
+    "errorunauthorized": "உங்கள் அமர்வு காலாவதியானது. மீண்டும் உள்நுழையவும்.",
+    "errorforbidden": "இதைச் செய்ய உங்களுக்கு அனுமதி இல்லை.",
+    "errornotFound": "அந்த உருப்படி இப்போது இல்லை. பக்கத்தைப் புதுப்பிக்கவும்.",
+    "errorconflict": "இந்தக் குழு மற்றும் காலத்திற்கான விதி ஏற்கனவே உள்ளது.",
+    "unit_daily": "நாள்",
+    "unit_weekly": "வாரம்",
+    "unit_monthly": "மாதம்",
+    "unit_total": "மொத்தத்தில்",
+    "resets_daily": "ஒவ்வொரு நாளும்",
+    "resets_weekly": "ஒவ்வொரு வாரமும்",
+    "resets_monthly": "ஒவ்வொரு மாதமும்",
+    "resets_total": "ஒருபோதும் இல்லை",
+    "periodOption_daily": "ஒவ்வொரு நாளும்",
+    "periodOption_weekly": "ஒவ்வொரு வாரமும்",
+    "periodOption_monthly": "ஒவ்வொரு மாதமும்",
+    "periodOption_total": "மொத்தமாக, மீண்டும் அமைக்க முடியாது",
+    "perUnit": "{amount} / {unit}",
+    "perTotal": "மொத்தம்{amount}",
+    "groupsIntro": "குழு பட்ஜெட் ஒவ்வொரு உறுப்பினருக்கும் ஒரே மாதிரியான கொடுப்பனவை அல்லது முழு குழுவிற்கும் ஒரு பகிரப்பட்ட தொகுப்பை வழங்குகிறது.",
+    "addRule": "விதியைச் சேர்க்கவும்",
+    "editRule": "திருத்து விதி",
+    "deleteRule": "நீக்கு",
+    "edit": "திருத்தவும்",
+    "colGroup": "க்கு பொருந்தும்",
+    "colType": "வகை",
+    "colAmount": "தொகை",
+    "colResets": "மீட்டமைக்கிறது",
+    "colMembers": "உறுப்பினர்கள்",
+    "colActions": "செயல்கள்",
+    "kindPerMember": "ஒவ்வொரு நபர்",
+    "kindPooled": "பகிரப்பட்ட குளம்",
+    "groupsEmpty": "இன்னும் குழு விதிகள் இல்லை. முழு குழுவிற்கும் பட்ஜெட்டை வழங்க ஒன்றைச் சேர்க்கவும்.",
+    "groupsEmptyNoGroups": "இதுவரை குழுக்கள் இல்லை. முதலில் API விசைகள் பக்கத்தில் ஒரு குழுவை உருவாக்கவும்.",
+    "formGroup": "குழு",
+    "formGroupPlaceholder": "ஒரு குழுவைத் தேர்ந்தெடுக்கவும்",
+    "formKind": "பட்ஜெட் வகை",
+    "formKindPerMember": "ஒவ்வொரு உறுப்பினரும் செலவிடலாம்…",
+    "formKindPooled": "குழு மொத்தம் (பகிரப்பட்டது)…",
+    "formAmount": "தொகை (USD)",
+    "formPeriod": "மீட்டமைக்கிறது",
+    "formMembers": "{count, plural, one {இந்த குழுவில்# உறுப்பினர்} other {இந்த குழுவில்# உறுப்பினர்கள்}}",
+    "formGroupNote": "குழுக்கள் தங்கள் உறுப்பினர்கள் எந்த மாதிரிகளைப் பயன்படுத்தலாம் என்பதையும் கட்டுப்படுத்துகின்றன. ஒரு குழுவை முடக்குவது அதன் பட்ஜெட்டையும் முடக்குகிறது.",
+    "invalidGroup": "ஒரு குழுவைத் தேர்ந்தெடுக்கவும்.",
+    "invalidAmount": "பூஜ்ஜியத்திற்கு மேல் உள்ள தொகையை உள்ளிடவும்.",
+    "deleteTitle": "இந்த விதியை நீக்கவா?",
+    "deleteBody": "{group} வில் உள்ளவர்களுக்கு இனி இந்த பட்ஜெட் கிடைக்காது.",
+    "deleteConfirm": "விதியை நீக்கு",
+    "inactiveOption": "{name} (முடக்கு)",
+    "inactiveGroup": "குழு முடக்கப்பட்டுள்ளது, எனவே இந்த பட்ஜெட் முடக்கப்பட்டுள்ளது",
+    "peopleIntro": "ஒவ்வொரு நபரும் என்ன செலவழிக்க முடியும் என்பதைப் பாருங்கள். அவர்களின் குழுவின் வரவுசெலவுத் திட்டத்தை மாற்றியமைக்க தனிப்பட்ட பட்ஜெட்டை அமைக்கவும்.",
+    "search": "மக்களைத் தேடுங்கள்",
+    "filterLabel": "காட்டு",
+    "filterAll": "அனைவரும்",
+    "filterOverride": "தனிப்பட்ட பட்ஜெட் உள்ளது",
+    "filterExpiring": "விரைவில் முடிவடைகிறது",
+    "filterNear": "வரம்புக்கு அருகில்",
+    "filterBlocked": "தடுக்கப்பட்டது",
+    "colPerson": "நபர்",
+    "colUsage": "செலவழித்தது",
+    "colBudget": "பட்ஜெட்",
+    "colStatus": "நிலை",
+    "statusOk": "OK",
+    "statusNear": "வரம்புக்கு அருகில்",
+    "statusBlocked": "தடுக்கப்பட்டது",
+    "statusExempt": "வரம்பு இல்லை",
+    "noBudget": "பட்ஜெட் இல்லை",
+    "personal": "தனிப்பட்ட",
+    "selectPerson": "{name} தேர்ந்தெடுக்கவும்",
+    "selectAll": "இந்தப் பக்கத்தில் உள்ள அனைவரையும் தேர்ந்தெடுக்கவும்",
+    "setBudget": "தனிப்பட்ட பட்ஜெட்டை அமைக்கவும்",
+    "removeBudget": "தனிப்பட்ட பட்ஜெட்டை அகற்று",
+    "removeTitle": "தனிப்பட்ட பட்ஜெட்டை அகற்றவா?",
+    "removeBody": "{count, plural, one {# நபர் தனது தனிப்பட்ட பட்ஜெட்டை இழப்பார்} other {# மக்கள் தங்கள் தனிப்பட்ட பட்ஜெட்டை இழப்பார்கள்}} அவர்களின் குழுவின் விதி மீண்டும் பொருந்தும்.",
+    "bulkSelected": "{count, plural, one {# நபர் தேர்ந்தெடுக்கப்பட்டார்} other {# நபர்கள் தேர்ந்தெடுக்கப்பட்டனர்}}",
+    "bulkSet": "பட்ஜெட்டை அமைக்கவும்",
+    "bulkClear": "தெளிவான தேர்வு",
+    "peopleEmpty": "யாரும் பொருந்தவில்லை.",
+    "peopleEmptyFilter": "இந்த வடிப்பானுடன் யாரும் பொருந்தவில்லை. அனைவரும் முயற்சிக்கவும்.",
+    "peopleEmptyNone": "இதுவரை API விசைகள் எதுவும் இல்லை.",
+    "prev": "முந்தைய",
+    "next": "அடுத்து",
+    "pageOf": "{pages} இன் பக்கம் {page}",
+    "unnamed": "பெயரிடப்படாத விசை",
+    "personTitle": "தனிப்பட்ட பட்ஜெட்",
+    "personTitleBulk": "{count} நபர்களுக்கான தனிப்பட்ட பட்ஜெட்",
+    "personFor": "{name} க்கான",
+    "modeSet": "பட்ஜெட்டை அமைக்கவும்",
+    "modeAdd": "தற்போதைய பட்ஜெட்டில் சேர்க்கவும்",
+    "modeNone": "வரம்பு இல்லை",
+    "modeBlock": "செலவினத்தைத் தடு",
+    "modeNoneHint": "இந்த நபர் தனது குழுவின் விதி என்ன சொன்னாலும் சுதந்திரமாக செலவு செய்யலாம்.",
+    "modeBlockHint": "தடை நீக்கப்படும் வரை இவரால் எதையும் செலவிட முடியாது.",
+    "modeAddHint": "அவர்கள் இப்போது செலவழிக்கக்கூடிய தொகையின் மேல் இந்தத் தொகையைச் சேர்க்கிறது.",
+    "personMode": "பட்ஜெட்",
+    "thisPerson": "இந்த நபர்",
+    "personAmount": "தொகை (USD)",
+    "personAmountAdd": "சேர் (USD)",
+    "personPeriod": "மீட்டமைக்கிறது",
+    "personEndsAt": "அன்று முடிவடைகிறது (விரும்பினால்)",
+    "personEndsAtHint": "இந்த தேதிக்குப் பிறகு குழு பட்ஜெட் மீண்டும் பொருந்தும்.",
+    "invalidEndsAt": "எதிர்காலத்தில் ஒரு தேதியைத் தேர்ந்தெடுக்கவும்.",
+    "applied": "{count, plural, one {# நபர்} other {# மக்கள்}} க்காக சேமிக்கப்பட்டது.",
+    "skipped": "{count} தவிர்க்கப்பட்டது (விசை கிடைக்கவில்லை).",
+    "removed": "தனிப்பட்ட பட்ஜெட் அகற்றப்பட்டது.",
+    "cardTitle": "இந்த நபர் என்ன செலவிட முடியும்",
+    "cardEmpty": "இந்த நபருக்கு எந்த பட்ஜெட்டும் பொருந்தாது.",
+    "cardLoadError": "இந்த நபரின் பட்ஜெட்டை ஏற்ற முடியவில்லை.",
+    "cardExempt": "{name} செலவு வரம்பு இல்லை.",
+    "cardCanSpend": "{name} {amount} செலவிட முடியும்",
+    "cardReplaces": "{label} {amount} ஐ மாற்றுகிறது",
+    "cardFrom": "{label} இலிருந்து",
+    "cardSpent": "{amount} செலவிட்டது",
+    "cardRemaining": "{amount} விட்டு",
+    "cardResets": "{date} மீட்டமைக்கிறது",
+    "cardNeverResets": "ஒருபோதும் மீட்டமைக்காதே",
+    "cardPool": "{label} பகிரப்பட்ட குளம்: {remaining} {amount} இன் இடதுபுறம்",
+    "cardPoolEmpty": "{label} பகிரப்பட்ட குளம் பயன்படுத்தப்பட்டது",
+    "cardOthers": "பிற வரம்புகளும் பொருந்தும்: {list}",
+    "other_team_budget": "குழு பட்ஜெட்",
+    "other_key_usage_limit": "விசையின் பயன்பாட்டு வரம்பு",
+    "other_key_quota": "முக்கிய ஒதுக்கீடு",
+    "other_dollar_budget": "பழைய பட்ஜெட் பக்க வரம்பு",
+    "personalLabel": "தனிப்பட்ட பட்ஜெட்"
+  },
   "teamCosts": {
     "title": "குழு செலவுகள்",
     "subtitle": "பகிரப்பட்ட மென் பட்ஜெட்டுகளையும் பட்டியல் செலவு மதிப்பீடுகளையும் நிர்வகிக்கவும்.",
@@ -1387,6 +1520,7 @@
     "analyticsComboHealth": "சேர்க்கை நலநிலை",
     "analyticsCompression": "சுருக்கம்",
     "costsBudget": "வரவுசெலவுத் திட்டம்",
+    "costsBudgetRules": "பட்ஜெட் விதிகள்",
     "costsFreeTiers": "இலவச அடுக்கு பட்ஜெட்",
     "costsFreeTiersSubtitle": "மாதாந்திர இலவச டோக்கன் ஒதுக்கீடுகள்",
     "freeProviderRankings": "இலவச வழங்குநர் தரவரிசைகள்",
@@ -1474,6 +1608,7 @@
     "healthSubtitle": "அமைப்பின் நிலைச் சோதனை",
     "costsPricingSubtitle": "ஒவ்வொரு மாதிரிக்குமான விலை நிர்ணய விதிகள்",
     "costsBudgetSubtitle": "வரவுசெலவு வரம்புகள்",
+    "costsBudgetRulesSubtitle": "ஒரு நபருக்கு செலவு",
     "costsQuotaShareSubtitle": "வழங்குநர் ஒதுக்கீடுகளை விசைகளுக்கு இடையே பகிர்",
     "auditLogSubtitle": "அங்கீகாரத் தணிக்கை",
     "auditMcpSubtitle": "MCP சேவையகத் தணிக்கை",
@@ -1882,6 +2017,7 @@
     "analyticsComboHealthDescription": "காம்போ வழித்தட உள்ளமைவுகளின் நிகழ்நேர நிலை மற்றும் செயல்திறன்",
     "analyticsCompressionDescription": "சூழல் சுருக்கப் பகுப்பாய்வு மற்றும் டோக்கன் சேமிப்பு",
     "costsBudgetDescription": "ஒவ்வொரு API விசை மற்றும் வழங்குநருக்குமான பட்ஜெட் வரம்புகள் மற்றும் செலவு எச்சரிக்கைகள்",
+    "costsBudgetRulesDescription": "குழு விதிகள் அல்லது தனிப்பட்ட வரவு செலவுத் திட்டத்தில் இருந்து ஒவ்வொருவரும் எவ்வளவு செலவு செய்யலாம் என்பதை அமைக்கவும்",
     "costsPricingDescription": "டோக்கன் செலவுக் கணக்கீடுகளுக்கான தனிப்பயன் விலை உள்ளமைவு",
     "logsProxyDescription": "அப்ஸ்ட்ரீம் ப்ராக்ஸி கோரிக்கை பதிவுகள் மற்றும் போக்குவரத்து ஆய்வு",
     "logsConsoleDescription": "பயன்பாட்டு கன்சோல் வெளியீடு மற்றும் பிழைத்திருத்தப் பதிவுகள்",
@@ -2223,6 +2359,7 @@
     "cachedInputTokensHint": "அறிக்கையிடப்பட்ட தற்காலிகச் சேமிப்பு வாசிப்புகள் மட்டும்; இவை ஏற்கனவே மொத்த உள்ளீட்டில் சேர்க்கப்பட்டுள்ளன.",
     "title": "பகுப்பாய்வு",
     "usageAnalyticsTitle": "பயன்பாட்டு பகுப்பாய்வு",
+    "reportTimedOut": "பயன்பாட்டு அறிக்கை ஏற்றுவதற்கு அதிக நேரம் எடுத்தது. அது தானாகவே மீண்டும் முயற்சிக்கும்.",
     "tokenDisplayCompact": "சுருக்கம்",
     "tokenDisplayExact": "துல்லியம்",
     "tokenDisplayMode": "டோக்கன் காட்சி பயன்முறை",
@@ -2299,6 +2436,8 @@
     "inputTokens": "உள்ளீட்டு டோக்கன்கள்",
     "outputTokens": "வெளியீட்டு டோக்கன்கள்",
     "estCost": "மதிப்பிடப்பட்ட செலவு",
+    "costSplit": "அறிக்கையிடப்பட்ட {reported} · மதிப்பிடப்பட்ட {estimated}",
+    "costSplitUnverified": "அறிக்கையிடப்பட்ட {reported} · மதிப்பிடப்பட்ட {estimated} · சரிபார்க்கப்படாத {unknown}",
     "infraTitle": "கட்டமைப்பு",
     "usedInPeriodTitle": "இந்த காலகட்டத்தில் பயன்படுத்தப்பட்டது",
     "usedInPeriodHint": "தேர்ந்தெடுக்கப்பட்ட காலத்தில் குறைந்தபட்சம் ஒரு கோரிக்கையை கையாண்ட கணக்குகள், வழங்குநர்கள், API விசைகள் மற்றும் மாதிரிகள். போக்குவரத்து இல்லாத இணைப்புகள் மற்றும் விசைகள் கணக்கிடப்படவில்லை.",
@@ -2333,6 +2472,45 @@
     "modelStatusError": "பிழை",
     "comboHealth": "காம்போ செயல்நிலை",
     "comboHealthDescription": "காம்போ-நிலை ஒதுக்கீடு, பயன்பாட்டுப் பகிர்வு மற்றும் செயல்திறன் அளவீடுகள்",
+    "cacheHealth": "கேச் ஆரோக்கியம்",
+    "cacheHealthTitle": "உடனடி கேச் ஆரோக்கியம்",
+    "cacheHealthIntro": "ஒரு சூடான வளையமானது முன்னொட்டை ஒருமுறை எழுதி, அதன் பிறகு டெல்டாவை மட்டுமே செலுத்துகிறது. ஒரு சில அழைப்புகள் பெரும்பாலான எழுத்துக்களைக் கொண்டு செல்லும் போது, கிளையன்ட் அதன் வரலாற்றை மீண்டும் எழுதுவதால் அல்லது இரண்டு கோரிக்கை வடிவங்களுக்கு இடையில் மாற்றியமைப்பதால், முன்னொட்டு — மீண்டும் கட்டமைக்கப்படுகிறது.",
+    "cacheHealthLoadError": "ப்ராம்ட்-கேச் சுருக்கத்தை ஏற்ற முடியவில்லை.",
+    "cacheHealthEmpty": "இந்தச் சாளரத்தில் கேச் கணக்கியலுடன் அழைப்புகள் இல்லை.",
+    "cacheHealthVerdict": {
+      "healthy": "ஆரோக்கியமான",
+      "degraded": "தாழ்த்தப்பட்டது",
+      "thrash": "அடித்தல்",
+      "no-data": "தரவு இல்லை"
+    },
+    "cacheHealthRatio": "எழுத / படிக்க",
+    "cacheHealthRatioHint": "0.20க்கு கீழே ஒரு சூடான வளையம்",
+    "cacheHealthRead": "டோக்கன்கள் வாசிக்கப்பட்டன",
+    "cacheHealthWrite": "டோக்கன்கள் எழுதப்பட்டுள்ளன",
+    "cacheHealthCalls": "அழைப்புகள்",
+    "cacheHealthTruncated": "புதிய 5000 மட்டுமே",
+    "cacheHealthWarmCold": "{warm} சூடான · {cold} குளிர்",
+    "cacheHealthWriteTiers": "அறிக்கையிடப்பட்ட கேச்-ரைட் அடுக்குகள்",
+    "cacheHealthWrite5m": "5m கேச்-ரைட் டோக்கன்கள்",
+    "cacheHealthWrite1h": "1h கேச்-ரைட் டோக்கன்கள்",
+    "cacheHealthWriteUnknown": "அறியப்படாத அடுக்கு டோக்கன்கள்",
+    "cacheHealthWriteEstimate": "ஏபிஐ-சமமான எழுத்து மதிப்பீடு (அறியப்பட்ட அடுக்குகள்)",
+    "cacheHealthPriceUnknown": "கிடைக்கவில்லை",
+    "cacheHealthWriteEstimateHint": "அறிவிக்கப்பட்ட, விலையிடப்பட்ட அடுக்குகளுக்கான விலை மதிப்பீடு; பணச் செலவு அல்லது சந்தா ஒதுக்கீடு அல்ல. TTL கோரிக்கையிலிருந்து அறியப்படாத அடுக்குகள் ஒருபோதும் அனுமானிக்கப்படுவதில்லை. அழைப்பு உள்நுழையும்போது விலைகள் பிடிக்கப்படும்.",
+    "cacheHealthWriteUnpriced": "விலையில்லா எழுத்து டோக்கன்கள்",
+    "cacheHealthWriteUnreported": "மொத்தம் எழுதாத அழைப்புகள்",
+    "cacheHealthWriteInvalid": "தவறான அல்லது முரண்பட்ட அடுக்கு அழைப்புகள்",
+    "cacheHealthConcentration": "எங்கே எழுத்துக்கள் குவிந்துள்ளன",
+    "cacheHealthThreshold": "மேலே வெளியே",
+    "cacheHealthTokens": "டோக்கன்கள்",
+    "cacheHealthOfCalls": "அழைப்புகள் செயல்படுத்தப்படுகின்றன",
+    "cacheHealthOfWrites": "அனைத்து எழுதப்பட்ட டோக்கன்கள்",
+    "cacheHealthCallsLower": "அழைக்கிறது",
+    "cacheHealthByModel": "மாதிரி மூலம் (மோசமான விகிதம் முதலில்)",
+    "cacheHealthModel": "மாதிரி",
+    "cacheHealthReadColumn": "படிக்கவும்",
+    "cacheHealthWriteColumn": "எழுதப்பட்டது",
+    "cacheHealthHeavy": "கனமானது",
     "compressionAnalyticsTitle": "Compression",
     "contextTokenBreakdown": {
       "contextTokenBreakdownTitle": "சூழல் டோக்கன் முறிவு",
@@ -2677,6 +2855,7 @@
     "keyCreated": "API விசை உருவாக்கப்பட்டது",
     "keyCreatedSuccess": "விசை வெற்றிகரமாக உருவாக்கப்பட்டது!",
     "keyCreatedNote": "இந்த விசையை இப்போதே நகலெடுத்துச் சேமிக்கவும் — இது மீண்டும் காட்டப்படாது.",
+    "keyCreatedNoteRevealable": "இந்த விசையை இப்போது நகலெடுக்கவும். விசைப்பட்டியலில் இருந்து அதை நீங்கள் பின்னர் பார்க்கலாம் அல்லது நகலெடுக்கலாம்.",
     "done": "முடிந்தது",
     "savePermissions": "அனுமதிகளைச் சேமிக்கவும்",
     "endpointRestrictions": "அனுமதிக்கப்பட்ட இறுதிப்புள்ளிகள்",
@@ -3049,6 +3228,7 @@
     "videoDescription": "ComfyUI அல்லது SD WebUI வழியாக AnimateDiff, Stable Video Diffusion ஆகியவற்றைப் பயன்படுத்தி காணொளிகளை உருவாக்கவும்.",
     "musicDescription": "ComfyUI வழியாக Stable Audio Open அல்லது MusicGen பயன்படுத்தி இசையமைக்கவும்.",
     "kinds": {
+      "llm": "LLM",
       "embedding": "உட்பொதித்தல்",
       "image": "படம்",
       "imageToText": "படத்திலிருந்து உரை",
@@ -3293,6 +3473,38 @@
     "compareEmptyDescription": "முடிவுகள் தாமதம், செலவு மற்றும் URL மேலடுக்கு ஆகியவற்றுடன் அருகருகே காட்டப்படும்"
   },
   "cliTools": {
+    "ompRoleDefault": "இயல்புநிலை",
+    "ompRoleDefaultDesc": "ஒவ்வொரு ஓம்ப் அரட்டை மற்றும் முகவர் திருப்பத்திற்கான முதன்மை மாதிரி",
+    "ompRoleSmol": "வேகமாக (smol)",
+    "ompRoleSmolDesc": "விரைவு வேலை: ஒலி துணை, முன்னோட்டம், திறன் விளக்கங்கள்; பின்னடைவைச் செய்யுங்கள்",
+    "ompRoleSlow": "சிந்தனை (மெதுவாக)",
+    "ompRoleSlowDesc": "ஆழமான பகுத்தறிவு மாதிரி (omp --slow / --model மெதுவாக)",
+    "ompRolePlan": "கட்டிடக் கலைஞர் (திட்டம்)",
+    "ompRolePlanDesc": "திட்டமிடல் மற்றும் கட்டிடக்கலை (omp --plan / plan mode)",
+    "ompRoleVision": "பார்வை",
+    "ompRoleVisionDesc": "செயலில் உள்ள மாடல் உரை மட்டுமே இருக்கும் போது இணைக்கப்பட்ட படங்களை விவரிக்கிறது",
+    "ompRoleTask": "துணைப் பணி (பணி)",
+    "ompRoleTaskDesc": "பணிக் கருவியால் உருவாக்கப்பட்ட பொது-நோக்க துணைப் பொருட்கள்",
+    "ompRoleAdvisor": "ஆலோசகர்",
+    "ompRoleAdvisorDesc": "ஒவ்வொரு திருப்பத்தையும் மதிப்பாய்வு செய்து குறிப்புகளை செலுத்தும் ஆலோசகர் இயக்க நேரம்",
+    "ompRoleCommit": "உறுதி",
+    "ompRoleCommitDesc": "omp கமிட் செய்தி உருவாக்கம் (மீண்டும் smol க்கு விழுகிறது)",
+    "ompRoleTiny": "சிறியது",
+    "ompRoleTinyDesc": "அமர்வு தலைப்புகள் மற்றும் பின்புல வகைப்பாடு (கமிட் செய்ய திரும்புகிறது, பிறகு smol)",
+    "ompRoleMemory": "நினைவகம்",
+    "ompRoleMemoryDesc": "பின்னணி நினைவக பணிகள் (ஓம்ப் நினைவக பங்கு)",
+    "ompUnset": "அமைக்கப்படவில்லை (ஓம்ப் ஃபால்பேக்)",
+    "ompOnDisk": "வட்டில்",
+    "ompPending": "நிலுவையில் உள்ளது",
+    "ompVerified": "வட்டில் சரிபார்க்கப்பட்டது",
+    "ompApply": "ஓ மை பைக்கு விண்ணப்பிக்கவும்",
+    "ompConfirmApply": "{count} பாத்திர மாற்றத்தை(களை) {path} க்கு எழுதவா? நேர முத்திரை காப்புப்பிரதி வைக்கப்பட்டுள்ளது.",
+    "ompSavedVerified": "{path} இல் சேமிக்கப்பட்டு வட்டில் சரிபார்க்கப்பட்டது ({count} பங்கு(கள்) மாற்றப்பட்டது). புதிய ஓம்ப் அமர்வுகள் புதிய மாடல்களைப் பயன்படுத்துகின்றன.",
+    "ompSavedUnverified": "{path} இல் சேமிக்கப்பட்டது, ஆனால் ரீட்-பேக் — உடன் பொருந்தவில்லை கோப்பை சரிபார்க்கவும்.",
+    "ompRolesWillUpdate": "{count} பாத்திரம்(கள்) புதுப்பிக்கப்படும்",
+    "ompNoModels": "தேர்வு செய்ய செயலில் உள்ள OmniRoute மாதிரிகள் இல்லை. முதலில் வழங்குநரை இணைக்கவும்.",
+    "ompNotInstalled": "ஓ மை பை கட்டமைப்பு {path} இல் காணப்படவில்லை.",
+    "ompSaveDescription": "ஓம்னிரூட் வழங்குநரை ~/ க்கு எழுதுகிறது.omp/agent/models.yml மற்றும் ~/ இல் OmniRoute-க்கு சொந்தமான modelRoles மதிப்புகள் மட்டுமே.omp/agent/config.yml (நேரமுத்திரையிடப்பட்ட காப்புப்பிரதிகள் வைக்கப்படுகின்றன; பாகுபடுத்த முடியாத கோப்பு ஒருபோதும் மேலெழுதப்படாது). மற்ற வழங்குநர்களை சுட்டிக்காட்டும் பாத்திரங்கள் தீண்டப்படாமல் விடப்படுகின்றன. ஒரு திட்டப்பணியின் சொந்த .omp/config.yml இன்னும் அந்த திட்டத்திற்குள் இவற்றை மேலெழுதுகிறது.",
     "title": "CLI கருவிகள்",
     "classifierCompatTitle": "தானியங்கு-அனுமதி வகைப்படுத்தி இணக்கத்தன்மை",
     "classifierCompatDescription": "ஃபால்பேக் வழிகள் மூடப்பட்டு தோல்வியடையாமல் இருக்க, Claude Code-இன் <code>--permission-mode auto</code> பாதுகாப்பு வகைப்படுத்தியை ஒரு செயற்கை அனுமதி பதிலுடன் ஷார்ட்-சர்க்யூட் செய்யவும். இயல்பாக முடக்கப்பட்டுள்ளது.",
@@ -3311,6 +3523,8 @@
     "ccOnboardingCopied": "பிரதி எடுக்கப்பட்டது",
     "ccOnboardingKeyPlaceholder": "'<உங்கள் OmniRoute API விசை>'",
     "ccOnboardingWindowNote": "Claude Code எந்த மாதிரி அடையாளத்தை அடையாளம் காணவில்லை என்றால் 200K சூழல் ஜன்னலைக் கருதுகிறது. வேறு உண்மையான ஜன்னலுடன் உள்ள மாதிரிக்கு, CLAUDE_CODE_AUTO_COMPACT_WINDOW ஐ அதன் கீழே சேர்க்கவும், எனவே தானியங்கி சுருக்கம் மிகவும் விரைவாக செயல்படாது.",
+    "ccOnboardingWindowLabel": "தானியங்கு-சுருக்க சாளரம் (டோக்கன்கள், விருப்பத்தேர்வு)",
+    "ccOnboardingWindowInvalid": "0 க்கு மேல் முழு எண்ணை உள்ளிடவும் அல்லது புலத்தை காலியாக விடவும்.",
     "failedSave": "சேமிப்பதில் தோல்வி",
     "profileSyncTitle": "CLI சுயவிவர தானியங்கு ஒத்திசைவு",
     "profileSyncDescription": "வழங்குநர் மாதிரிகள் ஒத்திசைக்கப்பட்ட பிறகு, நேரலை அட்டவணையில் இருந்து CLI கருவி சுயவிவரங்களைத் தானாகவே மீண்டும் உருவாக்கவும். இயல்பாக முடக்கப்பட்டுள்ளது — சுயவிவரக் கோப்புகள் மட்டுமே எழுதப்படும்; செயலில் உள்ள/இயல்புநிலை உள்ளமைவு ஒருபோதும் மாற்றப்படாது.",
@@ -3492,8 +3706,8 @@
     "piOmnirouteConfigured": "OmniRoute பை தனிப்பயன் வழங்குநராக கட்டமைக்கப்பட்டுள்ளது",
     "piModelHelp": "நீங்கள் தேர்ந்தெடுக்கும் மாதிரியானது models.json இல் வெளிப்படையாக எழுதப்பட்டிருக்கும் தனிப்பயன் இறுதிப்புள்ளிகளுக்கான — மாதிரிகளை Pi தானாகவே கண்டறியாது.",
     "piManualConfigTitle": "அல்லது ~/.pi/agent/models.json கைமுறையாக திருத்தவும்",
-    "piManualConfigSample": "'{\n  \"providers\": {\n    \"omniroute\": {\n      \"baseUrl\": \"http://127.0.0.1:20128/v1\",\n      \"api\": \"openai-completions\",\n      \"apiKey\": \"sk_omniroute\",\n      \"models\": [\n        { \"id\": \"auto/best-coding\", \"name\": \"OmniRoute best-coding\" }\n      ]\n    }\n  }\n}'",
-    "piManualConfigHint": "பின்னர் Pi ஐ ஆரம்பித்து omniroute வழங்குநரைத் தேர்ந்தெடுக்கவும். முழு முகவர் கோப்பகத்தையும் நகர்த்த PI_CODING_AGENT_DIR அமைக்கவும்.",
+    "piManualConfigSample": "'{\n  \"providers\": {\n    \"omniroute\": {\n      \"baseUrl\": \"http://127.0.0.1:20128/v1\",\n      \"api\": \"openai-completions\",\n      \"apiKey\": \"sk_omniroute\",\n      \"compat\": {\n        \"promptCacheKeyMode\": \"enabled\",\n        \"sendSessionAffinityHeaders\": true,\n        \"sessionAffinityFormat\": \"openrouter\"\n      },\n      \"models\": [\n        { \"id\": \"auto/best-coding\", \"name\": \"OmniRoute best-coding\" }\n      ]\n    }\n  }\n}'",
+    "piManualConfigHint": "பின்னர் Pi ஐ ஆரம்பித்து omniroute வழங்குநரைத் தேர்ந்தெடுக்கவும். காம்பாட் பிளாக் ஆனது, பையை prompt_cache_key (அமர்வு ஐடி) மற்றும் ஒவ்வொரு கோரிக்கையிலும் x-session-id ஹெடரை அனுப்புகிறது. கேச்-அவேர் காம்போ ரூட்டிங்கிற்கான அமர்வு விசையாக OmniRoute இரண்டையும் படிக்கிறது, மேலும் அமர்வு தொடர்பு (அமைப்புகள், காம்போ இயல்புநிலைகள்) அதன் TTL 0 க்கு மேல் இருக்கும்போது ஒரு அமர்வை ஒரு கணக்கில் பின் செய்கிறது. முழு முகவர் கோப்பகத்தையும் நகர்த்த PI_CODING_AGENT_DIR அமைக்கவும்.",
     "piUnownedNote": "இந்த உள்ளீடு OmniRoute க்கு வெளியே சேர்க்கப்பட்டது (எ.கா. pi-gui's Custom endpoints). விண்ணப்பிப்பது அதை ஏற்றுக்கொள்ளும்; மீட்டமைப்பது OmniRoute எழுதிய உள்ளீடுகளை மட்டுமே நீக்குகிறது.",
     "whenToUseLabel": "எப்போது பயன்படுத்த வேண்டும்",
     "openToolDocs": "கருவியின் ஆவணங்களைத் திறக்கவும்",
@@ -3515,6 +3729,7 @@
       "hermes": "விரைவான பணிகளுக்கு இலகுரக, டெர்மினலுக்கே உரிய AI உதவியாளர் தேவைப்படும்போது பயன்படுத்தவும்.",
       "hermes-agent": "இயல்புநிலை, பிரதிநிதித்துவம், பார்வை மற்றும் துணை மாதிரிகள் OmniRoute வழியாக வழிநடத்தப்படும் Hermes Agent (Nousresearch வழங்கும்) உங்களுக்குத் தேவைப்படும்போது இதைப் பயன்படுத்தவும்.",
       "whycodes": "WhyCodes-ஐ OmniRoute-ஐ நோக்கி அமைக்கப்பட்ட பல்நோக்கு தன்னாட்சி CLI முகவராக (TUI, பெயரிடப்பட்ட முகவர்கள், நினைவகம், swarm) விரும்பும்போது பயன்படுத்தவும்.",
+      "mistral-vibe": "நீங்கள் Mistral Vibe CLI (`vibe` / `vibe-acp`) ஐ OmniRoute இன் லோக்கல் எண்ட் பாயிண்ட் வழியாக அனுப்ப வேண்டும் எனும்போது பயன்படுத்தவும்.",
       "custom": "தனிப்பயன் கருவிச் செயலாக்கங்கள் அல்லது பொதுவான OpenAI-இணக்கமான உள்ளமைவுகளுக்குப் பயன்படுத்தவும்."
     },
     "toolDescriptions": {
@@ -3557,9 +3772,18 @@
       "agent-deck": "Agent Deck பல-முகவர் ஒருங்கிணைப்பாளர்",
       "5dive": "5dive — சுய-ஹோஸ்ட் செய்யப்பட்ட குறியீட்டு முகவர்களின் கூட்டம்; ஒரு auth சுயவிவரம் அனைத்தையும் OmniRoute-க்கு திருப்புகிறது",
       "whycodes": "OpenAI-இணக்கமான base URL கொண்ட WhyCodes தன்னாட்சி CLI முகவர்",
+      "mistral-vibe": "Mistral Vibe CLI & vibe-acp குறியீட்டு முகவர் — ~/.vibe/config.toml வழியாக தனிப்பயன் வழங்குநர்",
       "zed": "Zed குறியீட்டு எடிட்டர் — OpenAI-இணக்கமான வழங்குநர் மூலம் உள்ளமைந்த முகவர்"
     },
     "guides": {
+      "cline": {
+        "steps": {
+          "1": {
+            "title": "Cline CLI 3.x: வழங்குநரை அதன் சொந்த கட்டளையுடன் அமைக்கவும்",
+            "desc": "Cline CLI 3.x அதன் வழங்குநரை data/settings/providers.json இல் வைத்திருக்கிறது (இயல்புநிலையாக ~/.cline இன் கீழ்). தொடக்கத்தில் பழைய globalState.json மற்றும் secrets.json இதுவரை providers.json இல் இல்லாத வழங்குநர்களுக்கு மட்டுமே இறக்குமதி செய்கிறது, எனவே மேலே உள்ள அமைப்புகள் அது பயன்படுத்தும் வழங்குநரை மாற்றாது. வழங்குநரை Cline இன் சொந்த கோப்பில் அமைக்க, இந்த கட்டளையை ஒருமுறை இயக்கவும். உங்கள் OmniRoute API விசைக்கு OMNIROUTE_API_KEY அமைக்கவும் மற்றும் OmniRoute இலிருந்து ஒரு மாதிரி ஐடியுடன் MODEL_ID மாற்றவும்."
+          }
+        }
+      },
       "cursor": {
         "notes": {
           "0": "இந்த அம்சத்தைப் பயன்படுத்த Cursor Pro கணக்கு தேவை.",
@@ -3614,26 +3838,56 @@
         "steps": {
           "1": {
             "title": "OpenCode-ஐ நிறுவவும்",
-            "desc": "npm வழியாக நிறுவவும்: npm install -g opencode-ai"
+            "desc": "npm வழியாக நிறுவவும்: npm -g @opencode/cli@latest ஐ நிறுவவும்"
           },
           "2": {
             "title": "API விசை"
           },
           "3": {
             "title": "அடிப்படை URL-ஐ அமைக்கவும்",
-            "desc": "opencode config set baseUrl {baseUrl}"
+            "desc": "உங்கள் OpenCode config கோப்பில் provider.omniroute.options.baseURL {baseUrl} ஆக அமைக்கவும் (கீழே உள்ள கட்டமைப்பு இதைச் செய்கிறது)"
           },
           "4": {
             "title": "மாடலைத் தேர்ந்தெடுக்கவும்"
           },
           "5": {
             "title": "சிந்தனை வகையைப் பயன்படுத்தவும்",
-            "desc": "சிந்திக்கும் மாடல்களுக்கு, --variant high/low/max உடன் இயக்கவும் (எடுத்துக்காட்டுக் கட்டளை கீழே உள்ளது)."
+            "desc": "சிந்தனை மாதிரிகளுக்கு, OpenCode 2.x இல் உள்ள மாதிரி பெயருடன் #high (அல்லது மற்றொரு மாறுபாடு) சேர்க்கவும்; OpenCode 1.x --variant high ஐப் பயன்படுத்துகிறது (கீழே உள்ள எடுத்துக்காட்டு கட்டளை)."
           }
         },
         "notes": {
           "0": "OpenCode-க்கு API விசை உள்ளமைவு தேவை.",
           "1": "அடிப்படை URL-ஐ உங்கள் OmniRoute இறுதிப்புள்ளியாக அமைக்கவும்."
+        }
+      },
+      "omp": {
+        "steps": {
+          "1": {
+            "title": "ஓ மை பை நிறுவவும்",
+            "desc": "கர்ல் வழியாக நிறுவவும்: curl -fsSL https://omp.sh/install | sh (அல்லது பன் வழியாக: bun நிறுவு -g @oh-my-pi/pi-coding-agent)"
+          },
+          "2": {
+            "title": "API விசை"
+          },
+          "3": {
+            "title": "OmniRoute கட்டமைக்கவும்",
+            "desc": "இயக்கவும்: omniroute setup-omp — ஆனது omniroute வழங்குநரை ~/ இல் எழுதுகிறது.omp/agent/models.yml மற்றும் மாதிரி பாத்திரங்களை ~/ இல்.omp/agent/config.yml."
+          },
+          "4": {
+            "title": "மாதிரியைத் தேர்ந்தெடுக்கவும்"
+          },
+          "5": {
+            "title": "அமைப்பைச் சரிபார்க்கவும்",
+            "desc": "OmniRoute இலிருந்து Oh My Pi கண்டுபிடிக்கப்பட்ட மாதிரிகளை பட்டியலிடுங்கள் : omp மாதிரிகள் omniroute"
+          },
+          "6": {
+            "title": "ஓடவும்"
+          }
+        },
+        "notes": {
+          "0": "ஓ மை பை ~/ இலிருந்து தனிப்பயன் OpenAI-இணக்கமான வழங்குநர்களைப் படிக்கிறது.omp/agent/models.yml. OmniRoute ஆனது தன்னியக்க-கண்டுபிடிப்பு — மாதிரிகளுடன் ஒரு வழங்குநராக தன்னை இணைத்துக் கொள்கிறது, omp இன் /மாடல் மெனுவில் தானாகவே தோன்றும்.",
+          "1": "கட்டமைப்பு பாதைகள்: ~/.omp/agent/models.yml (வழங்குபவர்கள்) மற்றும் ~/.omp/agent/config.yml (மாதிரி பாத்திரங்கள்).",
+          "2": "omp's /model picker கண்ணாடிகள் OmniRoute's /v1/models one-to-one (combos மற்றும் image/free-tier பட்டியல்கள் சேர்க்கப்பட்டுள்ளது). அதை `omp models find PATTERN` கொண்டு சுருக்கவும் அல்லது `omniroute setup-omp --role ROLE=MODEL_ID` உடன் ரோல்களை பின் செய்யவும்."
         }
       },
       "kiro": {
@@ -3655,6 +3909,29 @@
         },
         "notes": {
           "0": "Kiro-க்கு Amazon கணக்கு தேவை."
+        }
+      },
+      "crush": {
+        "steps": {
+          "1": {
+            "title": "க்ரஷ் நிறுவவும்",
+            "desc": "brew install charmbracelet/tap/crush, அல்லது npm நிறுவ -g @charmland/crush"
+          },
+          "2": {
+            "title": "API விசை",
+            "desc": "விசையை OMNIROUTE_API_KEY ஆக ஏற்றுமதி செய்யவும். வழங்குநர் தொகுதி அதை $OMNIROUTE_API_KEY எனக் குறிப்பிடுகிறது, எனவே விசை crush.json க்கு வெளியே இருக்கும்."
+          },
+          "3": {
+            "title": "அடிப்படை URL",
+            "desc": "openai-compat வழங்குநர் இந்த URL ஐ /v1 உடன் பயன்படுத்துகிறார்."
+          },
+          "4": {
+            "title": "வழங்குநரை எழுதுங்கள்",
+            "desc": "omniroute setup-crushஐ இயக்கவும். இது ~/ இல் omniroute என்ற openai-compat வழங்குநரைச் சேர்க்கிறது.config/crush/crush.json மற்றும் மீதமுள்ள கோப்பை வைத்திருக்கிறது. பின்னர் நசுக்க ஆரம்பித்து ஒரு OmniRoute மாதிரியைத் தேர்ந்தெடுக்கவும்."
+          }
+        },
+        "notes": {
+          "0": "ஆந்த்ரோபிக் (அல்லது செய்திகள்) வகையின் ஒரு க்ரஷ் வழங்குநர் /v1/messages ஐ அதன் base_url உடன் இணைக்கிறது, எனவே /v1 இல்லாமல் OmniRoute ரூட் URL கொடுக்கவும். /v1 இல் முடிவடையும் ஒரு base_url க்ரஷ் கோரிக்கையை /v1/v1/messages செய்கிறது, இது OmniRoute வழங்குகிறது. செட்டப்-க்ரஷ் எழுதும் openai-compat வழங்குநர் /v1."
         }
       },
       "windsurf": {
@@ -3835,6 +4112,9 @@
     "useDefaultKey": "OmniRoute இயல்பிழை முத்திரையைப் பயன்படுத்தவும்",
     "mainModelAria": "முதன்மை மாதிரி",
     "manualConfigTitle": "Grok உருவாக்க நிரல் கைவினை அமைப்பு",
+    "mistralVibeInstallHint": "நேரடியாகப் பயன்படுத்துவதற்கு இந்தக் கணினியில் Mistral Vibe CLI (`vibe` / `vibe-acp`) தேவை. கைமுறை கட்டமைப்பு தொடர்ந்து கிடைக்கும்.",
+    "mistralVibeManualConfigTitle": "Mistral Vibe கையேடு கட்டமைப்பு",
+    "mistralVibeApiKeyMissing": "config.toml OmniRoute இல் புள்ளிகள், ஆனால் {envPath} OMNIROUTE_API_KEY இல்லை, எனவே CLI அங்கீகரிக்க முடியாது. ஒரு காப்புப்பிரதியானது config.toml மட்டுமே வைத்திருக்கும், அது முக்கியமல்ல. விசையை மீண்டும் எழுத விண்ணப்பிக்கவும் என்பதைக் கிளிக் செய்யவும்.",
     "removeMapping": "மேப்பிங்கை அகற்று"
   },
   "modelCatalog": {
@@ -4158,6 +4438,7 @@
     "contextRelayProviderNote": "தற்போது Context Relay, Codex கணக்குச் சுழற்சிக்கான ஒப்படைப்புகளை உருவாக்குகிறது. சிறந்த தொடர்ச்சிக்காக, ஒரே வழங்குநரின் பல கணக்குகளுடன் இதைப் பயன்படுத்தவும்.",
     "advancedHint": "உலகளாவிய இயல்புநிலைகளைப் பயன்படுத்த, இதைக் காலியாக விடவும். இவை ஒவ்வொரு வழங்குநருக்குமான அமைப்புகளை மீறும்.",
     "failoverBeforeRetry": "மீண்டும் முயற்சிக்கும் முன் தோல்வி",
+    "demoteZeroOutputHeadroom": "அதிக வெளியீட்டு அறை கொண்ட மாதிரிகளை முதலில் முயற்சிக்கவும்",
     "maxSetRetries": "அதிகபட்ச செட் மீண்டும் முயற்சிகள்",
     "setRetryDelayMs": "மறுமுயற்சி தாமதத்தை (மிவி) அமைக்கவும்",
     "moveUp": "மேலே நகர்த்து",
@@ -4305,6 +4586,7 @@
       "concurrencyPerModel": "சுழற்சி முறையில் ஒரு மாடலுக்கு அனுமதிக்கப்படும் அதிகபட்ச ஒரேநேரக் கோரிக்கைகள்.",
       "queueTimeout": "காலாவதியாவதற்கு முன் ஒரு கோரிக்கை வரிசையில் காத்திருக்கக்கூடிய அதிகபட்ச நேரம்.",
       "failoverBeforeRetry": "இயக்கப்படும் போது, ஏதேனும் அப்ஸ்ட்ரீம் பிழையானது அடுத்த சேர்க்கை இலக்கை உடனடியாக தோல்வியடையச் செய்து, அனைத்து மறுமுயற்சிகள் மற்றும் ஃபால்பேக் URLகளைத் தவிர்த்துவிடும்.",
+      "demoteZeroOutputHeadroom": "பகுத்தறிவுக் கோரிக்கையானது ஒரு மாதிரியின் வெளியீட்டு வரம்பு அனைத்தையும் கேட்கும் போது, பெரிய வரம்பைக் கொண்ட மாதிரிகள் முதலில் முயற்சிக்கப்படும். இது வாடிக்கையாளரின் அதிகபட்ச_டோக்கன்களை உயர்த்தாது. ஒதுக்கீடு-பாதுகாக்கப்பட்ட மற்றும் எடை 0 இலக்குகள் முன்னோக்கி நகராது. ரவுண்ட்-ராபின், ஜெவ், ஃப்யூஷன் மற்றும் பைப்லைன் ஆகியவை இந்த விருப்பத்தை புறக்கணிக்கின்றன.",
       "maxSetRetries": "ஒவ்வொரு இலக்கும் தோல்வியடையும் போது நிர்ணயித்த முழு இலக்கை மீண்டும் முயற்சிக்க வேண்டிய முறைகளின் எண்ணிக்கை. 0 = செட்-லெவல் மறு முயற்சி இல்லை.",
       "setRetryDelayMs": "செட்-லெவல் மறுமுயற்சிகளுக்கு இடையே தாமதம், தற்காலிக சிக்கல்களைத் தீர்க்க நேரம் கிடைக்கும்.",
       "targetTimeoutMs": "ஒவ்வொரு இலக்கிற்குமான விருப்ப நேரமுடிவு. காலியாக இருந்தால் தற்போதைய கோரிக்கை நேரமுடிவை மரபுரிமையாகப் பெறும்; பெரிய மதிப்புகள் அந்த நேரமுடிவிற்குள் வரம்பிடப்படும்.",
@@ -4581,6 +4863,13 @@
     "emailVisibilityStateOn": "இயக்கத்தில்",
     "emailVisibilityStateOff": "முடக்கத்தில்",
     "reorderHandle": "வரிசையை மாற்ற இழுக்கவும்",
+    "reorderAll": "அனைத்தையும் மறுவரிசைப்படுத்தவும்",
+    "finishReorder": "மறுவரிசைப்படுத்தல் முடிந்தது",
+    "reorderAllDescription": "அனைத்து {count} சேர்க்கைகளையும் மறுவரிசைப்படுத்துகிறது. இழுத்தல் கைப்பிடிகள் இயக்கப்பட்டுள்ளன.",
+    "paginationLabel": "சேர்க்கை பக்கங்கள்",
+    "previousPage": "முந்தைய சேர்க்கை பக்கம்",
+    "nextPage": "அடுத்த சேர்க்கை பக்கம்",
+    "paginationPage": "{totalPages} இன் பக்கம் {page}",
     "failedReorder": "மாடல்களின் வரிசையை மாற்ற முடியவில்லை",
     "builderFlowTitle": "காம்போ உருவாக்கும் செயல்முறை",
     "builderStage": {
@@ -5515,7 +5804,11 @@
       "cleanupSuccess": "{count} புள்ளி(கள்) நீக்கப்பட்டன",
       "cleanupFailed": "சுத்தம் செய்தல் தோல்வியடைந்தது",
       "hostLabel": "மேடகு",
-      "collectionLabel": "கலெக்ஷன்"
+      "collectionLabel": "கலெக்ஷன்",
+      "searchTestRequired": "இயக்கும் முன் வெற்றிகரமான தேடல் சோதனையை இயக்கவும். இது உட்பொதித்தல் மாதிரி மற்றும் சேகரிப்பு பரிமாணத்தை சரிபார்க்கிறது.",
+      "collectionCompatible": "சேகரிப்பு <strong>{vectorSize}</strong>-dimension திசையன்களுடன் இணக்கமானது. கட்டமைக்கப்பட்ட மாதிரி அதே பரிமாணத்தை உருவாக்க வேண்டும்.",
+      "collectionVectorName": "திசையன் பெயர்: {vectorName}.",
+      "collectionMissing": "தொகுப்பு இன்னும் இல்லை. சரிபார்க்கப்பட்ட மாதிரியைப் பயன்படுத்தி முதல் எழுத்தில் இது உருவாக்கப்படும்."
     },
     "rerank": {
       "enableLabel": "Rerank-ஐ இயக்கு",
@@ -6004,6 +6297,7 @@
     "securityDesc": "உங்கள் டாஷ்போர்டைப் பாதுகாக்க ஒரு கடவுச்சொல்லை அமைக்கவும் அல்லது இப்போதைக்கு தவிர்க்கவும்.",
     "securityDescSkipWarning": "⚠️ கடவுச்சொல் இல்லாமல், அமைவின்போது வழங்குநர்களைச் சேர்க்க முடியாது. கடவுச்சொல்லை அமைத்த பிறகு டாஷ்போர்டிலிருந்து அவற்றைச் சேர்க்கலாம்.",
     "passwordAlreadySet": "டாஷ்போர்டு கடவுச்சொல் ஏற்கனவே அமைக்கப்பட்டுள்ளது. பின்னர் அமைப்புகளில் அதை மாற்றலாம்.",
+    "passwordIsDefaultNotice": "நன்கு அறியப்பட்ட இயல்புநிலை கடவுச்சொல் (CHANGEME) மூலம் நீங்கள் உள்நுழைந்துள்ளீர்கள், அதை அனைவரும் யூகிக்க முடியும். இப்போது உங்களுடையதைத் தேர்ந்தெடுங்கள்.",
     "providerDesc": "உங்கள் முதல் AI வழங்குநரை இணைக்கவும். பின்னர் மேலும் சேர்க்கலாம்.",
     "providerRequiresPassword": "வழங்குநர்களைச் சேர்க்க முதலில் கடவுச்சொல்லை அமைக்க வேண்டும். பாதுகாப்புப் படிக்குத் திரும்பிச் சென்று கடவுச்சொல்லை அமைக்கவும் அல்லது பின்னர் டாஷ்போர்டிலிருந்து வழங்குநர்களைச் சேர்க்கவும்.",
     "apiKeyRequired": "API விசை (கட்டாயம்)",
@@ -6396,6 +6690,10 @@
     "batchDeactivateSuccess": "{count} இணைப்பு(கள்) செயலிழக்கச் செய்யப்பட்டது",
     "batchUpdatePartial": "{count} புதுப்பிக்கப்பட்டது, {skipped} தவிர்க்கப்பட்டது (இனி இல்லை)",
     "batchUpdateNone": "இணைப்புகள் எதுவும் புதுப்பிக்கப்படவில்லை (அவை இனி இல்லாமல் இருக்கலாம்)",
+    "connectionActivationBlocked": "செயல்படுத்தல் தடுக்கப்பட்டதால் இணைப்பு முடக்கப்பட்டுள்ளது.",
+    "batchUpdateBlocked": "{count} புதுப்பிக்கப்பட்டது, {blocked} தடுக்கப்பட்டது, {missing} இனி இல்லை.",
+    "batchUpdateInterrupted": "தொகுதி நிறுத்தப்பட்டது: {count} புதுப்பிக்கப்பட்டது, {blocked} தடுக்கப்பட்டது, உறுதிப்படுத்தப்பட்ட தொகுதிகளில் {missing} இல்லை. {reason}",
+    "batchUpdateStatusUnconfirmed": "புதுப்பித்தல் தோல்வியடைந்ததால் இணைப்பு நிலை உறுதிப்படுத்தப்படவில்லை.",
     "batchRetestLimit": "ஒரு நேரத்தில் {max} இணைப்புகள் வரை மீண்டும் சோதிக்கவும்",
     "noConnectionsToTest": "சோதிக்க பொருந்தும் இணைப்புகள் எதுவும் இல்லை",
     "batchDeleteConfirmTitle": "இணைப்புகளை நீக்கு",
@@ -6441,6 +6739,8 @@
     "modelsNoLongerListed": "{count, plural, one {# மாடல் இனி வழங்குநரால் பட்டியலிடப்படவில்லை} other {# மாடல்கள் இனி வழங்குநரால் பட்டியலிடப்படவில்லை}}",
     "noNewModelsToImport": "இறக்குமதி செய்யப் புதிய மாடல்கள் எதுவும் இல்லை — அனைத்து மாடல்களும் ஏற்கனவே பதிவகத்தில் அல்லது தனிப்பயன் மாடல்கள் பட்டியலில் உள்ளன",
     "localCatalogFallbackStatus": "Couldn't reach the provider's model list — showing the built-in catalog",
+    "liveCatalogMissing": "நேரடி அட்டவணையில் இல்லை",
+    "liveCatalogMissingHint": "வழங்குநரின் நேரடி மாதிரி பட்டியலில் இனி இந்த மாதிரி இருக்காது, எனவே அதற்கான கோரிக்கைகள் நிராகரிக்கப்படுகின்றன.",
     "discoveryDegradedStatus": "மாடல் கண்டுபிடிப்பு தோல்வியடைந்தது {time}",
     "skippingExistingModels": "ஏற்கனவே உள்ள {count} மாடல்கள் தவிர்க்கப்படுகின்றன",
     "autoSync": "தானியங்கு ஒத்திசைவு",
@@ -6642,6 +6942,8 @@
     "openRouterModelPlaceholder": "anthropic/claude-3-opus",
     "customModels": "தனிப்பயன் மாதிரிகள்",
     "customModelsHint": "இயல்புநிலைப் பட்டியலில் இல்லாத மாதிரி ID-களைச் சேர்க்கவும். இவை வழித்தடத் தேர்வுக்குக் கிடைக்கும்.",
+    "discoveredModel": "கண்டுபிடிக்கப்பட்டது",
+    "discoveredModelHint": "வழங்குநரின் மாதிரி பட்டியலில் இருந்து இறக்குமதி செய்யப்பட்டது, நீங்கள் தட்டச்சு செய்யவில்லை",
     "normalizeToolCallIdLabel": "கருவி அழைப்பு ID-களை 9 எழுத்துக்குறிகள் கொண்டதாக இயல்பாக்கவும் (எ.கா. Mistral)",
     "preserveDeveloperRoleLabel": "OpenAI Responses developer பங்கைத் தக்கவைக்கவும் (system ஆக மாற்ற வேண்டாம்)",
     "compatAdjustmentsTitle": "இணக்கத்தன்மை",
@@ -6717,9 +7019,12 @@
     "paramFiltersResetSuccess": "அளவுரு வடிகட்டி உள்ளமைவு இயல்புநிலைக்கு மீட்டமைக்கப்பட்டது",
     "paramFiltersResetError": "அளவுரு வடிகட்டி உள்ளமைவை மீட்டமைப்பதில் தோல்வி: {error}",
     "interceptionSectionTitle": "வலைக் கருவி இடைமறிப்பு",
-    "interceptionSectionHint": "இந்த வழங்குநரின் சொந்த web_search / web_fetch கருவி அழைப்புகளை வழங்குநர் சொந்தமாக இயக்க அனுமதிப்பதற்குப் பதிலாக, OmniRoute இன் சொந்த தேடல் மற்றும் மீட்டெடுப்பு இறுதிப்புள்ளிகள் வழியாக வழிநடத்தவும். இயல்பாக முடக்கப்பட்டுள்ளது — தற்போதைய நடத்தை மாறாது.",
+    "interceptionSectionDefaultsHint": "இந்த வழங்குநரின் சொந்த web_search / web_fetch கருவி அழைப்புகளை OmniRoute இன் சொந்தத் தேடலின் மூலம் வழிநடத்தி, வழங்குநரை நேட்டிவ் முறையில் இயக்க அனுமதிப்பதற்குப் பதிலாக இறுதிப்புள்ளிகளைப் பெறவும். இப்போது என்ன பொருந்தும் என்பதை ஒவ்வொரு சுவிட்சும் காட்டுகிறது: சேமித்த அமைப்பு அல்லது எதுவும் சேமிக்கப்படாதபோது இந்த வழங்குநரின் இயல்புநிலை.",
     "interceptSearchLabel": "web_search ஐ இடைமறிக்கவும்",
     "interceptSearchHint": "சொந்த web_search கருவி அழைப்புகளை OmniRoute இன் /v1/search க்கு மீண்டும் எழுதவும்.",
+    "interceptSearchDefaultHint": "முன்னிருப்பாக இயக்கப்பட்டது: இந்த வழங்குநர் web_search ஐ இயக்கவில்லை, எனவே அதன் web_search கருவி அழைப்புகள் OmniRoute இன் /v1/search க்கு செல்லும்.",
+    "interceptSearchDefaultOffHint": "இயல்புநிலையாக முடக்கப்பட்டுள்ளது: இந்த வழங்குநர் web_searchஐயே இயக்குகிறார்.",
+    "interceptSearchDefaultClientHint": "இயல்பாக கிளையண்ட்டைச் சார்ந்தது: சில கிளையன்கள் வழங்குநரின் சொந்த web_search ஐப் பெறுகின்றனர், மற்றவர்கள் OmniRoute இன் /v1/search ஐப் பெறுகின்றனர். நீங்கள் அதை இயக்கினால், கிளாட் கோட் போன்ற செய்திகளை ஸ்ட்ரீமிங் செய்யும் கிளையன்ட்கள் இந்த வழங்குநரின் வலைத் தேடலை இழக்க நேரிடும்.",
     "interceptFetchLabel": "web_fetch ஐ இடைமறிக்கவும்",
     "interceptFetchHint": "சொந்த web_fetch கருவி அழைப்புகளை OmniRoute இன் /v1/web/fetch க்கு மீண்டும் எழுதவும்.",
     "interceptionLoadError": "இடைமறிப்பு அமைப்புகளை ஏற்றுவதில் தோல்வி: {error}",
@@ -6791,6 +7096,7 @@
     "check": "சரிபார்",
     "valid": "செல்லுபடியாகும்",
     "invalid": "செல்லுபடியாகாது",
+    "localOnly": "உள்ளூர் மட்டும்",
     "creating": "உருவாக்கப்படுகிறது...",
     "validationChecksAnthropicCompatible": "API விசையைச் சரிபார்ப்பதன் மூலம் {provider} சரிபார்க்கப்படுகிறது.",
     "validationChecksOpenAiCompatible": "உங்கள் அடிப்படை URL-இல் உள்ள /models வழியாக {provider} சரிபார்க்கப்படுகிறது.",
@@ -6826,6 +7132,43 @@
     "exportClaudeAuthFile": "ஏற்றுமதி அங்கீகாரம்",
     "importClaudeAuth": "இறக்குமதி அங்கீகாரம்",
     "importAgyAuth": "இறக்குமதி அங்கீகாரம்",
+    "importMistralVibeAuth": "இறக்குமதி அங்கீகாரம்",
+    "mistralVibeSectionTitle": "Mistral வைப் போக்குவரத்து & இயக்க நேரம்",
+    "mistralVibePlanBadge": "திட்டம்: {planType}",
+    "mistralVibeTransportLabel": "போக்குவரத்து முறை",
+    "mistralVibeTransportAcp": "ACP சேணம் (vibe-acp — பரிந்துரைக்கப்படுகிறது)",
+    "mistralVibeTransportHttp": "நேரடி HTTP (api.mistral.ai)",
+    "mistralVibeTransportHintAcp": "Mistral இன் அதிகாரப்பூர்வ vibe-acp stdio சேனலை இயக்குகிறது, எனவே உங்கள் Vibe சந்தா பட்ஜெட்டில் கோரிக்கைகள் கணக்கிடப்படும்.",
+    "mistralVibeTransportHintHttp": "நேரடி /v1/chat/முடிவு கோரிக்கைகளை api.mistral.ai க்கு அனுப்புகிறது (வைப் பண்புக்கூறு இயக்கப்பட்டிருந்தால் தவிர, api_budgetக்கு எதிரான பில்கள்).",
+    "mistralVibeAcpTextOnlyNotice": "பட உள்ளீடு மற்றும் கருவி அழைப்பு நேரடி HTTP இல் மட்டுமே வேலை செய்கிறது. ACP சேணம் ஒரு உரைத் தூண்டலைப் பெறுகிறது, எனவே OmniRoute கோரிக்கையிலிருந்து படங்களையும் கருவிகளையும் விட்டுவிடுகிறது, அது செய்ததைப் பதிவு செய்கிறது, மேலும் ஒரு இணைப்பு ACP பயன்படுத்தும் போது இந்த வழங்குனருக்கான திறனைப் பட்டியலிடாது.",
+    "mistralVibeRuntimeReady": "vibe-acp தயார் ({command})",
+    "mistralVibeRuntimeMissing": "vibe-acp பைனரி PATH அல்லது இயல்புநிலை நிறுவல் பாதைகளில் கண்டறியப்படவில்லை. mistral-vibe ஐ நிறுவவும் அல்லது மற்றொரு இடத்திற்கு சேவையகத்தில் VIBE_ACP_BIN அமைக்கவும்.",
+    "mistralVibeAcpBinaryLabel": "ACP பைனரி ஓவர்ரைடு",
+    "mistralVibeAcpBinaryPlaceholder": "vibe-acp (தானாகக் கண்டறியப்பட்டது)",
+    "mistralVibeHomeLabel": "VIBE_HOME மேலெழுதுதல்",
+    "mistralVibeHomePlaceholder": "~/.vibe",
+    "mistralVibeCallSourceLabel": "ஸ்டாம்ப் மெட்டாடேட்டா.call_source = vibe_code (opt-in)",
+    "mistralVibeCallSourceHint": "MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED இரண்டும் இயக்கத்தில் இருக்கும்போது மட்டுமே HTTP பயன்முறையில் பொருந்தும் மற்றும் whoami plan_type = அரட்டையைப் புகாரளிக்கும்.",
+    "mistralVibeCallSourceFlagOffNotice": "உலகளாவிய அம்சக் கொடி MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED தற்போது இந்த OmniRoute நிகழ்வில் முடக்கப்பட்டுள்ளது, எனவே HTTP call_source குறியிடல் முடக்கப்பட்டிருக்கும்.",
+    "mistralVibeImportTitle": "Mistral Vibe Auth ஐ இறக்குமதி செய்யவும்",
+    "mistralVibeImportDescription": "உங்கள் Mistral Vibe CLI விசையை <envPath>$VIBE_HOME/.env</envPath> இலிருந்து இறக்குமதி செய்யவும் அல்லது console.mistral.ai இலிருந்து Vibe API விசையை ஒட்டவும்.",
+    "mistralVibeTabAutoDetect": "1-உள்ளூர் CLI கிளிக் செய்யவும்",
+    "mistralVibeTabUpload": "பதிவேற்றம் .env",
+    "mistralVibeTabPaste": "பேஸ்ட் கீ / .env",
+    "mistralVibeLocalEnvFound": "{envPath} இல் MISTRAL_API_KEY கண்டறியப்பட்டது.",
+    "mistralVibeLocalEnvMissing": "{envPath} இல் MISTRAL_API_KEY இல்லை.",
+    "mistralVibeAutoImportButton": "உள்ளூர் CLI இலிருந்து இறக்குமதி",
+    "mistralVibeAutoImportFailed": "Mistral Vibe நற்சான்றிதழ்களை தானாக இறக்குமதி செய்ய முடியவில்லை",
+    "mistralVibeAutoImportSuccess": "Mistral Vibe நற்சான்றிதழ்கள் உள்ளூர் CLI இலிருந்து இறக்குமதி செய்யப்பட்டது",
+    "mistralVibeUploadLabel": ".env கோப்பைப் பதிவேற்றவும்",
+    "mistralVibePasteLabel": "MISTRAL_API_KEY அல்லது .env உள்ளடக்கங்களை ஒட்டவும்",
+    "mistralVibePastePlaceholder": "MISTRAL_API_KEY=... அல்லது மூல விசை",
+    "mistralVibeInvalidInput": "சரியான MISTRAL_API_KEY மதிப்பைக் கண்டறிய முடியவில்லை.",
+    "mistralVibeValidKeyDetected": "செல்லுபடியாகும் Mistral Vibe விசை கண்டறியப்பட்டது.",
+    "mistralVibeImportFailed": "Mistral Vibe விசையை இறக்குமதி செய்வதில் தோல்வி",
+    "mistralVibeImportSuccess": "Mistral Vibe இணைப்பு வெற்றிகரமாக இறக்குமதி செய்யப்பட்டது",
+    "mistralVibeSaving": "சேமிக்கிறது…",
+    "mistralVibeSaveConnection": "இணைப்பைச் சேமிக்கவும்",
     "agyImportTitle": "Antigravity (Google Cloud Code) ஐ இணைக்கவும்",
     "agyImportTabLocal": "1-உள்ளூர் CLI ஐக் கிளிக் செய்யவும்",
     "agyImportTabSingle": "கோப்பு / ஒட்டு டோக்கன்",
@@ -7274,8 +7617,10 @@
     "snowflakeBaseUrlHint": "Snowflake அடிப்படை URL குறிப்பு",
     "supportedEndpointAudio": "Supported Endpoint Audio",
     "supportedEndpointChat": "Supported Endpoint Chat",
+    "supportedEndpointDecisions": "முடிவுகள்",
     "supportedEndpointEmbeddings": "Supported Endpoint Embeddings",
     "supportedEndpointImages": "Supported Endpoint Images",
+    "supportedEndpointMusic": "இசை",
     "supportedEndpointsLabel": "Supported Endpoints Label",
     "endpointCapabilitiesEdit": "மாதிரி முனைப்புள்ளிகளைத் திருத்து",
     "endpointCapabilitiesReset": "கண்டறியப்பட்டவற்றுக்கு மீட்டமை",
@@ -7297,7 +7642,7 @@
     "toggleOnShort": "Toggle On Short",
     "tokenExpiredBadge": "காலாவதியான டோக்கன் அடையாளம்",
     "tokenExpiredTitle": "காலாவதியான டோக்கன் தலைப்பு",
-    "tokenExpiresSoonTitle": "விரைவில் காலாவதியாகும் டோக்கன் தலைப்பு",
+    "tokenExpiresInMinutesTitle": "டோக்கன் {minutes, plural, one {# நிமிடம்} other {# நிமிடங்கள்}} இல் காலாவதியாகிறது.",
     "tokenShort": "டோக்கன் சுருக்கம்",
     "totalKeysRotating": "{count, plural, one {1 விசை சுழற்சியில் உள்ளது} other {# விசைகள் சுழற்சியில் உள்ளன}}",
     "unhideModel": "மாதிரியை மீண்டும் காட்டு",
@@ -7471,7 +7816,7 @@
     "onboardingProviderDescriptions": {
       "360ai": "ai.360.cn இல் API கீயைப் பெறவும்",
       "agentrouter": "https://agentrouter.org/register இல் பதிவு செய்யவும். தினசரி செக்-இன் கிரெடிட் $25; அழைப்புக் குறியீட்டுடன் பதிவு செய்பவர்களுக்கு மேலும் $50 கிடைக்கும் (2026-11-28 அன்று சரிபார்க்கப்பட்டது).",
-      "unorouter": "https://unorouter.ai இல் ஒரு API விசையை உருவாக்கவும், பின்னர் அதை இங்கே Bearer டோக்கனாக ஒட்டவும்.",
+      "unorouter": "https://unorouter.com, இல் API விசையை உருவாக்கவும், பின்னர் அதை இங்கே தாங்கி டோக்கனாக ஒட்டவும்.",
       "agnes": "apihub.agnes-ai.com-க்காக வழங்கப்பட்ட API விசையைப் பயன்படுத்தவும். சோதனைக் கால விலை உங்கள் கணக்கைப் பொறுத்தது.",
       "agnes-cn": "api.agnes-ai.cn-க்காக வழங்கப்பட்ட API விசையைப் பயன்படுத்தவும். சோதனைக் கால விலை உங்கள் கணக்கைப் பொறுத்தது.",
       "aimlapi": "இலவச அடுக்கு இடைநிறுத்தப்பட்டுள்ளது (2026) — AI/ML API இப்போது பயன்படுத்தியதற்கு மட்டும் செலுத்தும் (குறைந்தபட்சம் $20 டாப்-அப்) முறையில் மட்டுமே உள்ளது; தொடர்ச்சியான இலவச கிரெடிட்கள் இல்லை.",
@@ -7484,13 +7829,16 @@
       "ant-ling": "Ant Ling API கான்சோலில் (https://chat.ant-ling.com/open) பதிவு செய்து API விசையை உருவாக்கவும், பின்னர் அதை இங்கே ஒட்டவும். OmniRoute உரையாடல் போக்குவரத்தை https://api.ant-ling.com/v1/chat/completions க்கு வழி வகுக்கிறது; வழங்குநர் OpenAI-க்கு ஒத்ததாகவும், Anthropic-க்கு ஒத்தமான மேற்பரப்பை வெளிப்படுத்துகிறது.",
       "api-airforce": "உங்கள் API கீயை https://panel.api.airforce இலிருந்து பெறவும் — OpenAI-இணக்கமான எண்ட்பாயிண்ட் https://api.airforce/v1 இல் உள்ளது",
       "arcee-ai": "arcee.ai இல் API கீயைப் பெறவும்",
+      "ashna": "https://app.ashna.ai இல் API விசையை உருவாக்கவும் (கணக்கு → API), பின்னர் அதை இங்கே ஒட்டவும். OmniRoute வழிகள் https://api.ashna.ai/v1/api/chat/completions; க்கு அரட்டை ட்ராஃபிக்கை புரவலன் மானுடவியல் செய்திகள் மற்றும் OpenAI பதில்களையும் பேசுகிறது, மேலும் நேரடி / மாதிரிகள் பட்டியல் (~ 88 ஐடிகள்) அப்ஸ்ட்ரீமில் இருந்து கண்டுபிடிக்கப்பட்டது.",
+      "gapgpt": "https://gapgpt.app இல் ஒரு API விசையை வாங்கவும் (பாரசீக கடை முகப்பு; நிமிடங்களில் விசைகள்), பின்னர் அதை இங்கே ஒட்டவும். OmniRoute வழிகள் https://api.gapgpt.app/v1/chat/completions; க்கு அரட்டை ட்ராஃபிக் ~ 129-id லைவ் கேட்லாக் அப்ஸ்ட்ரீமில் இருந்து கண்டுபிடிக்கப்பட்டது. நேரடி OpenAI/Anthropic அணுகல் தடுக்கப்பட்ட ஈரானில் இருந்து பயன்படுத்தக்கூடிய ஈரானிய ஹோஸ்ட் செய்யப்பட்ட ரிலே —.",
+      "hooshyar": "ஈரான் வழங்கும் OpenAI-இணக்கமான நுழைவாயில். சேவை ஆபரேட்டரால் விசைகள் வழங்கப்படுகின்றன (எழுதும் நேரத்தில் பொது சுய சேவை பதிவு எதுவும் ஆவணப்படுத்தப்படவில்லை) மற்றும் வழங்கப்பட்ட டோக்கன்கள் காலாவதியாகும், எனவே அழைப்புகள் திரும்பும் போது புதுப்பிக்கவும் 402. OmniRoute வழிகள் https://wqai.morvism.ir/v1/chat/completions; க்கு அரட்டை டிராஃபிக்கை 10-ஐடி நேரடி அட்டவணை அப்ஸ்ட்ரீமில் இருந்து கண்டறியப்பட்டது.",
       "azure-ai": "Foundry ஆனது மாடல்களாக வரிசைப்படுத்தல் பெயர்களுடன் OpenAI v1 மேற்பரப்பைப் பயன்படுத்துகிறது. OmniRoute ஆனது ரூட் ரிசோர்ஸ் URL-களை v1 அரட்டை மற்றும் /models எண்ட்பாயிண்ட்டுகளுக்கு இயல்பாக்குகிறது.",
       "azure-openai": "உங்கள் Azure OpenAI API கீயைப் பயன்படுத்தவும். அடிப்படை URL உங்கள் ரிசோர்ஸ் எண்ட்பாயிண்ட்டாக இருக்க வேண்டும், உதாரணமாக https://my-resource.openai.azure.com.",
       "bai": "b.ai OpenAI-இணக்கமான LLM கேட்வேக்கான (TheB.AI இலிருந்து வேறுபட்டது) Bearer API கீ. https://docs.b.ai இல் ஒரு கீயை உருவாக்கி, பின்னர் https://api.b.ai/v1 ஐ OpenAI-இணக்கமான அடிப்படை URL ஆகப் பயன்படுத்தவும்.",
       "baichuan": "platform.baichuan-ai.com இல் API கீயைப் பெறவும்",
       "baidu": "Baidu Cloud கன்சோலில் Qianfan API விசையை உருவாக்கவும்.",
       "qianfan": "Baidu AI Cloud இலிருந்து ஒரு Qianfan API கீயைப் பயன்படுத்தவும். இயல்புநிலை எண்ட்பாயிண்ட் OpenAI-இணக்கமான v2 ஆகும்.",
-      "baseten": "GPU இன்ஃபெரன்ஸிற்கான $30 இலவச சோதனை கிரெடிட்கள்",
+      "baseten": "வரிசைப்படுத்தல்களைச் சோதிக்க புதிய கணக்குகள் சோதனைக் கடன்களைப் பெறுகின்றன. தொகை வெளியிடப்படவில்லை.",
       "bazaarlink": "https://bazaarlink.ai இல் ஒரு இலவச API கீயை உருவாக்கவும் — 'auto:free' மாடல் பூஜ்ஜிய-செலவு இன்ஃபெரன்ஸிற்கு வழிநடத்துகிறது. அனைத்து மாடல்களும் provider/model-name வடிவமைப்பைப் பயன்படுத்துகின்றன, எ.கா. xiaomi/mimo-v2.5-pro.",
       "black-forest-labs": "Black Forest Labs-ஐ ஒரு API கீயுடன் இணைக்கவும்.",
       "blackbox": "Blackbox Enterprise-க்கு நிறுவன API விசையும் பகிரப்பட்ட கிரெடிட்களும் தேவை.",
@@ -7520,7 +7868,7 @@
       "empower": "Empower ஆனது https://app.empower.dev/api/v1 இல் OpenAI-இணக்கமான அரட்டையை வழங்குகிறது, மேலும் empower-functions இல் டூல்-காலிங் ஆதரவையும் வழங்குகிறது.",
       "factory": "https://app.factory.ai/settings/api-keys இல் உங்கள் Factory API விசையைப் பெறவும், பின்னர் அதை Bearer டோக்கனாக ஒட்டவும். OpenAI-இணக்கமான எண்ட்பாயிண்ட் https://api.factory.ai/v1 இல் உள்ளது.",
       "fal-ai": "Fal.ai ஐ ஒரு API விசையுடன் இணைக்கவும்.",
-      "featherless-ai": "இலவச அடுக்கு கிடைக்கிறது — கிரெடிட் கார்டு தேவையில்லை",
+      "featherless-ai": "API பயன்பாடு ப்ரீபெய்ட் ஆகும், டாப்-அப்கள் $5 இல் தொடங்குகின்றன.",
       "fenayai": "FenayAI OpenAI-இணக்கமான நுழைவாயிலுக்கான Bearer API விசை.",
       "firecrawl": "Firecrawl ஐ ஒரு API விசையுடன் இணைக்கவும்.",
       "fireworks": "சர்வர்லெஸ் அனுமானத்திற்காக கட்டண முறையையும் முன்பணம் செலுத்திய கிரெடிட்களையும் சேர்க்கவும்.",
@@ -7548,7 +7896,7 @@
       "iflytek": "console.xfyun.cn இல் உள்ள HTTP சேவைச் சான்றுகளிலிருந்து APIPassword-ஐப் பயன்படுத்தவும்.",
       "inception": "Inception Labs OpenAI-க்கு இணக்கமானது https://api.inceptionlabs.ai/v1. mercury-2 என்பது பட்டியலில் உள்ள முதல் diffusion LLM (dLLM) ஆகும் — ஒப்பிடத்தக்க autoregressive மாதிரிகளுக்கு 5-10x வேகமான உருவாக்கம், கருவி அழைப்பு, json_mode, மற்றும் கட்டமைக்கப்பட்ட வெளியீடுகளுடன்.",
       "inference-net": "நிதியளிக்கப்பட்ட கேட்வே இருப்புடன் Inference.net API விசையைப் பயன்படுத்தவும்.",
-      "internlm": "இலவச மாதக் கட்டுப்பாடு ~1M உள்ளீடு / 3M வெளியீட்டு டோக்கன் (~10 RPM)",
+      "internlm": "லெகசி InternLM API Intern-S2 க்கு சென்று 2027-01-26 அன்று ஓய்வு பெறுகிறது.",
       "jina-ai": "Jina AI rerank API க்கான Bearer API விசை.",
       "jina-reader": "Jina Reader ஐ ஒரு API விசையுடன் இணைக்கவும்.",
       "kenari": "Kenari ஆனது https://kenari.id/v1/chat/completions இல் OpenAI-இணக்கமான சாட் கம்ப்ளீஷன்ஸ் எண்ட்பாயிண்ட்டையும், அத்துடன் Claude, GPT, DeepSeek, GLM, Kimi மற்றும் பலவற்றை உள்ளடக்கிய நேரடி /v1/models பட்டியலையும் வழங்குகிறது. OmniRoute ஆனது OpenAI நெறிமுறையைப் பயன்படுத்துகிறது மற்றும் பாஸ்த்ரூ (passthrough) வழியாக மாடல்களைப் பட்டியலிடுகிறது.",
@@ -7563,7 +7911,7 @@
       "llamagate": "LlamaGate ஐ ஒரு API விசையுடன் இணைக்கவும்.",
       "llm7": "OpenAI-இணக்கமான முனைப்புள்ளி: https://api.llm7.io/v1. token.llm7.io இல் API விசையைப் பெறவும்; அதிகாரப்பூர்வ இலவச ஒதுக்கீடு எதுவும் வெளியிடப்படவில்லை (2026-11-23 அன்று சரிபார்க்கப்பட்டது).",
       "longcat": "LongCat கன்சோலிலிருந்து API விசையைப் பெற்று, அனுமானத்திற்காகக் கணக்கில் நிதி சேர்க்கவும்.",
-      "maritalk": "Maritalk ஐ ஒரு API விசையுடன் இணைக்கவும்.",
+      "maritalk": "Maritaca API விசையை இணைக்கவும். கோரிக்கைகளை முன்வைக்கும் முன் தற்போதைய மாடல் விலைகளைச் சரிபார்க்கவும்.",
       "meta-llama": "Meta Llama API ஐ ஒரு API விசையுடன் இணைக்கவும்.",
       "minimax-cn": "Minimax (China) ஐ ஒரு API விசையுடன் இணைக்கவும்.",
       "minimax": "Minimax Coding ஐ ஒரு API விசையுடன் இணைக்கவும்.",
@@ -7578,7 +7926,7 @@
       "nebius": "தொடக்க அமைப்பிற்கு பில்லிங் செய்ய வங்கி அட்டை தேவை; இலவச கிரெடிட்கள் விளம்பரக் குறியீடுகள் மூலம் கிடைக்கும் (2026-11-23 அன்று சரிபார்க்கப்பட்டது).",
       "nlpcloud": "ஏற்கனவே உள்ள கணக்குகள் வரம்புக்குட்பட்ட Free திட்டத்தைப் பயன்படுத்தலாம். புதிய கணக்குகள் காத்திருப்புப் பட்டியலில் உள்ளன. NLP Cloud சாட்பாட் API-க்கான கோரிக்கைகளை OmniRoute மாற்றியமைக்கிறது.",
       "nomic": "atlas.nomic.ai இல் API விசையைப் பெறுக",
-      "nous-research": "Nous ஆனது பெரிய ரிமோட் /models பட்டியலுடன் OpenAI-இணக்கமான /v1 மேற்பரப்பை வழங்குகிறது. புரோகிராமாடிக் இன்ஃபெரன்ஸிற்கு /chat/completions எண்ட்பாயிண்ட்டிற்கு செல்லுபடியாகும் API விசை தேவைப்படுகிறது.",
+      "nous-research": "OpenAI-இணக்கமான கோரிக்கைகளுக்கு Nous Portal API விசையைப் பயன்படுத்தவும். API விசைகள் ஹெர்ம்ஸ் திட்டத்தில் இருந்து தனியாக பணம் செலுத்தும் வரவுகளைப் பயன்படுத்துகின்றன.",
       "novita": "API விசையை உருவாக்கி உங்கள் இருப்பைச் சரிபார்க்கவும். வெற்றிகரமான பரிந்துரைகளுக்கு API கிரெடிட்டாக $10 கிடைக்கும்.",
       "nscale": "Nscale கன்சோலில் கிரெடிட்களை வாங்கி API விசையை உருவாக்கவும்.",
       "nube": "Nube.sh ஐ ஒரு API விசையுடன் இணைக்கவும்.",
@@ -7611,7 +7959,7 @@
       "sarvam": "Sarvam AI OpenAI-க்கு இணக்கமானது /v1 இல். OmniRoute /v1/models ஐ ஆராய்ந்து /v1/chat/completions க்கு உரையாடல் போக்குவரத்தை வழிமொழிகிறது. மாதிரிகள் இந்திய மொழிகளுக்காக அமைக்கப்பட்டுள்ளது.",
       "scaleway": "பகிரப்பட்ட 1 மில்லியன் டோக்கன் Serverless ஒதுக்கீட்டைப் பயன்படுத்துவதற்கு முன் ஒரு கட்டண முறையைச் சேர்க்கவும்.",
       "sensenova": "platform.sensenova.cn இல் API கீயைப் பெறவும்",
-      "siliconflow": "அடையாளச் சரிபார்ப்பிற்குப் பிறகு $1 இலவச கிரெடிட்கள் மற்றும் நிரந்தரமாக இலவச மாதிரிகள்",
+      "siliconflow": "சர்வதேச தளம் ஒரு முறை $1 தொடக்கக் கடன் வழங்குகிறது. ¥0 விலையுள்ள மாடல்கள் siliconflow.cn இல் உள்ளன, மேலும் சீன அடையாளச் சரிபார்ப்பு தேவைப்படுகிறது.",
       "snowflake": "Snowflake Cortex-ஐ ஒரு API கீ மூலம் இணைக்கவும்.",
       "sparkdesk": "console.xfyun.cn-இல் உள்ள HTTP சேவைச் சான்றுகளில் இருக்கும் APIPassword-ஐப் பயன்படுத்தவும். புதிய கணக்குகளுக்குத் தொலைபேசி சரிபார்ப்பு தேவை.",
       "stability-ai": "Stability AI-ஐ ஒரு API கீ மூலம் இணைக்கவும்.",
@@ -7622,9 +7970,9 @@
       "thebai": "TheB.AI OpenAI-உடன் இணக்கமான கேட்வேக்கான Bearer API கீ.",
       "tinyfish": "agent.tinyfish.ai/api-keys இலிருந்து X-API-Key",
       "together": "Together AI-ஐ ஒரு API கீ மூலம் இணைக்கவும்.",
-      "tokenrouter": "TokenRouter ஆனது https://api.tokenrouter.com/v1/chat/completions இல் OpenAI-உடன் இணக்கமான அரட்டை நிறைவு எண்ட்பாயிண்ட்டை வழங்குகிறது, அத்துடன் செயல்படும் /v1/models பட்டியலையும் வழங்குகிறது. OmniRoute ஆனது OpenAI புரோட்டோகாலைப் பயன்படுத்துகிறது.",
+      "tokenrouter": "https://api.tokenrouter.com/v1. இல் TokenRouter API விசையைப் பயன்படுத்தவும் கோரிக்கைகளை அனுப்பும் முன் வாலட் இருப்பு மற்றும் நேரடி மாதிரி விலையை சரிபார்க்கவும்.",
       "topaz": "Topaz-ஐ ஒரு API கீ மூலம் இணைக்கவும்.",
-      "typhoon": "Typhoon என்பது OpenAI-க்கு இணக்கமானது /v1 இல். SCB 10X (தாய்லாந்து) மூலம் உருவாக்கப்பட்டது; typhoon-v2.5-30b-a3b-instruct என்பது தாய்-முதலில், பலமொழி மாதிரி.",
+      "typhoon": "இலவச Typhoon API விசையை உருவாக்கி typhoon-v2.5-30b-a3b-instruct ஐப் பயன்படுத்தவும். டைபூன் அதன் மாதிரிகளை மேம்படுத்த API உள்ளீடுகளைப் பயன்படுத்துகிறது.",
       "udio": "udio.com (Supabase auth)-லிருந்து session cookie-ஐ ஒட்டவும்",
       "uncloseai": "அங்கீகரிப்பு தேவையில்லை. API அடையாளத்திற்காக காலியாக இல்லாத எந்தவொரு string-ஐயும் key-ஆக ஏற்கும்.",
       "upstage": "API key மூலம் Upstage-ஐ இணைக்கவும்.",
@@ -7636,13 +7984,13 @@
       "volcengine": "API key மூலம் Volcengine-ஐ இணைக்கவும்.",
       "voyage-ai": "Voyage AI embeddings மற்றும் rerank API-களுக்கான Bearer API key.",
       "wafer": "https://wafer.ai இலிருந்து API key",
-      "wandb": "API key மூலம் Weights & Biases Inference-ஐ இணைக்கவும்.",
+      "wandb": "CoreWeave Forge API விசையைப் பயன்படுத்தவும். தற்போதைய பட்டியலை ஏற்ற, அப்ஸ்ட்ரீம் மாடல்களைத் தானாகப் பெறுவதை இயக்கவும்.",
       "writer": "Writer Palmyra OpenAI-க்கு இணக்கமானது https://api.writer.com/v1. palmyra-x5 1M-token சூழல் ஜன்னலை வழங்குகிறது.",
       "x5lab": "X5Lab ஆனது https://api.x5lab.dev/v1/chat/completions இல் OpenAI-இணக்கமான chat completions endpoint-ஐயும், நேரடி /v1/models பட்டியலையும் வழங்குகிறது. OmniRoute ஆனது OpenAI protocol-ஐப் பயன்படுத்துகிறது மற்றும் passthrough வழியாக மாடல்களைப் பட்டியலிடுகிறது.",
       "xai": "API key மூலம் xAI (Grok)-ஐ இணைக்கவும்.",
       "xiaomi-mimo": "API key மூலம் Xiaomi MiMo-ஐ இணைக்கவும்.",
       "yi": "platform.lingyiwanwu.com இல் API key-ஐப் பெறவும்",
-      "zai": "https://z.ai/manage-apikey/apikey-list இல் API key உருவாக்கவும்.",
+      "zai": "GLM 4.7 Flash, GLM 4.5 Flash, மற்றும் GLM 4.6V Flash ஆகியவை நிலையான API பயன்படுத்துகின்றன. https://z.ai/manage-apikey/apikey-list. இல் ஒரு நிலையான API விசையை உருவாக்கவும்",
       "zenmux": "ZenMux ஆனது /api/v1/chat/completions இல் OpenAI-இணக்கமான chat completions endpoint-ஐயும், Anthropic Messages (/api/anthropic/v1/messages) மற்றும் Google Gemini (/api/vertex-ai) protocol surfaces-ஐயும் வழங்குகிறது. OmniRoute ஆனது OpenAI protocol-ஐப் பயன்படுத்துகிறது.",
       "galadriel": "API key மூலம் Galadriel-ஐ இணைக்கவும்.",
       "predibase": "தயாரிப்பு நிறுத்தப்பட்டது; predibase.com இப்போது மற்றொரு தயாரிப்புக்குத் திருப்பிவிடுகிறது (2026-11-23 அன்று சரிபார்க்கப்பட்டது).",
@@ -7657,8 +8005,8 @@
       "mixedbread": "Mixedbread API மூலம் embeddings-ஐ உருவாக்கவும்.",
       "segmind": "Segmind-இன் hosted மாடல்கள் மூலம் படங்கள் மற்றும் வீடியோக்களை உருவாக்கவும்.",
       "amazon-q": "Kiro போன்ற அதே AWS Builder ID அல்லது இறக்குமதி செய்யப்பட்ட refresh-token flow-ஐப் பயன்படுத்துகிறது, ஆனால் Amazon Q இணைப்புகளைத் தனியாக வைத்திருக்கிறது.",
-      "antigravity": "ஏற்கனவே உள்ள OAuth flow மூலம் Antigravity-ஐ இணைக்கவும்.",
-      "agy": "உங்கள் Antigravity CLI உள்நுழைவை இறக்குமதி செய்யவும், கண்டறியப்பட்ட உள்ளூர் உள்நுழைவைப் பயன்படுத்தவும் அல்லது Google மூலம் உள்நுழையவும். இணைப்பதற்கு முன் Antigravity விதிமுறைகளை மதிப்பாய்வு செய்யவும்.",
+      "antigravity": "தற்போதுள்ள OAuth ஓட்டத்துடன் ஆண்டிகிராவிட்டியை இணைக்கவும். கணக்கு அபாயம்: Google ஆண்டிகிராவிட்டி உள்நுழைவின் மூன்றாம் தரப்புப் பயன்பாட்டை அந்தக் கணக்கை இடைநிறுத்துவதற்கான காரணங்களாகக் கருதலாம், மேலும் OmniRoute அதன் ஒதுக்கீட்டை அதே உள்நுழைவுடன் படிக்கும்.",
+      "agy": "உங்கள் ஆண்டிகிராவிட்டி CLI உள்நுழைவை இறக்குமதி செய்யவும், கண்டறியப்பட்ட உள்ளூர் உள்நுழைவைப் பயன்படுத்தவும் அல்லது Google உடன் உள்நுழையவும். இணைக்கும் முன் புவியீர்ப்பு எதிர்ப்பு விதிமுறைகளை மதிப்பாய்வு செய்யவும். கணக்கு அபாயம்: Google ஒரு ஆண்டிகிராவிட்டி உள்நுழைவின் மூன்றாம் தரப்புப் பயன்பாட்டை அந்தக் கணக்கை இடைநிறுத்துவதற்கான அடிப்படையாகக் கருதலாம், மேலும் OmniRoute அதன் ஒதுக்கீட்டை அதே உள்நுழைவுடன் படிக்கும்.",
       "claude": "ஏற்கனவே உள்ள OAuth flow மூலம் Claude Code-ஐ இணைக்கவும்.",
       "cline": "ஏற்கனவே உள்ள OAuth flow மூலம் Cline-ஐ இணைக்கவும்.",
       "cursor": "ஏற்கனவே உள்ள OAuth flow மூலம் Cursor IDE-ஐ இணைக்கவும்.",
@@ -7671,6 +8019,7 @@
       "codex": "தற்போதுள்ள OAuth செயல்முறையுடன் OpenAI Codex-ஐ இணைக்கவும்.",
       "qwen": "தற்போதுள்ள OAuth செயல்முறையுடன் Qwen Code-ஐ இணைக்கவும்.",
       "github-models": "github.com/settings/tokens இல் 'models: read' வரம்புடன் ஒரு GitHub PAT ஐ உருவாக்கவும்",
+      "mistral-vibe": "உலாவி PKCE உள்நுழைவு வழியாக Mistral Vibe CLI இணைக்கவும், உங்கள் உள்ளூர் ~/ ஐ இறக்குமதி செய்யவும்.vibe/.env விசை, அல்லது Vibe API விசையை ஒட்டவும்.",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} வழங்குநரின் சொந்த மாதிரி ஐடிகளை ஏற்றுக்கொள்கிறது. /மாடல்களில் இருந்து இறக்குமதி செய்யவும் அல்லது ரூட்டிங் செய்ய தனிப்பயன் ஐடிகளைச் சேர்க்கவும்.",
@@ -7921,7 +8270,21 @@
     "customJsonFieldInvalidJson": "{name} புலத்தில் சரியான JSON இருக்க வேண்டும்.",
     "customJsonTemplateInvalidJson": "கோரிக்கை வார்ப்புரு சரியான JSON ஆக இருக்க வேண்டும்.",
     "customJsonConfigInvalid": "தவறான தனிப்பயன் JSON உள்ளமைவு: {detail}",
-    "customJsonFieldsModeUnavailable": "இந்த வார்ப்புரு இயல்புநிலை model மற்றும் messages புலங்களை அனுப்பாது; இதை முழு JSON ஆகத் தொடர்ந்து திருத்தவும்."
+    "customJsonFieldsModeUnavailable": "இந்த வார்ப்புரு இயல்புநிலை model மற்றும் messages புலங்களை அனுப்பாது; இதை முழு JSON ஆகத் தொடர்ந்து திருத்தவும்.",
+    "rosebudPanel": {
+      "title": "ரோஸ்பட் சந்தா",
+      "description": "ஒவ்வொரு கணக்கையும் ஒரு முறை அங்கீகரிக்கவும். படங்கள், ஒலி அல்லது வீடியோவை உருவாக்குவது அந்தக் கணக்கின் தற்போதைய ரோஸ்பட் வரவுகளை செலவிடுகிறது.",
+      "connect": "Rosebud கணக்கை இணைக்கவும்",
+      "approve": "ரோஸ்பட் மீது ஒப்புதல்",
+      "checkAccount": "அங்கீகாரம் மற்றும் வரவுகளை சரிபார்க்கவும்",
+      "reauthorize": "மீண்டும் அங்கீகரிக்கவும்",
+      "refreshModels": "மாதிரிகளைப் புதுப்பிக்கவும்",
+      "defaultAccountName": "ரோஸ்பட் கணக்கு",
+      "balanceUnavailable": "கிடைக்கவில்லை",
+      "accountStatus": "{status}: {account} — {balance} வரவுகள்",
+      "modelsDiscovered": "{count} மாதிரிகள் கண்டுபிடிக்கப்பட்டன. விலைகள் ரோஸ்பட் கிரெடிட்களில் உள்ளன.",
+      "requestFailed": "இந்தக் கோரிக்கையை நிறைவு செய்ய முடியவில்லை. Rosebud அங்கீகாரம் OmniRoute சர்வரில் இயங்குகிறது மற்றும் உள்ளூர் அல்லது LAN அணுகல் தேவைப்படுகிறது."
+    }
   },
   "settings": {
     "proxyTraffic": {
@@ -8090,6 +8453,8 @@
     "modelsDevEnabled": "models.dev ஒத்திசைவை இயக்கவும்",
     "modelsDevEnabledDesc": "திறந்த மூல models.dev தரவுத்தளத்திலிருந்து மாடல் விலை, திறன்கள் மற்றும் விவரக்குறிப்புகளைப் பெறவும்",
     "modelsDevInterval": "ஒத்திசைவு இடைவெளி",
+    "modelsDevSyncResult": "ஒத்திசைக்கப்பட்ட {models, number} விலை உள்ளீடுகள், {capabilities, number} திறன்கள்",
+    "modelsDevNetworkError": "நெட்வொர்க் பிழை",
     "syncNow": "இப்போது ஒத்திசைக்கவும்",
     "syncing": "ஒத்திசைக்கிறது...",
     "lastSync": "கடைசி ஒத்திசைவு",
@@ -8435,13 +8800,14 @@
     "proxyDocumentationBulkDesc": "பைப் மூலம் பிரிக்கப்பட்ட புலங்கள்:",
     "proxyDocumentationSocks5DescBefore": "SOCKS5 ப்ராக்ஸிகள் இயல்பாகவே முடக்கப்பட்டுள்ளன. அமைக்கவும்",
     "proxyDocumentationFreePoolDesc": "Free Pool தாவலானது 1proxy, Proxifly மற்றும் IPLocate ஆகியவற்றிலிருந்து ப்ராக்ஸிகளை ஒருங்கிணைக்கிறது. ஒரு ப்ராக்ஸியைச் சோதித்து உங்கள் பதிவேட்டில் சேர்க்க ⊕ ஐப் பயன்படுத்தவும். இணைப்புச் சோதனையில் தேர்ச்சி பெறும் ப்ராக்ஸிகள் மட்டுமே சேர்க்கப்படும்.",
-    "proxyDocumentationVercelRelayDescBefore": "Vercel Relay என்பது வெளிச்செல்லும் எட்ஜ் ரிலே ஆகும் — உள்வரும் டன்னல் அல்ல. ஒன்றை வரிசைப்படுத்துவது LLM API அழைப்புகளை Vercel-இன் டைனமிக் IP-கள் வழியாக அனுப்பி, தரவு மைய ஜியோ-பிளாக்குகள் மற்றும் விகித வரம்புகளைத் தவிர்க்கிறது. இந்த ரிலே உருவாக்கப்பட்ட ரகசிய தலைப்பால் பாதுகாக்கப்படுகிறது",
+    "proxyDocumentationVercelRelayDescBefore": "Vercel ரிலே ஒரு Node.js செயல்பாட்டின் மூலம் மாதிரி கோரிக்கைகளை அனுப்புகிறது. OmniRoute உருவாக்கப்பட்ட தலைப்புடன் ரிலேவைப் பாதுகாக்கிறது",
     "proxyDocumentationVercelRelayDescAfter": "உங்கள் Vercel டோக்கன் வரிசைப்படுத்தலின் போது மட்டுமே பயன்படுத்தப்படுகிறது மற்றும் ஒருபோதும் சேமிக்கப்படாது.",
     "vercelRelayTokenRequired": "டோக்கன் தேவை",
     "vercelRelayDeployFailed": "வரிசைப்படுத்தல் தோல்வியடைந்தது",
     "vercelRelayTokenHint": "டோக்கன் வரிசைப்படுத்தலின் போது மட்டுமே பயன்படுத்தப்படுகிறது — ஒருபோதும் சேமிக்கப்படாது.",
     "denoRelayTokenRequired": "Deno Deploy டோக்கன் தேவை",
     "denoRelayOrgDomainRequired": "நிறுவன டொமைன் தேவை",
+    "denoRelaySuccess": "டெனோ ரிலே பயன்படுத்தப்பட்டது",
     "denoRelayDeployFailed": "Deno Deploy தோல்வியடைந்தது",
     "denoRelayTokenHint": "console.deno.com → Organization → Settings → Organization Tokens இலிருந்து பெறப்படும் நிறுவன டோக்கன் (முன்னொட்டு ddo_). வரிசைப்படுத்தலுக்கு ஒரு முறை மட்டுமே பயன்படுத்தப்படும் மற்றும் ஒருபோதும் சேமிக்கப்படாது.",
     "denoRelayOrgDomainHint": "உங்கள் Deno Deploy நிறுவனத்தின் இயல்புநிலை டொமைன் (எ.கா. acme.deno.net). ரிலேவை https://&lt;app-name&gt;.&lt;org-slug&gt;.deno.net இல் அணுக முடியும்.",
@@ -9717,6 +10083,13 @@
         "CLIENT_API": "கிளையண்ட் API",
         "PUBLIC": "பொது"
       },
+      "tierDescription": {
+        "LOCAL_ONLY": "லூப்பேக்-மட்டும் வழிகள். ஸ்பான் குழந்தை செயல்முறைகள்; உள்ளூர் அல்லாத போக்குவரத்திற்கு அவர்களை வெளிப்படுத்துவது அறியப்பட்ட CVE வகுப்பாகும் (GHSA-fhh6-4qxv-rpqj). சில உள்ளீடுகள் மேலாண்மை நோக்கம் (கில்-சுவிட்ச் கேடட்) வழியாக கடந்து செல்லக்கூடியதாக இருக்கும்.",
+        "ALWAYS_PROTECTED": "requireLogin= தவறானதாக இருந்தாலும், நிபந்தனையின்றி அங்கீகாரம் தேவை. அழிவு / மீளமுடியாத செயல்பாடுகளை உள்ளடக்கியது (பணிநிறுத்தம், தரவுத்தள அமைப்புகள்).",
+        "MANAGEMENT": "/api/* நிர்வாகி இறுதிப்புள்ளிகளுக்கான இயல்புநிலை அடுக்கு. requireLogin= false எனில் தவிர அங்கீகாரம் தேவை. PATCHes தொடுதல் பாதுகாப்பைப் பாதிக்கும் விசைகளுக்கு currentPassword மறு அங்கீகாரம் தேவை.",
+        "CLIENT_API": "வாடிக்கையாளர் எதிர்கொள்ளும் அனுமானம் APIs. தாங்கி API விசைகளை ஏற்றுக்கொள்; டாஷ்போர்டு அமர்வுகளால் இணைக்கப்படவில்லை.",
+        "PUBLIC": "அங்கீகரிக்கப்படாத வழிகள்: சுகாதார ஆய்வுகள், பொதுச் சொத்துக்கள், ஆன்போர்டிங் பூட்ஸ்ட்ராப்."
+      },
       "bypass": {
         "section": "Manage-scope பைபாஸ்",
         "kill_switch": {
@@ -9839,7 +10212,7 @@
     "vercelRelayWarning": "எச்சரிக்கை: Vercel deployment token தேவை. இந்த டோக்கன் சர்வர்லெஸ் ரிலேவை உருவாக்க மட்டுமே பயன்படுத்தப்படும், மேலும் OmniRoute-ஆல் ஒருபோதும் சேமிக்கப்படாது.",
     "vercelRelayTokenLabel": "Vercel அணுகல் டோக்கன்",
     "vercelRelayProjectNameLabel": "Vercel திட்டப் பெயர்",
-    "vercelRelayFreeTierNote": "ரிலேக்கள் என்பவை உள்ளூர் நெட்வொர்க்/பிராந்திய வரம்புகளைத் தவிர்ப்பதற்காக Vercel-இன் இலவச அடுக்கில் வரிசைப்படுத்தப்பட்ட இலகுரக ப்ராக்ஸி இறுதிப்புள்ளிகள் ஆகும்.",
+    "vercelRelayFreeTierNote": "புதிய ரிலேக்கள் Node.js மற்றும் Fluid Compute ஐப் பயன்படுத்துகின்றன. நேர வரம்பு ஸ்ட்ரீமிங்கை உள்ளடக்கியது மற்றும் உங்கள் திட்டத்தைப் பொறுத்தது (பொழுதுபோக்கில் 300 வினாடிகள், ப்ரோ மற்றும் எண்டர்பிரைஸில் 800 வரை). மாறுவதற்கு ஏற்கனவே உள்ள எட்ஜ் ரிலேக்களை மீண்டும் பயன்படுத்தவும்.",
     "vercelRelayDeploying": "வரிசைப்படுத்துகிறது...",
     "vercelRelayDeploy": "வரிசைப்படுத்து",
     "deployRelayButton": "Relay-ஐ வரிசைப்படுத்து",
@@ -9896,8 +10269,8 @@
     "disableSessionStickinessDesc": "முதல்-செய்தி ஹாஷ் மூலம் முழு உரையாடலையும் ஒரே இணைப்பில் நிலைநிறுத்துவதற்குப் பதிலாக, Round-robin மற்றும் random சேர்க்கைகள் ஒவ்வொரு கோரிக்கையிலும் வேறுபட்ட இணைப்புக்கு மாறுகின்றன. பல-முறை அரட்டைகளுக்கான prompt-cache ஹிட்களைப் பாதுகாக்க இதை முடக்கியே வைக்கவும். Per-combo மேலெழுதல்களுக்கு முன்னுரிமை உண்டு.",
     "promptCacheAffinity": "Prompt-cache இடச்சார்பு வழிப்படுத்தல்",
     "promptCacheAffinityDesc": "ஆரோக்கிய நிலை மற்றும் ஒதுக்கீட்டு failover-ஐப் பாதுகாத்தபடி, பொருந்தும் prompt-cache விசைகளுக்கு அதே வழங்குநர் கணக்கை விரும்பிப் பயன்படுத்தவும்.",
-    "geminiPromptCacheMode": "ஈர்ப்பு எதிர்ப்பு ஜெமினி மறைமுகமான உடனடி கேச்சிங்",
-    "geminiPromptCacheModeDesc": "இயல்பாக ஆஃப். ஆன் செய்யும்போது, ஆண்டிகிராவிட்டி ஜெமினி கோரிக்கைகள் மறைமுகமான உடனடி கேச்சிங்கைப் பயன்படுத்துகின்றன மற்றும் சுருக்கமானது அவற்றின் தற்காலிகமாகச் சேமிக்கக்கூடிய கணினியை அப்படியே வைத்திருக்கும்.",
+    "geminiPromptCacheMode": "ஜெமினி மறைமுகமான உடனடி-கேச் பாதுகாப்பு",
+    "geminiPromptCacheModeDesc": "இயல்பாக ஆஃப். இயக்கப்பட்டால், ஜெமினி, வெர்டெக்ஸ் AI ஜெமினி மற்றும் ஆண்டிகிராவிட்டி ஜெமினி கோரிக்கைகளுக்கான கேச் செய்யக்கூடிய முன்னொட்டை சுருக்கமானது பாதுகாக்கிறது. லைவ்-ஜோன் சுருக்கமானது கேச் மிஸ்ஸில் முந்தைய திருப்பங்களை அப்படியே வைத்திருக்கும்.",
     "reasoningTokenBuffer": "Reasoning டோக்கன் இடையகம்",
     "reasoningTokenBufferDesc": "அறியப்பட்ட வெளியீட்டு வரம்பிற்குள் முழு இடையகமும் பொருந்தும்போது மட்டும், அறியப்பட்ட reasoning மாடல்களுக்காக combo வழிப்படுத்தல் max_tokens கூடுதல் இடத்தைச் சேர்க்க அனுமதிக்கவும்.",
     "zeroLatencyOptimizations": "பூஜ்ஜிய-தாமத மேம்படுத்தல்கள்",
@@ -9986,17 +10359,10 @@
     "modalityBridgeVideoFrameCount": "ஒரு வீடியோவிற்கான சட்டகங்கள்",
     "modalityBridgeVideoMaxVideos": "ஒரு கோரிக்கைக்கான அதிகபட்ச வீடியோக்கள்",
     "modelRoutingDescriptionPlaceholder": "பாதை ஒபஸ் மாதிரிகளை முன்மாதிரி கூட்டத்திற்கு வழி நடத்தவும்",
-    "cliproxyapiFallbackCodes": "Cliproxyapi மாற்று குறியீடுகள்",
-    "cliproxyapiFallbackDescription": "கிளிப்ரோக்ஸி ஏபிஐ மாற்று விளக்கம்",
     "cliproxyapiHealthLabel": "கிளிப்பிராக்ஸிapi ஆரோக்கியம் குறிச்சொல்",
-    "cliproxyapiImportFailed": "Cliproxyapi இறக்குமதி தோல்வி அடைந்தது",
-    "cliproxyapiImportResult": "Cliproxyapi இறக்குமதி முடிவு",
-    "cliproxyapiInvalidUrl": "Cliproxyapi தவறான URL",
-    "cliproxyapiLifecycleNoticeAfter": "Cliproxyapi வாழ்க்கைச் சுற்று அறிவிப்பு பிறகு",
-    "cliproxyapiLifecycleNoticeBefore": "Cliproxyapi வாழ்க்கைச்சுழற்சி அறிவிப்பு முந்தைய",
-    "cliproxyapiLifecycleNoticeLink": "கிளிப்பிராக்ஸி ஏபிஐ வாழ்க்கைச்சுழற்சி அறிவிப்பு இணைப்பு",
+    "cliproxyapiImportSummary": "இறக்குமதி: {imported}. தவிர்க்கப்பட்டது: {skipped}. ஸ்கேன் செய்யப்பட்ட கோப்புகள்: {scanned}.",
     "cliproxyapiPortLabel": "கிளிப்பிராக்ஸி ஏபிஐ போர்ட் லேபிள்",
-    "cliproxyapiStatusLabel": "கிளிப்ரோக்ஸி ஏபிஐ நிலை குறிச்சொல்",
+    "cliproxyapiServicesNotice": "<link>உட்பொதிக்கப்பட்ட சேவைகள்</link> பக்கத்திலிருந்து CLIProxyAPI நிறுவவும், தொடங்கவும் மற்றும் நிறுத்தவும்.",
     "cliproxyapiVersionLabel": "கிளிப்பிராக்ஸி ஏபிஐ பதிப்பு லேபிள்",
     "collection": "சேகரிப்பு",
     "errorPage": {
@@ -10129,6 +10495,11 @@
     "semanticCacheDefaultUrl": "இயல்புநிலை URL",
     "semanticCacheModelDimensions": "{name} ({count, number} பரிமாணங்கள்)",
     "semanticCacheDimensions": "பரிமாணங்கள்: {count, number}",
+    "semanticCacheEmbeddingDimension": "உட்பொதித்தல் பரிமாணம்",
+    "semanticCacheEmbeddingDimensionHint": "உங்கள் உட்பொதித்தல் மாதிரியால் திசையன் அளவு திரும்பியது. இது சரியாக பொருந்த வேண்டும்; இணைப்பு சோதனை உண்மையான அளவை தெரிவிக்கிறது.",
+    "semanticCacheDimensionEnvHint": "OMNIROUTE_SEMANTIC_CACHE_EMBEDDING_DIMENSION ஆல் மேலெழுதப்பட்டது: இயக்க நேரம் {count, number} பரிமாணங்களைப் பயன்படுத்துகிறது. அதைத் திருத்த சூழல் மாறியை மாற்றவும்.",
+    "semanticCacheDimensionDetected": "இணைப்பு சோதனை மூலம் கண்டறியப்பட்ட {count, number} பரிமாணங்களைப் பயன்படுத்துதல்.",
+    "semanticCacheDimensionMismatch": "இறுதிப்புள்ளி {detected, number} பரிமாணங்களை வழங்கியது ஆனால் {configured, number} கட்டமைக்கப்பட்டுள்ளது. கட்டமைக்கப்பட்ட மதிப்பு வைக்கப்பட்டது; வெற்று வெக்டார் பொருத்தங்களைத் தவிர்க்க அதை {detected, number} ஆக அமைக்கவும்.",
     "semanticCacheMaxTokens": "அதிகபட்ச டோக்கன்கள்: {count, number}",
     "semanticCacheInputTypes": "உள்ளீடு: {types}",
     "semanticCacheHideAdvanced": "மேம்பட்ட முனைப்புள்ளி மாற்று அமைப்புகளை மறை",
@@ -10719,6 +11090,8 @@
     "installing": "நிறுவப்படுகிறது…",
     "autoStart": "தானியங்கித் தொடக்கம்",
     "autoStartDescription": "OmniRoute தொடங்கும்போது {name}-ஐ தானாகவே துவக்கு",
+    "autoRestartAdopted": "தானாக மறுதொடக்கம் ஏற்றுக்கொள்ளப்பட்ட செயல்முறை",
+    "autoRestartAdoptedDescription": "இந்தச் சேவை ஏற்கனவே இயங்குவதாகக் கண்டறியப்பட்டால் (புதிதாகத் தொடங்குவதற்குப் பதிலாக ஏற்றுக்கொள்ளப்பட்டது), அதைத் தானாகக் கொன்று மீண்டும் தொடங்கவும், இதனால் பதிவுகள் பிடிக்கப்படும். இயல்பாக ஆஃப்.",
     "apiKey": "API விசை",
     "apiKeyDescription": "{name} உடன் அங்கீகரிக்க OmniRoute பயன்படுத்தும் விசை",
     "keyRotated": "விசை சுழற்றப்பட்டது — புதிய விசையைப் பயன்படுத்த {name} மறுதொடக்கம் செய்யப்பட்டது",
@@ -11114,8 +11487,8 @@
     "advancedTestBenchSubtitle": "அனைத்து காட்சிகளையும் இயக்கி, தேர்ச்சி/தோல்வி + பொருந்தக்கூடிய % ஆகியவற்றை அறிக்கை செய்கிறது.",
     "advancedCompressionTitle": "சுருக்க முற்காட்சி",
     "advancedCompressionSubtitle": "பல்வேறு சுருக்க முறைகளில் டோக்கன் சேமிப்பை மதிப்பிடவும்.",
-    "monitorOriginHint": "Translate அல்லது முதன்மை pipeline மூலம் உருவாக்கப்படும் நிகழ்வுகள் இங்கு நிகழ்நேரத்தில் தோன்றும்.",
-    "monitorEmptyCta": "Translate தாவலுக்குச் சென்று கோரிக்கையை அனுப்பவும் — அது இங்கே தோன்றும்.",
+    "monitorOriginHint": "மொழிபெயர்ப்பிலிருந்து அல்லது பிரதான குழாய் வழியாக அனுப்பப்படும் கோரிக்கைகள் உண்மையான நேரத்தில் இங்கே தோன்றும். மொழிபெயர்ப்பு-மட்டும் மாதிரிக்காட்சிகள் பதிவு செய்யப்படவில்லை.",
+    "monitorEmptyCta": "மொழிபெயர்ப்பு தாவலுக்குச் சென்று, \"அனுப்பு மற்றும் பதிலைப் பார்க்கவும்\" என்பதைத் தேர்ந்தெடுத்து கோரிக்கையை அனுப்பவும். அது இங்கே தோன்றும்.",
     "monitorOpenTranslateButton": "Translate-க்குச் செல்லவும்",
     "pipelineStepClientRequest": "கிளையண்ட் கோரிக்கை",
     "pipelineStepClientRequestDesc": "கிளையண்ட் வடிவத்தில் பெறப்பட்ட கோரிக்கை",
@@ -11352,6 +11725,7 @@
     "loadingQuotas": "ஏற்றுகிறது...",
     "showMoreQuotas": "மேலும் {count}-ஐக் காட்டு",
     "showLessQuotas": "குறைவாகக் காட்டு",
+    "antigravityModelsAvailable": "கிடைக்கும் மாதிரிகள்: {count}",
     "hideQuotaRow": "இந்த ஒதுக்கீட்டு வரிசையை மறை",
     "showQuotaRow": "இந்த ஒதுக்கீட்டு வரிசையைக் காட்டு",
     "hiddenQuotaRowsLabel": "மறைக்கப்பட்டது:",
@@ -11413,6 +11787,7 @@
     "editCutoffs": "வெட்டுக்களை திருத்தவும்",
     "forceRefresh": "இப்போது புதுப்பிக்கவும்",
     "resetCreditsLabel": "கிரெடிட்களை மீட்டமை",
+    "resetCreditsAwaitingRefresh": "புதுப்பிப்புக்காக காத்திருக்கிறது",
     "redeemResetCredit": "மீட்டமைப்பை ரிடீம் செய்",
     "manageResetCredits": "கிரெடிட்களைப் பார்",
     "viewResetCredits": "மீட்டமைப்பு கிரெடிட்களைப் பார்",
@@ -11563,6 +11938,19 @@
     "quotaCutoffsDefaultHint": "இயல்புநிலை நிமிடம் மீதமுள்ளது: {default}%",
     "quotaCutoffsResetAll": "அனைத்தையும் மீட்டமைக்கவும்",
     "quotaCutoffsNoWindows": "இந்தக் கணக்கிற்கு இன்னும் ஒதுக்கீடு சாளரங்கள் எதுவும் கிடைக்கவில்லை.",
+    "quotaCutoffsDisabledBothTitle": "இந்தக் கணக்கிற்கான ஒதுக்கீடு சோதனைகள் முடக்கப்பட்டுள்ளன",
+    "quotaCutoffsDisabledBothDesc": "ப்ரீஃப்லைட் கட்ஆஃப்கள் (quotaPreflightEnabled: false) மற்றும் உள்ளூர் வரம்பு கொள்கை (limitPolicy.enabled: false) முடக்கப்பட்டுள்ளன. கட்டமைக்கப்பட்ட கட்ஆஃப்கள் தற்போது மீண்டும் இயக்கப்படும் வரை அல்லது சேமிக்கப்படும் வரை புறக்கணிக்கப்படும்.",
+    "quotaCutoffsDisabledTitle": "இந்தக் கணக்கிற்கான ஒதுக்கீடு கட்ஆஃப்கள் முடக்கப்பட்டுள்ளன",
+    "quotaCutoffsDisabledDesc": "ப்ரீஃப்லைட் கட்ஆஃப் மதிப்பீடு விலக்கப்பட்டது (quotaPreflightEnabled: false). கட்டமைக்கப்பட்ட கட்ஆஃப்கள் தற்போது மீண்டும் இயக்கப்படும் வரை அல்லது சேமிக்கப்படும் வரை புறக்கணிக்கப்படும்.",
+    "quotaLimitPolicyDisabledTitle": "உள்ளூர் ஒதுக்கீடு வரம்பு கொள்கை முடக்கப்பட்டுள்ளது",
+    "quotaLimitPolicyDisabledDesc": "இந்தக் கணக்கில் உள்ளூர் வரம்புக் கொள்கை அமலாக்கம் முடக்கப்பட்டுள்ளது (limitPolicy.enabled: false). உள்ளூர் வரம்பு கொள்கை சரிபார்ப்புகளை மீண்டும் இயக்க அதை மீண்டும் இயக்கவும்.",
+    "quotaCutoffsReenableButton": "ஒதுக்கீடு சரிபார்ப்புகளை மீண்டும் இயக்கவும்",
+    "quotaCutoffsDisabledBadge": "ஒதுக்கீடு வெட்டுக்கள் முடக்கப்பட்டுள்ளன",
+    "quotaCutoffsDisabledCardHint": "ப்ரீஃப்லைட் கட்ஆஃப்கள் முடக்கப்பட்டுள்ளன (quotaPreflightEnabled: false). மீண்டும் இயக்க, வெட்டு வெட்டுகளைத் திறக்கவும்.",
+    "quotaLimitPolicyDisabledBadge": "வரம்பு கொள்கை முடக்கப்பட்டது",
+    "quotaLimitPolicyDisabledCardHint": "உள்ளூர் ஒதுக்கீடு வரம்பு கொள்கை முடக்கப்பட்டுள்ளது (limitPolicy.enabled: false). மீண்டும் இயக்க, வெட்டு வெட்டுகளைத் திறக்கவும்.",
+    "healthQuotaCutoffsDisabled": "இந்தக் கணக்கிற்கான ஒதுக்கீடு கட்ஆஃப்கள் முடக்கப்பட்டுள்ளன (quotaPreflightEnabled: false).",
+    "healthLimitPolicyDisabled": "இந்தக் கணக்கிற்கான உள்ளூர் ஒதுக்கீடு வரம்புக் கொள்கை முடக்கப்பட்டுள்ளது (limitPolicy.enabled: false).",
     "quotaThresholdInvalid": "0 முதல் 100 வரையிலான முழு எண்ணை உள்ளிடவும்.",
     "budgetKpiToday": "இன்று",
     "budgetKpiThisMonth": "இந்த மாதம்",
@@ -11882,6 +12270,9 @@
     "backToLogin": "உள்நுழைவுக்குத் திரும்பவும்",
     "forgotPassword": "கடவுச்சொல்லை மறந்துவிட்டீர்களா?",
     "continueWithOidc": "OIDC மூலம் தொடரவும்",
+    "oidcAccessDenied": "இந்த டாஷ்போர்டிற்கான அணுகல் உங்கள் கணக்கில் இல்லை. உங்கள் நிர்வாகியைத் தொடர்புகொள்ளவும்.",
+    "oidcSignInIncomplete": "உள்நுழைவு முடிக்கப்படவில்லை. மீண்டும் முயற்சிக்கவும்.",
+    "oidcSignInUnavailable": "OIDC உள்நுழைவு கிடைக்கவில்லை. உங்கள் நிர்வாகியைத் தொடர்புகொள்ளவும்.",
     "defaultPasswordHint": "இயல்புநிலை கடவுச்சொல்: CHANGEME (INITIAL_PASSWORD அமைக்கப்படவில்லை எனில்)",
     "Authorization": "அங்கீகாரம்",
     "Content-Disposition": "Content-Disposition",
@@ -12321,32 +12712,35 @@
     "termsMetadataDescription": "OmniRoute AI API பதிலி திசைவிக்கான சேவை விதிமுறைகள்.",
     "backToHome": "முகப்புப் பக்கத்திற்குத் திரும்பு",
     "lastUpdated": "கடைசியாகப் புதுப்பிக்கப்பட்டது: {date}",
-    "policyLastUpdatedDate": "பிப்ரவரி 13, 2026",
+    "policyLastUpdatedDate": "டிசம்பர் 8, 2026",
     "listSeparator": "-",
     "questionsVisit": "கேள்விகள் உள்ளனவா? எங்களின்",
     "githubRepository": "GitHub களஞ்சியத்தைப் பார்வையிடவும்",
     "privacySection1Title": "1. உள்ளூர்-முதன்மை கட்டமைப்பு",
-    "privacySection1Text": "OmniRoute ஓர் உள்ளூர்-முதன்மை செயலியாக வடிவமைக்கப்பட்டுள்ளது. அனைத்து தரவுச் செயலாக்கமும் சேமிப்பகமும் முழுமையாக உங்கள் கணினியிலேயே நடைபெறுகின்றன. உங்கள் தகவல்களைச் சேகரிக்கும் மையப்படுத்தப்பட்ட சேவையகம் எதுவும் இல்லை.",
+    "privacySection1Text": "OmniRoute ஒரு உள்ளூர் முதல் பயன்பாடாக வடிவமைக்கப்பட்டுள்ளது. இது உங்கள் கணினியில் இயங்கி அதன் தரவை அங்கேயே வைத்திருக்கும். இதன் மூலம் நீங்கள் அனுப்பும் கோரிக்கைகள் நீங்கள் பயன்படுத்தும் AI வழங்குநர்களுக்கு அனுப்பப்படும் (பிரிவு 4), மேலும் பயன்பாடு சில வெளிச்செல்லும் தேடல்களை தானாகவே செய்கிறது (பிரிவு 3).",
     "privacySection2Title": "2. நாங்கள் சேமிக்கும் தரவு",
     "privacyDataStoredIn": "பின்வரும் தரவு உள்ளூராகப் பின்வரும் இடத்தில் சேமிக்கப்படுகிறது:",
     "privacyDataProviderConfigurationsDesc": "இணைப்பு URL-கள், வழங்குநர் வகைகள் மற்றும் முன்னுரிமை அமைப்புகள்",
     "privacyDataApiKeysDesc": "AI வழங்குநர்களுடன் அங்கீகரிப்பதற்காகக் குறியாக்கம் செய்யப்பட்டு உள்ளூராகச் சேமிக்கப்படுகின்றன",
-    "privacyDataUsageLogsDesc": "கோரிக்கை எண்ணிக்கைகள், டோக்கன் பயன்பாடு, மாதிரிப் பெயர்கள், நேர முத்திரைகள் மற்றும் பதிலளிப்பு நேரங்கள்",
+    "privacyDataUsageLogsDesc": "கோரிக்கை எண்ணிக்கைகள், டோக்கன் பயன்பாடு, மாதிரி பெயர்கள், நேர முத்திரைகள் மற்றும் பதில் நேரங்கள். இயல்புநிலையாக ஒவ்வொரு கோரிக்கை மற்றும் பதிலின் உள்ளடக்கமும் தரவு கோப்பகத்தின் call_logs கோப்புறையில் கோப்புகளாக சேமிக்கப்பட்டு 7 நாட்களுக்குப் பிறகு நீக்கப்படும் (பிரிவு 6 ஐப் பார்க்கவும்)",
     "privacyDataApplicationSettingsDesc": "கருப்பொருள் விருப்பத்தேர்வுகள், திசைவிப்பு உத்தி மற்றும் சேர்க்கை உள்ளமைவுகள்",
-    "privacySection3Title": "3. தொலைஅளவீடு இல்லை",
-    "privacySection3Text": "OmniRoute தொலைஅளவீடு, பகுப்பாய்வு அல்லது செயலிழப்பு அறிக்கைகளைச் சேகரிப்பதில்லை. எங்களுக்கோ எந்த மூன்றாம் தரப்பினருக்கோ தரவு எதுவும் அனுப்பப்படுவதில்லை. உங்கள் பயன்பாட்டு முறைகள், API அழைப்புகள் மற்றும் உள்ளமைவுகள் முற்றிலும் தனிப்பட்டவையாகவே இருக்கும்.",
+    "privacyDataRadarStar": "<strong>ரேடார் நட்சத்திர திறப்பு</strong>, நீங்கள் திறந்தால் மட்டுமே: உங்கள் GitHub பயனர்பெயர், பாஸ் மற்றும் GitHub அங்கீகாரம், எனவே OmniRoute உங்களிடம் மீண்டும் கேட்காமலேயே பாஸ் காலாவதியாகும் 7 நாட்களுக்கு முன்பு அதை புதுப்பிக்க முடியும். பாஸ் மற்றும் அங்கீகாரம் வழங்குநரின் நற்சான்றிதழ்களைப் போலவே குறியாக்கம் செய்யப்பட்டுள்ளது.",
+    "privacySection3Title": "3. டெலிமெட்ரி மற்றும் வெளிச்செல்லும் இணைப்புகள்",
+    "privacySection3Text": "OmniRoute எங்களுக்கு பகுப்பாய்வு, டெலிமெட்ரி அல்லது செயலிழப்பு அறிக்கைகளை அனுப்பாது. எந்தவொரு விருப்ப அம்சமும் இயக்கப்படாமல், அது இன்னும் சில வெளிச்செல்லும் கோரிக்கைகளை தானாகவே செய்கிறது. இவற்றில் அடங்கும்: புதிய பதிப்புகள் மற்றும் வெளியீட்டு அறிவிப்புகளுக்காக npm பதிவகம் மற்றும் GitHub சரிபார்த்தல்; பொது மாதிரி தரவரிசையைப் பதிவிறக்குதல் (அரேனா லீடர்போர்டு, ஃபால்பேக் ஆதாரமாக ஹக்கிங் ஃபேஸ்); OpenRouter இலிருந்து பொது வழங்குநர் புள்ளிவிவரங்களைப் பதிவிறக்குதல்; மாதிரிப் பட்டியல் உருவாக்கப்படும்போது, கணக்கு இல்லாமல் கிடைக்கும் இலவச வழங்குநரான AI Horde இலிருந்து பட மாதிரிகளின் பொதுப் பட்டியலைப் பதிவிறக்குதல்; மற்றும், நீங்கள் ஆங்கிலம் அல்லாத வேறு மொழியில் உள்ளமைக்கப்பட்ட ஆவணத்தைத் திறக்கும்போது, அந்தப் பக்கத்தை GitHub இலிருந்து பதிவிறக்கம் செய்கிறீர்கள். இந்த கோரிக்கைகளில் உங்கள் தூண்டுதல்கள், பதில்கள், API விசைகள் அல்லது உள்ளமைவு இல்லை; எந்தவொரு இணைய கோரிக்கையையும் போலவே, அவை உங்கள் IP முகவரியைப் பெறும் சேவைக்கு காண்பிக்கும். ARENA_ELO_SYNC_ENABLED=false மற்றும் OPENROUTER_PROVIDER_STATS_ENABLED=false ஆகிய சூழல் மாறிகள் மற்றும் OMNIROUTE_NO_UPDATE_NOTIFIER=1 உடன் சர்வர் மற்றும் CLI இன் பதிப்பு சரிபார்ப்பு மூலம் தரவரிசை மற்றும் புள்ளிவிவர பதிவிறக்கங்களை முடக்கலாம். டெஸ்க்டாப் பயன்பாடு GitHub தொடங்கும் போது புதுப்பிப்புகளை சரிபார்க்கிறது.",
+    "privacyRadarStarSent": "<strong>ரேடார் ஸ்டார் அன்லாக் (திறக்க நீங்கள் தேர்வு செய்தால் மட்டுமே).</strong> ரேடார் நேரடி ஊட்டங்களை அனுப்பும் முன் OmniRoute களஞ்சியத்தில் GitHub நட்சத்திரத்தைக் கேட்கலாம். நீங்கள் திறக்கத் தேர்வுசெய்தால், github.com இல் அதை அங்கீகரிக்கும்படி OmniRoute கேட்கும்; இது கூடுதல் அனுமதிகளைக் கோரவில்லை ( OAuth ஸ்கோப்புகள் இல்லை), எனவே அங்கீகாரம் பொதுத் தகவல்களைப் படிக்க மட்டுமே அணுகலை வழங்குகிறது. உங்கள் நட்சத்திரத்தை சரிபார்க்க OmniRoute அந்த அங்கீகாரத்தை radar.omniroute.onlineக்கு ஒருமுறை அனுப்புகிறது. உங்கள் கணக்கு ID, உங்கள் பயனர்பெயர் மற்றும் நீங்கள் களஞ்சியத்தில் நட்சத்திரமிட்டீர்களா என்பதை GitHub கேட்க எங்கள் சேவையகம் இதைப் பயன்படுத்துகிறது, பின்னர் அதை நிராகரிக்கிறது: எங்கள் மென்பொருள் அதைச் சேமிக்கவோ அல்லது பதிவு செய்யவோ இல்லை. நீங்கள் நட்சத்திரமிட்டிருந்தால், உங்கள் GitHub கணக்கு ID மற்றும் பயனர்பெயர், களஞ்சியம் மற்றும் அது வழங்கப்பட்ட மற்றும் காலாவதியாகும் நேரங்களைக் கொண்ட கையொப்பமிடப்பட்ட பாஸை எங்கள் சேவையகம் வழங்குகிறது. ஒரு பாஸ் 30 நாட்களுக்கு செல்லுபடியாகும். எங்கள் சேவையகம் அதன் எந்த நகலையும் வைத்திருக்கவில்லை. உங்கள் OmniRoute ஒவ்வொரு ரேடார் ஊட்டக் கோரிக்கையுடன் ஒரு கோரிக்கை தலைப்பில் பாஸை அனுப்புகிறது, மேலும் எங்கள் மென்பொருள் அதை பதிவு செய்யாது. எங்கள் ஹோஸ்டிங் வழங்குநரான Vercel, நிலையான கோரிக்கைப் பதிவுகளை (கோரிக்கை முறை, பாதை, வினவல் அளவுருக்கள், நிலைக் குறியீடு, நேரம், பயனர் முகவர் மற்றும் பகுதி) 1 நாள் வரை வைத்திருக்கும்; அங்கீகாரம் அல்லது அனுமதிச்சீட்டு அந்த பதிவுகளின் பகுதியாக இல்லை. Vercel அதன் சொந்த தனியுரிமைக் கொள்கையின் கீழ், சேவையை வழங்கவும் பாதுகாக்கவும் உங்கள் IP முகவரியைச் செயல்படுத்தலாம். GitHub அதன் சொந்த தனியுரிமை அறிக்கையின் கீழ் அங்கீகாரத்தை செயலாக்குகிறது.",
     "privacySection4Title": "4. மூன்றாம் தரப்பு AI வழங்குநர்கள்",
-    "privacySection4Text": "OmniRoute வழியாக நீங்கள் API அழைப்புகளைச் செய்யும்போது, உங்கள் கோரிக்கைகள் நீங்கள் உள்ளமைத்துள்ள AI வழங்குநர்களுக்கு (எடுத்துக்காட்டாக: OpenAI, Anthropic, Google) அனுப்பப்படுகின்றன. உங்கள் தரவை அவர்கள் எவ்வாறு கையாளுகிறார்கள் என்பதை நிர்வகிக்கும் தனித்தனியான தனியுரிமைக் கொள்கைகள் இந்த வழங்குநர்களுக்கு உள்ளன. தயவுசெய்து இவற்றைப் பரிசீலிக்கவும்:",
+    "privacySection4Text": "நீங்கள் OmniRoute மூலம் API அழைப்புகளைச் செய்யும்போது, உங்கள் கோரிக்கைகள் நீங்கள் பயன்படுத்தும் AI வழங்குநர்களுக்கு அனுப்பப்படும் (எடுத்துக்காட்டாக: OpenAI, Anthropic, Google). இந்த வழங்குநர்கள் தங்கள் சொந்த தனியுரிமைக் கொள்கைகளைக் கொண்டுள்ளனர், அவை உங்கள் தரவை எவ்வாறு கையாளுகின்றன என்பதைக் கட்டுப்படுத்துகின்றன. ஒரு கோரிக்கையில் நீங்கள் தேர்ந்தெடுத்த மாதிரி செயலாக்க முடியாத ஒரு படம் அல்லது ஆடியோ அல்லது பட ஆதரவு OmniRoute உறுதிப்படுத்த முடியாத மாதிரியின் ஒரு படத்தைக் கொண்டிருக்கும் போது, OmniRoute இயல்பாக அந்தப் படத்தை அல்லது ஆடியோவை உங்கள் இணைப்புகள் அணுகும் மற்றொரு மாதிரிக்கு அனுப்புகிறது, மேலும் அதன் விளைவாக விளக்கம் அல்லது டிரான்ஸ்கிரிப்டைத் தொடர்கிறது. இயல்பாக, இது ஒரு படத்துடன் உங்கள் சமீபத்திய செய்தியின் முதல் 500 எழுத்துகள் வரை அனுப்புகிறது, எனவே விளக்கம் நீங்கள் கேட்டவற்றின் மீது கவனம் செலுத்துகிறது. சில சந்தர்ப்பங்களில், உதாரணமாக நீங்கள் தானியங்கி மாதிரித் தேர்வைப் பயன்படுத்தும் போது, முழு கோரிக்கையும் படங்களைப் படிக்கக்கூடிய மாதிரிக்கு அனுப்பப்படும். எந்த வகையிலும், உள்ளடக்கமானது நீங்கள் தேர்ந்தெடுத்ததைத் தவிர வேறு வழங்குநரைச் சென்றடையலாம். அமைப்புகளில் இந்த பிரிட்ஜ்களை ஆஃப் செய்யலாம். தயவுசெய்து மதிப்பாய்வு செய்யவும்:",
     "privacyOpenAiPolicy": "OpenAI தனியுரிமைக் கொள்கை",
     "privacyAnthropicPolicy": "Anthropic தனியுரிமைக் கொள்கை",
     "privacyGooglePolicy": "Google தனியுரிமைக் கொள்கை",
     "privacySection5Title": "5. கிளவுட் ஒத்திசைவு (விருப்பத்தேர்வு)",
     "privacySection5Text": "விருப்பத்தேர்வான கிளவுட் ஒத்திசைவு அம்சத்தை நீங்கள் இயக்கினால், வழங்குநர் உள்ளமைவுகளும் API விசைகளும் உள்ளமைக்கப்பட்ட கிளவுட் முனைப்புள்ளிக்கு அனுப்பப்படலாம். இந்த அம்சம் இயல்பாக முடக்கப்பட்டிருக்கும்; இதை இயக்க வெளிப்படையான ஒப்புதல் தேவை.",
     "privacySection6Title": "6. பதிவுசெய்தல்",
-    "privacyLoggingIntro": "டாஷ்போர்டு அமைப்புகள் மூலம் கோரிக்கைப் பதிவுகளை உள்ளமைக்கலாம். நீங்கள் செய்யக்கூடியவை:",
+    "privacyLoggingIntro": "இயல்பாக OmniRoute உங்கள் கணினியில் கோரிக்கைகள் மற்றும் பதில்களின் உள்ளடக்கத்தைச் சேமித்து 7 நாட்களுக்குப் பிறகு நீக்குகிறது. உள்ளடக்கத்தைச் சேமிப்பதை நிறுத்த, API விசையின் No-Log Payload Privacy விருப்பத்தை இயக்கவும் அல்லது x-omniroute-no-log: கோரிக்கையுடன் உண்மை என்ற தலைப்பை அனுப்பவும்; கோரிக்கை இன்னும் கணக்கிடப்படுகிறது, ஆனால் அதன் உள்ளடக்கம் கோரிக்கை பதிவில் சேமிக்கப்படவில்லை. கோரிக்கைப் பதிவுகளை டாஷ்போர்டு அமைப்புகள் மூலமாகவும் கட்டமைக்க முடியும். உங்களால் முடியும்:",
     "privacySection7Title": "7. உங்கள் உரிமைகள்",
     "privacySection7TextStart": "எல்லாத் தரவும் உள்ளூரிலேயே சேமிக்கப்படுவதால், உங்களுக்கு முழுக் கட்டுப்பாடு உள்ளது. எந்த நேரத்திலும் பின்வரும் கோப்பகத்தை அகற்றுவதன் மூலம் உங்கள் தரவை நீக்கலாம்:",
     "privacySection7TextEnd": "அல்லது டாஷ்போர்டில் உள்ள தரவுத்தளக் காப்புப்பிரதி மற்றும் மீட்டெடுப்பு அம்சங்களைப் பயன்படுத்தலாம்.",
+    "privacyRadarStarForget": "ரேடாரை முடக்குவது அல்லது <code>omniroute ரேடார் நட்சத்திரம் --forget</code> இயக்குவது உங்கள் கணினியிலிருந்து பயனர்பெயர், பாஸ் மற்றும் GitHub அங்கீகாரத்தை நீக்குகிறது. GitHub இல் உள்ள அங்கீகாரத்தையும் திரும்பப் பெற, உங்கள் GitHub அமைப்புகளில் பயன்பாடுகளின் கீழ் அதை அகற்றவும்.",
     "termsSection1Title": "1. கண்ணோட்டம்",
     "termsSection1Text": "OmniRoute என்பது உங்கள் கணினியிலேயே முழுமையாக இயங்கும், உள்ளூர்-முதன்மை AI API ப்ராக்ஸி ரூட்டர் ஆகும். இது சுமைச் சமநிலைப்படுத்தல், செயலிழப்பு மாற்று மற்றும் பயன்பாட்டுக் கண்காணிப்பு ஆகியவற்றுடன் கோரிக்கைகளைப் பல AI வழங்குநர்களுக்கு வழிமாற்றுகிறது.",
     "termsSection2Title": "2. பயனர் பொறுப்புகள்",
@@ -12354,10 +12748,10 @@
     "termsResponsibilityCompliance": "OmniRoute மூலம் நீங்கள் API-ஐ அணுகும் ஒவ்வொரு AI வழங்குநரின் சேவை விதிமுறைகளையும் நீங்கள் கடைப்பிடிக்க வேண்டும்.",
     "termsResponsibilitySecurity": "கடவுச்சொல் அமைத்தல் மற்றும் பிணைய அணுகலைக் கட்டுப்படுத்துதல் உள்ளிட்ட உங்கள் உள்ளூர் OmniRoute நிறுவலின் பாதுகாப்பிற்கு நீங்களே பொறுப்பு.",
     "termsSection3Title": "3. இது எவ்வாறு செயல்படுகிறது",
-    "termsSection3Text": "OmniRoute ஓர் இடைநிலை ப்ராக்ஸியாகச் செயல்படுகிறது. OmniRoute-க்கு அனுப்பப்படும் API அழைப்புகள் மாற்றப்பட்டு, நீங்கள் உள்ளமைத்துள்ள AI வழங்குநர்களுக்கு அனுப்பப்படுகின்றன. தேவையான நெறிமுறை மாற்றத்தைத் தவிர, உங்கள் கோரிக்கைகள் அல்லது பதில்களின் உள்ளடக்கத்தை OmniRoute மாற்றாது.",
+    "termsSection3Text": "OmniRoute ஒரு இடைநிலை ப்ராக்ஸியாக செயல்படுகிறது. OmniRoute க்கு அனுப்பப்படும் API அழைப்புகள் மொழிபெயர்க்கப்பட்டு நீங்கள் பயன்படுத்தும் AI வழங்குநர்களுக்கு அனுப்பப்படும். தேவையான நெறிமுறை மொழிபெயர்ப்பிற்கு அப்பால், சூழல் சுருக்கம், நினைவகம், காவலாளிகள் அல்லது PII மறுவடிவமைப்பு போன்ற ஒரு அம்சம் செயலில் இருக்கும்போது உங்கள் கோரிக்கைகள் அல்லது பதில்களின் உள்ளடக்கத்தை OmniRoute மாற்றலாம். இயல்பாக, நீங்கள் ஒரு படத்தை அல்லது ஆடியோவை செயலாக்க முடியாத மாதிரிக்கு அல்லது ஒரு படத்தை OmniRoute உறுதிப்படுத்த முடியாத மாதிரிக்கு அனுப்பும்போது, OmniRoute அதை நீங்கள் அணுகக்கூடிய மற்றொரு மாதிரியிலிருந்து பெறப்பட்ட விளக்கம் அல்லது டிரான்ஸ்கிரிப்ட்டுடன் மாற்றுகிறது அல்லது படங்களைப் படிக்கக்கூடிய மாதிரிக்கு கோரிக்கையை அனுப்பலாம்; அமைப்புகளில் இதை முடக்கலாம்.",
     "termsSection4Title": "4. தரவுக் கையாளுதல்",
-    "termsDataStoredLocally": "எல்லாத் தரவும் உங்கள் கணினியில் உள்ள SQLite தரவுத்தளத்தில் உள்ளூரிலேயே சேமிக்கப்படுகிறது.",
-    "termsNoTransmission": "கிளவுட் ஒத்திசைவு அம்சங்களை நீங்கள் வெளிப்படையாக இயக்காத வரை, OmniRoute எந்தத் தரவையும் வெளிப்புறச் சேவையகங்களுக்கு அனுப்பாது.",
+    "termsDataStoredLocally": "OmniRoute அதன் தரவை உங்கள் கணினியிலும், SQLite தரவுத்தளத்திலும் மற்றும் தரவு கோப்பகத்தில் உள்ள கோப்புகளிலும் சேமிக்கிறது.",
+    "termsNoTransmission": "OmniRoute உங்கள் கோரிக்கைகளை நீங்கள் பயன்படுத்தும் AI வழங்குநர்களுக்கு அனுப்புகிறது. தனியுரிமைக் கொள்கையின் பிரிவு 3 இல் விவரிக்கப்பட்டுள்ள தேடல்களையும் இது செய்கிறது, மேலும் நீங்கள் இயக்கும் விருப்ப அம்சம் (கிளவுட் ஒத்திசைவு போன்றவை) அம்சம் பயன்படுத்தும் சேவைக்கு தரவை அனுப்பலாம்.",
     "termsDataLocationText": "பயன்பாட்டுப் பதிவுகள், API விசைகள் மற்றும் உள்ளமைவு ஆகியவை இதில் சேமிக்கப்படுகின்றன:",
     "termsSection5Title": "5. பொறுப்புத்துறப்பு",
     "termsSection5Text": "OmniRoute எந்தவித உத்தரவாதமும் இன்றி \"உள்ளபடியே\" வழங்கப்படுகிறது. API பயன்பாட்டால் ஏற்படும் செலவுகள், சேவைத் தடங்கல்கள் அல்லது தரவு இழப்பு ஆகியவற்றுக்கு நாங்கள் பொறுப்பல்ல. உங்கள் உள்ளமைவின் காப்புப்பிரதிகளை எப்போதும் பராமரிக்கவும்.",
@@ -12739,6 +13133,7 @@
     "errorClearSavedProxy": "சேமிக்கப்பட்ட ப்ராக்ஸியை அழிக்க முடியவில்லை",
     "errorSaveProxy": "ப்ராக்ஸி உள்ளமைவைச் சேமிக்க முடியவில்லை",
     "errorClearProxy": "ப்ராக்ஸி உள்ளமைவை அழிக்க முடியவில்லை",
+    "errorRedactedCredentials": "சேமிக்கப்பட்ட பயனர்பெயர் மற்றும் கடவுச்சொல் மறைக்கப்பட்டுள்ளன. இந்த ப்ராக்ஸியைச் சோதிக்க அல்லது இங்கே சேமிக்க அவற்றை மீண்டும் உள்ளிடவும்.",
     "errorSocks5Hidden": "SOCKS5 உள்ளமைக்கப்பட்டுள்ளது, ஆனால் NEXT_PUBLIC_ENABLE_SOCKS5_PROXY=false என்பதால் மறைக்கப்பட்டுள்ளது."
   },
   "oauthModal": {
@@ -12849,7 +13244,9 @@
     "claudeSetupTokenPlaceholder": "sk-ant-oat01-...",
     "tabPasteRefreshToken": "டோக்கனைப் புதுப்பிக்கவும்",
     "antigravityRefreshTokenDescription": "Antigravity க்காக உங்கள் Google OAuth புதுப்பிப்பு டோக்கனை ஒட்டவும். OmniRoute சேமிப்பதற்கு முன் அதைச் சரிபார்த்து பரிமாறிக்கொள்கிறது.",
-    "antigravityRefreshTokenPlaceholder": "1//..."
+    "antigravityRefreshTokenPlaceholder": "1//...",
+    "mistralVibePasteDescription": "உங்கள் Mistral Vibe API விசையை ஒட்டவும் (console.mistral.ai → குறியீட்டிலிருந்து → Vibe CLI, அல்லது MISTRAL_API_KEY இல் ~/.vibe/.env). OmniRoute சேமிக்கும் முன் Mistral's whoami இறுதிப்புள்ளிக்கு எதிராக அதை சரிபார்க்கிறது.",
+    "mistralVibeTokenPlaceholder": "MISTRAL_API_KEY ஒட்டவும்..."
   },
   "cursorAuthModal": {
     "title": "Connect Cursor IDE",
@@ -13156,6 +13553,10 @@
     "thinking": "சிந்தித்தல்",
     "effort": "முயற்சி",
     "effortDefault": "இயல்புநிலை",
+    "persistentMode": "நிலையான பயன்முறை (24 மணிநேரம்)",
+    "persistentModeHint": "24 மணிநேரம் வரை நீட்டிக்கப்பட்ட தன்னாட்சி பகுத்தறிவு; நிலையான முயற்சியை முடக்குகிறது மற்றும் பயன்பாட்டை அதிகரிக்கிறது.",
+    "persistentModeStatus": "தொடர்ந்து: {status}",
+    "persistentModeCancel": "பணியை ரத்துசெய்",
     "seedPlaceholder": "சீரற்றது (காலியாக விடவும்)",
     "presetsLabel": "முன்னமைவுகள்",
     "loadPreset": "முன்னமைவை ஏற்று",
@@ -13377,6 +13778,7 @@
     "filteredTotals": {
       "title": "அனைத்து பக்கங்களிலும் வடிகட்டப்பட்ட மொத்தங்கள்",
       "entries": "{count, plural, one {அனைத்து பக்கங்களிலும்# சேமித்த நுழைவு} other {# அனைத்து பக்கங்களிலும் உள்ளீடுகளை சேமிக்கிறது}}",
+      "retention": "{days, plural, one {# நாள்} other {# நாட்கள்}} வரை கோரிக்கைகள் வைக்கப்படுகின்றன. பிற பக்கங்களில் உள்ள பயன்பாடு மற்றும் செலவுத் தொகைகள் பழையவற்றைச் சேர்க்கலாம்.",
       "input": "உள்ளீடு டோக்கன்கள்",
       "output": "வெளியீடு டோக்கன்கள்",
       "cacheRead": "தற்காலிக சேமிப்பு டோக்கன்களைப் படித்தது",
@@ -14217,7 +14619,7 @@
     "title": "செயல்பாடு",
     "description": "சமீபத்திய நிகழ்வுகளின் ஊட்டம்",
     "emptyTitle": "இன்னும் எந்த செயல்பாடும் இல்லை",
-    "emptyDescription": "நீங்கள் வழங்குநர்களைச் சேர்க்கும்போது, சேர்க்கைகளை உருவாக்கும்போது அல்லது விசைகளைச் சுழற்றும்போது, நிகழ்வுகள் இங்கே தோன்றும்.",
+    "emptyDescription": "நீங்கள் வழங்குநர்களைச் சேர்க்கும்போது அல்லது விசைகளைச் சுழற்றும்போது, நிகழ்வுகள் இங்கே தோன்றும். ஒரு மாடல் பட்டியலிலிருந்து வெளியேறும் போது, மாதிரி ஒத்திசைவிலிருந்து காம்போ நிகழ்வுகள் வருகின்றன.",
     "todayHeader": "இன்று",
     "yesterdayHeader": "நேற்று",
     "filterAll": "அனைத்தும்",
@@ -14251,6 +14653,16 @@
       "apiKeyCreated": "{actor} என்பவர் {target} API விசையை உருவாக்கினார்",
       "apiKeyRevoked": "{actor} என்பவர் {target} API விசையை ரத்து செய்தார்",
       "apiKeyRotated": "{actor} என்பவர் {target} API விசையைச் சுழற்றினார்",
+      "apiKeyBanned": "{actor} தடைசெய்யப்பட்ட API விசை {target}",
+      "apiKeyUnbanned": "{actor} தடைசெய்யப்படாத API விசை {target}",
+      "apiKeyActivated": "{actor} செயல்படுத்தப்பட்ட API விசை {target}",
+      "apiKeyDeactivated": "{actor} செயலிழக்கப்பட்டது API விசை {target}",
+      "apiKeyScopesGranted": "{actor} {target}API க்கு மேலாண்மை நோக்கத்தை வழங்கியது",
+      "apiKeyScopesRevoked": "{actor} API விசை {target} இலிருந்து மேலாண்மை நோக்கத்தை நீக்கியது",
+      "apiKeyScopesUpdated": "{actor} {target}API நோக்கங்களை மாற்றியது",
+      "apiKeyDeleted": "{actor} API விசை {target} நீக்கப்பட்டது",
+      "comboStaleModelPruned": "காம்போ {target} இலிருந்து பட்டியலை விட்டு வெளியேறிய மாதிரியை{actor} அகற்றியது",
+      "comboStaleModelsFlagged": "{actor} {target} பட்டியலை விட்டு வெளியேறிய மாதிரிகளைப் பயன்படுத்தி காம்போக்களைக் கொடியிட்டது",
       "budgetThreshold": "{target}-க்கான பட்ஜெட் வரம்பு எட்டப்பட்டது",
       "settingUpdated": "{actor} என்பவர் {target} அமைப்பைப் புதுப்பித்தார்",
       "authLogin": "{actor} உள்நுழைந்தார்",
@@ -14259,6 +14671,7 @@
       "mcpToolRegistered": "MCP கருவி {target} பதிவுசெய்யப்பட்டது",
       "webhookCreated": "{actor} வெப்ஹூக் {target}-ஐ உருவாக்கினார்",
       "webhookDeleted": "{actor} வெப்ஹூக் {target}-ஐ அகற்றினார்",
+      "webhookUpdated": "{actor} புதுப்பிக்கப்பட்ட webhook {target}",
       "quotaPoolCreated": "{actor} ஒதுக்கீட்டுக் குழு {target}-ஐ உருவாக்கினார்",
       "quotaPoolUpdated": "{actor} ஒதுக்கீட்டுக் குழு {target}-ஐப் புதுப்பித்தார்",
       "quotaPoolDeleted": "{actor} ஒதுக்கீட்டுக் குழு {target}-ஐ அகற்றினார்",
@@ -14277,6 +14690,7 @@
       "providerCredentialsBulkCreated": "{actor} நற்சான்றுகளை மொத்தமாக உருவாக்கினார்",
       "providerCredentialsBulkImported": "{actor} நற்சான்றுகளை மொத்தமாக இறக்குமதி செய்தார்",
       "providerCredentialsImported": "{actor} நற்சான்றுகளை இறக்குமதி செய்தார்",
+      "providerCredentialsExported": "{actor} ஏற்றுமதி செய்த வழங்குநரின் சான்றுகள்",
       "providerSsrfBlocked": "{target}-க்கான SSRF முயற்சி தடுக்கப்பட்டது",
       "authLoginSuccess": "{actor} உள்நுழைந்தார்",
       "authLoginError": "{actor}-க்கு உள்நுழைவுப் பிழை ஏற்பட்டது",
@@ -14885,7 +15299,7 @@
       },
       "omni-mcp": {
         "name": "MCP சர்வர்",
-        "description": "OmniRoute MCP சர்வரோடு இணைக்கவும் (110 கருவிகள், 3 டிரான்ஸ்போர்ட்டுகள்: SSE/stdio/HTTP). 33 அனுமதி வரம்புகளில் ரூட்டிங், கேச், கம்ப்ரஷன், மெமரி, திறன்கள், வழங்குநர்கள் மற்றும் தணிக்கைக் கருவிகளை உள்ளடக்கியது."
+        "description": "OmniRoute MCP சேவையகத்துடன் இணைக்கவும் (129 கருவிகள், 3 போக்குவரத்து: SSE/stdio/HTTP). ரூட்டிங், கேச், கம்ப்ரஷன், மெமரி, திறன்கள், வழங்குநர்கள் மற்றும் தணிக்கைக் கருவிகளை 34 அனுமதி நோக்கங்களில் உள்ளடக்கியது."
       },
       "omni-agents-a2a": {
         "name": "ஏஜெண்டுகள் & A2A புரோட்டோகால்",
@@ -15750,9 +16164,21 @@
         "label": "தொகுதி மற்றும் கோப்பு தானாக சுத்தம் செய்தல்",
         "description": "தானாக சுத்தம் செய்தல் (sweep) மூலம், OMNIROUTE_BATCH_RETENTION_DAYS-க்கு மேல் பழைய முடிவு (நிறைவு/தோல்வி/ரத்து/காலாவதி) சேகரிப்பு API வேலைகளை (Batch API jobs), அவற்றின் வரி-செயல்பாட்டு (per-line) சோதனைப் புள்ளிகளுடன் (checkpoints), மற்றும் பதிவெடுக்கப்பட்ட கோப்புகளின் BLOB உள்ளடக்கத்தை அவற்றின் expires_at நேரத்தைத் தாண்டியுள்ள போது, நீக்குவதற்கு அனுமதிக்கிறது. இயல்பாக அணைக்கப்பட்டது: ஒரு செயல்பாட்டாளர் (operator) தேர்வு செய்யும் வரை, ஒவ்வொரு இருப்பில் உள்ள நிறுவனமும் முந்தையது போலவே இந்த தரவைத் தக்க வைக்கும். செயல்பாட்டாளர் தூண்டல் (triggered) DELETE /api/v1/batches/delete-completed வழிப்பாதை (route) எப்போதும் பாதிக்கப்படாது — அது தனி, நிபந்தனையற்ற பொது API ஒப்பந்தமாகும்."
       },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "ஈர்ப்பு எதிர்ப்பு OAuth PKCE",
+        "description": "ஆண்டிகிராவிட்டி மற்றும் ஏஜி உலாவி உள்நுழைவில் PKCE (S256) குறியீட்டு சவாலையும், டோக்கன் கோரிக்கையில் பொருந்தும் குறியீடு சரிபார்ப்பையும் அனுப்பவும். முன்னிருப்பாக முடக்கப்பட்டுள்ளது: உள்நுழைவு முன்பு போலவே சவாலையும் சரிபார்ப்பையும் அனுப்பாது, ஏனெனில் PKCE openid ஸ்கோப்புடன் இணைத்த முந்தைய உள்நுழைவு டெஸ்க்டாப் கிளையண்டிற்கான Google ஒப்புதல் திரையை முடக்கியது. தற்போதைய ஸ்கோப்களுடன் PKCE முயற்சிக்க அதை இயக்கவும்; ஒப்புதல் திரை நிறுத்தப்பட்டால், அதை மீண்டும் அணைக்கவும்."
+      },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Antigravity கணக்கு வாடகை (Lease)",
         "description": "ஒரு கோரிக்கை (request) தேர்ந்தெடுத்த Antigravity கணக்கை, அந்தக் கோரிக்கையின் ஸ்ட்ரீமிங் (streaming) வாழ்க்கைச் சுழற்சிக்கு முன்பே ஒதுக்கவும், இதனால் ஒரே நேரத்தில் மீள்வினை (retry) அல்லது அங்கீகாரம் ஒத்துழைப்பு (credential handoff) முன்னுள்ள ஸ்ட்ரீமிங்கில் அந்த கணக்கை மீண்டும் தேர்ந்தெடுக்க முடியாது. ஒதுக்கீடு (connection, callable upstream model) சார்பில் (scoped) அமைக்கப்படுகிறது, எனவே ஒரு கணக்கு இன்னும் இரண்டு வெவ்வேறு மாதிரிகளுக்கு ஒரே நேரத்தில் சேவை செய்ய முடியும். ஒரு மாதிரிக்கு அகடகான அனைத்து கணக்குகளும் பிசியாக இருந்தால், பிசியான கணக்கில் குவிவதை விட, கட்டுப்படுத்தப்பட்ட Retry-After உடன் கட்டுப்படுத்தப்பட்ட 503 POOL_BUSY பதிலைக் கொடுக்கும். இயல்பாக அணைக்கப்பட்டது: கணக்கு தேர்வு முந்தையது போலவே உள்ளது, எந்த ஒதுக்கீதும் எடுக்கப்படாது."
+      },
+      "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
+        "label": "ஈர்ப்பு எதிர்ப்பு குடும்ப ஒதுக்கீடு ஆலோசனை",
+        "description": "கோரப்பட்ட மாதிரியின் ஒதுக்கீட்டிற்கு தானியங்கு ஆண்டிகிராவிட்டி கணக்கு விலக்கலை வரம்பிடவும். குடும்ப அமர்வு மற்றும் வாராந்திர மொத்தங்கள் ஆலோசனையாக மாறும், மேலும் அப்ஸ்ட்ரீம் 429 பதில்கள் இன்னும் கூல்டவுன்களைத் தூண்டுகின்றன. இயல்பாக ஆஃப். முடக்கப்பட்டால், தீர்ந்துபோன குடும்பச் சாளரம் கணக்கைத் தவிர்க்கலாம்."
+      },
+      "ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED": {
+        "label": "ஈர்ப்பு எதிர்ப்பு திறன் கணக்கு தோல்வி",
+        "description": "503 MODEL_CAPACITY_EXHAUSTED உடன் Google ஆண்டி கிராவிட்டி கோரிக்கைக்கு பதிலளிக்கும் போது, மற்றொரு தகுதிவாய்ந்த ஆண்டிகிராவிட்டி கணக்கு அதை எடுக்க முடியும், அதே கணக்கில் Google இன் மறுமுயற்சி தாமதத்திற்காக காத்திருக்காமல் ஒரே நேரத்தில் கோரிக்கையை அந்த கணக்கிற்கு நகர்த்தவும். முன்னிருப்பாக ஆஃப்: கோரிக்கை காத்திருந்து, முன்பு போலவே அதே கணக்கில் மீண்டும் முயற்சிக்கும்."
       },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "பழைய கம்போ படிவுகளை (Combo Steps) தானாக அகக்குத்தல்",
@@ -15764,7 +16190,7 @@
       },
       "KIRO_TOOL_CALL_REPAIR_ENABLED": {
         "label": "Kiro Tool Call திருத்தம்",
-        "description": "ஒரே ஒரு காணபெறும் வெளியீடு முன்பு, தீவிரமான Kiro பதிலில் தவறான tool_call பூட்டு (input.name அல்லது input.arguments இல்லாமல்) வெளிப்படும்போது, அதை அடக்கி, invalid_kiro_tool_call உடன் சுற்றத்தை முடிக்காமல், சீரமைப்புக் குறிப்பீட்டுடன் கோரிக்கையை ஒருமுறை மீண்டும் அனுப்பவும். மீள்சோதனை ஒரே கூடுதல் Kiro கோரிக்கையின் செலவில் நடைபெறுகிறது; இரண்டாவது தோல்வி சுற்றத்தை kiro_tool_call_repair_retry_failed உடன் முடிக்கிறது. இயல்பில் இயக்கப்பட்டுள்ளது. முதல் தவறான பூட்டில் சுற்றத்தை தோல்வியுறச் செய்ய false என அமைக்கவும்."
+        "description": "தவறான Kiro tool_call ரேப்பரைப் பழுதுபார்க்கவும் ( input.name அல்லது input.arguments காணவில்லை): அதை அடக்கி, கோரிக்கையை invalid_kiro_tool_call உடன் முடிப்பதற்குப் பதிலாக ஒரு முறை திருத்த அறிவுறுத்தலுடன் மீண்டும் அனுப்பவும். எந்தவொரு உரை, பகுத்தறிவு அல்லது கருவி அழைப்பு வாடிக்கையாளரை அடையும் முன்பே ஸ்ட்ரீமிங் பதில் சரிசெய்யப்படும். ஸ்ட்ரீமிங் அல்லாத பதில் ஒவ்வொரு முயற்சியையும் முழுவதுமாகத் தடுத்து நிறுத்துகிறது, எனவே உரைக்குப் பிறகும் அது சரிசெய்யப்படும். மறு முயற்சிக்கு ஒரு கூடுதல் Kiro கோரிக்கை செலவாகும்; இரண்டாவது தோல்வி kiro_tool_call_repair_retry_failed உடன் திருப்பத்தை முடிக்கிறது. முன்னிருப்பாக ஆன். முதல் தவறான ரேப்பரை இயக்குவதில் தோல்வியடைய false க்கு அமைக்கவும்."
       },
       "MODELS_DEV_EFFORT_TIERS_ENABLED": {
         "label": "models.dev முயற்சி நிலைகள்",
@@ -15789,6 +16215,10 @@
       "CATALOG_MIRROR_REFINEMENTS_ENABLED": {
         "label": "முகப்பு கிளிக் இணைப்புகள்",
         "description": "படிப்பில் /v1/models-இல் claude/ கண்டுபிடிப்பு மற்றும் செயல்பாட்டு இணைப்புகளைத் திருத்தவும். இயல்பாக முடக்கப்பட்டுள்ளது: இரண்டு இணைப்பு வழிமுறைகளும் முன்வரைவானது. இயக்கப்பட்டால்: claude/ கண்டுபிடிப்பு இணைப்புகள் பட்டியலிட்ட மாதிரி முயற்சி மாற்றுகளை (-low/-medium/-high/-xhigh) அமைக்கவும், பணிப்பாதுகாப்பு auto/* ஐட்களைத் தாக்குதல், கோரிக்கை வழிமுறை உருவாக்க முடியாதவற்றைத் தாக்குதல்; செயல்பாட்டு இணைப்புகள் இணைப்புகள் மற்றும் OmniaRoute-செய்தல் ஐட்களை (claude/, no-think/) தாக்குதல், உரிமையாளரை owned_by-இலிருந்து பெறுதல், உரிமையாளரை தன் சொந்த இணைப்பாக பயன்படுத்தாமல், தடைப்பட்ட இணைப்புகளில் தடையிற்போர் இணைப்புகள் மற்றும் ஒரு இணைப்பின் அதிகாரப்பூர்வ நேரடி பட்டியலில் வெளியே உள்ள மாதிரிகள் தாக்குதல்."
+      },
+      "MINIMAX_M31_FORCE_ADAPTIVE_THINKING": {
+        "label": "MiniMax M3.1 Flash Forced Adaptive Thinking",
+        "description": "MiniMax-M3.1-ஃப்ளாஷ் கோரிக்கைகளுக்கு, மாடலின் அடாப்டிவ்-மட்டும் சிந்தனையைச் செயல்படுத்தவும்: சிந்தனையை கைவிடவும். \"முடக்கப்பட்டது\" என்று தட்டச்சு செய்யவும், எனவே மாடலின் அடாப்டிவ் இயல்புநிலை பொருந்தும், \"இயக்கப்பட்டது\" என்பதை \"அடாப்டிவ்\" என்று மீண்டும் எழுதவும், பட்ஜெட்_டோக்கன்கள் மற்றும் அதிகபட்ச_டோக்கன்களை சிந்தனையிலிருந்து கைவிடவும், மேலும் நியாயமான_முயற்சியை குறைக்கவும், குறைக்கவும். க்ளையன்ட் எதுவும் கேட்காதபோதும் கோரிக்கை நியாயப்படுத்துகிறது, இது வெளியீட்டு டோக்கன்கள், தாமதம் மற்றும் செலவு ஆகியவற்றைச் சேர்க்கிறது. முன்னிருப்பாக முடக்கப்பட்டுள்ளது: வாடிக்கையாளர் அனுப்பிய சிந்தனை மற்றும் பகுத்தறிவு_முயற்சியுடன் கோரிக்கை MiniMax அடைகிறது (அல்ட்ரா இன்னும் எந்த வகையிலும் அதிகபட்சமாக இணைக்கப்பட்டுள்ளது)."
       },
       "PROXY_HEALTH_BLOCKED_RESETS_STREAK": {
         "label": "இணைப்பு முழுமை: தவறை நிறைவு",
@@ -15822,9 +16252,45 @@
         "label": "Auto-Combo: Keyless Transport Gate",
         "description": "keyless (no-auth) providers-இல், local browser (browserBacked) அல்லது locally installed CLI (isLocalCli) தேவைப்படும் transport-களை auto/* candidate pool-லிருந்து அகற்று, எனவே ஹங்க் செய்யப்பட்ட member-ம் per-target timeout (#17036) வரை auto request-ஐ stall செய்யாது. இயல்பாக முடக்கப்பட்டுள்ளது: emulated tool calling-உடன் அனைத்து no-auth providers-மும் அசல்படியே pool-லிருக்கும். Direct '<alias>'/'<model>' அழைப்புகள் இருவருக்கும் வேலை செய்யும்."
       },
+      "UPSTREAM_RESET_LOCKOUT_GUARD_ENABLED": {
+        "label": "அப்ஸ்ட்ரீம்-ரீசெட் லாக்அவுட்களை வெற்றிக்குப் பிறகு வைத்திருங்கள்",
+        "description": "ஒரு வெற்றிகரமான அரட்டை பதிலில், கூல்டவுன் சரிபார்க்கப்பட்ட அப்ஸ்ட்ரீம் மீட்டமைக்கப்பட்ட மாதிரி லாக்அவுட்களை (மீண்டும் முயற்சிக்கவும்-பிறகு, X-RateLimit-Reset அல்லது RetryInfo) அறிவிக்கப்பட்ட உடனடி வரை வைத்திருக்கவும். முன்னிருப்பாக ஆஃப்: ஒவ்வொரு வெற்றியும் மாடல் லாக் அவுட்டை அழித்து, முன்பு போலவே கோட்டாவை ஆரோக்கியமானதாகக் குறிக்கும்."
+      },
+      "RESPONSES_FAIL_ON_ABORT_FINISH": {
+        "label": "பதில்கள்: செயலிழக்க முடிவதற்கான காரணத்துடன் முடிவடையும் தோல்வி திருப்பங்கள்",
+        "description": "மறுமொழி#22154OTHERFINISH_REASON_UNSPECIFIED ஒரு வாடிக்கையாளர் அந்த திருப்பங்களை மீண்டும் முயற்சிக்கலாம். முன்னிருப்பாக முடக்கப்பட்டுள்ளது: இதுபோன்ற திருப்பங்கள் இன்னும் முன்பு போலவே முடிவடையும்."
+      },
+      "CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN": {
+        "label": "Codex ஆப் சர்வர் ரீசெட் கூல்டவுனை வெளியிடுகிறது",
+        "description": "உறுதிப்படுத்தப்பட்ட Codex ஆப் சர்வர் ரீசெட்-கிரெடிட் ரிடெம்ப்ஷன் இணைப்பின் உள்ளூர் Codex கோட்டா கூல்டவுனையும் அதன் கோட்டா-குடும்ப மாதிரியை முன்கூட்டியே பூட்டுவதையும் அழிக்கட்டும், அதே டீமான் மற்றும் கணக்கிலிருந்து புதிதாகப் படித்தவுடன், சாதாரண பயன்பாடு மீண்டும் அனுமதிக்கப்படும் என்று கூறுகிறது. ஆஃப்: பயன்பாட்டுக் காட்சி மற்றும் மீட்பு இன்னும் வேலை செய்கிறது, மேலும் கூல்டவுன் தானாகவே காலாவதியாகிறது."
+      },
+      "GEMINI_WEB_STRICT_TOOL_BINDING": {
+        "label": "ஜெமினி வெப் கண்டிப்பான கருவி பிணைப்பு",
+        "description": "ஜெமினி வெப் டூல் அழைப்பை அதன் சொந்த வரியில் ஒரு கருவி உறையாக மட்டுமே ஏற்கவும், வெளியே குறியீடு தொகுதிகள், தற்போதைய திருப்பத்தின் பிணைப்பைச் சுமந்து, கோரப்பட்ட கருவிக்கு பெயரிடுதல் மற்றும் கருவியின் அறிவிக்கப்பட்ட JSON ஸ்கீமாவைக் கடந்து செல்லும் வாதங்களுடன். வேறு எதுவும் எளிய உரையாகத் திரும்பும். ஆஃப்: முந்தைய டூல்-கால் பார்சர் பயன்படுத்தப்பட்டது. அழைப்பு ஐடி மற்றும் உரை திருத்தங்கள் எந்த வகையிலும் பொருந்தும்."
+      },
+      "SYNTX_STRICT_EOF": {
+        "label": "SYNTX: ஃபெயில் ரிப்ளைகள் இறுதிச் சட்டத்திற்கு முன் கட்",
+        "description": "SYNTX பதிலை அதன் usage_final அல்லது [DONE] ஃபிரேம் தோல்வியடைந்த அப்ஸ்ட்ரீம் ரீட் என்று கருதுங்கள்: ஸ்ட்ரீம் அல்லாத கோரிக்கை 502 மற்றும் ஸ்ட்ரீம் கோரிக்கை பிழைகளுக்கு பதிலளிக்கிறது, எனவே கைவிடப்பட்ட இணைப்பை மீண்டும் முயற்சி செய்யலாம் அல்லது அடுத்த சேர்க்கை இலக்குக்கு (#22162) விழலாம். முன்னிருப்பாக ஆஃப்: ஒரு வெட்டு பதில் முன்பு போலவே முடிக்கப்பட்ட பதிலாக வழங்கப்படும்."
+      },
+      "TERMINAL_REASONING_RECOVERY_ENABLED": {
+        "label": "டெர்மினல் ரீசனிங் சுருக்கம் மீட்பு",
+        "description": "டெர்மினல் ரெஸ்பான்ஸ்ஸில் முதலில் தோன்றும் ஸ்ட்ரீம் ரீசனிங் சுருக்கங்கள். OpenAI ரெஸ்பான்ஸ் ஸ்ட்ரீமின் ஸ்னாப்ஷாட் முடிக்கப்பட்டது, மேலும் கிளாட்-வடிவத்தில் கிளையண்டுகள் டூல் பிளாக்ஸ் மூடப்படும் வரை டூல் கால்கள் திறந்திருக்கும் போது வரும் தர்க்கத்தை வைத்திருக்கிறார்கள். முன்னிருப்பாக முடக்கப்பட்டுள்ளது: பதில். நிறைவு செய்யப்பட்டதில் மட்டுமே பார்க்கப்படும் பகுத்தறிவு ஸ்ட்ரீம் செய்யப்படவில்லை, மேலும் கிளாட் வாடிக்கையாளர்கள் அவர்கள் வரும்போது டெல்டாக்களை நினைத்துப் பார்க்கிறார்கள்."
+      },
+      "ANTHROPIC_NONSTREAMING_ACCOUNT_HEADERS_ENABLED": {
+        "label": "ஸ்ட்ரீமிங் அல்லாத செய்திகளில் ஆந்த்ரோபிக் கணக்கு தலைப்புகள்",
+        "description": "ஸ்ட்ரீமிங் அல்லாத /v1/messages மறுமொழிகளில் அப்ஸ்ட்ரீம் ஆந்த்ரோபிக்-ரேட்லிமிட்-* மற்றும் மானுடவியல்-அமைப்பு-ஐடி தலைப்புகளையும், ஸ்ட்ரீமிங் (ஃபார்வர்டு, ஆட்டோ அல்லது ஸ்ட்ரிப்) போன்ற ஒவ்வொரு விசைக் கொள்கையின் கீழ் அனுப்பவும். முன்னிருப்பாக ஆஃப்: ஸ்ட்ரீமிங் அல்லாத பதில்களில் முன்பு போல் அப்ஸ்ட்ரீம் ஆந்த்ரோபிக் கணக்கு தலைப்புகள் இல்லை."
+      },
+      "APIKEY_QUOTA_REFRESH_ENABLED": {
+        "label": "API-முக்கிய ஒதுக்கீடு புதுப்பித்தல் மற்றும் Kimi த்ரெஷோல்ட் மரபுரிமை",
+        "description": "கிமி-கோடிங்-அபிகே போன்ற ஏபிஐ-விசை இணைப்புகளுக்கு பின்னணியில் ஒதுக்கீட்டைப் புதுப்பிக்கவும், அதாவது கிமி-கோடிங்-அபிகே போன்ற கோட்டாவை, ஒதுக்கீட்டின் தற்காலிக சேமிப்பில் இருந்து கைவிடுவதற்குப் பதிலாக, கிமி-கோடிங்-அபிகேயை kimi-coding per-window quota thresholds (அதன் சொந்த வரம்புகள் வெற்றி) பெற அனுமதிக்கவும். முன்னிருப்பாக ஆஃப்: OAuth இணைப்புகள் மட்டுமே புதுப்பிக்கப்படும் மற்றும் kimi-coding-apikey அதன் சொந்த வரம்புகளை மட்டுமே பயன்படுத்துகிறது."
+      },
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN: ஓன்லைன் ரீசனிங் ரீபே (Inline Reasoning Replay)",
         "description": "codebuddy-cn சிந்தனை மாதிரிகளுக்கு (DeepSeek-V4 / Kimi-K2 குடும்பங்களுக்கு ரீசனிங் ரீபே தேவை) ஒவ்வொரு ரீபே ஆகிய அசிஸ்டண்ட் reasoning_content-ஐ ஒரு காணக்கூடிய '<thought>' பிளாக்காக செய்து, செய்தி உள்ளடக்கத்தின் முன்னே இணைக்கவும், ஒரு கேட்வே (gateway) reasoning_content புலத்தை களையடிக்கும் போதும் அது நிலைபெற வேண்டும் (#13632). இயல்புநிலையில் அணைக்கப்பட்டது: codebuddy-cn கோரப்புகள் மாற்றமின்றி அனுப்பப்படுகின்றன; reasoning_content புலம் அப்படியே கையாளுதல்."
+      },
+      "ZCODE_PROMPT_CACHE_MARKERS": {
+        "label": "GLM ஆந்த்ரோபிக் டிரான்ஸ்போர்ட்: ப்ராம்ட்-கேச் மார்க்கர்கள்",
+        "description": "glm வழங்குநரின் Z.ai ஆந்த்ரோபிக் எண்ட்பாயிண்டிற்கு அனுப்பப்படும் கோரிக்கைகளுக்கு ப்ராம்ட்-கேச் குறிப்பான்களைச் சேர்க்கவும் (cache_control ephemeral, 5m, no ttl field) ZCode அதே வகையான குறிப்பான்களை அந்த இறுதிப்புள்ளிக்கு அனுப்புகிறது. முன்னிருப்பாக ஆஃப்: ஒவ்வொரு மார்க்கரும் முன்பு போலவே glm ஆந்த்ரோபிக் கோரிக்கைகளிலிருந்து அகற்றப்படும். Z.ai இல் உள்ள கேச் ஹிட் விகிதம் இன்னும் உறுதிப்படுத்தப்படவில்லை."
       },
       "PROVIDER_SAFETY_STOPS_TERMINAL": {
         "label": "பிராவிடர் தர்மானிப்பு நிறுத்தங்கள் (Provider Safety Stops): முடிவுரை",
@@ -15836,7 +16302,7 @@
       },
       "CREDENTIAL_GATE_AUTH_DIAGNOSES_ONLY": {
         "label": "கிரெடிஷியல் கேட் (Credential Gate): அங்கீகார நோயாளிகள் மட்டுமே",
-        "description": "கொம்போ கிரெடிஷியல் கேட்டை (combo credential gate) சுருக்கவும், ஒரு கேஷ் செய்யப்பட்ட தோல்விக் கிரெடிஷியல் பாய் (probe) அதன் நோயாளி கெடுகர சான்றுகளை (upstream_auth_error, auth_missing, token_expired, token_refresh_failed, reauth_required, account_deactivated, auth_required) நிரூபிக்கும் போது மட்டுமே இணைப்பை அடைக்க வேண்டும். நிச்சயமான தோல்விகள் (நேரம் முடிதல், வரவு வரம்புகள், இடைவெளிகள், ஆதரவு இல்லாத பாய்கள், வரிசைப்படுத்தி பிழைகள்) அப்போது அறியப்படாதவை என கருதப்படுகின்றன, இணைப்பு போக்குவரத்தை பெறுவதில் தொடர்ச்சியாக இருக்கிறது. இயல்புநிலையில் அணைக்கப்பட்டது: ஒவ்வொரு கேஷ் செய்யப்பட்ட பாய் பிழையும் கேஷ் TTL (5 நிமிடங்கள்) வரை இணைப்பை அடைக்கிறது."
+        "description": "காம்போ நற்சான்றிதழ் வாயிலைச் சுருக்கவும், அதன் கண்டறிதல் தவறான சான்றுகளை (upstream_auth_error, auth_missing, token_expired, token_refresh_failed, reauth_required, account_deactivated, auth_required) நிரூபிக்கும் போது மட்டுமே தேக்ககப்படுத்தப்பட்ட தோல்வி நற்சான்றிதழ் ஆய்வு ஒரு இணைப்பைத் தடுக்கிறது. முடிவில்லாத தோல்விகள் (நேரமுடிவுகள், விகித வரம்புகள், செயலிழப்புகள், ஆதரிக்கப்படாத ஆய்வுகள் மற்றும் தட்டச்சு செய்யப்படாத திட்டமிடல் பிழைகள்) பின்னர் தெரியாதவையாகக் கருதப்பட்டு, இணைப்பு போக்குவரத்தைப் பெறுகிறது. முன்னிருப்பாக ஆன் (#20256): false க்கு அமைக்கப்பட்ட கடுமையான மரபு நுழைவாயிலை மீட்டெடுக்கவும், அங்கு ஏதேனும் தற்காலிகச் சேமிப்புப் பிழையானது கேச் TTL க்கான இணைப்பைத் தடுக்கிறது (5 நிமிடங்கள்)."
       },
       "CONTENT_POLICY_REFUSAL_COMBO_STOP_ENABLED": {
         "label": "கொம்போ (Combo): உள்ளடக்க-முறேக் நிராகரிப்பில் நிறுத்தவும்",
@@ -15857,8 +16323,13 @@
       "AIHORDE_CATALOG_BACKGROUND_REFRESH_ENABLED": {
         "label": "AI Horde பட பட்டியல் பின்னணி புதுப்பிப்பு",
         "description": "கடைசி வெற்றிகரமான ஸ்னாப்ஷாட்டில் இருந்து AI Horde பட மாடல்களை பட்டியலிடுங்கள், அதே நேரத்தில் பட்டியல் பின்னணியில் புதுப்பிக்கப்படும். முதல் புதுப்பிப்பு வெற்றிபெறும் வரை AI Horde பட மாதிரிகள் பட்டியலில் இல்லை. இயல்பாக ஆஃப்."
+      },
+      "ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED": {
+        "label": "புவியீர்ப்பு எதிர்ப்பு CLI: செல் crypto/tls HTTP/1.1 போக்குவரத்து",
+        "description": "விருப்பமான Go HTTP/1.1 சைட்கார் மூலம் கிராவிட்டி எதிர்ப்பு CLI வெளிச்செல்லும் கோரிக்கைகளை வழி. ஸ்டார்ட்அப்பில் சைட்கார் இருக்க வேண்டும். சைட்கார் கிடைக்காதபோது அல்லது மீண்டும் முயற்சி பாதுகாப்பாக இருக்கும்போது நிலையான பெறுதல் பயன்படுத்தப்படுகிறது. இயல்பாக ஆஃப்."
       }
-    }
+    },
+    "envOnlyHint": "வரிசைப்படுத்தல் சூழலில் இருந்து படிக்கவும். டாஷ்போர்டால் அதை மாற்ற முடியாது."
   },
   "combo": {
     "sort": {
@@ -15950,6 +16421,7 @@
       "trackMetrics": "ட்ராக் அளவீடுகள்",
       "reasoningTokenBufferEnabled": "பகுத்தறிவு டோக்கன் பஃபர்",
       "outputLimitAdvisory": "வெளியீட்டு வரம்பு ஆலோசனை",
+      "demoteZeroOutputHeadroom": "அதிக வெளியீட்டு அறை கொண்ட மாதிரிகளை முதலில் முயற்சிக்கவும்",
       "reasoningTransportFallback": "காரணம் போக்குவரத்து வீழ்ச்சி",
       "compressionMode": "சுருக்க முறை",
       "comboCooldownWaitEnabled": "குளிர்விக்கும் வரை காத்திருங்கள்",
@@ -16129,18 +16601,18 @@
       "bigNote": "* பட்டியலில் உள்ள ஒவ்வொரு வரிசையின் கூட்டுத்தொகை, முடிவடைந்த சலுகைகள் சேர்க்கப்பட்டுள்ளன, கட்டற்ற அடுக்கு பட்டியல்கள் கணக்கிடப்படும் விதம். ஒவ்வொரு பகிர்ந்த ஒதுக்கீட்டையும் ஒரு முறை எண்ணினால், ஒரு வழங்குநருக்கு ஒரு கணக்கு இன்று ஒரு மாதத்திற்கு {real} அடைகிறது.",
       "realOnly": "{real} இலவச டோக்கன்கள் / மாதம், ஒவ்வொரு பகிரப்பட்ட ஒதுக்கீடும் ஒரு முறை கணக்கிடப்படும்",
       "howWeCount": "நாம் எப்படி → எண்ணுகிறோம்",
-      "freeHere": "இங்கு அனைத்தும் இலவசம். கட்டணச் சுவர் இல்லை.",
-      "priceCompare": "வாழ்நாள் முழுவதும் நேரடித் தரவை அணுக மற்ற பட்டியல்கள் ஆண்டுக்கு US$ {yearly} முதல் US$ {lifetime} வரை வசூலிக்கின்றன. இங்கே எல்லாம் இலவசம்.",
+      "freeHere": "இங்கு அனைத்தும் இலவசம். நேரடி அட்டவணை ஒரு GitHub நட்சத்திரத்தைக் கேட்கிறது.",
+      "priceCompare": "வாழ்நாள் முழுவதும் நேரடித் தரவை அணுக மற்ற பட்டியல்கள் ஆண்டுக்கு US$ {yearly} முதல் US$ {lifetime} வரை வசூலிக்கின்றன. இங்கே ஒரு GitHub நட்சத்திரம் செலவாகும்.",
       "priceCheckedOn": "{date} இல் விலைகள் சரிபார்க்கப்பட்டன.",
-      "starInvite": "பிடிக்குமா? GitHub இல் எங்களை நட்சத்திரமிடுங்கள்",
+      "starInvite": "GitHub மூலம் திறக்கவும்",
       "growth": "ஒவ்வொரு வாரமும் புதிய இலவச சலுகைகள் மற்றும் விளம்பரங்கள் சேர்க்கப்படும். ரேடாரில் உண்மையான எண் வளர்வதைப் பாருங்கள்.",
       "socialGated": "+{tokens}/mo மேலும் ஒரு தொலைபேசியின் பின்னால், Telegram அல்லது Discord பதிவு, மேலே கணக்கிடப்படவில்லை",
       "methodTitle": "நாம் எப்படி எண்ணுகிறோம்",
       "methodReal": "ஒவ்வொரு வழங்குநரின் சொந்த விலைப் பக்கத்திலிருந்து தொடர்ச்சியான கொடுப்பனவுகள். அட்டை, டெபாசிட் அல்லது ID காசோலை இல்லை, மற்றும் நேர வரம்பிற்குட்பட்ட விளம்பரங்கள் இல்லை.",
       "methodLive": "நேரடி அட்டவணைக்கு மட்டும்{tokens}, பட்டியலிடப்பட்ட ஒவ்வொரு மாதிரி வரிசையும் தனித்தனியாக கணக்கிடப்படும்",
       "methodRetiredShare": "பெரிய எண்ணிக்கையின்{share} கடந்த 12 மாதங்களில் முடிவடைந்த சலுகைகளிலிருந்து வருகிறது",
-      "bannerTitle": "இந்தப் பக்கத்தைப் புதுப்பித்த நிலையில் வைத்திருங்கள். இலவசம், கையொப்பமிடப்பட்டது மற்றும் படிக்க மட்டும்.",
-      "bannerBody": "OmniRoute ரேடார் கையொப்பமிடப்பட்ட இலவச அடுக்கு பட்டியலை ஒரு நாளைக்கு ஒரு முறை பதிவிறக்குகிறது. உங்களைப் பற்றியோ, உங்கள் சாவிகளைப் பற்றியோ அல்லது உங்கள் ட்ராஃபிக்கைப் பற்றியோ எதுவும் அனுப்பப்படவில்லை.",
+      "bannerTitle": "கையொப்பமிடப்பட்ட ரேடார் அட்டவணையுடன் இந்தப் பக்கத்தைப் புதுப்பித்த நிலையில் வைத்திருங்கள்.",
+      "bannerBody": "நேரடி அட்டவணை ஒரு GitHub நட்சத்திரத்தைக் கேட்கிறது. உங்கள் நிறுவல் கையொப்பமிடப்பட்ட புதுப்பிப்புகளை ஒரு நாளைக்கு ஒரு முறை சரிபார்க்கிறது. ரேடார் உங்கள் நட்சத்திரத்தை சரிபார்க்க உங்கள் GitHub டோக்கனைப் பெறுகிறது மற்றும் ஒவ்வொரு பாதுகாக்கப்பட்ட ஒத்திசைவுடன் உங்கள் GitHub பயனர் ID மற்றும் பயனர் பெயரைக் கொண்ட பாஸ்.",
       "bannerAccept": "புதுப்பித்த நிலையில் வைத்திருங்கள்",
       "bannerDecline": "இப்போது இல்லை",
       "bannerFooter": "ராடார் அமைப்புகளில் இதை எப்போது வேண்டுமானாலும் முடக்கலாம்.",
@@ -16448,14 +16920,14 @@
     "feedVersion": "ஊட்ட பதிப்பு",
     "feedFetched": "கடைசி பெறப்பட்டது",
     "activateTitle": "ரேடாரை செயல்படுத்தவும்",
-    "activateDescription": "Radar கையொப்பமிடப்பட்ட இலவச-அடுக்கு பட்டியல், சலுகைகள் மற்றும் Intel ஆகியவற்றை ஏறத்தாழ நாளுக்கு ஒருமுறையும், பரிந்துரை இணைப்புகளைச் சில மணிநேரங்களுக்கு ஒருமுறையும் பதிவிறக்குகிறது. இது அனைவருக்கும் இலவசம்; உங்களைப் பற்றியோ, உங்கள் விசைகளைப் பற்றியோ அல்லது உங்கள் போக்குவரத்தைப் பற்றியோ எதையும் அனுப்பாது.",
+    "activateDescription": "நேரடி ரேடார் பட்டியல் மற்றும் சலுகைகள் கிளப் இலவசம். பதிலுக்கு, GitHub இல் ஒரு நட்சத்திரத்தைக் கேட்கிறோம். ரேடார் கையொப்பமிடப்பட்ட பட்டியல், சலுகைகள் மற்றும் இன்டெல் புதுப்பிப்புகளை ஒரு நாளைக்கு ஒரு முறை சரிபார்க்கிறது மற்றும் ஒவ்வொரு சில மணிநேரங்களுக்கும் பரிந்துரை இணைப்புகளை சரிபார்க்கிறது.",
     "accessScaleTitle": "Radar உங்களுக்கு வழங்குபவை",
-    "accessScaleIntro": "நீங்கள் Radar-ஐ இயக்கும் வரை அது எந்த நெட்வொர்க் அழைப்புகளையும் செய்யாது. அதன் பிறகு, ஒவ்வொரு நிறுவலுக்கும் ஒரே தரவு கிடைக்கும்.",
-    "accessEveryoneRule": "அனைவருக்கும் நேரடி கையொப்பமிடப்பட்ட பட்டியல், சலுகைகள் மற்றும் இன்டெல் கிடைக்கும். விசை இல்லை, கட்டண அடுக்கு இல்லை, தாமதம் இல்லை.",
+    "accessScaleIntro": "நீங்கள் அதை இயக்கும் வரை ரேடார் நெட்வொர்க் அழைப்புகளை செய்யாது. ஒரு GitHub நட்சத்திரம் நேரடி புதுப்பிப்புகளைத் திறக்கும். உங்கள் வெளியீட்டுடன் அனுப்பப்பட்ட பட்டியல் இன்னும் உள்ளது.",
+    "accessEveryoneRule": "ஒரு GitHub நட்சத்திரம் கையொப்பமிடப்பட்ட நேரடி பட்டியல், விளம்பரங்கள், சலுகைகள் மற்றும் இன்டெல் ஆகியவற்றைத் திறக்கும். கட்டணம் அல்லது காத்திருப்பு காலம் எதுவும் இல்லை. பரிந்துரை இணைப்புகள் திறந்தே இருக்கும்.",
     "accessOffersRule": "ஒவ்வொரு சலுகையும் தோன்றுவதற்கு முன் ஒருவர் அதைச் சரிபார்க்கிறார். சலுகைகள் காலாவதியானதும் மறைந்துவிடும்.",
     "privacyTitle": "Radar என்னென்ன பரிமாறுகிறது",
     "privacyDownloadsRule": "பதிவிறக்கங்கள்: கையொப்பமிடப்பட்ட பட்டியல், பரிந்துரை, சலுகை மற்றும் Intel கோப்புகள். அவற்றைப் பயன்படுத்துவதற்கு முன் உங்கள் நிறுவல் ஒவ்வொரு கையொப்பத்தையும் சரிபார்க்கிறது.",
-    "privacySendsRule": "அனுப்புவது: விசை, கணக்கு அல்லது அடையாளங்காட்டி எதுவுமில்லாத ஒரு சாதாரண HTTPS கோரிக்கை.",
+    "privacySendsRule": "உங்கள் நட்சத்திரத்தை சரிபார்க்கும் போதுRadar உங்கள் GitHub டோக்கனைப் பெறுகிறது. ஒவ்வொரு பாதுகாக்கப்பட்ட ஒத்திசைவுடன், இது உங்கள் GitHub பயனர் ID மற்றும் பயனர் பெயரைக் கொண்ட அணுகல் பாஸைப் பெறுகிறது. GitHub உள்நுழைவு அனுமதிகளை கோரவில்லை. Radar அதன் சேவையகங்களில் டோக்கனை சேமிக்காது. Radar அணுகல் பாஸை அதன் சேவையகங்களில் சேமிக்காது.",
     "privacyNeverRule": "ஒருபோதும் சேகரிக்கப்படாதவை — prompts, responses, conversations, provider credentials, model traffic, uptime, latency மற்றும் உள்ளூர் provider configuration ஆகியவை ஒருபோதும் Radar-க்கு அனுப்பப்படுவதில்லை.",
     "activateButton": "பட்டியலைப் புதுப்பித்த நிலையில் வைத்திருங்கள்",
     "activating": "செயல்படுத்துகிறது...",
@@ -16503,15 +16975,15 @@
     "intel": "நுண்ணறிவு"
   },
   "starInvite": {
-    "title": "இங்கு அனைத்தும் இலவசம். கட்டணச் சுவர் இல்லை.",
-    "body": "OmniRoute உங்கள் நேரத்தையும் பணத்தையும் மிச்சப்படுத்தினால், GitHub இல் உள்ள நட்சத்திரம் மற்றவர்களுக்கு அதைக் கண்டறிய உதவுகிறது.",
-    "button": "பிடிக்குமா? GitHub இல் எங்களை நட்சத்திரமிடுங்கள்",
+    "title": "GitHub நட்சத்திரத்துடன் நேரடி அட்டவணையைத் திறக்கவும்",
+    "body": "நேரடி ரேடார் பட்டியல் மற்றும் சலுகைகள் கிளப் இலவசம். பதிலுக்கு, GitHub இல் ஒரு நட்சத்திரத்தைக் கேட்கிறோம். நாங்கள் எந்த அனுமதியையும் கோருகிறோம், மேலும் டோக்கனையோ பாஸையோ எங்கள் சேவையகங்களில் வைத்திருக்க மாட்டோம்.",
+    "button": "GitHub மூலம் திறக்கவும்",
     "reportChange": "மாற்றப்பட்ட இலவச அடுக்கு கண்டுபிடிக்கப்பட்டதா? எங்களிடம் கூறுங்கள்",
     "dismiss": "நிராகரி"
   },
   "starUnlock": {
     "title": "GitHub நட்சத்திரத்துடன் நேரடி அட்டவணையைத் திறக்கவும்",
-    "body": "நேரடி ரேடார் பட்டியல் மற்றும் சலுகைகள் கிளப் இலவசம். பதிலுக்கு நாங்கள் ஒன்று கேட்கிறோம்: GitHub இல் ஒரு நட்சத்திரம் . நாங்கள் எந்த அனுமதியையும் கோருகிறோம் மற்றும் எங்கள் சேவையகங்களில் எதையும் சேமிக்கவில்லை.",
+    "body": "நேரடி ரேடார் பட்டியல் மற்றும் சலுகைகள் கிளப் இலவசம். பதிலுக்கு, GitHub இல் ஒரு நட்சத்திரத்தைக் கேட்கிறோம். நாங்கள் எந்த அனுமதியையும் கோருகிறோம், மேலும் டோக்கனையோ அல்லது பாஸையோ எங்கள் சேவையகங்களில் வைத்திருக்க மாட்டோம்.",
     "button": "GitHub மூலம் திறக்கவும்",
     "announced": "{date} இலிருந்து, நேரடி ரேடார் புதுப்பிப்புகள் GitHub நட்சத்திரத்தைக் கேட்கும். அவற்றை வைத்திருக்க இப்போது திறக்கவும்.",
     "deviceCode": "இந்த குறியீட்டை GitHub இல் உள்ளிடவும்:",
@@ -17089,7 +17561,9 @@
     "headersAfter": "தலைப்புகள் பின்னர்",
     "firstChunkAfter": "முதல் துண்டு பின்னர்",
     "servedBy": "சேவையளிக்கப்படுகிறது",
-    "correlationId": "இணைப்பு ஐடி"
+    "correlationId": "இணைப்பு ஐடி",
+    "attemptNumber": "முயற்சி",
+    "attemptIssue": "{issue, select, served {பணியாற்றினார்} abandoned {கைவிடப்பட்டது} other {—}}"
   },
   "requestTimeline": {
     "title": "கோரிக்கை காலக்கெடு",
@@ -17190,6 +17664,7 @@
     "voiceSpeaking": "பேசுகிறேன்…",
     "sttFailed": "பதிவேற்றம் தோல்வியுற்றது (STT மாதிரி/சேவையாளர் சரிபார்க்கவும்)",
     "ttsFailed": "உரை உருவாக்குதல் தோல்வியுற்றது (TTS மாதிரி/சேவையகத்தை சரிபார்க்கவும்)",
+    "ttsModelRequired": "பதில்களைக் கேட்க, கீழே உள்ள \"குரல் மாதிரிகள்\" என்பதன் கீழ் TTS மாதிரியை உள்ளிடவும். அதுவரை, பதில்கள் உரையில் இருக்கும்.",
     "micDenied": "மைக்ரோபோன் கிடைக்கவில்லை அல்லது அனுமதி மறுக்கப்பட்டது"
   },
   "orchestration": {

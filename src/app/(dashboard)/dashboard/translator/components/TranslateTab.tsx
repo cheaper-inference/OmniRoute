@@ -32,6 +32,11 @@ interface TranslateTabProps {
    * and pipeline Step 1 see the real input text.
    */
   onInputChange?: (text: string) => void;
+  /**
+   * KEA-10222: called when the user asks to see the translated JSON, before the Raw JSON panel
+   * opens, so the shell can hand it the session's translation.
+   */
+  onSeeTranslatedJson?: () => void;
 }
 
 export default function TranslateTab({
@@ -39,6 +44,7 @@ export default function TranslateTab({
   onAdvancedSlugChange,
   session: sessionProp,
   onInputChange,
+  onSeeTranslatedJson,
 }: TranslateTabProps) {
   // Internal simple-mode state
   const [source, setSource] = useState<FormatId>("claude");
@@ -86,6 +92,7 @@ export default function TranslateTab({
   };
 
   const handleSeeTranslatedJson = () => {
+    onSeeTranslatedJson?.();
     handleOpenAdvanced("rawjson");
   };
 

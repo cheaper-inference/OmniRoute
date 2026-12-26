@@ -2,7 +2,7 @@
  * Integration tests for GET /api/search/providers — extended catalog (F4).
  *
  * Tests:
- * - Returns 34 items total (25 search + 9 fetch providers).
+ * - Returns 35 items total (26 search + 9 fetch providers).
  * - Each item carries the correct `kind` field.
  * - Status reflects actual DB credential state:
  *   - "configured"  when an active, non-rate-limited connection exists.
@@ -48,12 +48,14 @@ const route = await import("../../src/app/api/search/providers/route.ts");
 // Constants
 // ---------------------------------------------------------------------------
 
-// 25 search-kind providers: serper, brave, perplexity, exa, tavily, nimble-search, firecrawl,
-// google-pse, linkup, searchapi, youcom, searxng, ollama, zai, jina-search, anysearch-search,
-// context7 (#11140), duckduckgo-free, x-search, xquik-search, parallel-search, kimi-search,
-// keenable-search, codex-search, aimlapi-search.
-const EXPECTED_SEARCH_COUNT = 25;
-const EXPECTED_FETCH_COUNT = 9;
+// 34 search-kind providers: deepseek, serper, brave, perplexity, exa, tavily, nimble-search,
+// firecrawl, google-pse, linkup, searchapi, youcom, searxng, ollama, zai, jina-search,
+// anysearch-search, context7 (#11140), duckduckgo-free, x-search, xquik-search,
+// parallel-search, kimi-search, keenable-search, codex-search, aimlapi-search,
+// desearch-search (#22502), serpsearch-search, outcrawl, wikipedia-search,
+// serpbase-search, fastcrw, apiserpent-search, dataforseo-search.
+const EXPECTED_SEARCH_COUNT = 34;
+const EXPECTED_FETCH_COUNT = 10;
 const EXPECTED_TOTAL = EXPECTED_SEARCH_COUNT + EXPECTED_FETCH_COUNT;
 
 // ---------------------------------------------------------------------------
@@ -139,7 +141,7 @@ test("search-providers-catalog: returns 401 for unauthenticated requests when au
   assert.ok(!bodyStr.includes(" at /"), "error body must not contain stack trace");
 });
 
-test("search-providers-catalog: returns 34 providers (25 search + 9 fetch)", async () => {
+test("search-providers-catalog: returns 35 providers (26 search + 9 fetch)", async () => {
   const req = await buildAuthRequest();
   const res = await route.GET(req);
 
@@ -200,6 +202,20 @@ test("search-providers-catalog: status=missing when no DB credentials exist", as
       `provider ${item.id} should be 'missing', got '${item.status}'`
     );
   }
+});
+
+test("search-providers-catalog: marks the search providers that answer with no connection", async () => {
+  const res = await route.GET(await buildAuthRequest());
+  const { providers } = await res.json();
+
+  const keyless = providers.filter((p: { keyless?: boolean }) => p.keyless);
+  assert.deepEqual(keyless.map((p: { id: string }) => p.id).toSorted(), [
+    "context7",
+    "duckduckgo-free",
+    "keenable-search",
+    "wikipedia-search",
+  ]);
+  assert.ok(keyless.every((p: { kind: string }) => p.kind === "search"));
 });
 
 test("search-providers-catalog: status=configured when active credentials seeded", async () => {
@@ -419,6 +435,19 @@ test("search-providers-catalog: perplexity-search uses credential fallback", asy
     "configured",
     "perplexity-search should be 'configured' via fallback to perplexity credentials"
   );
+});
+
+test("search-providers-catalog: DeepSeek Search and Fetch reuse the active LLM connection", async () => {
+  await seedActiveConnection("deepseek");
+  const response = await route.GET(await buildAuthRequest());
+  const body = await response.json();
+  const entries = body.providers.filter((p: { id: string }) => p.id === "deepseek-search");
+  assert.equal(entries.length, 2);
+  for (const entry of entries) {
+    assert.equal(entry.status, "configured");
+    assert.equal(entry.costPerQuery, 0.00075);
+    assert.equal(entry.freeMonthlyQuota, 0);
+  }
 });
 
 test("search-providers-catalog: codex-search is configured via a connected Codex account", async () => {

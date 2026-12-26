@@ -70,7 +70,6 @@ beforeEach(async () => {
   clearCooldownState();
   settingsDb.clearAllLKGP();
   sessionStickiness.clearAllStickyBindings();
-  sessionStickiness.__setStickinessHeadroomFetcherForTests(async () => undefined);
   sessionStickiness.__setStickinessConnectionFetcherForTests(async () => ({
     testStatus: "active",
   }));
@@ -78,7 +77,6 @@ beforeEach(async () => {
 });
 
 test.after(() => {
-  sessionStickiness.__setStickinessHeadroomFetcherForTests(null);
   sessionStickiness.__setStickinessConnectionFetcherForTests(null);
   sessionStickiness.__setStickinessQuotaCheckerForTests(null);
   sessionStickiness.clearAllStickyBindings();

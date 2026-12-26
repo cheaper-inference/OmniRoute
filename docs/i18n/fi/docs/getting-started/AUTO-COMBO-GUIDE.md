@@ -168,34 +168,34 @@ Tämä auttaa OmniRoutea oppimaan, mitkä palveluntarjoajat toimivat parhaiten k
 
 ### "Valitseeko se aina kalleimman mallin?"
 
-**Ei.** Kustannuksen osuus pistemäärästä on oletuksena vain 15 %. Edullinen, nopea ja toimintakuntoinen palveluntarjoaja voi päihittää kalliin vaihtoehdon. Käytä `auto/cheap`-asetusta, jos haluat painottaa kustannuksia vielä enemmän.
+**Ei.** Hinta on oletusarvoisesti vain 15 % pisteestä. Halpa, nopea ja terve palveluntarjoaja voi voittaa kalliin. Käytä `auto/cheap` jos haluat priorisoida kustannuksia entistä enemmän.
 
-### "Mitä tapahtuu, jos palveluntarjoaja lakkaa toimimasta?"
+### "Entä jos palveluntarjoaja kaatuu?"
 
-OmniRoute ohittaa sen automaattisesti ja yrittää seuraavaa. Jos palveluntarjoajan toiminta epäonnistuu jatkuvasti, se suljetaan tilapäisesti pois (5–30 minuutiksi). Sinun ei tarvitse tehdä mitään.
+OmniRoute ohittaa sen automaattisesti ja yrittää seuraavaa. Jos palveluntarjoaja epäonnistuu jatkuvasti, se suljetaan pois väliaikaisesti (5–30 minuuttia). Sinun ei tarvitse tehdä mitään.
 
-### "Voinko nähdä, mitä palveluntarjoajaa käytettiin?"
+### "Saanko nähdä, mitä palveluntarjoajaa käytettiin?"
 
-Tarkista vastauksen otsakkeet — OmniRoute ilmoittaa jokaisessa vastauksessa käytetyn palveluntarjoajan ja mallin.
+Tarkista vastausotsikot. — OmniRoute sisältää kussakin vastauksessa käytetyn palveluntarjoajan ja mallin.
 
 ### "Oppiiko se käytöstäni?"
 
-Kyllä! Pisteytysjärjestelmä käyttää historiatietoja (viiveitä, virheprosentteja ja onnistumisprosentteja) tehdäkseen ajan myötä parempia päätöksiä.
+Kyllä! Pisteytysjärjestelmä käyttää historiallisia tietoja (viive, virheprosentit, onnistumisprosentit) tehdäkseen parempia päätöksiä ajan myötä.
 
-### "Mitä eroa on asetuksilla `auto` ja `auto/smart`?"
+### "Mitä eroa `auto` ja `auto/smart` on?"
 
-- `auto` — Tasapainotettu, 5 % kokeilua
-- `auto/smart` — Laatu etusijalla (samat painotukset kuin asetuksessa `auto/coding`), 10 % kokeilua
+- `auto` — Tasapainoinen, 5 % tutkimus
+- `auto/smart` — Laatu ennen kaikkea (samat painot kuin `auto/coding`), 10 % tutkimus
 
-Käytä `auto/smart`-asetusta, kun haluat parhaan laadun ja satunnainen kokeilu sopii sinulle.
+Käytä `auto/smart`, kun haluat parasta laatua ja satunnainen tutkiminen sopii.
 
-### "Voinko pakottaa tietyn palveluntarjoajan käytön?"
+### "Voinko pakottaa tietyn palveluntarjoajan?"
 
-Kyllä! Käytä `auto`-strategian sijaan yhdistelmää, jossa on `priority`-strategia, ja lähetä sitten yhdistelmän **täsmällinen nimi** `model`-kentässä (esim. `model: "my-combo"` — ei `auto`). Katso lisätietoja [teknisestä viitteestä](../routing/AUTO-COMBO.md).
+Kyllä! Käytä `priority` -strategiaa sisältävää yhdistelmää `auto` sijaan ja lähetä sitten yhdistelmät** tarkka nimi** `model` kenttänä (esim. `model: "my-combo"` — ei `auto`). Tallennettu järjestys on lähtökohta; [Pyyntöyhteensopivuus](../routing/AUTO-COMBO.md#priority-order-and-request-compatibility) voi muuttaa sitä, mitä kohdetta yritetään ensin.
 
-### "Miten tämä eroaa vuorottelusta?"
+### "Miten tämä eroaa round robinista?"
 
-Vuorottelu käy palveluntarjoajat läpi järjestyksessä. Auto-combo **pisteyttää jokaisen palveluntarjoajan** ja valitsee parhaan. Se on älykkäämpi — se huomioi toimintakunnon, nopeuden, kustannukset ja laadun.
+Round-robin kiertää palveluntarjoajia järjestyksessä. Automaattinen yhdistelmä** pisteitä kukin tarjoaja** ja valitsee parhaan. Se on älykkäämpi —, joka ottaa huomioon terveyden, nopeuden, hinnan ja laadun.
 
 ---
 

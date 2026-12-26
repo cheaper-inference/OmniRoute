@@ -7,7 +7,7 @@
  *
  * Hierarchy (admin ⊃ write ⊃ read):
  *   - read  : list/inspect only (models list, providers status, logs, usage, cost)
- *   - write : read + configure/apply (setup-codex, keys add, config set, combo edit)
+ *   - write : read + configure/apply (setup-codex, config set, combo edit)
  *   - admin : write + sensitive management (tokens create/revoke, providers add,
  *             services install/start, policy, oauth)
  *

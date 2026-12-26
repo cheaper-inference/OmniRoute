@@ -85,31 +85,93 @@ type NotionStreamState = {
   lastPatchFinal: string;
   lastIncremental: string;
   lastRecordMap: string;
+  patchSteps: Array<Record<string, unknown>>;
 };
 
-/** Full agent-inference text-part append: `o:"a", p:".../value/-"`. */
-function applyNotionValuePartAppend(v: unknown, state: NotionStreamState): void {
-  if (!v || typeof v !== "object" || Array.isArray(v)) return;
-  const part = v as Record<string, unknown>;
-  if (part.type === "text" && typeof part.content === "string" && part.content) {
-    state.lastPatchFinal = part.content;
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
+function extractPatchStepText(step: Record<string, unknown>): string {
+  if (step.type === "markdown-chat" && typeof step.value === "string" && step.value) {
+    return step.value;
   }
-  if (part.type === "markdown-chat" && typeof part.value === "string" && part.value) {
-    state.lastPatchFinal = part.value;
+  if (step.type === "agent-inference") {
+    return extractAgentInferenceText(step.value);
+  }
+  return "";
+}
+
+function refreshPatchStepText(step: Record<string, unknown>, state: NotionStreamState): void {
+  const text = extractPatchStepText(step);
+  if (text) state.lastPatchFinal = text;
+}
+
+function parseValueAppendPath(path: string): number | null {
+  const match = /^\/s\/(\d+)\/value\/-$/.exec(path);
+  return match ? Number(match[1]) : null;
+}
+
+function parseValueContentPath(path: string): { stepIndex: number; partIndex: number } | null {
+  const match = /^\/s\/(\d+)\/value\/(\d+)\/content$/.exec(path);
+  return match ? { stepIndex: Number(match[1]), partIndex: Number(match[2]) } : null;
+}
+
+/** Full agent-inference text-part append: `o:"a", p:".../value/-"`. */
+function applyNotionValuePartAppend(
+  v: unknown,
+  stepIndex: number | null,
+  state: NotionStreamState
+): void {
+  if (!isRecord(v)) return;
+  if (stepIndex !== null) {
+    const step = state.patchSteps[stepIndex];
+    if (isRecord(step) && step.type === "agent-inference") {
+      const parts = Array.isArray(step.value) ? [...step.value] : [];
+      parts.push(v);
+      step.value = parts;
+      refreshPatchStepText(step, state);
+      return;
+    }
+  }
+  if (v.type === "text" && typeof v.content === "string" && v.content) {
+    state.lastPatchFinal = v.content;
+  }
+  if (v.type === "markdown-chat" && typeof v.value === "string" && v.value) {
+    state.lastPatchFinal = v.value;
   }
 }
 
 /** Step append with markdown-chat / agent-inference: `o:"a", p:".../s/-"`. */
 function applyNotionStepAppend(v: unknown, state: NotionStreamState): void {
-  if (!v || typeof v !== "object" || Array.isArray(v)) return;
-  const step = v as Record<string, unknown>;
-  if (step.type === "markdown-chat" && typeof step.value === "string" && step.value) {
-    state.lastPatchFinal = step.value;
+  if (!isRecord(v)) return;
+  state.patchSteps.push(v);
+  refreshPatchStepText(v, state);
+}
+
+/**
+ * Append a string content patch to a tracked inference part. Thinking parts are
+ * reasoning UI state, not assistant answer text, and must never win the final
+ * answer selection.
+ */
+function applyNotionPartContentPatch(
+  v: string,
+  loc: { stepIndex: number; partIndex: number },
+  state: NotionStreamState
+): void {
+  const step = state.patchSteps[loc.stepIndex];
+  if (!isRecord(step) || !Array.isArray(step.value)) {
+    state.lastIncremental += v;
+    return;
   }
-  if (step.type === "agent-inference") {
-    const text = extractAgentInferenceText(step.value);
-    if (text) state.lastPatchFinal = text;
+  const part = step.value[loc.partIndex];
+  if (!isRecord(part)) {
+    state.lastIncremental += v;
+    return;
   }
+  if (part.type !== "text") return;
+  part.content = (typeof part.content === "string" ? part.content : "") + v;
+  refreshPatchStepText(step, state);
 }
 
 function applyNotionPatchOp(rawOp: unknown, state: NotionStreamState): void {
@@ -120,31 +182,53 @@ function applyNotionPatchOp(rawOp: unknown, state: NotionStreamState): void {
   const v = op.v;
 
   if (o === "a" && p.endsWith("/value/-")) {
-    applyNotionValuePartAppend(v, state);
+    applyNotionValuePartAppend(v, parseValueAppendPath(p), state);
   } else if (o === "a" && p.endsWith("/s/-")) {
     applyNotionStepAppend(v, state);
   } else if ((o === "x" || o === "p") && p.includes("/value") && typeof v === "string" && v) {
-    // Incremental string patches
-    state.lastIncremental += v;
+    const loc = parseValueContentPath(p);
+    if (loc) applyNotionPartContentPatch(v, loc, state);
+    else state.lastIncremental += v;
   }
 }
 
 /** Applies one parsed NDJSON record (markdown-chat / agent-inference / patch / record-map / legacy). */
-function applyNotionStreamRecord(rec: Record<string, unknown>, state: NotionStreamState): void {
-  const type = typeof rec.type === "string" ? rec.type : "";
+function readPatchStartSteps(rec: Record<string, unknown>): Array<Record<string, unknown>> {
+  const data = isRecord(rec.data) ? rec.data : null;
+  const steps = data && Array.isArray(data.s) ? data.s : [];
+  return steps.filter(isRecord).map((step) => ({
+    ...step,
+    value: Array.isArray(step.value) ? [...step.value] : step.value,
+  }));
+}
 
-  // 1) Direct markdown-chat event
+function applyDirectTextEvent(
+  rec: Record<string, unknown>,
+  type: string,
+  state: NotionStreamState
+): boolean {
   if (type === "markdown-chat" && typeof rec.value === "string" && rec.value) {
     state.lastPatchFinal = rec.value;
-    return;
+    return true;
   }
-
-  // 2) Direct agent-inference event
   if (type === "agent-inference") {
     const text = extractAgentInferenceText(rec.value);
     if (text) state.lastPatchFinal = text;
+    return true;
+  }
+  return false;
+}
+
+function applyNotionStreamRecord(rec: Record<string, unknown>, state: NotionStreamState): void {
+  const type = typeof rec.type === "string" ? rec.type : "";
+
+  // 0) Patch stream seed: preserve step positions for later `/s/<index>/...` ops.
+  if (type === "patch-start") {
+    state.patchSteps = readPatchStartSteps(rec);
     return;
   }
+
+  if (applyDirectTextEvent(rec, type, state)) return;
 
   // 3) Patch stream
   if (type === "patch" && Array.isArray(rec.v)) {
@@ -196,22 +280,58 @@ export function parseNotionInferenceStream(raw: string): string {
     lastPatchFinal: "",
     lastIncremental: "",
     lastRecordMap: "",
+    patchSteps: [],
   };
 
   for (const rawLine of raw.split("\n")) {
     applyNotionStreamLine(rawLine, state);
   }
 
+  // Prefer authoritative final sources in order; reasoning/incremental patches
+  // are only a fallback when no final text part or record-map was observed.
   const candidates = [
     state.lastRecordMap,
     state.lastPatchFinal,
-    state.lastIncremental,
     state.lastLegacy,
+    state.lastIncremental,
   ]
     .map(sanitizeNotionAssistantText)
     .filter(Boolean);
-  // Prefer the longest non-empty candidate; record-map usually wins.
-  return candidates.sort((a, b) => b.length - a.length)[0] || "";
+  return candidates[0] || "";
+}
+
+function* errorCandidates(raw: string): Generator<Record<string, unknown>> {
+  const tryParse = (s: string): Record<string, unknown> | null => {
+    try {
+      const o = JSON.parse(s) as Record<string, unknown>;
+      return o && typeof o === "object" ? o : null;
+    } catch {
+      return null;
+    }
+  };
+
+  // Prefer a complete JSON document, then inspect individual NDJSON records.
+  const whole = tryParse(raw.trim());
+  if (whole) yield* recordAndSteps(whole);
+  if (!raw.includes("\n")) return;
+
+  for (const line of raw.split("\n")) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+    const record = tryParse(trimmed);
+    if (record) yield* recordAndSteps(record);
+  }
+}
+
+function* recordAndSteps(record: Record<string, unknown>): Generator<Record<string, unknown>> {
+  yield record;
+  const data = isRecord(record.data) ? record.data : null;
+  for (const steps of [data?.s, record.s]) {
+    if (!Array.isArray(steps)) continue;
+    for (const step of steps) {
+      if (isRecord(step)) yield step;
+    }
+  }
 }
 
 /**
@@ -224,54 +344,7 @@ export function extractNotionUpstreamError(raw: string): {
   isRetryable: boolean;
 } | null {
   if (!raw || !raw.trim()) return null;
-  const tryParse = (s: string): Record<string, unknown> | null => {
-    try {
-      const o = JSON.parse(s) as Record<string, unknown>;
-      return o && typeof o === "object" ? o : null;
-    } catch {
-      return null;
-    }
-  };
-
-  const candidates: Record<string, unknown>[] = [];
-  const whole = tryParse(raw.trim());
-  if (whole) candidates.push(whole);
-  for (const line of raw.split("\n")) {
-    const t = line.trim();
-    if (!t) continue;
-    const o = tryParse(t);
-    if (o) candidates.push(o);
-  }
-
-  // Flatten nested error objects: live Notion streams often nest the error inside
-  // `patch-start.data.s[]` (HTTP 200 NDJSON) instead of a top-level `{type:"error"}`.
-  // Missing that shape used to surface as the misleading "No response from Notion AI".
-  const flat: Record<string, unknown>[] = [];
-  const pushNested = (o: Record<string, unknown>) => {
-    flat.push(o);
-    const data = o.data;
-    if (data && typeof data === "object" && !Array.isArray(data)) {
-      const s = (data as Record<string, unknown>).s;
-      if (Array.isArray(s)) {
-        for (const item of s) {
-          if (item && typeof item === "object" && !Array.isArray(item)) {
-            flat.push(item as Record<string, unknown>);
-          }
-        }
-      }
-    }
-    // Also walk a top-level `s` array if present on the record.
-    if (Array.isArray(o.s)) {
-      for (const item of o.s) {
-        if (item && typeof item === "object" && !Array.isArray(item)) {
-          flat.push(item as Record<string, unknown>);
-        }
-      }
-    }
-  };
-  for (const o of candidates) pushNested(o);
-
-  for (const o of flat) {
+  for (const o of errorCandidates(raw)) {
     const type = typeof o.type === "string" ? o.type.toLowerCase() : "";
     const subType = typeof o.subType === "string" ? o.subType : undefined;
     const message =

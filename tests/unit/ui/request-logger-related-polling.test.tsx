@@ -116,6 +116,22 @@ async function close() {
   });
 }
 
+describe("blocked localStorage", () => {
+  it("still loads the log table when the localStorage getter throws", async () => {
+    const blocked = vi.spyOn(window, "localStorage", "get").mockImplementation(() => {
+      throw new DOMException("Access is denied for this document.", "SecurityError");
+    });
+    try {
+      await act(async () => root.render(<RequestLoggerV2 ref={ref} />));
+      expect(
+        fetchMock.mock.calls.some(([url]) => String(url).startsWith("/api/usage/call-logs?"))
+      ).toBe(true);
+    } finally {
+      blocked.mockRestore();
+    }
+  });
+});
+
 describe("related-request polling", () => {
   it("expires absent previews while retaining paged saved history, real retries and unrelated rows", async () => {
     const stillActive = row("still-active", { active: true });
@@ -138,7 +154,10 @@ describe("related-request polling", () => {
       )
     ).toEqual([selected.id, history.id, stillActive.id, stillCompleted.id, retry.id]);
     expect(
-      fetchMock.mock.calls.filter(([url]) => String(url).startsWith("/api/usage/call-logs?limit="))
+      fetchMock.mock.calls.filter(([url]) => {
+        const u = String(url);
+        return u.startsWith("/api/usage/call-logs?") && u.includes("limit=");
+      })
     ).toHaveLength(1);
   });
 

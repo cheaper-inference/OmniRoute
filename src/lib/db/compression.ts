@@ -5,7 +5,7 @@ import type {
 import { backupDbFile } from "./backup";
 import { getDefaultCompressionCombo } from "./compressionCombos";
 import { getDbInstance } from "./core";
-import { invalidateDbCache } from "./readCache";
+import { invalidateDbCache } from "./cacheInvalidation";
 import { compressionRepositories } from "./repositories/compressionRepositories";
 import {
   ENGINE_IDS,
@@ -135,6 +135,10 @@ function normalizeCavemanOutputModeConfig(
   fallback: CavemanOutputModeConfig = DEFAULT_CAVEMAN_OUTPUT_MODE_CONFIG
 ): CavemanOutputModeConfig {
   const record = toRecord(value);
+  const cacheStableDecision =
+    typeof record.cacheStableDecision === "boolean"
+      ? record.cacheStableDecision
+      : fallback.cacheStableDecision;
   return {
     enabled: typeof record.enabled === "boolean" ? record.enabled : fallback.enabled,
     intensity:
@@ -143,6 +147,7 @@ function normalizeCavemanOutputModeConfig(
         : fallback.intensity,
     autoClarity:
       typeof record.autoClarity === "boolean" ? record.autoClarity : fallback.autoClarity,
+    ...(typeof cacheStableDecision === "boolean" ? { cacheStableDecision } : {}),
   };
 }
 
@@ -323,8 +328,8 @@ function normalizeLanguageConfig(value: unknown): CompressionLanguageConfig {
 function normalizeOmniglyphConfig(value: unknown): OmniglyphConfig {
   const record = toRecord(value);
   const profile = record.profile;
-  // Um perfil desconhecido não pode virar "roda com a política padrão": cai para
-  // o default explícito, e o adapter ainda falha fechado se algo passar por aqui.
+  // An unknown profile must not turn into "runs with the default policy": fall back to
+  // the explicit default, and the adapter still fails closed if anything slips through here.
   return {
     profile:
       profile === "coding-safe" || profile === "balanced" || profile === "passthrough"

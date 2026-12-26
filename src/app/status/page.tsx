@@ -13,6 +13,7 @@ import Card from "@/shared/components/Card";
 import Icon from "@/shared/components/Icon";
 import { Spinner } from "@/shared/components/Loading";
 import { OmniRouteLockup } from "@/shared/components/OmniRouteLogo";
+import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 
 interface HealthPayload {
   status?: string;
@@ -54,7 +55,7 @@ export default function StatusPage() {
       const response = await fetch("/api/monitoring/health", { cache: "no-store" });
       const data = (await response.json()) as HealthPayload;
       if (!response.ok) {
-        setError(data.error || t("status.failedToLoad"));
+        setError(extractApiErrorMessage(data, t("status.failedToLoad")));
         setHealth(null);
         return;
       }

@@ -72,6 +72,8 @@ const pluginOptionsSchema = z
     // Hide every combo when false: no /api/combos request and no combo
     // rows from /v1/models; models are unchanged.
     combos: z.boolean().default(true),
+    // Hide routing entries when false; direct models and combos are unchanged.
+    routers: z.boolean().default(true),
     // Combo source: "api" (default) folds /api/combos over each combo's
     // members, so a combo publishes only when every member passes the
     // filters. "models" skips that request and publishes the combo rows
@@ -177,7 +179,10 @@ export function parsePluginOptions(raw: unknown): PluginOptions {
     const unknown = issue.code === "unrecognized_keys" ? issue.keys.join(", ") : undefined;
     return unknown !== undefined ? `unknown option "${unknown}"` : `${at}: ${issue.message}`;
   });
-  throw new Error(`[omniroute-v2] invalid plugin options — ${problems.join("; ")}`);
+  throw new Error(
+    `[omniroute-v2] invalid plugin options — ${problems.join("; ")}; ` +
+      `valid options: ${pluginOptionsSchema.keyof().options.join(", ")}`
+  );
 }
 
 /**
@@ -208,6 +213,7 @@ export function toResolvedOptions(parsed: PluginOptions): ResolvedOptions {
     providersAllow: parsed.providersAllow,
     usableOnly: parsed.usableOnly,
     combos: parsed.combos ?? true,
+    routers: parsed.routers ?? true,
     combosSource: parsed.combosSource,
     freeOnly: parsed.freeOnly,
     freeSignals: parsed.freeSignals,

@@ -100,7 +100,8 @@ const COMMAND_PARENT_MAP: Record<string, string> = { "model-validation": "models
 // ── Regex patterns ───────────────────────────────────────────────────────────
 
 // Matches: .command("name") or .command('name') — capture group 1 = name
-const COMMAND_RE = /\.command\(\s*["']([^"']+)["']/g;
+//          .command(agent) — capture group 2 = variable, shown as "<agent>"
+const COMMAND_RE = /\.command\(\s*(?:["']([^"']+)["']|([\w$]+)\s*\))/g;
 
 // Matches: .description("text") or .description('text') — capture group 1 = text
 const DESCRIPTION_RE = /\.description\(\s*["']([^"']+)["']/g;
@@ -127,6 +128,35 @@ function qualifyCommand(rawName: string, parent: string, isFirst: boolean, exten
 }
 
 /**
+ * Full name of the `.command()` call at `index`. `groups` maps a variable to its group path, per file
+ * (`const engine = cmp.command("engine")` -> engine: "compression engine"). A helper that receives a
+ * group must name its parameter like the caller's variable (`agentCmd` in cloud.mjs).
+ */
+function nestedCommandName(
+  content: string,
+  index: number,
+  rawName: string,
+  groups: Map<string, string>,
+  root: { topLevelName: string; isFirst: boolean; extendsParent: boolean }
+): string {
+  const m = /(?:(?:const|let|var)\s+([\w$]+)\s*=\s*)?([\w$]+)\s*$/.exec(
+    content.slice(Math.max(0, index - 120), index)
+  );
+  const group = groups.get(m?.[2] ?? "");
+  const isProgram = m?.[2] === "program" && !root.extendsParent;
+  let base = rawName;
+  if (group) base = `${group} ${rawName}`;
+  else if (!isProgram) {
+    base = qualifyCommand(rawName, root.topLevelName, root.isFirst, root.extendsParent);
+  }
+  if (m?.[1] && (group || isProgram || base === root.topLevelName)) {
+    // The path of a group ends at its own word, without the positionals.
+    groups.set(m[1], base.slice(0, base.length - rawName.length) + rawName.split(" ")[0]);
+  }
+  return base;
+}
+
+/**
  * Extracts all commands (and their immediately following description + options)
  * from a single .mjs file content.
  *
@@ -140,6 +170,9 @@ function extractCommandsFromContent(
   extendsParent = false
 ): RawCommand[] {
   const commands: RawCommand[] = [];
+  // variable -> full group path, per file. A variable named like the file's root is that root
+  // (helpers take the root as a parameter before it is created, e.g. `registerSkillsMarketplace(skills)`).
+  const groups = new Map<string, string>([[topLevelName, topLevelName]]);
 
   // Find all .command() call positions
   COMMAND_RE.lastIndex = 0;
@@ -147,11 +180,20 @@ function extractCommandsFromContent(
   const commandMatches: Array<{ name: string; index: number }> = [];
 
   while ((match = COMMAND_RE.exec(content)) !== null) {
-    commandMatches.push({ name: match[1], index: match.index });
+    commandMatches.push({ name: match[1] ?? `<${match[2]}>`, index: match.index });
   }
 
+  const nameAt = (i: number) =>
+    nestedCommandName(content, commandMatches[i].index, commandMatches[i].name, groups, {
+      topLevelName,
+      isFirst: i === 0,
+      extendsParent,
+    });
+  // Collect the groups first: a helper can sit above the code that creates the group it receives.
+  commandMatches.forEach((_, i) => nameAt(i));
+
   for (let i = 0; i < commandMatches.length; i++) {
-    const { name: rawName, index: cmdIndex } = commandMatches[i];
+    const { index: cmdIndex } = commandMatches[i];
     const nextIndex = commandMatches[i + 1]?.index ?? content.length;
 
     // Slice between this command call and the next to scope description/options
@@ -187,10 +229,8 @@ function extractCommandsFromContent(
       args.push(argMatch[1]);
     }
 
-    // Compose full command name:
-    // - If rawName equals the top-level name (or is the isDefault pattern), use as-is
-    // - Otherwise, qualify as "topLevel subname"
-    const base = qualifyCommand(rawName, topLevelName, i === 0, extendsParent);
+    // Compose full command name: a leaf of a nested group keeps the whole group path.
+    const base = nameAt(i);
     const fullName = args.length > 0 ? `${base} ${args.join(" ")}` : base;
 
     commands.push({ name: fullName.trim(), description, flags });

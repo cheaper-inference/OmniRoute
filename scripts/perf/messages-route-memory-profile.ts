@@ -22,6 +22,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import v8 from "node:v8";
+import { realpathSync } from "node:fs";
 
 export const BYTES_PER_TOKEN_EQUIVALENT = 4;
 export const DEFAULT_TOKEN_EQUIVALENTS = [100_000, 300_000, 600_000] as const;
@@ -384,6 +385,9 @@ async function runWorker(): Promise<void> {
   try {
     const { createChatPipelineHarness } =
       await import("../../tests/integration/_chatPipelineHarness.ts");
+    // This worker runs without the suite's preloads. Without the clock, the route answers 410 for
+    // gpt-4.1 from the day OpenAI retires it.
+    await import("../../tests/_setup/modelLifecycleClock.ts");
     harness = await createChatPipelineHarness(`JON-562-${tokenEquivalent}`);
     const messagesRoute = await import("../../src/app/api/v1/messages/route.ts");
     const { perConnectionAdmissionController } =
@@ -1061,8 +1065,7 @@ async function main(): Promise<void> {
   return runDriver();
 }
 
-const invokedPath = process.argv[1] ? pathToFileURL(path.resolve(process.argv[1])).href : "";
-if (invokedPath === import.meta.url) {
+if (process.argv[1] && realpathSync(process.argv[1]) === import.meta.filename) {
   process.on("exit", () => {
     removeTrackedHeapSnapshots();
   });

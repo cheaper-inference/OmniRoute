@@ -137,6 +137,22 @@ function readFormString(formData: FormData | undefined, key: string): string {
   return typeof value === "string" ? value.trim() : "";
 }
 
+function readFormList(formData: FormData, key: string): string[] {
+  return [...formData.getAll(`${key}[]`), ...formData.getAll(key)]
+    .map((value) => (typeof value === "string" ? value.trim() : ""))
+    .filter(Boolean);
+}
+
+/** gpt-transcribe replaced `language` with a list and asks clients never to send both. */
+function readGptTranscribeHints(formData: FormData): Record<string, string[]> {
+  const languages = readFormList(formData, "languages");
+  const language = readFormString(formData, "language");
+  return {
+    "languages[]": languages.length === 0 && language ? [language] : languages,
+    "keywords[]": readFormList(formData, "keywords"),
+  };
+}
+
 const timestampGranularitySchema = z.enum(["word", "segment"]);
 
 function readOpenAiTimestampGranularities(formData: FormData): string[] {
@@ -1309,8 +1325,10 @@ async function transcribeAudio(
   }
 
   // Default: OpenAI/Groq/Qwen3-compatible multipart proxy
+  const isGptTranscribe = providerConfig.id === "openai" && modelId === "gpt-transcribe";
   const extraFields: Record<string, string> = {};
   for (const key of ["language", "prompt", "response_format", "temperature"]) {
+    if (key === "language" && isGptTranscribe) continue;
     const val = formData.get(key);
     if (val !== null && val !== undefined) {
       extraFields[key] = String(val);
@@ -1320,6 +1338,7 @@ async function transcribeAudio(
   const { body: multipartBody, contentType: multipartCT } = await buildMultipartBody(file, {
     model: modelId,
     ...extraFields,
+    ...(isGptTranscribe ? readGptTranscribeHints(formData) : {}),
     "timestamp_granularities[]": readOpenAiTimestampGranularities(formData),
   });
 

@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
 import { resolveDataDir } from "../data-dir.mjs";
+import { refusesServerInArgv } from "../local-only.mjs";
 import { join } from "node:path";
 
 const ENCRYPTED_PATTERN = "enc:v1:%";
@@ -10,6 +11,8 @@ const ENCRYPTED_COLUMNS = ["api_key", "access_token", "refresh_token", "id_token
  * Uses better-sqlite3 directly to avoid TypeScript source dependencies in production builds.
  */
 export async function runResetEncryptedColumns(argv) {
+  if (Array.isArray(argv) && refusesServerInArgv("reset-encrypted-columns", argv)) return 2;
+
   const dataDir = resolveDataDir();
   const dbPath = join(dataDir, "storage.sqlite");
 

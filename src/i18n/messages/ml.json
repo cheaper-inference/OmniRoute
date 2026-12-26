@@ -40,6 +40,139 @@
     "error": "അക്കൗണ്ടുകൾ ലോഡ് ചെയ്യാനായില്ല. വീണ്ടും ശ്രമിക്കാൻ എഡിറ്റർ വീണ്ടും തുറക്കുക.",
     "missing": "ലഭ്യമല്ലാത്ത അക്കൗണ്ട് ({id})"
   },
+  "budgetRules": {
+    "tabGroups": "ഗ്രൂപ്പ് നിയമങ്ങൾ",
+    "tabPeople": "ആളുകൾ",
+    "loading": "ലോഡ് ചെയ്യുന്നു...",
+    "retry": "വീണ്ടും ശ്രമിക്കുക",
+    "cancel": "റദ്ദാക്കുക",
+    "save": "സംരക്ഷിക്കുക",
+    "close": "അടയ്ക്കുക",
+    "errorfailed": "എന്തോ കുഴപ്പം സംഭവിച്ചു. ദയവായി വീണ്ടും ശ്രമിക്കുക.",
+    "errorunauthorized": "നിങ്ങളുടെ സെഷൻ കാലഹരണപ്പെട്ടു. വീണ്ടും സൈൻ ഇൻ ചെയ്യുക.",
+    "errorforbidden": "ഇത് ചെയ്യാൻ നിങ്ങൾക്ക് അനുമതിയില്ല.",
+    "errornotFound": "ആ ഇനം ഇപ്പോൾ നിലവിലില്ല. പേജ് പുതുക്കുക.",
+    "errorconflict": "ഈ ഗ്രൂപ്പിനും കാലയളവിനുമായി ഒരു നിയമം ഇതിനകം നിലവിലുണ്ട്.",
+    "unit_daily": "ദിവസം",
+    "unit_weekly": "ആഴ്ച",
+    "unit_monthly": "മാസം",
+    "unit_total": "മൊത്തത്തിൽ",
+    "resets_daily": "എല്ലാ ദിവസവും",
+    "resets_weekly": "എല്ലാ ആഴ്ചയും",
+    "resets_monthly": "എല്ലാ മാസവും",
+    "resets_total": "ഒരിക്കലുമില്ല",
+    "periodOption_daily": "എല്ലാ ദിവസവും",
+    "periodOption_weekly": "എല്ലാ ആഴ്ചയും",
+    "periodOption_monthly": "എല്ലാ മാസവും",
+    "periodOption_total": "ആകെ ഒന്ന്, ഒരിക്കലും റീസെറ്റ് ചെയ്യില്ല",
+    "perUnit": "{amount} / {unit}",
+    "perTotal": "ആകെ{amount}",
+    "groupsIntro": "ഒരു ഗ്രൂപ്പ് ബജറ്റ് എല്ലാ അംഗങ്ങൾക്കും ഒരേ അലവൻസ് അല്ലെങ്കിൽ മുഴുവൻ ഗ്രൂപ്പിനും ഒരു പങ്കിട്ട പൂൾ നൽകുന്നു.",
+    "addRule": "നിയമം ചേർക്കുക",
+    "editRule": "ചട്ടം എഡിറ്റ് ചെയ്യുക",
+    "deleteRule": "ഇല്ലാതാക്കുക",
+    "edit": "എഡിറ്റ് ചെയ്യുക",
+    "colGroup": "എന്നിവയ്ക്ക് ബാധകമാണ്",
+    "colType": "ടൈപ്പ് ചെയ്യുക",
+    "colAmount": "തുക",
+    "colResets": "പുനഃസജ്ജമാക്കുന്നു",
+    "colMembers": "അംഗങ്ങൾ",
+    "colActions": "പ്രവർത്തനങ്ങൾ",
+    "kindPerMember": "ഓരോ വ്യക്തിയും",
+    "kindPooled": "പങ്കിട്ട കുളം",
+    "groupsEmpty": "ഇതുവരെ ഗ്രൂപ്പ് നിയമങ്ങളൊന്നുമില്ല. മുഴുവൻ ഗ്രൂപ്പിനും ഒരു ബജറ്റ് നൽകാൻ ഒരെണ്ണം ചേർക്കുക.",
+    "groupsEmptyNoGroups": "ഇതുവരെ ഗ്രൂപ്പുകളൊന്നുമില്ല. ആദ്യം API കീ പേജിൽ ഒരു ഗ്രൂപ്പ് ഉണ്ടാക്കുക.",
+    "formGroup": "ഗ്രൂപ്പ്",
+    "formGroupPlaceholder": "ഒരു ഗ്രൂപ്പ് തിരഞ്ഞെടുക്കുക",
+    "formKind": "ബജറ്റ് തരം",
+    "formKindPerMember": "ഓരോ അംഗത്തിനും ചെലവഴിക്കാം…",
+    "formKindPooled": "ഗ്രൂപ്പ് ആകെ (പങ്കിട്ടത്)…",
+    "formAmount": "തുക (USD)",
+    "formPeriod": "പുനഃസജ്ജമാക്കുന്നു",
+    "formMembers": "{count, plural, one {ഈ ഗ്രൂപ്പിലെ# അംഗം} other {ഈ ഗ്രൂപ്പിലെ# അംഗങ്ങൾ}}",
+    "formGroupNote": "ഗ്രൂപ്പുകൾ അവരുടെ അംഗങ്ങൾക്ക് ഉപയോഗിക്കാവുന്ന മോഡലുകളും നിയന്ത്രിക്കുന്നു. ഒരു ഗ്രൂപ്പ് ഓഫ് ചെയ്യുന്നത് അതിൻ്റെ ബഡ്ജറ്റിനെയും സ്വിച്ച് ഓഫ് ചെയ്യുന്നു.",
+    "invalidGroup": "ഒരു ഗ്രൂപ്പ് തിരഞ്ഞെടുക്കുക.",
+    "invalidAmount": "പൂജ്യത്തിന് മുകളിലുള്ള തുക നൽകുക.",
+    "deleteTitle": "ഈ നിയമം ഇല്ലാതാക്കണോ?",
+    "deleteBody": "{group} യിലെ ആളുകൾക്ക് ഇനി ഈ ബജറ്റ് ലഭിക്കില്ല.",
+    "deleteConfirm": "നിയമം ഇല്ലാതാക്കുക",
+    "inactiveOption": "{name} (ഓഫ്)",
+    "inactiveGroup": "ഗ്രൂപ്പ് ഓഫാണ്, അതിനാൽ ഈ ബജറ്റ് ഓഫാണ്",
+    "peopleIntro": "ഓരോ വ്യക്തിക്കും ചെലവഴിക്കാൻ കഴിയുന്നത് കാണുക. അവരുടെ ഗ്രൂപ്പിൻ്റെ ബജറ്റിന് പകരമായി ഒരു വ്യക്തിഗത ബജറ്റ് സജ്ജമാക്കുക.",
+    "search": "ആളുകളെ തിരയുക",
+    "filterLabel": "കാണിക്കുക",
+    "filterAll": "എല്ലാവരും",
+    "filterOverride": "ഒരു വ്യക്തിഗത ബജറ്റ് ഉണ്ട്",
+    "filterExpiring": "ഉടൻ അവസാനിക്കും",
+    "filterNear": "പരിധിക്ക് അടുത്ത്",
+    "filterBlocked": "തടഞ്ഞു",
+    "colPerson": "വ്യക്തി",
+    "colUsage": "ചെലവഴിച്ചു",
+    "colBudget": "ബജറ്റ്",
+    "colStatus": "നില",
+    "statusOk": "OK",
+    "statusNear": "പരിധിക്ക് അടുത്ത്",
+    "statusBlocked": "തടഞ്ഞു",
+    "statusExempt": "പരിധിയില്ല",
+    "noBudget": "ബജറ്റില്ല",
+    "personal": "വ്യക്തിപരം",
+    "selectPerson": "{name} തിരഞ്ഞെടുക്കുക",
+    "selectAll": "ഈ പേജിലെ എല്ലാവരെയും തിരഞ്ഞെടുക്കുക",
+    "setBudget": "വ്യക്തിഗത ബജറ്റ് സജ്ജമാക്കുക",
+    "removeBudget": "വ്യക്തിഗത ബജറ്റ് നീക്കം ചെയ്യുക",
+    "removeTitle": "വ്യക്തിഗത ബജറ്റുകൾ നീക്കം ചെയ്യണോ?",
+    "removeBody": "{count, plural, one {# വ്യക്തിക്ക് അവരുടെ സ്വകാര്യ ബജറ്റ് നഷ്ടപ്പെടും} other {# ആളുകൾക്ക് അവരുടെ സ്വകാര്യ ബജറ്റ് നഷ്ടപ്പെടും}}. അവരുടെ ഗ്രൂപ്പിൻ്റെ നിയമം വീണ്ടും ബാധകമാണ്.",
+    "bulkSelected": "{count, plural, one {# വ്യക്തിയെ തിരഞ്ഞെടുത്തു} other {# ആളുകളെ തിരഞ്ഞെടുത്തു}}",
+    "bulkSet": "ബജറ്റ് സജ്ജമാക്കുക",
+    "bulkClear": "തിരഞ്ഞെടുപ്പ് മായ്ക്കുക",
+    "peopleEmpty": "ആളുകളുമായി പൊരുത്തപ്പെടുന്നില്ല.",
+    "peopleEmptyFilter": "ഈ ഫിൽട്ടറുമായി ആരും പൊരുത്തപ്പെടുന്നില്ല. എല്ലാവരും ശ്രമിക്കുക.",
+    "peopleEmptyNone": "ഇതുവരെ API കീകളൊന്നുമില്ല.",
+    "prev": "മുമ്പത്തെ",
+    "next": "അടുത്തത്",
+    "pageOf": "{pages} ൻ്റെ പേജ് {page}",
+    "unnamed": "പേരിടാത്ത കീ",
+    "personTitle": "വ്യക്തിഗത ബജറ്റ്",
+    "personTitleBulk": "{count} ആളുകൾക്കുള്ള വ്യക്തിഗത ബജറ്റ്",
+    "personFor": "{name}",
+    "modeSet": "ഒരു ബജറ്റ് സജ്ജമാക്കുക",
+    "modeAdd": "നിലവിലെ ബജറ്റിലേക്ക് ചേർക്കുക",
+    "modeNone": "പരിധിയില്ല",
+    "modeBlock": "ചെലവ് തടയുക",
+    "modeNoneHint": "ഈ വ്യക്തിക്ക് അവരുടെ ഗ്രൂപ്പിൻ്റെ നിയമം പറയുന്നതെന്തും സ്വതന്ത്രമായി ചെലവഴിക്കാൻ കഴിയും.",
+    "modeBlockHint": "ബ്ലോക്ക് നീക്കം ചെയ്യുന്നതുവരെ ഈ വ്യക്തിക്ക് ഒന്നും ചെലവഴിക്കാൻ കഴിയില്ല.",
+    "modeAddHint": "അവർക്ക് ഇപ്പോൾ ചെലവഴിക്കാൻ കഴിയുന്നതിൻ്റെ മുകളിൽ ഈ തുക ചേർക്കുന്നു.",
+    "personMode": "ബജറ്റ്",
+    "thisPerson": "ഈ വ്യക്തി",
+    "personAmount": "തുക (USD)",
+    "personAmountAdd": "ചേർക്കുക (USD)",
+    "personPeriod": "പുനഃസജ്ജമാക്കുന്നു",
+    "personEndsAt": "അവസാനിക്കുന്നത് (ഓപ്ഷണൽ)",
+    "personEndsAtHint": "ഈ തീയതിക്ക് ശേഷം ഗ്രൂപ്പ് ബജറ്റ് വീണ്ടും ബാധകമാകും.",
+    "invalidEndsAt": "ഭാവിയിൽ ഒരു തീയതി തിരഞ്ഞെടുക്കുക.",
+    "applied": "{count, plural, one {# വ്യക്തി} other {# ആളുകൾ}} നായി സംരക്ഷിച്ചു.",
+    "skipped": "{count} ഒഴിവാക്കി (കീ കണ്ടെത്തിയില്ല).",
+    "removed": "വ്യക്തിഗത ബജറ്റ് നീക്കം ചെയ്തു.",
+    "cardTitle": "ഈ വ്യക്തിക്ക് എന്ത് ചെലവഴിക്കാൻ കഴിയും",
+    "cardEmpty": "ഈ വ്യക്തിക്ക് ബജറ്റൊന്നും ബാധകമല്ല.",
+    "cardLoadError": "ഈ വ്യക്തിയുടെ ബജറ്റ് ലോഡ് ചെയ്യാനായില്ല.",
+    "cardExempt": "{name} ചെലവ് പരിധിയില്ല.",
+    "cardCanSpend": "{name} {amount} ചെലവഴിക്കാം",
+    "cardReplaces": "{label} {amount} മാറ്റിസ്ഥാപിക്കുന്നു",
+    "cardFrom": "{label} ൽ നിന്ന്",
+    "cardSpent": "{amount} ചെലവഴിച്ചു",
+    "cardRemaining": "{amount} വിട്ടു",
+    "cardResets": "{date} പുനഃസജ്ജമാക്കുന്നു",
+    "cardNeverResets": "ഒരിക്കലും റീസെറ്റ് ചെയ്യരുത്",
+    "cardPool": "{label} പങ്കിട്ട പൂൾ: {amount} യുടെ ഇടതുവശത്ത് {remaining}",
+    "cardPoolEmpty": "{label} പങ്കിട്ട പൂൾ ഉപയോഗിച്ചു",
+    "cardOthers": "മറ്റ് പരിധികളും ബാധകമാണ്: {list}",
+    "other_team_budget": "ടീം ബജറ്റ്",
+    "other_key_usage_limit": "കീയിലെ ഉപയോഗ പരിധി",
+    "other_key_quota": "പ്രധാന ക്വാട്ട",
+    "other_dollar_budget": "പഴയ ബജറ്റ് പേജ് പരിധി",
+    "personalLabel": "വ്യക്തിഗത ബജറ്റ്"
+  },
   "teamCosts": {
     "title": "ടീം ചെലവുകൾ",
     "subtitle": "പങ്കിട്ട സോഫ്റ്റ് ബജറ്റുകളും കാറ്റലോഗ് ചെലവ് കണക്കുകളും നിയന്ത്രിക്കുക.",
@@ -1387,6 +1520,7 @@
     "analyticsComboHealth": "കോംബോ നില",
     "analyticsCompression": "കംപ്രഷൻ",
     "costsBudget": "ബജറ്റ്",
+    "costsBudgetRules": "ബജറ്റ് നിയമങ്ങൾ",
     "costsFreeTiers": "സൗജന്യ-ടയർ ബജറ്റ്",
     "costsFreeTiersSubtitle": "പ്രതിമാസ സൗജന്യ ടോക്കൺ അലവൻസുകൾ",
     "freeProviderRankings": "സൗജന്യ പ്രൊവൈഡർ റാങ്കിങ്ങുകൾ",
@@ -1474,6 +1608,7 @@
     "healthSubtitle": "സിസ്റ്റം ആരോഗ്യ പരിശോധന",
     "costsPricingSubtitle": "ഓരോ മോഡലിനുമുള്ള വിലനിർണ്ണയ നിയമങ്ങൾ",
     "costsBudgetSubtitle": "ബജറ്റ് പരിധികൾ",
+    "costsBudgetRulesSubtitle": "ഒരാൾക്ക് ചെലവഴിക്കുന്നത്",
     "costsQuotaShareSubtitle": "പ്രൊവൈഡർ ക്വോട്ടകൾ കീകളിലുടനീളം പങ്കിടുക",
     "auditLogSubtitle": "അധികാരപ്പെടുത്തൽ ഓഡിറ്റ്",
     "auditMcpSubtitle": "MCP സെർവർ ഓഡിറ്റ്",
@@ -1882,6 +2017,7 @@
     "analyticsComboHealthDescription": "കോംബോ റൂട്ടിംഗ് കോൺഫിഗറേഷനുകളുടെ തത്സമയ ആരോഗ്യസ്ഥിതിയും പ്രകടനവും",
     "analyticsCompressionDescription": "കോൺടെക്സ്റ്റ് കംപ്രഷൻ അനലിറ്റിക്സും ടോക്കൺ ലാഭവും",
     "costsBudgetDescription": "ഓരോ API കീക്കും പ്രൊവൈഡർക്കുമുള്ള ബജറ്റ് പരിധികളും ചെലവ് അലേർട്ടുകളും",
+    "costsBudgetRulesDescription": "ഗ്രൂപ്പ് നിയമങ്ങളിൽ നിന്നോ വ്യക്തിഗത ബജറ്റിൽ നിന്നോ ഓരോ വ്യക്തിക്കും എത്രമാത്രം ചെലവഴിക്കാനാകുമെന്ന് സജ്ജീകരിക്കുക",
     "costsPricingDescription": "ടോക്കൺ ചെലവ് കണക്കാക്കുന്നതിനുള്ള കസ്റ്റം വിലനിർണ്ണയ കോൺഫിഗറേഷൻ",
     "logsProxyDescription": "അപ്സ്ട്രീം പ്രോക്സി അഭ്യർത്ഥനാ ലോഗുകളും ട്രാഫിക് പരിശോധനയും",
     "logsConsoleDescription": "ആപ്ലിക്കേഷൻ കൺസോൾ ഔട്ട്പുട്ടും ഡീബഗ് ലോഗുകളും",
@@ -2223,6 +2359,7 @@
     "cachedInputTokensHint": "റിപ്പോർട്ട് ചെയ്ത കാഷ് റീഡുകൾ മാത്രം; അവ ഇതിനകം മൊത്തം ഇൻപുട്ടിൽ ഉൾപ്പെടുത്തിയിട്ടുണ്ട്.",
     "title": "വിശകലനം",
     "usageAnalyticsTitle": "ഉപയോഗ വിശകലനം",
+    "reportTimedOut": "ഉപയോഗ റിപ്പോർട്ട് ലോഡ് ചെയ്യാൻ വളരെയധികം സമയമെടുത്തു. ഇത് യാന്ത്രികമായി വീണ്ടും ശ്രമിക്കും.",
     "tokenDisplayCompact": "സംക്ഷിപ്തം",
     "tokenDisplayExact": "കൃത്യം",
     "tokenDisplayMode": "ടോക്കൺ പ്രദർശന മോഡ്",
@@ -2299,6 +2436,8 @@
     "inputTokens": "ഇൻപുട്ട് ടോക്കണുകൾ",
     "outputTokens": "ഔട്ട്പുട്ട് ടോക്കണുകൾ",
     "estCost": "കണക്കാക്കിയ ചെലവ്",
+    "costSplit": "റിപ്പോർട്ട് ചെയ്ത {reported} · കണക്കാക്കിയ {estimated}",
+    "costSplitUnverified": "റിപ്പോർട്ട് ചെയ്ത {reported} · കണക്കാക്കിയ {estimated} · പരിശോധിച്ചുറപ്പിക്കാത്ത {unknown}",
     "infraTitle": "അടിസ്ഥാന സൗകര്യം",
     "usedInPeriodTitle": "ഈ കാലയളവിൽ ഉപയോഗിച്ചു",
     "usedInPeriodHint": "തിരഞ്ഞെടുത്ത കാലയളവിൽ ഒരു അഭ്യർത്ഥനയെങ്കിലും കൈകാര്യം ചെയ്ത അക്കൗണ്ടുകൾ, ദാതാക്കൾ, API കീകൾ, മോഡലുകൾ. ട്രാഫിക് ഇല്ലാത്ത കണക്ഷനുകളും കീകളും കണക്കാക്കില്ല.",
@@ -2333,6 +2472,45 @@
     "modelStatusError": "പിശക്",
     "comboHealth": "കോംബോ ആരോഗ്യനില",
     "comboHealthDescription": "കോംബോ-തല ക്വാട്ട, ഉപയോഗ വിതരണം, പ്രകടന മെട്രിക്കുകൾ",
+    "cacheHealth": "കാഷെ ആരോഗ്യം",
+    "cacheHealthTitle": "പ്രോംപ്റ്റ് കാഷെ ആരോഗ്യം",
+    "cacheHealthIntro": "ഒരു ഊഷ്മള ലൂപ്പ് പ്രിഫിക്സ് ഒരിക്കൽ എഴുതുന്നു, തുടർന്ന് ഡെൽറ്റയ്ക്ക് മാത്രമേ പണം നൽകൂ. കുറച്ച് കോളുകൾ മിക്ക റൈറ്റുകളും വഹിക്കുമ്പോൾ, ഉപസർഗ്ഗം — പുനർനിർമ്മിക്കുന്നത് സാധാരണയായി ക്ലയൻ്റ് അതിൻ്റെ ചരിത്രം തിരുത്തിയെഴുതുകയോ അല്ലെങ്കിൽ രണ്ട് അഭ്യർത്ഥന രൂപങ്ങൾക്കിടയിൽ ഒന്നിടവിട്ട് മാറ്റുകയോ ചെയ്യുന്നതിനാലാണ്.",
+    "cacheHealthLoadError": "പ്രോംപ്റ്റ്-കാഷെ സംഗ്രഹം ലോഡ് ചെയ്യാനായില്ല.",
+    "cacheHealthEmpty": "ഈ വിൻഡോയിൽ കാഷെ അക്കൗണ്ടിംഗുമായി കോളുകളൊന്നുമില്ല.",
+    "cacheHealthVerdict": {
+      "healthy": "ആരോഗ്യമുള്ള",
+      "degraded": "തരംതാഴ്ത്തി",
+      "thrash": "തല്ലുക",
+      "no-data": "ഡാറ്റ ഇല്ല"
+    },
+    "cacheHealthRatio": "എഴുതുക / വായിക്കുക",
+    "cacheHealthRatioHint": "0.20-ന് താഴെയുള്ള ഒരു ഊഷ്മള ലൂപ്പ് ആണ്",
+    "cacheHealthRead": "ടോക്കണുകൾ വായിച്ചു",
+    "cacheHealthWrite": "ടോക്കണുകൾ എഴുതി",
+    "cacheHealthCalls": "വിളിക്കുന്നു",
+    "cacheHealthTruncated": "ഏറ്റവും പുതിയ 5000 മാത്രം",
+    "cacheHealthWarmCold": "{warm} ചൂട് · {cold} തണുപ്പ്",
+    "cacheHealthWriteTiers": "കാഷെ-റൈറ്റ് ടയറുകൾ റിപ്പോർട്ട് ചെയ്തു",
+    "cacheHealthWrite5m": "5 മി കാഷെ-റൈറ്റ് ടോക്കണുകൾ",
+    "cacheHealthWrite1h": "1h കാഷെ-റൈറ്റ് ടോക്കണുകൾ",
+    "cacheHealthWriteUnknown": "അജ്ഞാത-ടയർ ടോക്കണുകൾ",
+    "cacheHealthWriteEstimate": "API-തത്തുല്യമായ റൈറ്റ് എസ്റ്റിമേറ്റ് (അറിയപ്പെടുന്ന നിരകൾ)",
+    "cacheHealthPriceUnknown": "ലഭ്യമല്ല",
+    "cacheHealthWriteEstimateHint": "റിപ്പോർട്ടുചെയ്ത, വിലയുള്ള ടയറുകളുടെ വില കണക്കാക്കൽ; പണച്ചെലവോ സബ്സ്ക്രിപ്ഷൻ ക്വാട്ടയോ അല്ല. അജ്ഞാത ശ്രേണികൾ ഒരിക്കലും TTL അഭ്യർത്ഥനയിൽ നിന്ന് അനുമാനിക്കില്ല. കോൾ ലോഗിൻ ചെയ്യുമ്പോൾ വിലകൾ ക്യാപ്ചർ ചെയ്യപ്പെടും.",
+    "cacheHealthWriteUnpriced": "വിലയില്ലാത്ത എഴുത്ത് ടോക്കണുകൾ",
+    "cacheHealthWriteUnreported": "മൊത്തം എഴുതാതെയുള്ള കോളുകൾ",
+    "cacheHealthWriteInvalid": "അസാധുവായ അല്ലെങ്കിൽ വൈരുദ്ധ്യമുള്ള ടയർ കോളുകൾ",
+    "cacheHealthConcentration": "എവിടെയാണ് എഴുത്തുകൾ കേന്ദ്രീകരിക്കുന്നത്",
+    "cacheHealthThreshold": "മുകളിൽ",
+    "cacheHealthTokens": "ടോക്കണുകൾ",
+    "cacheHealthOfCalls": "കോളുകൾ വഹിക്കുന്നു",
+    "cacheHealthOfWrites": "എഴുതിയ എല്ലാ ടോക്കണുകളുടെയും",
+    "cacheHealthCallsLower": "വിളിക്കുന്നു",
+    "cacheHealthByModel": "മോഡൽ പ്രകാരം (ഏറ്റവും മോശം അനുപാതം ആദ്യം)",
+    "cacheHealthModel": "മോഡൽ",
+    "cacheHealthReadColumn": "വായിക്കുക",
+    "cacheHealthWriteColumn": "എഴുതിയത്",
+    "cacheHealthHeavy": "കനത്ത",
     "compressionAnalyticsTitle": "കംപ്രഷൻ അനലിറ്റിക്സ്",
     "contextTokenBreakdown": {
       "contextTokenBreakdownTitle": "സന്ദർഭ ടോക്കൺ ബ്രേക്ക്ഡൗൺ",
@@ -2677,6 +2855,7 @@
     "keyCreated": "API കീ സൃഷ്ടിച്ചു",
     "keyCreatedSuccess": "കീ വിജയകരമായി സൃഷ്ടിച്ചു!",
     "keyCreatedNote": "ഈ കീ ഇപ്പോൾ പകർത്തി സൂക്ഷിക്കുക — ഇത് വീണ്ടും കാണിക്കപ്പെടില്ല.",
+    "keyCreatedNoteRevealable": "ഈ കീ ഇപ്പോൾ പകർത്തുക. കീ ലിസ്റ്റിൽ നിന്ന് നിങ്ങൾക്ക് ഇത് പിന്നീട് കാണാനും പകർത്താനും കഴിയും.",
     "done": "പൂർത്തിയായി",
     "savePermissions": "അനുമതികൾ സംരക്ഷിക്കുക",
     "endpointRestrictions": "അനുവദിച്ച എൻഡ്പോയിന്റുകൾ",
@@ -3049,6 +3228,7 @@
     "videoDescription": "ComfyUI അല്ലെങ്കിൽ SD WebUI വഴി AnimateDiff, Stable Video Diffusion എന്നിവ ഉപയോഗിച്ച് വീഡിയോകൾ സൃഷ്ടിക്കുക.",
     "musicDescription": "ComfyUI വഴി Stable Audio Open അല്ലെങ്കിൽ MusicGen ഉപയോഗിച്ച് സംഗീതം ചിട്ടപ്പെടുത്തുക.",
     "kinds": {
+      "llm": "LLM",
       "embedding": "എംബെഡ്ഡിംഗ്",
       "image": "ചിത്രം",
       "imageToText": "ചിത്രത്തിൽ നിന്ന് ടെക്സ്റ്റിലേക്ക്",
@@ -3293,6 +3473,38 @@
     "compareEmptyDescription": "കാലതാമസം, ചെലവ്, URL ഓവർലാപ്പ് എന്നിവയോടെ ഫലങ്ങൾ അടുത്തടുത്തായി കാണിക്കും"
   },
   "cliTools": {
+    "ompRoleDefault": "സ്ഥിരസ്ഥിതി",
+    "ompRoleDefaultDesc": "ഓരോ ഓംപ് ചാറ്റിനും ഏജൻ്റ് ടേണിനുമുള്ള പ്രധാന മോഡൽ",
+    "ompRoleSmol": "ഫാസ്റ്റ് (smol)",
+    "ompRoleSmolDesc": "ദ്രുത ജോലി: സോണിക് സബ്ജൻ്റ്, പ്രീവാക്ക്, നൈപുണ്യ വിവരണങ്ങൾ; വീഴ്ച വരുത്തുക",
+    "ompRoleSlow": "ചിന്തിക്കുന്നു (പതുക്കെ)",
+    "ompRoleSlowDesc": "ഡീപ് റീസണിംഗ് മോഡൽ (omp --slow / --model സ്ലോ)",
+    "ompRolePlan": "ആർക്കിടെക്റ്റ് (പ്ലാൻ)",
+    "ompRolePlanDesc": "ആസൂത്രണവും വാസ്തുവിദ്യയും (omp --plan / പ്ലാൻ മോഡ്)",
+    "ompRoleVision": "ദർശനം",
+    "ompRoleVisionDesc": "സജീവ മോഡൽ ടെക്സ്റ്റ് മാത്രമായിരിക്കുമ്പോൾ അറ്റാച്ച് ചെയ്ത ചിത്രങ്ങൾ വിവരിക്കുന്നു",
+    "ompRoleTask": "ഉപടാസ്ക് (ടാസ്ക്ക്)",
+    "ompRoleTaskDesc": "ടാസ്ക് ടൂൾ സൃഷ്ടിച്ച പൊതു-ഉദ്ദേശ്യ ഉപഘടകങ്ങൾ",
+    "ompRoleAdvisor": "ഉപദേശകൻ",
+    "ompRoleAdvisorDesc": "ഓരോ ടേണും അവലോകനം ചെയ്യുകയും കുറിപ്പുകൾ കുത്തിവയ്ക്കുകയും ചെയ്യുന്ന ഉപദേശക റൺടൈം",
+    "ompRoleCommit": "പ്രതിബദ്ധത",
+    "ompRoleCommitDesc": "ഒഎംപി കമ്മിറ്റ് മെസേജ് ജനറേഷൻ (സ്മോലിലേക്ക് മടങ്ങുന്നു)",
+    "ompRoleTiny": "ചെറിയ",
+    "ompRoleTinyDesc": "സെഷൻ ശീർഷകങ്ങളും പശ്ചാത്തല വർഗ്ഗീകരണവും (പ്രതിബദ്ധതയിലേക്ക് മടങ്ങുന്നു, തുടർന്ന് smol)",
+    "ompRoleMemory": "മെമ്മറി",
+    "ompRoleMemoryDesc": "പശ്ചാത്തല മെമ്മറി ടാസ്ക്കുകൾ (ഓംപ് മെമ്മറി റോൾ)",
+    "ompUnset": "സജ്ജമാക്കിയിട്ടില്ല (ഓമ്പ് ഫാൾബാക്ക്)",
+    "ompOnDisk": "ഡിസ്കിൽ",
+    "ompPending": "തീർപ്പാക്കാത്തത്",
+    "ompVerified": "ഡിസ്കിൽ പരിശോധിച്ചുറപ്പിച്ചു",
+    "ompApply": "ഓ മൈ പൈയിലേക്ക് അപേക്ഷിക്കുക",
+    "ompConfirmApply": "{count} റോൾ മാറ്റം(കൾ) {path} ലേക്ക് എഴുതണോ? ടൈംസ്റ്റാമ്പ് ചെയ്ത ബാക്കപ്പ് സൂക്ഷിച്ചിരിക്കുന്നു.",
+    "ompSavedVerified": "{path} യിൽ സംരക്ഷിച്ച് ഡിസ്കിൽ പരിശോധിച്ചുറപ്പിച്ചു ({count} റോൾ(കൾ) മാറ്റി). പുതിയ ഓംപ് സെഷനുകൾ പുതിയ മോഡലുകൾ ഉപയോഗിക്കുന്നു.",
+    "ompSavedUnverified": "{path} ലേക്ക് സംരക്ഷിച്ചു, പക്ഷേ റീഡ്-ബാക്ക് — ഫയലുമായി പൊരുത്തപ്പെടുന്നില്ല.",
+    "ompRolesWillUpdate": "{count} റോൾ(കൾ) അപ്ഡേറ്റ് ചെയ്യും",
+    "ompNoModels": "തിരഞ്ഞെടുക്കാൻ സജീവമായ OmniRoute മോഡലുകളൊന്നുമില്ല. ആദ്യം ഒരു ദാതാവിനെ ബന്ധിപ്പിക്കുക.",
+    "ompNotInstalled": "ഓ മൈ പൈ കോൺഫിഗേഷൻ {path} യിൽ കണ്ടെത്തിയില്ല.",
+    "ompSaveDescription": "ഓമ്നിറൗട്ട് ദാതാവിനെ ~/ എന്നതിലേക്ക് എഴുതുന്നു.omp/agent/models.yml കൂടാതെ ~/ എന്നതിലെ OmniRoute-ൻ്റെ ഉടമസ്ഥതയിലുള്ള modelRoles മൂല്യങ്ങൾ മാത്രം.omp/agent/config.yml (ടൈംസ്റ്റാമ്പ് ചെയ്ത ബാക്കപ്പുകൾ സൂക്ഷിച്ചിരിക്കുന്നു; ഒരു അൺപാർസബിൾ ഫയൽ ഒരിക്കലും തിരുത്തിയെഴുതപ്പെടുന്നില്ല). മറ്റ് ദാതാക്കളെ ചൂണ്ടിക്കാണിക്കുന്ന റോളുകൾ സ്പർശിക്കാതെ അവശേഷിക്കുന്നു. ഒരു പ്രോജക്റ്റിൻ്റെ സ്വന്തം .omp/config.yml ഇപ്പോഴും ആ പ്രോജക്റ്റിനുള്ളിൽ ഇവയെ അസാധുവാക്കുന്നു.",
     "title": "CLI ഉപകരണങ്ങൾ",
     "classifierCompatTitle": "സ്വയമേവയുള്ള അനുമതി ക്ലാസിഫയറുമായുള്ള അനുയോജ്യത",
     "classifierCompatDescription": "ഫോൾബാക്ക് റൂട്ടുകൾ അടച്ച നിലയിൽ പരാജയപ്പെടാതിരിക്കാൻ, കൃത്രിമമായ ഒരു അനുവദിക്കൽ പ്രതികരണം ഉപയോഗിച്ച് Claude Code-ന്റെ <code>--permission-mode auto</code> സുരക്ഷാ ക്ലാസിഫയറിനെ മറികടക്കുക. ഡിഫോൾട്ടായി ഓഫാണ്.",
@@ -3311,6 +3523,8 @@
     "ccOnboardingCopied": "പകർത്തി",
     "ccOnboardingKeyPlaceholder": "'<your OmniRoute API key>'",
     "ccOnboardingWindowNote": "തിരിച്ചറിയാത്ത ഏതൊരു model id-ക്കും Claude Code 200K കോൺടെക്സ്റ്റ് വിൻഡോയാണ് കണക്കാക്കുന്നത്. യഥാർഥ വിൻഡോ വ്യത്യസ്തമായ ഒരു മോഡലിനായി, auto-compaction വളരെ നേരത്തേ പ്രവർത്തിക്കാതിരിക്കാൻ അതിന് തൊട്ടുതാഴെ CLAUDE_CODE_AUTO_COMPACT_WINDOW ചേർക്കുക.",
+    "ccOnboardingWindowLabel": "യാന്ത്രിക-കോംപാക്റ്റ് വിൻഡോ (ടോക്കണുകൾ, ഓപ്ഷണൽ)",
+    "ccOnboardingWindowInvalid": "0-ന് മുകളിൽ ഒരു പൂർണ്ണ സംഖ്യ നൽകുക, അല്ലെങ്കിൽ ഫീൽഡ് ശൂന്യമായി വിടുക.",
     "failedSave": "സംരക്ഷിക്കാനായില്ല",
     "profileSyncTitle": "CLI പ്രൊഫൈൽ സ്വയമേവ സമന്വയിപ്പിക്കൽ",
     "profileSyncDescription": "പ്രൊവൈഡർ മോഡലുകൾ സമന്വയിപ്പിച്ചതിന് ശേഷം, തത്സമയ കാറ്റലോഗിൽ നിന്ന് CLI ടൂൾ പ്രൊഫൈലുകൾ സ്വയമേവ വീണ്ടും സൃഷ്ടിക്കുക. ഡിഫോൾട്ടായി ഓഫാണ് — പ്രൊഫൈൽ ഫയലുകൾ മാത്രമേ എഴുതപ്പെടൂ; സജീവ/ഡിഫോൾട്ട് കോൺഫിഗറേഷൻ ഒരിക്കലും മാറ്റില്ല.",
@@ -3492,8 +3706,8 @@
     "piOmnirouteConfigured": "OmniRoute ഒരു പൈ ഇഷ്ടാനുസൃത ദാതാവായി ക്രമീകരിച്ചിരിക്കുന്നു",
     "piModelHelp": "നിങ്ങൾ തിരഞ്ഞെടുക്കുന്ന മോഡൽ models.json ൽ വ്യക്തമായി എഴുതിയതാണ് — ഇഷ്ടാനുസൃത എൻഡ്പോയിൻ്റുകൾക്കായുള്ള മോഡലുകൾ Pi സ്വയമേവ കണ്ടെത്തുന്നില്ല.",
     "piManualConfigTitle": "അല്ലെങ്കിൽ ~/.pi/agent/models.json സ്വമേധയാ എഡിറ്റ് ചെയ്യുക",
-    "piManualConfigSample": "'{\n  \"providers\": {\n    \"omniroute\": {\n      \"baseUrl\": \"http://127.0.0.1:20128/v1\",\n      \"api\": \"openai-completions\",\n      \"apiKey\": \"sk_omniroute\",\n      \"models\": [\n        { \"id\": \"auto/best-coding\", \"name\": \"OmniRoute best-coding\" }\n      ]\n    }\n  }\n}'",
-    "piManualConfigHint": "തുടർന്ന് പൈ ആരംഭിച്ച് omniroute പ്രൊവൈഡർ തിരഞ്ഞെടുക്കുക. മുഴുവൻ ഏജൻ്റ് ഡയറക്ടറിയും നീക്കാൻ PI_CODING_AGENT_DIR സജ്ജമാക്കുക.",
+    "piManualConfigSample": "'{\n  \"providers\": {\n    \"omniroute\": {\n      \"baseUrl\": \"http://127.0.0.1:20128/v1\",\n      \"api\": \"openai-completions\",\n      \"apiKey\": \"sk_omniroute\",\n      \"compat\": {\n        \"promptCacheKeyMode\": \"enabled\",\n        \"sendSessionAffinityHeaders\": true,\n        \"sessionAffinityFormat\": \"openrouter\"\n      },\n      \"models\": [\n        { \"id\": \"auto/best-coding\", \"name\": \"OmniRoute best-coding\" }\n      ]\n    }\n  }\n}'",
+    "piManualConfigHint": "തുടർന്ന് പൈ ആരംഭിച്ച് omniroute പ്രൊവൈഡർ തിരഞ്ഞെടുക്കുക. കോംപാറ്റ് ബ്ലോക്ക് പൈ അയയ്ക്കാൻ prompt_cache_key (സെഷൻ ഐഡി), എല്ലാ അഭ്യർത്ഥനകളിലും ഒരു x-session-id തലക്കെട്ടും നൽകുന്നു. കാഷെ-അവേർ കോംബോ റൂട്ടിംഗിനായുള്ള സെഷൻ കീയായി OmniRoute വായിക്കുന്നു, കൂടാതെ സെഷൻ അഫിനിറ്റി (ക്രമീകരണങ്ങൾ, കോംബോ ഡിഫോൾട്ടുകൾ) അതിൻ്റെ TTL 0-ന് മുകളിലായിരിക്കുമ്പോൾ ഒരു സെഷൻ ഒരു അക്കൗണ്ടിലേക്ക് പിൻ ചെയ്യുന്നു. മുഴുവൻ ഏജൻ്റ് ഡയറക്ടറിയും നീക്കാൻ PI_CODING_AGENT_DIR സജ്ജമാക്കുക.",
     "piUnownedNote": "ഈ എൻട്രി OmniRoute പുറത്ത് ചേർത്തു (ഉദാ. pi-gui യുടെ കസ്റ്റം എൻഡ് പോയിൻ്റുകൾ). അപേക്ഷിച്ചാൽ അത് സ്വീകരിക്കും; OmniRoute എഴുതിയ എൻട്രികൾ മാത്രമേ റീസെറ്റ് നീക്കം ചെയ്യൂ.",
     "whenToUseLabel": "എപ്പോൾ ഉപയോഗിക്കണം",
     "openToolDocs": "ടൂൾ ഡോക്യുമെന്റേഷൻ തുറക്കുക",
@@ -3515,6 +3729,7 @@
       "hermes": "പെട്ടെന്നുള്ള ജോലികൾക്കായി ലളിതമായ ഒരു ടെർമിനൽ-നേറ്റീവ് AI അസിസ്റ്റന്റ് ആവശ്യമുള്ളപ്പോൾ ഇത് ഉപയോഗിക്കുക.",
       "hermes-agent": "OmniRoute വഴി റൂട്ട് ചെയ്യപ്പെടുന്ന ഡിഫോൾട്ട്, ഡെലിഗേഷൻ, വിഷൻ, ഓക്സിലറി മോഡലുകൾ സഹിതമുള്ള Hermes Agent (by Nousresearch) ആവശ്യമുള്ളപ്പോൾ ഇത് ഉപയോഗിക്കുക.",
       "whycodes": "WhyCodes-നെ OmniRoute-ലേക്ക് നിർദ്ദേശിച്ച ബഹുമുഖ സ്വയംഭരണ CLI ഏജന്റായി (TUI, പേരുള്ള ഏജന്റുകൾ, മെമ്മറി, swarm) വേണമെങ്കിൽ ഉപയോഗിക്കുക.",
+      "mistral-vibe": "നിങ്ങൾക്ക് Mistral Vibe CLI (`vibe` / `vibe-acp`) OmniRoute യുടെ ലോക്കൽ എൻഡ്പോയിൻ്റിലൂടെ റൂട്ട് ചെയ്യണമെങ്കിൽ ഉപയോഗിക്കുക.",
       "custom": "ഇഷ്ടാനുസൃത ടൂൾ ഇംപ്ലിമെന്റേഷനുകൾക്കോ പൊതുവായ OpenAI-അനുയോജ്യ കോൺഫിഗറേഷനുകൾക്കോ ഉപയോഗിക്കുക."
     },
     "toolDescriptions": {
@@ -3557,9 +3772,18 @@
       "agent-deck": "Agent Deck മൾട്ടി-ഏജന്റ് ഓർക്കസ്ട്രേറ്റർ",
       "5dive": "5dive — സ്വയം ഹോസ്റ്റ് ചെയ്ത കോഡിംഗ് ഏജന്റുകളുടെ ഫ്ലീറ്റ്; ഒരൊറ്റ ഓത്ത് പ്രൊഫൈൽ അവയെല്ലാം OmniRoute-ലേക്ക് നയിക്കുന്നു",
       "whycodes": "OpenAI-അനുയോജ്യമായ base URL ഉള്ള WhyCodes സ്വയംഭരണ CLI ഏജന്റ്",
+      "mistral-vibe": "Mistral Vibe CLI & vibe-acp കോഡിംഗ് ഏജൻ്റ് — ~/.vibe/config.toml വഴി ഇഷ്ടാനുസൃത ദാതാവ്",
       "zed": "Zed കോഡ് എഡിറ്റർ — OpenAI-അനുയോജ്യ ദാതാവ് വഴി ബിൽറ്റ്-ഇൻ ഏജന്റ്"
     },
     "guides": {
+      "cline": {
+        "steps": {
+          "1": {
+            "title": "Cline CLI 3.x: ദാതാവിനെ സ്വന്തം കമാൻഡ് ഉപയോഗിച്ച് സജ്ജമാക്കുക",
+            "desc": "Cline CLI 3.x അതിൻ്റെ ദാതാവിനെ data/settings/providers.json ൽ നിലനിർത്തുന്നു (ഡിഫോൾട്ടായി ~/.cline-ന് കീഴിൽ). ആരംഭത്തിൽ, providers.json ഇതുവരെ ഇല്ലാത്ത ദാതാക്കൾക്കായി മാത്രം പഴയ globalState.json, secrets.json ഇറക്കുമതി ചെയ്യുന്നു, അതിനാൽ മുകളിലുള്ള ക്രമീകരണങ്ങൾ അത് ഉപയോഗിക്കുന്ന ദാതാവിനെ മാറ്റിയേക്കില്ല. Cline ൻ്റെ സ്വന്തം ഫയലിൽ ദാതാവിനെ സജ്ജീകരിക്കുന്നതിന്, ഈ കമാൻഡ് ഒരിക്കൽ പ്രവർത്തിപ്പിക്കുക. നിങ്ങളുടെ OmniRoute API കീയിലേക്ക് OMNIROUTE_API_KEY സജ്ജീകരിക്കുകയും OmniRoute ൽ നിന്നുള്ള ഒരു മോഡൽ ഐഡി ഉപയോഗിച്ച് MODEL_ID മാറ്റിസ്ഥാപിക്കുകയും ചെയ്യുക."
+          }
+        }
+      },
       "cursor": {
         "notes": {
           "0": "ഈ ഫീച്ചർ ഉപയോഗിക്കാൻ Cursor Pro അക്കൗണ്ട് ആവശ്യമാണ്.",
@@ -3614,26 +3838,56 @@
         "steps": {
           "1": {
             "title": "OpenCode ഇൻസ്റ്റാൾ ചെയ്യുക",
-            "desc": "npm വഴി ഇൻസ്റ്റാൾ ചെയ്യുക: npm install -g opencode-ai"
+            "desc": "npm വഴി ഇൻസ്റ്റാൾ ചെയ്യുക: npm -g @opencode/cli@latest ഇൻസ്റ്റാൾ ചെയ്യുക"
           },
           "2": {
             "title": "API കീ"
           },
           "3": {
             "title": "അടിസ്ഥാന URL സജ്ജമാക്കുക",
-            "desc": "opencode config set baseUrl {baseUrl}"
+            "desc": "നിങ്ങളുടെ OpenCode കോൺഫിഗറേഷൻ ഫയലിൽ provider.omniroute.options.baseURL എന്നത് {baseUrl} ആയി സജ്ജീകരിക്കുക (ചുവടെയുള്ള കോൺഫിഗറേഷൻ ഇത് ചെയ്യുന്നു)"
           },
           "4": {
             "title": "മോഡൽ തിരഞ്ഞെടുക്കുക"
           },
           "5": {
             "title": "തിങ്കിങ് വേരിയന്റ് ഉപയോഗിക്കുക",
-            "desc": "തിങ്കിങ് മോഡലുകൾക്കായി, --variant high/low/max ഉപയോഗിച്ച് പ്രവർത്തിപ്പിക്കുക (ഉദാഹരണ കമാൻഡ് താഴെ)."
+            "desc": "ചിന്തിക്കുന്ന മോഡലുകൾക്ക്, OpenCode 2.x-ലെ മോഡലിൻ്റെ പേരിലേക്ക് #high (അല്ലെങ്കിൽ മറ്റൊരു വേരിയൻ്റ്) ചേർക്കുക; OpenCode 1.x --variant high ഉപയോഗിക്കുന്നു (ഉദാഹരണം താഴെയുള്ള കമാൻഡ്)."
           }
         },
         "notes": {
           "0": "OpenCode-ന് API കീ കോൺഫിഗറേഷൻ ആവശ്യമാണ്.",
           "1": "അടിസ്ഥാന URL നിങ്ങളുടെ OmniRoute എൻഡ്പോയിന്റായി സജ്ജമാക്കുക."
+        }
+      },
+      "omp": {
+        "steps": {
+          "1": {
+            "title": "ഓ മൈ പൈ ഇൻസ്റ്റാൾ ചെയ്യുക",
+            "desc": "curl വഴി ഇൻസ്റ്റാൾ ചെയ്യുക: curl -fsSL https://omp.sh/install | sh (അല്ലെങ്കിൽ ബൺ വഴി: ബൺ ഇൻസ്റ്റാൾ -g @oh-my-pi/pi-coding-agent)"
+          },
+          "2": {
+            "title": "API കീ"
+          },
+          "3": {
+            "title": "OmniRoute കോൺഫിഗർ ചെയ്യുക",
+            "desc": "പ്രവർത്തിപ്പിക്കുക: omniroute setup-omp — omniroute ദാതാവിനെ ~/ എന്നതിലേക്ക് എഴുതുന്നു.omp/agent/models.yml, മോഡൽ റോളുകൾ ~/ എന്നതിലേക്ക്.omp/agent/config.yml."
+          },
+          "4": {
+            "title": "മോഡൽ തിരഞ്ഞെടുക്കുക"
+          },
+          "5": {
+            "title": "സജ്ജീകരണം പരിശോധിക്കുക",
+            "desc": "OmniRoute ൽ നിന്ന് ഓ മൈ പൈ കണ്ടെത്തിയ മോഡലുകൾ ലിസ്റ്റ് ചെയ്യുക : omp മോഡലുകൾ omniroute"
+          },
+          "6": {
+            "title": "ഓടുക"
+          }
+        },
+        "notes": {
+          "0": "ഓ മൈ പൈ ഇഷ്ടാനുസൃത OpenAI-അനുയോജ്യ ദാതാക്കളെ ~/ ൽ നിന്ന് വായിക്കുന്നു.omp/agent/models.yml. OmniRoute സ്വയം കണ്ടെത്തുന്ന — മോഡലുകളുള്ള ഒരു ദാതാവായി സ്വയം ചേർക്കുന്നു, omp ൻ്റെ / മോഡൽ മെനുവിൽ സ്വയമേവ ദൃശ്യമാകും.",
+          "1": "കോൺഫിഗറേഷൻ പാതകൾ: ~/.omp/agent/models.yml (ദാതാക്കൾ) കൂടാതെ ~/.omp/agent/config.yml (മോഡൽ റോളുകൾ).",
+          "2": "omp ൻ്റെ /മോഡൽ പിക്കർ മിററുകൾ OmniRoute's /v1/models one-to-one (combos, image/free-tier കാറ്റലോഗുകൾ ഉൾപ്പെടുത്തിയിട്ടുണ്ട്). ഇത് `omp models find PATTERN` ഉപയോഗിച്ച് ചുരുക്കുക അല്ലെങ്കിൽ `omniroute setup-omp --role ROLE=MODEL_ID` ഉപയോഗിച്ച് റോളുകൾ പിൻ ചെയ്യുക."
         }
       },
       "kiro": {
@@ -3655,6 +3909,29 @@
         },
         "notes": {
           "0": "Kiro-യ്ക്ക് Amazon അക്കൗണ്ട് ആവശ്യമാണ്."
+        }
+      },
+      "crush": {
+        "steps": {
+          "1": {
+            "title": "ക്രഷ് ഇൻസ്റ്റാൾ ചെയ്യുക",
+            "desc": "ബ്രൂ ഇൻസ്റ്റാൾ charmbracelet/tap/crush, അല്ലെങ്കിൽ npm ഇൻസ്റ്റാൾ -g @charmland/crush"
+          },
+          "2": {
+            "title": "API കീ",
+            "desc": "കീ OMNIROUTE_API_KEY ആയി കയറ്റുമതി ചെയ്യുക. പ്രൊവൈഡർ ബ്ലോക്ക് അതിനെ $OMNIROUTE_API_KEY എന്ന് സൂചിപ്പിക്കുന്നു, അതിനാൽ കീ crush.json ന് പുറത്താണ്."
+          },
+          "3": {
+            "title": "അടിസ്ഥാന URL",
+            "desc": "openai-compat പ്രൊവൈഡർ /v1 ഉപയോഗിച്ച് ഈ URL ഉപയോഗിക്കുന്നു."
+          },
+          "4": {
+            "title": "ദാതാവിനെ എഴുതുക",
+            "desc": "omniroute സെറ്റപ്പ്-ക്രഷ് പ്രവർത്തിപ്പിക്കുക. ഇത് ~/ ലേക്ക് omniroute എന്ന് പേരുള്ള ഒരു openai-compat ദാതാവിനെ ചേർക്കുന്നു.config/crush/crush.json കൂടാതെ ബാക്കി ഫയലുകൾ സൂക്ഷിക്കുന്നു. തുടർന്ന് ക്രഷ് ആരംഭിച്ച് ഒരു OmniRoute മോഡൽ തിരഞ്ഞെടുക്കുക."
+          }
+        },
+        "notes": {
+          "0": "ആന്ത്രോപിക് (അല്ലെങ്കിൽ സന്ദേശങ്ങൾ) തരത്തിലുള്ള ഒരു ക്രഷ് ദാതാവ് /v1/messages അതിൻ്റെ base_url-ലേക്ക് ചേർക്കുന്നു, അതിനാൽ അതിന് /v1 ഇല്ലാതെ OmniRoute റൂട്ട് URL നൽകുക. /v1 ൽ അവസാനിക്കുന്ന ഒരു base_url ക്രഷ് അഭ്യർത്ഥന /v1/v1/messages ഉണ്ടാക്കുന്നു, അത് OmniRoute യും നൽകുന്നു. സെറ്റപ്പ്-ക്രഷ് എഴുതുന്ന openai-compat പ്രൊവൈഡർ സൂക്ഷിക്കുന്നു /v1."
         }
       },
       "windsurf": {
@@ -3835,6 +4112,9 @@
     "useDefaultKey": "OmniRoute-ന്റെ ഡീഫോൾട്ട് കീ ഉപയോഗിക്കുക",
     "mainModelAria": "പ്രധാന മോഡൽ",
     "manualConfigTitle": "Grok Build ഉപയോക്താവ് ക്രമീകരണം",
+    "mistralVibeInstallHint": "നേരിട്ട് പ്രയോഗിക്കുന്നതിന് ഈ കമ്പ്യൂട്ടറിൽ Mistral Vibe CLI (`vibe` / `vibe-acp`) ആവശ്യമാണ്. മാനുവൽ കോൺഫിഗറേഷൻ ലഭ്യമാണ്.",
+    "mistralVibeManualConfigTitle": "Mistral വൈബ് മാനുവൽ കോൺഫിഗറേഷൻ",
+    "mistralVibeApiKeyMissing": "config.toml OmniRoute ൽ പോയിൻ്റ് ചെയ്യുന്നു, എന്നാൽ {envPath} OMNIROUTE_API_KEY ഇല്ല, അതിനാൽ CLI ആധികാരികത നൽകാൻ കഴിയില്ല. ഒരു ബാക്കപ്പിൽ config.toml മാത്രമേ ഉള്ളൂ, ഒരിക്കലും കീ അല്ല. കീ വീണ്ടും എഴുതാൻ പ്രയോഗിക്കുക ക്ലിക്കുചെയ്യുക.",
     "removeMapping": "മാപ്പിംഗ് നീക്കംചെയ്യുക"
   },
   "modelCatalog": {
@@ -4158,6 +4438,7 @@
     "contextRelayProviderNote": "Context Relay നിലവിൽ Codex അക്കൗണ്ട് റൊട്ടേഷനുവേണ്ടി കൈമാറ്റങ്ങൾ സൃഷ്ടിക്കുന്നു. മികച്ച തുടർച്ചയ്ക്കായി ഒരേ പ്രൊവൈഡറുടെ ഒന്നിലധികം അക്കൗണ്ടുകളുമായി ഇത് ജോടിയാക്കുക.",
     "advancedHint": "ആഗോള ഡിഫോൾട്ടുകൾ ഉപയോഗിക്കാൻ ശൂന്യമായി വിടുക. ഇവ ഓരോ പ്രൊവൈഡറിന്റെയും ക്രമീകരണങ്ങളെ ഓവർറൈഡ് ചെയ്യും.",
     "failoverBeforeRetry": "വീണ്ടും ശ്രമിക്കുന്നതിന് മുമ്പ് ഫെയിൽഓവർ",
+    "demoteZeroOutputHeadroom": "കൂടുതൽ ഔട്ട്പുട്ട് റൂമുള്ള മോഡലുകൾ ആദ്യം പരീക്ഷിക്കുക",
     "maxSetRetries": "പരമാവധി സെറ്റ് പുനഃശ്രമങ്ങൾ",
     "setRetryDelayMs": "സെറ്റ് പുനഃശ്രമ കാലതാമസം (ms)",
     "moveUp": "മുകളിലേക്ക് നീക്കുക",
@@ -4305,6 +4586,7 @@
       "concurrencyPerModel": "റൗണ്ട്-റോബിനിൽ ഓരോ മോഡലിനും ഒരേസമയം അനുവദിക്കുന്ന അഭ്യർത്ഥനകളുടെ പരമാവധി എണ്ണം.",
       "queueTimeout": "ടൈംഔട്ട് ആകുന്നതിന് മുമ്പ് ഒരു അഭ്യർത്ഥനയ്ക്ക് ക്യൂവിൽ എത്ര നേരം കാത്തിരിക്കാം.",
       "failoverBeforeRetry": "പ്രവർത്തനക്ഷമമാക്കിയാൽ, ഏതൊരു അപ്സ്ട്രീം പിശകും എല്ലാ വീണ്ടും ശ്രമങ്ങളും ഫാൾബാക്ക് URLs-ഉം ഒഴിവാക്കി അടുത്ത കോംബോ ടാർഗറ്റിലേക്ക് ഉടനടി ഫെയിൽഓവർ ചെയ്യാൻ ഇടയാക്കും.",
+      "demoteZeroOutputHeadroom": "ഒരു ന്യായവാദ അഭ്യർത്ഥന ഒരു മോഡലിൻ്റെ എല്ലാ ഔട്ട്പുട്ട് പരിധിയും ആവശ്യപ്പെടുമ്പോൾ, വലിയ പരിധിയുള്ള മോഡലുകളാണ് ആദ്യം പരീക്ഷിക്കുന്നത്. ഇത് ക്ലയൻ്റിൻ്റെ max_tokens ഉയർത്തുന്നില്ല. ക്വാട്ട പരിരക്ഷിതവും ഭാരം 0 ലക്ഷ്യങ്ങളും മുന്നോട്ട് നീങ്ങുന്നില്ല. റൗണ്ട് റോബിൻ, ജെവ്, ഫ്യൂഷൻ, പൈപ്പ്ലൈൻ എന്നിവ ഈ ഓപ്ഷൻ അവഗണിക്കുന്നു.",
       "maxSetRetries": "എല്ലാ ടാർഗറ്റുകളും പരാജയപ്പെടുമ്പോൾ പൂർണ്ണ ടാർഗറ്റ് സെറ്റ് വീണ്ടും ശ്രമിക്കേണ്ട തവണകളുടെ എണ്ണം. 0 = സെറ്റ്-തല വീണ്ടും ശ്രമമില്ല.",
       "setRetryDelayMs": "സെറ്റ്-തലത്തിലുള്ള പുനഃശ്രമങ്ങൾക്കിടയിലെ കാലതാമസം; താൽക്കാലിക പ്രശ്നങ്ങൾ പരിഹരിക്കപ്പെടാൻ ഇത് സമയം നൽകുന്നു.",
       "targetTimeoutMs": "ഓരോ ടാർഗെറ്റിനുമുള്ള ഐച്ഛിക ടൈംഔട്ട്. ശൂന്യമായി വിട്ടാൽ നിലവിലെ റിക്വസ്റ്റ് ടൈംഔട്ട് പാരമ്പര്യമായി സ്വീകരിക്കും; അതിലും വലിയ മൂല്യങ്ങൾ ആ ടൈംഔട്ടിലേക്ക് പരിമിതപ്പെടുത്തും.",
@@ -4581,6 +4863,14 @@
     "emailVisibilityStateOn": "ഓൺ",
     "emailVisibilityStateOff": "ഓഫ്",
     "reorderHandle": "ക്രമം മാറ്റാൻ വലിച്ചിടുക",
+    "reorderAll": "എല്ലാം പുനഃക്രമീകരിക്കുക",
+    "finishReorder": "പുനഃക്രമീകരിക്കൽ പൂർത്തിയായി",
+    "reorderAllDescription": "എല്ലാ {count} കോമ്പോകളും പുനഃക്രമീകരിക്കുന്നു. ഡ്രാഗ് ഹാൻഡിലുകൾ പ്രവർത്തനക്ഷമമാക്കി.",
+    "paginationSummary": "{total, plural, one {# കോംബോ} other {# കോമ്പോസിഷനുകൾ}} യുടെ {start}-{end} കാണിക്കുന്നു",
+    "paginationLabel": "കോംബോ പേജുകൾ",
+    "previousPage": "മുമ്പത്തെ കോംബോ പേജ്",
+    "nextPage": "അടുത്ത കോംബോ പേജ്",
+    "paginationPage": "{totalPages} ൻ്റെ പേജ് {page}",
     "failedReorder": "മോഡലുകളുടെ ക്രമം മാറ്റുന്നതിൽ പരാജയപ്പെട്ടു",
     "builderFlowTitle": "കോംബോ ബിൽഡർ പ്രവാഹം",
     "builderStage": {
@@ -5515,7 +5805,11 @@
       "cleanupSuccess": "{count} പോയിന്റ്(കൾ) നീക്കംചെയ്തു",
       "cleanupFailed": "വൃത്തിയാക്കൽ പരാജയപ്പെട്ടു",
       "hostLabel": "ഹോസ്റ്റ്",
-      "collectionLabel": "ശേഖരം"
+      "collectionLabel": "ശേഖരം",
+      "searchTestRequired": "പ്രവർത്തനക്ഷമമാക്കുന്നതിന് മുമ്പ് വിജയകരമായ ഒരു തിരയൽ പരിശോധന നടത്തുക. ഇത് എംബെഡിംഗ് മോഡലും ശേഖരണ അളവും സാധൂകരിക്കുന്നു.",
+      "collectionCompatible": "ശേഖരം <strong>{vectorSize}</strong>-dimension വെക്റ്ററുകളുമായി പൊരുത്തപ്പെടുന്നു. കോൺഫിഗർ ചെയ്ത മോഡൽ ഒരേ അളവ് ഉൽപ്പാദിപ്പിക്കണം.",
+      "collectionVectorName": "വെക്ടറിൻ്റെ പേര്: {vectorName}.",
+      "collectionMissing": "ശേഖരം ഇതുവരെ നിലവിലില്ല. സാധൂകരിച്ച മോഡൽ ഉപയോഗിച്ച് ആദ്യ എഴുത്തിൽ ഇത് സൃഷ്ടിക്കപ്പെടും."
     },
     "rerank": {
       "enableLabel": "റീറാങ്ക് പ്രവർത്തനക്ഷമമാക്കുക",
@@ -6004,6 +6298,7 @@
     "securityDesc": "നിങ്ങളുടെ ഡാഷ്ബോർഡ് പരിരക്ഷിക്കാൻ ഒരു പാസ്വേഡ് സജ്ജമാക്കുക, അല്ലെങ്കിൽ ഇപ്പോൾ ഒഴിവാക്കുക.",
     "securityDescSkipWarning": "⚠️ പാസ്വേഡ് ഇല്ലെങ്കിൽ, സജ്ജീകരണത്തിനിടെ പ്രൊവൈഡർമാരെ ചേർക്കാൻ നിങ്ങൾക്ക് കഴിയില്ല. പാസ്വേഡ് സജ്ജമാക്കിയ ശേഷം ഡാഷ്ബോർഡിൽ നിന്ന് അവ ചേർക്കാം.",
     "passwordAlreadySet": "ഡാഷ്‌ബോർഡ് പാസ്‌വേഡ് ഇതിനകം സജ്ജമാക്കിയിട്ടുണ്ട്. പിന്നീട് ക്രമീകരണങ്ങളിൽ ഇത് മാറ്റാം.",
+    "passwordIsDefaultNotice": "ആർക്കും ഊഹിക്കാൻ കഴിയുന്ന, അറിയപ്പെടുന്ന സ്ഥിരസ്ഥിതി പാസ്വേഡ് (CHANGEME) ഉപയോഗിച്ചാണ് നിങ്ങൾ സൈൻ ഇൻ ചെയ്തിരിക്കുന്നത്. ഇപ്പോൾ നിങ്ങളുടേത് തിരഞ്ഞെടുക്കുക.",
     "providerDesc": "നിങ്ങളുടെ ആദ്യ AI പ്രൊവൈഡറെ ബന്ധിപ്പിക്കുക. പിന്നീട് കൂടുതൽ പ്രൊവൈഡർമാരെ ചേർക്കാം.",
     "providerRequiresPassword": "പ്രൊവൈഡർമാരെ ചേർക്കാൻ ആദ്യം ഒരു പാസ്വേഡ് സജ്ജമാക്കേണ്ടതുണ്ട്. ദയവായി സുരക്ഷാ ഘട്ടത്തിലേക്ക് തിരികെ പോയി ഒരു പാസ്വേഡ് സജ്ജമാക്കുക, അല്ലെങ്കിൽ പിന്നീട് ഡാഷ്ബോർഡിൽ നിന്ന് പ്രൊവൈഡർമാരെ ചേർക്കുക.",
     "apiKeyRequired": "API കീ (നിർബന്ധം)",
@@ -6396,6 +6691,10 @@
     "batchDeactivateSuccess": "{count} കണക്ഷൻ(കൾ) നിർജ്ജീവമാക്കി",
     "batchUpdatePartial": "{count} എണ്ണം പുതുക്കി, {skipped} എണ്ണം ഒഴിവാക്കി (ഇനി നിലവിലില്ല)",
     "batchUpdateNone": "കണക്ഷനുകളൊന്നും പുതുക്കിയില്ല (അവ ഇനി നിലവിലില്ലായിരിക്കാം)",
+    "connectionActivationBlocked": "സജീവമാക്കൽ തടഞ്ഞതിനാൽ കണക്ഷൻ പ്രവർത്തനരഹിതമായി തുടരുന്നു.",
+    "batchUpdateBlocked": "{count} അപ്ഡേറ്റ് ചെയ്തു, {blocked} തടഞ്ഞു, {missing} ഇനി നിലവിലില്ല.",
+    "batchUpdateInterrupted": "ബാച്ച് നിർത്തി: {count} അപ്ഡേറ്റ് ചെയ്തു, {blocked} തടഞ്ഞു, സ്ഥിരീകരിച്ച ബാച്ചുകളിൽ {missing} നിലവിലില്ല. {reason}",
+    "batchUpdateStatusUnconfirmed": "പുതുക്കൽ പരാജയപ്പെട്ടതിനാൽ കണക്ഷൻ നില സ്ഥിരീകരിച്ചിട്ടില്ല.",
     "batchRetestLimit": "ഒരേസമയം പരമാവധി {max} കണക്ഷനുകൾ വീണ്ടും പരിശോധിക്കുക",
     "noConnectionsToTest": "പരിശോധിക്കാൻ പൊരുത്തപ്പെടുന്ന കണക്ഷനുകളൊന്നുമില്ല",
     "batchDeleteConfirmTitle": "കണക്ഷനുകൾ ഇല്ലാതാക്കുക",
@@ -6441,6 +6740,8 @@
     "modelsNoLongerListed": "{count, plural, one {# മോഡൽ} other {# മോഡലുകൾ}} ഇനി ദാതാവിന്റെ പട്ടികയിൽ ഇല്ല",
     "noNewModelsToImport": "ഇറക്കുമതി ചെയ്യാൻ പുതിയ മോഡലുകളൊന്നുമില്ല — എല്ലാ മോഡലുകളും ഇതിനകം രജിസ്ട്രിയിലോ ഇഷ്ടാനുസൃത മോഡലുകളുടെ പട്ടികയിലോ ഉണ്ട്",
     "localCatalogFallbackStatus": "Couldn't reach the provider's model list — showing the built-in catalog",
+    "liveCatalogMissing": "തത്സമയ കാറ്റലോഗിൽ ഇല്ല",
+    "liveCatalogMissingHint": "ദാതാവിൻ്റെ തത്സമയ മോഡൽ ലിസ്റ്റിൽ ഇനി ഈ മോഡൽ ഉൾപ്പെടില്ല, അതിനാൽ ഇതിലേക്കുള്ള അഭ്യർത്ഥനകൾ നിരസിക്കപ്പെട്ടു.",
     "discoveryDegradedStatus": "മോഡൽ കണ്ടെത്തൽ പരാജയപ്പെട്ടു {time}",
     "skippingExistingModels": "നിലവിലുള്ള {count} മോഡലുകൾ ഒഴിവാക്കുന്നു",
     "autoSync": "യാന്ത്രിക സമന്വയം",
@@ -6642,6 +6943,8 @@
     "openRouterModelPlaceholder": "anthropic/claude-3-opus",
     "customModels": "ഇഷ്ടാനുസൃത മോഡലുകൾ",
     "customModelsHint": "ഡിഫോൾട്ട് പട്ടികയിൽ ഇല്ലാത്ത മോഡൽ ID-കൾ ചേർക്കുക. ഇവ റൂട്ടിംഗിനായി ലഭ്യമാകും.",
+    "discoveredModel": "കണ്ടെത്തി",
+    "discoveredModelHint": "ദാതാവിൻ്റെ മോഡൽ ലിസ്റ്റിൽ നിന്ന് ഇമ്പോർട്ടുചെയ്തത്, നിങ്ങൾ ടൈപ്പ് ചെയ്തതല്ല",
     "normalizeToolCallIdLabel": "ടൂൾ കോൾ ID-കൾ 9 പ്രതീകങ്ങളായി ഏകീകരിക്കുക (ഉദാ. Mistral)",
     "preserveDeveloperRoleLabel": "OpenAI Responses ഡെവലപ്പർ റോൾ നിലനിർത്തുക (സിസ്റ്റത്തിലേക്ക് മാപ്പ് ചെയ്യരുത്)",
     "compatAdjustmentsTitle": "അനുയോജ്യത",
@@ -6717,9 +7020,12 @@
     "paramFiltersResetSuccess": "പാരാമീറ്റർ ഫിൽട്ടർ കോൺഫിഗറേഷൻ ഡിഫോൾട്ടുകളിലേക്ക് പുനഃസജ്ജമാക്കി",
     "paramFiltersResetError": "പാരാമീറ്റർ ഫിൽട്ടർ കോൺഫിഗറേഷൻ പുനഃസജ്ജമാക്കാനായില്ല: {error}",
     "interceptionSectionTitle": "വെബ് ടൂൾ ഇന്റർസെപ്ഷൻ",
-    "interceptionSectionHint": "ദാതാവിനെ ഇവ നേറ്റീവായി പ്രവർത്തിപ്പിക്കാൻ അനുവദിക്കുന്നതിന് പകരം, ഈ ദാതാവിന്റെ നേറ്റീവ് web_search / web_fetch ടൂൾ കോളുകൾ OmniRoute-ന്റെ സ്വന്തം തിരയൽ, ഫെച്ച് എൻഡ്പോയിന്റുകളിലൂടെ റൂട്ട് ചെയ്യുക. ഡിഫോൾട്ടായി ഓഫാണ് — നിലവിലുള്ള പ്രവർത്തനരീതി മാറ്റമില്ലാതെ തുടരും.",
+    "interceptionSectionDefaultsHint": "ഈ ദാതാവിൻ്റെ നേറ്റീവ് web_search / web_fetch ടൂൾ കോളുകൾ OmniRoute യുടെ സ്വന്തം തിരയലിലൂടെ റൂട്ട് ചെയ്യുകയും ദാതാവിനെ നേറ്റീവ് ആയി പ്രവർത്തിപ്പിക്കാൻ അനുവദിക്കുന്നതിനുപകരം എൻഡ് പോയിൻ്റുകൾ ലഭ്യമാക്കുകയും ചെയ്യുക. ഓരോ സ്വിച്ചും ഇപ്പോൾ എന്താണ് ബാധകമെന്ന് കാണിക്കുന്നു: സംരക്ഷിച്ച ക്രമീകരണം, അല്ലെങ്കിൽ ഒന്നും സംരക്ഷിക്കപ്പെടാത്തപ്പോൾ ഈ ദാതാവിൻ്റെ ഡിഫോൾട്ട്.",
     "interceptSearchLabel": "web_search ഇന്റർസെപ്റ്റ് ചെയ്യുക",
     "interceptSearchHint": "നേറ്റീവ് web_search ടൂൾ കോളുകൾ OmniRoute-ന്റെ /v1/search-ലേക്ക് റീറൈറ്റ് ചെയ്യുക.",
+    "interceptSearchDefaultHint": "ഡിഫോൾട്ടായി ഓൺ: ഈ ദാതാവ് web_search തന്നെ പ്രവർത്തിപ്പിക്കുന്നില്ല, അതിനാൽ അതിൻ്റെ web_search ടൂൾ കോളുകൾ OmniRoute ൻ്റെ /v1/search-ലേക്ക് പോകും.",
+    "interceptSearchDefaultOffHint": "ഡിഫോൾട്ടായി ഓഫ്: ഈ ദാതാവ് web_search തന്നെ പ്രവർത്തിപ്പിക്കുന്നു.",
+    "interceptSearchDefaultClientHint": "ഡിഫോൾട്ടായി ക്ലയൻ്റിനെ ആശ്രയിച്ചിരിക്കുന്നു: ചില ക്ലയൻ്റുകൾക്ക് ദാതാവിൻ്റെ സ്വന്തം web_search ലഭിക്കും, മറ്റുള്ളവർക്ക് OmniRoute's /v1/search ലഭിക്കും. നിങ്ങൾ ഇത് ഓണാക്കുകയാണെങ്കിൽ, ക്ലൗഡ് കോഡ് പോലുള്ള സന്ദേശങ്ങൾ സ്ട്രീം ചെയ്യുന്ന ക്ലയൻ്റുകൾക്ക് ഈ ദാതാവിൻ്റെ വെബ് തിരയൽ നഷ്ടമാകും.",
     "interceptFetchLabel": "web_fetch ഇന്റർസെപ്റ്റ് ചെയ്യുക",
     "interceptFetchHint": "നേറ്റീവ് web_fetch ടൂൾ കോളുകൾ OmniRoute-ന്റെ /v1/web/fetch-ലേക്ക് റീറൈറ്റ് ചെയ്യുക.",
     "interceptionLoadError": "ഇന്റർസെപ്ഷൻ ക്രമീകരണങ്ങൾ ലോഡ് ചെയ്യാനായില്ല: {error}",
@@ -6791,6 +7097,7 @@
     "check": "പരിശോധിക്കുക",
     "valid": "സാധുവാണ്",
     "invalid": "അസാധുവാണ്",
+    "localOnly": "പ്രാദേശികം മാത്രം",
     "creating": "സൃഷ്ടിക്കുന്നു...",
     "validationChecksAnthropicCompatible": "API കീ പരിശോധിച്ചുറപ്പിച്ച് {provider}-നെ സാധൂകരിക്കുന്നു.",
     "validationChecksOpenAiCompatible": "നിങ്ങളുടെ അടിസ്ഥാന URL-ലെ /models വഴി {provider}-നെ സാധൂകരിക്കുന്നു.",
@@ -6826,6 +7133,43 @@
     "exportClaudeAuthFile": "പ്രാമാണീകരണം എക്സ്പോർട്ട് ചെയ്യുക",
     "importClaudeAuth": "പ്രാമാണീകരണം ഇംപോർട്ട് ചെയ്യുക",
     "importAgyAuth": "പ്രാമാണീകരണം ഇംപോർട്ട് ചെയ്യുക",
+    "importMistralVibeAuth": "ഇറക്കുമതി ഓത്ത്",
+    "mistralVibeSectionTitle": "Mistral വൈബ് ഗതാഗതവും പ്രവർത്തന സമയവും",
+    "mistralVibePlanBadge": "പ്ലാൻ: {planType}",
+    "mistralVibeTransportLabel": "ഗതാഗത മോഡ്",
+    "mistralVibeTransportAcp": "ACP ഹാർനെസ് (vibe-acp — ശുപാർശ ചെയ്യുന്നു)",
+    "mistralVibeTransportHttp": "നേരിട്ടുള്ള HTTP (api.mistral.ai)",
+    "mistralVibeTransportHintAcp": "Mistral യുടെ ഔദ്യോഗിക vibe-acp stdio ഹാർനെസ് പ്രവർത്തിപ്പിക്കുന്നതിനാൽ അഭ്യർത്ഥനകൾ നിങ്ങളുടെ Vibe സബ്സ്ക്രിപ്ഷൻ ബഡ്ജറ്റിന് എതിരായി കണക്കാക്കുന്നു.",
+    "mistralVibeTransportHintHttp": "api.mistral.ai ലേക്ക് നേരിട്ടുള്ള /v1/chat/completions അഭ്യർത്ഥനകൾ അയയ്ക്കുന്നു (വൈബ് ആട്രിബ്യൂഷൻ പ്രവർത്തനക്ഷമമാക്കിയിട്ടില്ലെങ്കിൽ api_budget-ന് എതിരായ ബില്ലുകൾ).",
+    "mistralVibeAcpTextOnlyNotice": "ഇമേജ് ഇൻപുട്ടും ടൂൾ കോളിംഗും ഡയറക്ട് HTTP യിൽ മാത്രമേ പ്രവർത്തിക്കൂ. ACP ഹാർനെസിന് ഒരു ടെക്സ്റ്റ് പ്രോംപ്റ്റ് ലഭിക്കുന്നു, അതിനാൽ OmniRoute അഭ്യർത്ഥനയിൽ നിന്ന് ചിത്രങ്ങളും ഉപകരണങ്ങളും ഉപേക്ഷിക്കുന്നു, അത് ചെയ്ത ലോഗ് ചെയ്യുന്നു, കൂടാതെ ഒരു കണക്ഷൻ ACP ഉപയോഗിക്കുമ്പോൾ ഈ ദാതാവിനുള്ള കഴിവുകൾ ലിസ്റ്റ് ചെയ്യുന്നില്ല.",
+    "mistralVibeRuntimeReady": "vibe-acp തയ്യാറാണ് ({command})",
+    "mistralVibeRuntimeMissing": "vibe-acp ബൈനറി PATH അല്ലെങ്കിൽ ഡിഫോൾട്ട് ഇൻസ്റ്റോൾ പാതകളിൽ കണ്ടെത്തിയില്ല. മിസ്ട്രൽ-വൈബ് ഇൻസ്റ്റാൾ ചെയ്യുക, അല്ലെങ്കിൽ മറ്റൊരു ലൊക്കേഷനായി സെർവറിൽ VIBE_ACP_BIN സജ്ജമാക്കുക.",
+    "mistralVibeAcpBinaryLabel": "ACP ബൈനറി ഓവർറൈഡ്",
+    "mistralVibeAcpBinaryPlaceholder": "vibe-acp (യാന്ത്രികമായി കണ്ടെത്തി)",
+    "mistralVibeHomeLabel": "VIBE_HOME അസാധുവാക്കുക",
+    "mistralVibeHomePlaceholder": "~/.vibe",
+    "mistralVibeCallSourceLabel": "സ്റ്റാമ്പ് മെറ്റാഡാറ്റ.call_source = vibe_code (opt-in)",
+    "mistralVibeCallSourceHint": "MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED രണ്ടും ഓണായിരിക്കുകയും whoami plan_type = ചാറ്റ് റിപ്പോർട്ടുചെയ്യുകയും ചെയ്യുമ്പോൾ മാത്രമേ HTTP മോഡിൽ ബാധകമാകൂ.",
+    "mistralVibeCallSourceFlagOffNotice": "ഈ OmniRoute സന്ദർഭത്തിൽ നിലവിൽ ഗ്ലോബൽ ഫീച്ചർ ഫ്ലാഗ് MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED പ്രവർത്തനരഹിതമാക്കിയിരിക്കുന്നു, അതിനാൽ HTTP call_source ടാഗിംഗ് ഓഫായി തുടരും.",
+    "mistralVibeImportTitle": "Mistral Vibe Auth ഇറക്കുമതി ചെയ്യുക",
+    "mistralVibeImportDescription": "<envPath>$VIBE_HOME/.env</envPath> ൽ നിന്ന് നിങ്ങളുടെ Mistral Vibe CLI കീ ഇമ്പോർട്ടുചെയ്യുക അല്ലെങ്കിൽ console.mistral.ai-ൽ നിന്ന് ഒരു Vibe API കീ ഒട്ടിക്കുക.",
+    "mistralVibeTabAutoDetect": "1-ലോക്കൽ CLI ക്ലിക്ക് ചെയ്യുക",
+    "mistralVibeTabUpload": "അപ്ലോഡ് .env",
+    "mistralVibeTabPaste": "കീ ഒട്ടിക്കുക / .env",
+    "mistralVibeLocalEnvFound": "{envPath} ൽ MISTRAL_API_KEY കണ്ടെത്തി.",
+    "mistralVibeLocalEnvMissing": "{envPath} ൽ MISTRAL_API_KEY ഒന്നും കണ്ടെത്തിയില്ല.",
+    "mistralVibeAutoImportButton": "പ്രാദേശിക CLI യിൽ നിന്ന് ഇറക്കുമതി ചെയ്യുക",
+    "mistralVibeAutoImportFailed": "Mistral Vibe ക്രെഡൻഷ്യലുകൾ സ്വയമേവ ഇറക്കുമതി ചെയ്യുന്നതിൽ പരാജയപ്പെട്ടു",
+    "mistralVibeAutoImportSuccess": "പ്രാദേശിക CLI ൽ നിന്ന് ഇറക്കുമതി ചെയ്ത Mistral Vibe ക്രെഡൻഷ്യലുകൾ",
+    "mistralVibeUploadLabel": ".env ഫയൽ അപ്ലോഡ് ചെയ്യുക",
+    "mistralVibePasteLabel": "MISTRAL_API_KEY അല്ലെങ്കിൽ .env ഉള്ളടക്കങ്ങൾ ഒട്ടിക്കുക",
+    "mistralVibePastePlaceholder": "MISTRAL_API_KEY=... അല്ലെങ്കിൽ റോ കീ",
+    "mistralVibeInvalidInput": "സാധുവായ ഒരു MISTRAL_API_KEY മൂല്യം കണ്ടെത്താൻ കഴിഞ്ഞില്ല.",
+    "mistralVibeValidKeyDetected": "സാധുവായ Mistral Vibe കീ കണ്ടെത്തി.",
+    "mistralVibeImportFailed": "Mistral Vibe കീ ഇറക്കുമതി ചെയ്യുന്നതിൽ പരാജയപ്പെട്ടു",
+    "mistralVibeImportSuccess": "Mistral Vibe കണക്ഷൻ വിജയകരമായി ഇറക്കുമതി ചെയ്തു",
+    "mistralVibeSaving": "സംരക്ഷിക്കുന്നു...",
+    "mistralVibeSaveConnection": "കണക്ഷൻ സംരക്ഷിക്കുക",
     "agyImportTitle": "Antigravity (Google Cloud Code) ബന്ധിപ്പിക്കുക",
     "agyImportTabLocal": "1-ലോക്കൽ CLI ക്ലിക്ക് ചെയ്യുക",
     "agyImportTabSingle": "ഫയൽ / ഒട്ടിക്കുക ടോക്കൺ",
@@ -7274,8 +7618,10 @@
     "snowflakeBaseUrlHint": "Snowflake അടിസ്ഥാന URL-നുള്ള സൂചന",
     "supportedEndpointAudio": "ഓഡിയോ",
     "supportedEndpointChat": "ചാറ്റ്",
+    "supportedEndpointDecisions": "തീരുമാനങ്ങൾ",
     "supportedEndpointEmbeddings": "എംബെഡ്ഡിംഗുകൾ",
     "supportedEndpointImages": "ചിത്രങ്ങൾ",
+    "supportedEndpointMusic": "സംഗീതം",
     "supportedEndpointsLabel": "പിന്തുണയുള്ള എൻഡ്പോയിന്റുകൾ",
     "endpointCapabilitiesEdit": "മോഡൽ എൻഡ്പോയിന്റുകൾ എഡിറ്റ് ചെയ്യുക",
     "endpointCapabilitiesReset": "കണ്ടെത്തിയ നിലയിലേക്ക് പുനഃസജ്ജമാക്കുക",
@@ -7297,7 +7643,7 @@
     "toggleOnShort": "ഓൺ",
     "tokenExpiredBadge": "ടോക്കൺ കാലഹരണപ്പെട്ട ബാഡ്ജ്",
     "tokenExpiredTitle": "ടോക്കൺ കാലഹരണപ്പെട്ട ശീർഷകം",
-    "tokenExpiresSoonTitle": "ടോക്കൺ ഉടൻ കാലഹരണപ്പെടും എന്ന ശീർഷകം",
+    "tokenExpiresInMinutesTitle": "{minutes, plural, one {# മിനിറ്റ്} other {# മിനിറ്റ്}} ൽ ടോക്കൺ കാലഹരണപ്പെടുന്നു.",
     "tokenShort": "ടോക്കൺ ചുരുക്കരൂപം",
     "totalKeysRotating": "{count, plural, one {1 കീ മാറിമാറി ഉപയോഗിക്കുന്നു} other {# കീകൾ മാറിമാറി ഉപയോഗിക്കുന്നു}}",
     "unhideModel": "മോഡൽ വീണ്ടും കാണിക്കുക",
@@ -7471,7 +7817,7 @@
     "onboardingProviderDescriptions": {
       "360ai": "ai.360.cn-ൽ API കീ നേടുക",
       "agentrouter": "https://agentrouter.org/register എന്നതിൽ സൈൻ അപ്പ് ചെയ്യുക. ദിവസേന $25 ചെക്ക്-ഇൻ ക്രെഡിറ്റ്; ഇൻവൈറ്റ് കോഡ് ഉപയോഗിച്ച് സൈൻ അപ്പ് ചെയ്യുന്നവർക്ക് $50 അധികം ലഭിക്കും (2026-11-28-ന് പരിശോധിച്ചത്).",
-      "unorouter": "https://unorouter.ai-ൽ ഒരു API കീ സൃഷ്ടിച്ച്, അത് Bearer ടോക്കണായി ഇവിടെ ഒട്ടിക്കുക.",
+      "unorouter": "https://unorouter.com, ൽ ഒരു API കീ സൃഷ്ടിക്കുക, തുടർന്ന് അത് ഇവിടെ ഒരു ബിയറർ ടോക്കണായി ഒട്ടിക്കുക.",
       "agnes": "apihub.agnes-ai.com-നായി നൽകിയ API കീ ഉപയോഗിക്കുക. ട്രയൽ വിലനിർണ്ണയം നിങ്ങളുടെ അക്കൗണ്ടിനെ ആശ്രയിച്ചിരിക്കുന്നു.",
       "agnes-cn": "api.agnes-ai.cn-നായി നൽകിയ API കീ ഉപയോഗിക്കുക. ട്രയൽ വിലനിർണ്ണയം നിങ്ങളുടെ അക്കൗണ്ടിനെ ആശ്രയിച്ചിരിക്കുന്നു.",
       "aimlapi": "സൗജന്യ ടയർ താൽക്കാലികമായി നിർത്തി (2026) — AI/ML API ഇപ്പോൾ ഉപയോഗത്തിനനുസരിച്ച് പണം നൽകുന്ന രീതിയിൽ മാത്രം ലഭ്യമാണ് (കുറഞ്ഞത് $20 ടോപ്പ്-അപ്പ്); ആവർത്തിച്ചുള്ള സൗജന്യ ക്രെഡിറ്റുകൾ ഇല്ല.",
@@ -7484,13 +7830,16 @@
       "ant-ling": "Ant Ling API കൺസോളിൽ (https://chat.ant-ling.com/open) രജിസ്റ്റർ ചെയ്ത് ഒരു API കീ സൃഷ്ടിക്കുക, തുടർന്ന് അത് ഇവിടെ ഒട്ടിക്കുക. OmniRoute ചാറ്റ് ട്രാഫിക് https://api.ant-ling.com/v1/chat/completions-ലേക്ക് റൂട്ട് ചെയ്യുന്നു; ഈ പ്രൊവൈഡർ OpenAI-അനുയോജ്യമാണ്, കൂടാതെ Anthropic-അനുയോജ്യമായ ഒരു ഇന്റർഫേസും ലഭ്യമാക്കുന്നു.",
       "api-airforce": "https://panel.api.airforce-ൽ നിന്ന് നിങ്ങളുടെ API കീ നേടുക — OpenAI-അനുയോജ്യ എൻഡ്പോയിന്റ്: https://api.airforce/v1",
       "arcee-ai": "arcee.ai-ൽ API കീ നേടുക",
+      "ashna": "https://app.ashna.ai ൽ ഒരു API കീ സൃഷ്ടിക്കുക (അക്കൗണ്ട് → API), തുടർന്ന് അത് ഇവിടെ ഒട്ടിക്കുക. OmniRoute റൂട്ടുകൾ https://api.ashna.ai/v1/api/chat/completions; ലേക്കുള്ള ചാറ്റ് ട്രാഫിക്കും ആതിഥേയൻ ആന്ത്രോപിക് സന്ദേശങ്ങളും OpenAI പ്രതികരണങ്ങളും സംസാരിക്കുന്നു, കൂടാതെ തത്സമയ / മോഡലുകളുടെ കാറ്റലോഗ് (~ 88 ids) അപ്സ്ട്രീമിൽ നിന്ന് കണ്ടെത്തി.",
+      "gapgpt": "https://gapgpt.app ൽ ഒരു API കീ വാങ്ങുക (പേർഷ്യൻ സ്റ്റോറിൻ്റെ മുൻഭാഗം; മിനിറ്റുകൾക്കുള്ളിൽ കീകൾ), തുടർന്ന് അത് ഇവിടെ ഒട്ടിക്കുക. OmniRoute റൂട്ടുകൾ https://api.gapgpt.app/v1/chat/completions; ലേക്കുള്ള ചാറ്റ് ട്രാഫിക്ക് അപ്സ്ട്രീമിൽ നിന്ന് ~ 129-id ലൈവ് കാറ്റലോഗ് കണ്ടെത്തി. നേരിട്ടുള്ള OpenAI/Anthropic ആക്സസ്സ് തടഞ്ഞിരിക്കുന്ന ഇറാനിൽ നിന്ന് ഉപയോഗിക്കാവുന്ന ഇറാനിയൻ ഹോസ്റ്റുചെയ്ത റിലേ —.",
+      "hooshyar": "ഇറാനിയൻ ഹോസ്റ്റുചെയ്ത OpenAI-അനുയോജ്യമായ ഗേറ്റ്വേ. കീകൾ നൽകുന്നത് സേവന ഓപ്പറേറ്ററാണ് (എഴുതുന്ന സമയത്ത് പൊതു സ്വയം സേവന സൈൻഅപ്പ് രേഖപ്പെടുത്തിയിട്ടില്ല) കൂടാതെ നൽകിയ ടോക്കണുകൾ കാലഹരണപ്പെടും, അതിനാൽ കോളുകൾ തിരികെ വരുമ്പോൾ 402 പുതുക്കുക. OmniRoute റൂട്ടുകൾ https://wqai.morvism.ir/v1/chat/completions; ലേക്ക് ചാറ്റ് ട്രാഫിക്കിലേക്ക് 10-id ലൈവ് കാറ്റലോഗ് അപ്സ്ട്രീമിൽ നിന്ന് കണ്ടെത്തി.",
       "azure-ai": "Foundry, ഡിപ്ലോയ്മെന്റ് പേരുകളെ മോഡലുകളായി ഉപയോഗിക്കുന്ന OpenAI v1 ഇന്റർഫേസ് ഉപയോഗിക്കുന്നു. OmniRoute റൂട്ട് റിസോഴ്സ് URL-കളെ v1 ചാറ്റ്, /models എൻഡ്പോയിന്റുകളിലേക്ക് ക്രമീകരിക്കുന്നു.",
       "azure-openai": "നിങ്ങളുടെ Azure OpenAI API കീ ഉപയോഗിക്കുക. അടിസ്ഥാന URL നിങ്ങളുടെ റിസോഴ്സ് എൻഡ്പോയിന്റായിരിക്കണം, ഉദാഹരണത്തിന് https://my-resource.openai.azure.com.",
       "bai": "b.ai OpenAI-അനുയോജ്യ LLM ഗേറ്റ്വേയ്ക്കുള്ള Bearer API കീ (TheB.AI-ൽ നിന്ന് വ്യത്യസ്തം). https://docs.b.ai-ൽ ഒരു കീ സൃഷ്ടിച്ച്, OpenAI-അനുയോജ്യ അടിസ്ഥാന URL ആയി https://api.b.ai/v1 ഉപയോഗിക്കുക.",
       "baichuan": "platform.baichuan-ai.com-ൽ API കീ നേടുക",
       "baidu": "Baidu Cloud കൺസോളിൽ ഒരു Qianfan API കീ സൃഷ്ടിക്കുക.",
       "qianfan": "Baidu AI Cloud-ൽ നിന്നുള്ള Qianfan API കീ ഉപയോഗിക്കുക. ഡിഫോൾട്ട് എൻഡ്പോയിന്റ് OpenAI-അനുയോജ്യമായ v2 ആണ്.",
-      "baseten": "GPU ഇൻഫറൻസിനായി $30 സൗജന്യ ട്രയൽ ക്രെഡിറ്റുകൾ",
+      "baseten": "വിന്യാസങ്ങൾ പരീക്ഷിക്കുന്നതിന് പുതിയ അക്കൗണ്ടുകൾക്ക് ട്രയൽ ക്രെഡിറ്റുകൾ ലഭിക്കും. തുക പ്രസിദ്ധീകരിച്ചിട്ടില്ല.",
       "bazaarlink": "https://bazaarlink.ai-ൽ ഒരു സൗജന്യ API കീ സൃഷ്ടിക്കുക — 'auto:free' മോഡൽ ചെലവില്ലാത്ത ഇൻഫറൻസിലേക്ക് റൂട്ട് ചെയ്യുന്നു. എല്ലാ മോഡലുകളും provider/model-name ഫോർമാറ്റ് ഉപയോഗിക്കുന്നു, ഉദാ. xiaomi/mimo-v2.5-pro.",
       "black-forest-labs": "API കീ ഉപയോഗിച്ച് Black Forest Labs കണക്റ്റ് ചെയ്യുക.",
       "blackbox": "Blackbox Enterprise-ന് ഒരു ഓർഗനൈസേഷൻ API കീയും പങ്കിട്ട ക്രെഡിറ്റുകളും ആവശ്യമാണ്.",
@@ -7520,7 +7869,7 @@
       "empower": "Empower, https://app.empower.dev/api/v1-ൽ OpenAI-അനുയോജ്യ ചാറ്റ് ലഭ്യമാക്കുന്നു; empower-functions-ൽ ടൂൾ-കോളിംഗ് പിന്തുണയും ലഭ്യമാണ്.",
       "factory": "https://app.factory.ai/settings/api-keys-ൽ നിന്ന് നിങ്ങളുടെ Factory API കീ നേടി, അത് Bearer ടോക്കണായി പേസ്റ്റ് ചെയ്യുക. OpenAI-അനുയോജ്യ എൻഡ്പോയിന്റ്: https://api.factory.ai/v1.",
       "fal-ai": "API കീ ഉപയോഗിച്ച് Fal.ai കണക്റ്റ് ചെയ്യുക.",
-      "featherless-ai": "സൗജന്യ ടയർ ലഭ്യമാണ് — ക്രെഡിറ്റ് കാർഡ് ആവശ്യമില്ല",
+      "featherless-ai": "API ഉപയോഗം പ്രീപെയ്ഡ് ആണ്, ടോപ്പ്-അപ്പുകൾ $5 മുതൽ ആരംഭിക്കുന്നു.",
       "fenayai": "FenayAI OpenAI-അനുയോജ്യ ഗേറ്റ്വേയ്ക്കുള്ള Bearer API കീ.",
       "firecrawl": "API കീ ഉപയോഗിച്ച് Firecrawl കണക്റ്റ് ചെയ്യുക.",
       "fireworks": "സെർവർലെസ് ഇൻഫറൻസിനായി ഒരു പേയ്മെന്റ് രീതിയും പ്രീപെയ്ഡ് ക്രെഡിറ്റുകളും ചേർക്കുക.",
@@ -7548,7 +7897,7 @@
       "iflytek": "console.xfyun.cn-ലെ HTTP സർവീസ് ക്രെഡൻഷ്യലുകളിൽ നിന്നുള്ള APIPassword ഉപയോഗിക്കുക.",
       "inception": "https://api.inceptionlabs.ai/v1 എന്ന വിലാസത്തിൽ Inception Labs OpenAI-അനുയോജ്യമാണ്. കാറ്റലോഗിലെ ആദ്യത്തെ ഡിഫ്യൂഷൻ LLM (dLLM) ആണ് mercury-2 — ടൂൾ കോളിങ്, json_mode, ഘടനാപരമായ ഔട്ട്പുട്ടുകൾ എന്നിവയ്ക്കൊപ്പം സമാനമായ ഓട്ടോറിഗ്രസീവ് മോഡലുകളേക്കാൾ 5-10x വേഗത്തിലുള്ള ജനറേഷൻ.",
       "inference-net": "ഫണ്ട് ചേർത്ത ഗേറ്റ്വേ ബാലൻസിനൊപ്പം ഒരു Inference.net API കീ ഉപയോഗിക്കുക.",
-      "internlm": "പ്രതിമാസ സൗജന്യ ക്വാട്ട ~1M ഇൻപുട്ട് / 3M ഔട്ട്പുട്ട് ടോക്കണുകൾ (~10 RPM)",
+      "internlm": "ലെഗസി InternLM API Intern-S2 ലേക്ക് റൂട്ട് ചെയ്യുകയും 2027-01-26-ന് വിരമിക്കുകയും ചെയ്യുന്നു.",
       "jina-ai": "api.jina.ai-യ്ക്കുള്ള Bearer API കീ (എംബെഡ്ഡിങ്ങുകൾ, റീറാങ്ക്, ക്ലാസിഫൈ, സെഗ്മെന്റ്, സെർച്ച്). ഇത് Reader / r.jina.ai കാർഡ് അല്ല. Dashboard കീകൾക്ക് JINA_AI_API_KEY-നെക്കാൾ മുൻഗണനയുണ്ട്.",
       "jina-reader": "r.jina.ai-യിലെ URL-ടു-മാർക്ക്ഡൗൺ സേവനത്തിനായി മാത്രം ഉപയോഗിക്കുന്ന Bearer API കീ. ഇത് /v1/embeddings അല്ലെങ്കിൽ /v1/rerank നൽകുന്നില്ല. Foundation API-യിലെ അതേ Jina ടോക്കൺ പ്രവർത്തിക്കും.",
       "kenari": "Kenari https://kenari.id/v1/chat/completions എന്ന വിലാസത്തിൽ OpenAI-അനുയോജ്യമായ ചാറ്റ് കംപ്ലീഷൻസ് എൻഡ്പോയിന്റും Claude, GPT, DeepSeek, GLM, Kimi എന്നിവയും അതിലേറെയും ഉൾക്കൊള്ളുന്ന തത്സമയ /v1/models കാറ്റലോഗും ലഭ്യമാക്കുന്നു. OmniRoute OpenAI പ്രോട്ടോക്കോൾ ഉപയോഗിക്കുകയും പാസ്ത്രൂ വഴി മോഡലുകൾ ലിസ്റ്റ് ചെയ്യുകയും ചെയ്യുന്നു.",
@@ -7563,7 +7912,7 @@
       "llamagate": "ഒരു API കീ ഉപയോഗിച്ച് LlamaGate കണക്റ്റ് ചെയ്യുക.",
       "llm7": "https://api.llm7.io/v1 എന്നതിൽ OpenAI-അനുയോജ്യമായ എൻഡ്പോയിന്റ് ലഭ്യമാണ്. token.llm7.io എന്നതിൽ ഒരു API കീ നേടുക; ഔദ്യോഗിക സൗജന്യ ക്വോട്ട പ്രസിദ്ധീകരിച്ചിട്ടില്ല (2026-11-23-ന് പരിശോധിച്ചത്).",
       "longcat": "LongCat കൺസോളിൽ നിന്ന് ഒരു API കീ നേടി ഇൻഫറൻസിനായി അക്കൗണ്ടിൽ പണം ചേർക്കുക.",
-      "maritalk": "ഒരു API കീ ഉപയോഗിച്ച് Maritalk കണക്റ്റ് ചെയ്യുക.",
+      "maritalk": "ഒരു Maritaca API കീ ബന്ധിപ്പിക്കുക. അഭ്യർത്ഥനകൾ നടത്തുന്നതിന് മുമ്പ് നിലവിലെ മോഡൽ വിലകൾ പരിശോധിക്കുക.",
       "meta-llama": "ഒരു API കീ ഉപയോഗിച്ച് Meta Llama API കണക്റ്റ് ചെയ്യുക.",
       "minimax-cn": "ഒരു API കീ ഉപയോഗിച്ച് Minimax (China) കണക്റ്റ് ചെയ്യുക.",
       "minimax": "ഒരു API കീ ഉപയോഗിച്ച് Minimax Coding കണക്റ്റ് ചെയ്യുക.",
@@ -7578,7 +7927,7 @@
       "nebius": "ഓൺബോർഡിംഗിന് ബില്ലിംഗിനായി ഒരു ബാങ്ക് കാർഡ് ആവശ്യമാണ്; സൗജന്യ ക്രെഡിറ്റുകൾ പ്രമോ കോഡുകൾ വഴിയാണ് ലഭിക്കുന്നത് (2026-11-23-ന് പരിശോധിച്ചത്).",
       "nlpcloud": "നിലവിലുള്ള അക്കൗണ്ടുകൾക്ക് പരിമിതമായ Free പ്ലാൻ ഉപയോഗിക്കാം. പുതിയ അക്കൗണ്ടുകൾ വെയിറ്റ്ലിസ്റ്റിലാണ്. NLP Cloud ചാറ്റ്ബോട്ട് API-ക്കായുള്ള അഭ്യർത്ഥനകൾ OmniRoute പരിവർത്തനം ചെയ്യുന്നു.",
       "nomic": "atlas.nomic.ai-ൽ API കീ നേടുക",
-      "nous-research": "Nous, വലിയൊരു റിമോട്ട് /models കാറ്റലോഗോടുകൂടിയ OpenAI-അനുയോജ്യമായ /v1 ഇന്റർഫേസ് ലഭ്യമാക്കുന്നു. പ്രോഗ്രാമാറ്റിക് ഇൻഫറൻസിനായി /chat/completions എൻഡ്പോയിന്റിന് സാധുവായ API കീ ആവശ്യമാണ്.",
+      "nous-research": "OpenAI-അനുയോജ്യമായ അഭ്യർത്ഥനകൾക്കായി ഒരു Nous Portal API കീ ഉപയോഗിക്കുക. API കീകൾ ഹെർമിസ് പ്ലാനിൽ നിന്ന് വേറിട്ട് പണമടയ്ക്കുന്ന ക്രെഡിറ്റുകൾ ഉപയോഗിക്കുന്നു.",
       "novita": "ഒരു API കീ സൃഷ്ടിച്ച് നിങ്ങളുടെ ബാലൻസ് പരിശോധിക്കുക. വിജയകരമായ റഫറലുകൾക്ക് $10 API ക്രെഡിറ്റ് ലഭിക്കും.",
       "nscale": "ക്രെഡിറ്റുകൾ വാങ്ങി Nscale കൺസോളിൽ ഒരു API കീ സൃഷ്ടിക്കുക.",
       "nube": "ഒരു API കീ ഉപയോഗിച്ച് Nube.sh കണക്റ്റ് ചെയ്യുക.",
@@ -7611,7 +7960,7 @@
       "sarvam": "Sarvam AI, /v1-ൽ OpenAI-അനുയോജ്യമാണ്. OmniRoute, /v1/models പരിശോധിക്കുകയും ചാറ്റ് ട്രാഫിക് /v1/chat/completions-ലേക്ക് റൂട്ട് ചെയ്യുകയും ചെയ്യുന്നു. മോഡലുകൾ ഇൻഡിക് ഭാഷകൾക്കായി ട്യൂൺ ചെയ്തവയാണ്.",
       "scaleway": "പങ്കിട്ട 1 ദശലക്ഷം ടോക്കൺ Serverless അലവൻസ് ഉപയോഗിക്കുന്നതിന് മുമ്പ് ഒരു പേയ്മെന്റ് രീതി ചേർക്കുക.",
       "sensenova": "platform.sensenova.cn-ൽ API കീ നേടുക",
-      "siliconflow": "ഐഡന്റിറ്റി സ്ഥിരീകരണത്തിന് ശേഷം $1 സൗജന്യ ക്രെഡിറ്റുകളും സ്ഥിരമായി സൗജന്യമായ മോഡലുകളും",
+      "siliconflow": "അന്താരാഷ്ട്ര സൈറ്റ് ഒറ്റത്തവണ $1 പ്രാരംഭ ക്രെഡിറ്റ് വാഗ്ദാനം ചെയ്യുന്നു. ¥0 വിലയുള്ള മോഡലുകൾ siliconflow.cn-ൽ ഉള്ളതിനാൽ ചൈനീസ് ഐഡൻ്റിറ്റി പരിശോധന ആവശ്യമാണ്.",
       "snowflake": "ഒരു API കീ ഉപയോഗിച്ച് Snowflake Cortex കണക്റ്റ് ചെയ്യുക.",
       "sparkdesk": "console.xfyun.cn-ലെ HTTP സേവന ക്രെഡൻഷ്യലുകളിൽ നിന്നുള്ള APIPassword ഉപയോഗിക്കുക. പുതിയ അക്കൗണ്ടുകൾക്ക് ഫോൺ സ്ഥിരീകരണം ആവശ്യമാണ്.",
       "stability-ai": "ഒരു API കീ ഉപയോഗിച്ച് Stability AI കണക്റ്റ് ചെയ്യുക.",
@@ -7622,9 +7971,9 @@
       "thebai": "TheB.AI-യുടെ OpenAI-അനുയോജ്യ ഗേറ്റ്വേക്കുള്ള Bearer API കീ.",
       "tinyfish": "agent.tinyfish.ai/api-keys-ൽ നിന്നുള്ള X-API-Key",
       "together": "ഒരു API കീ ഉപയോഗിച്ച് Together AI കണക്റ്റ് ചെയ്യുക.",
-      "tokenrouter": "TokenRouter, https://api.tokenrouter.com/v1/chat/completions-ൽ OpenAI-അനുയോജ്യമായ ചാറ്റ് കംപ്ലീഷൻസ് എൻഡ്പോയിന്റും പ്രവർത്തനക്ഷമമായ /v1/models കാറ്റലോഗും ലഭ്യമാക്കുന്നു. OmniRoute, OpenAI പ്രോട്ടോക്കോൾ ഉപയോഗിക്കുന്നു.",
+      "tokenrouter": "https://api.tokenrouter.com/v1. ൽ ഒരു TokenRouter API കീ ഉപയോഗിക്കുക, അഭ്യർത്ഥനകൾ അയയ്ക്കുന്നതിന് മുമ്പ് വാലറ്റ് ബാലൻസും ലൈവ് മോഡൽ വിലയും പരിശോധിക്കുക.",
       "topaz": "ഒരു API കീ ഉപയോഗിച്ച് Topaz കണക്റ്റ് ചെയ്യുക.",
-      "typhoon": "Typhoon, /v1-ൽ OpenAI-അനുയോജ്യമാണ്. SCB 10X (Thailand) നിർമ്മിച്ചത്; typhoon-v2.5-30b-a3b-instruct തായ് ഭാഷയ്ക്ക് മുൻഗണന നൽകുന്ന ഒരു ബഹുഭാഷാ മോഡലാണ്.",
+      "typhoon": "ഒരു സൗജന്യ ടൈഫൂൺ API കീ സൃഷ്ടിച്ച് typhoon-v2.5-30b-a3b-instruct ഉപയോഗിക്കുക. ടൈഫൂൺ അതിൻ്റെ മോഡലുകൾ മെച്ചപ്പെടുത്താൻ API ഇൻപുട്ടുകൾ ഉപയോഗിക്കുന്നു.",
       "udio": "udio.com-ൽ നിന്നുള്ള സെഷൻ കുക്കി ഒട്ടിക്കുക (Supabase ഓത്ത്)",
       "uncloseai": "ഓതന്റിക്കേഷൻ ആവശ്യമില്ല. തിരിച്ചറിയലിനുള്ള കീയായി ശൂന്യമല്ലാത്ത ഏത് സ്ട്രിംഗും API സ്വീകരിക്കും.",
       "upstage": "ഒരു API കീ ഉപയോഗിച്ച് Upstage കണക്റ്റ് ചെയ്യുക.",
@@ -7636,13 +7985,13 @@
       "volcengine": "ഒരു API കീ ഉപയോഗിച്ച് Volcengine കണക്റ്റ് ചെയ്യുക.",
       "voyage-ai": "Voyage AI എംബെഡ്ഡിങ്, റീറാങ്ക് API-കൾക്കുള്ള Bearer API കീ.",
       "wafer": "https://wafer.ai-ൽ നിന്നുള്ള API കീ",
-      "wandb": "ഒരു API കീ ഉപയോഗിച്ച് Weights & Biases Inference കണക്റ്റ് ചെയ്യുക.",
+      "wandb": "ഒരു CoreWeave ഫോർജ് API കീ ഉപയോഗിക്കുക. നിലവിലെ കാറ്റലോഗ് ലോഡുചെയ്യുന്നതിന് അപ്സ്ട്രീം മോഡലുകൾ സ്വയമേവ ലഭ്യമാക്കുക.",
       "writer": "Writer Palmyra, https://api.writer.com/v1-ൽ OpenAI-അനുയോജ്യമാണ്. palmyra-x5, 1M-ടോക്കൺ കോൺടെക്സ്റ്റ് വിൻഡോ നൽകുന്നു.",
       "x5lab": "X5Lab, https://api.x5lab.dev/v1/chat/completions-ൽ OpenAI-അനുയോജ്യമായ ചാറ്റ് കംപ്ലീഷൻസ് എൻഡ്പോയിന്റും തത്സമയ /v1/models കാറ്റലോഗും ലഭ്യമാക്കുന്നു. OmniRoute, OpenAI പ്രോട്ടോക്കോൾ ഉപയോഗിക്കുകയും പാസ്ത്രൂ വഴി മോഡലുകൾ ലിസ്റ്റ് ചെയ്യുകയും ചെയ്യുന്നു.",
       "xai": "ഒരു API കീ ഉപയോഗിച്ച് xAI (Grok) കണക്റ്റ് ചെയ്യുക.",
       "xiaomi-mimo": "ഒരു API കീ ഉപയോഗിച്ച് Xiaomi MiMo കണക്റ്റ് ചെയ്യുക.",
       "yi": "platform.lingyiwanwu.com-ൽ നിന്ന് API കീ നേടുക",
-      "zai": "https://open.bigmodel.cn/usercenter/apikeys-ൽ നിന്നുള്ള API കീ",
+      "zai": "GLM 4.7 Flash, GLM 4.5 Flash, GLM 4.6V ഫ്ലാഷ് എന്നിവ സാധാരണ API ഉപയോഗിക്കുന്നു. https://z.ai/manage-apikey/apikey-list. ൽ ഒരു സാധാരണ API കീ സൃഷ്ടിക്കുക",
       "zenmux": "ZenMux /api/v1/chat/completions-ൽ OpenAI-അനുയോജ്യമായ ചാറ്റ് കംപ്ലീഷൻസ് എൻഡ്പോയിന്റും Anthropic Messages (/api/anthropic/v1/messages), Google Gemini (/api/vertex-ai) പ്രോട്ടോക്കോൾ ഇന്റർഫേസുകളും ലഭ്യമാക്കുന്നു. OmniRoute OpenAI പ്രോട്ടോക്കോൾ ഉപയോഗിക്കുന്നു.",
       "galadriel": "ഒരു API കീ ഉപയോഗിച്ച് Galadriel കണക്റ്റ് ചെയ്യുക.",
       "predibase": "ഉൽപ്പന്നം നിർത്തലാക്കി; predibase.com ഇപ്പോൾ മറ്റൊരു ഉൽപ്പന്നത്തിലേക്ക് റീഡയറക്ട് ചെയ്യുന്നു (2026-11-23-ന് പരിശോധിച്ചത്).",
@@ -7657,8 +8006,8 @@
       "mixedbread": "Mixedbread API ഉപയോഗിച്ച് എംബെഡ്ഡിങ്ങുകൾ സൃഷ്ടിക്കുക.",
       "segmind": "Segmind-ന്റെ ഹോസ്റ്റ് ചെയ്ത മോഡലുകൾ ഉപയോഗിച്ച് ചിത്രങ്ങളും വീഡിയോകളും സൃഷ്ടിക്കുക.",
       "amazon-q": "Kiro ഉപയോഗിക്കുന്ന അതേ AWS Builder ID അല്ലെങ്കിൽ ഇമ്പോർട്ട് ചെയ്ത refresh-token പ്രവാഹം ഉപയോഗിക്കുന്നു, എന്നാൽ Amazon Q കണക്ഷനുകൾ വേർതിരിച്ച് നിലനിർത്തുന്നു.",
-      "antigravity": "നിലവിലുള്ള OAuth പ്രവാഹം ഉപയോഗിച്ച് Antigravity കണക്റ്റ് ചെയ്യുക.",
-      "agy": "നിങ്ങളുടെ Antigravity CLI ലോഗിൻ ഇംപോർട്ട് ചെയ്യുക, കണ്ടെത്തിയ ലോക്കൽ ലോഗിൻ ഉപയോഗിക്കുക, അല്ലെങ്കിൽ Google ഉപയോഗിച്ച് സൈൻ ഇൻ ചെയ്യുക. കണക്റ്റ് ചെയ്യുന്നതിന് മുമ്പ് Antigravity നിബന്ധനകൾ പരിശോധിക്കുക.",
+      "antigravity": "നിലവിലുള്ള OAuth ഫ്ലോയുമായി ആൻ്റിഗ്രാവിറ്റി ബന്ധിപ്പിക്കുക. അക്കൗണ്ട് അപകടസാധ്യത: Google ഒരു ആൻ്റിഗ്രാവിറ്റി സൈൻ-ഇന്നിൻ്റെ മൂന്നാം കക്ഷി ഉപയോഗം ആ അക്കൗണ്ട് താൽക്കാലികമായി നിർത്തുന്നതിനുള്ള കാരണമായി കണക്കാക്കാം, കൂടാതെ OmniRoute അതിൻ്റെ ക്വാട്ട അതേ സൈൻ-ഇൻ ഉപയോഗിച്ച് വായിക്കുകയും ചെയ്യുന്നു.",
+      "agy": "നിങ്ങളുടെ ആൻ്റിഗ്രാവിറ്റി CLI ലോഗിൻ ഇറക്കുമതി ചെയ്യുക, കണ്ടെത്തിയ ഒരു ലോക്കൽ ലോഗിൻ ഉപയോഗിക്കുക അല്ലെങ്കിൽ Google ഉപയോഗിച്ച് സൈൻ ഇൻ ചെയ്യുക. ബന്ധിപ്പിക്കുന്നതിന് മുമ്പ് ആൻ്റിഗ്രാവിറ്റി നിബന്ധനകൾ അവലോകനം ചെയ്യുക. അക്കൗണ്ട് അപകടസാധ്യത: Google ഒരു ആൻ്റിഗ്രാവിറ്റി സൈൻ-ഇന്നിൻ്റെ മൂന്നാം കക്ഷി ഉപയോഗം ആ അക്കൗണ്ട് താൽക്കാലികമായി നിർത്തുന്നതിനുള്ള കാരണമായി കണക്കാക്കാം, കൂടാതെ OmniRoute അതിൻ്റെ ക്വാട്ട അതേ സൈൻ-ഇൻ ഉപയോഗിച്ച് വായിക്കുകയും ചെയ്യുന്നു.",
       "claude": "നിലവിലുള്ള OAuth പ്രവാഹം ഉപയോഗിച്ച് Claude Code കണക്റ്റ് ചെയ്യുക.",
       "cline": "നിലവിലുള്ള OAuth പ്രവാഹം ഉപയോഗിച്ച് Cline കണക്റ്റ് ചെയ്യുക.",
       "cursor": "നിലവിലുള്ള OAuth പ്രവാഹം ഉപയോഗിച്ച് Cursor IDE കണക്റ്റ് ചെയ്യുക.",
@@ -7671,6 +8020,7 @@
       "codex": "നിലവിലുള്ള OAuth പ്രവാഹം ഉപയോഗിച്ച് OpenAI Codex കണക്റ്റ് ചെയ്യുക.",
       "qwen": "നിലവിലുള്ള OAuth പ്രവാഹം ഉപയോഗിച്ച് Qwen Code കണക്റ്റ് ചെയ്യുക.",
       "github-models": "github.com/settings/tokens-ൽ 'models: read' സ്കോപ്പുള്ള ഒരു GitHub PAT സൃഷ്ടിക്കുക",
+      "mistral-vibe": "ബ്രൗസർ PKCE സൈൻ-ഇൻ വഴി Mistral Vibe CLI കണക്റ്റുചെയ്യുക, നിങ്ങളുടെ പ്രാദേശിക ~/ ഇറക്കുമതി ചെയ്യുക.vibe/.env കീ, അല്ലെങ്കിൽ ഒരു Vibe API കീ ഒട്ടിക്കുക.",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} പ്രൊവൈഡർ-നേറ്റീവ് മോഡൽ ID-കൾ സ്വീകരിക്കുന്നു. /models-ൽ നിന്ന് ഇമ്പോർട്ട് ചെയ്യുക അല്ലെങ്കിൽ റൂട്ടിംഗിനായി ഇഷ്ടാനുസൃത ID-കൾ ചേർക്കുക.",
@@ -7921,7 +8271,21 @@
     "customJsonFieldInvalidJson": "{name} ഫീൽഡിൽ സാധുവായ JSON ഉണ്ടായിരിക്കണം.",
     "customJsonTemplateInvalidJson": "അഭ്യർത്ഥന ടെംപ്ലേറ്റ് സാധുവായ JSON ആയിരിക്കണം.",
     "customJsonConfigInvalid": "അസാധുവായ ഇഷ്‌ടാനുസൃത JSON കോൺഫിഗറേഷൻ: {detail}",
-    "customJsonFieldsModeUnavailable": "ഈ ടെംപ്ലേറ്റ് ഡിഫോൾട്ട് model, messages ഫീൽഡുകൾ അയയ്ക്കുന്നില്ല; ഇത് പൂർണ്ണ JSON ആയി എഡിറ്റ് ചെയ്യുന്നത് തുടരുക."
+    "customJsonFieldsModeUnavailable": "ഈ ടെംപ്ലേറ്റ് ഡിഫോൾട്ട് model, messages ഫീൽഡുകൾ അയയ്ക്കുന്നില്ല; ഇത് പൂർണ്ണ JSON ആയി എഡിറ്റ് ചെയ്യുന്നത് തുടരുക.",
+    "rosebudPanel": {
+      "title": "റോസ്ബഡ് സബ്സ്ക്രിപ്ഷൻ",
+      "description": "ഓരോ അക്കൗണ്ടിനും ഒരിക്കൽ അംഗീകാരം നൽകുക. ചിത്രങ്ങളോ ശബ്ദമോ വീഡിയോയോ സൃഷ്ടിക്കുന്നത് ആ അക്കൗണ്ടിൻ്റെ നിലവിലുള്ള Rosebud ക്രെഡിറ്റുകൾ ചെലവഴിക്കുന്നു.",
+      "connect": "Rosebud അക്കൗണ്ട് ബന്ധിപ്പിക്കുക",
+      "approve": "റോസ്ബഡിൽ അംഗീകരിക്കുക",
+      "checkAccount": "അംഗീകാരവും ക്രെഡിറ്റുകളും പരിശോധിക്കുക",
+      "reauthorize": "വീണ്ടും അധികാരപ്പെടുത്തുക",
+      "refreshModels": "മോഡലുകൾ പുതുക്കുക",
+      "defaultAccountName": "റോസ്ബഡ് അക്കൗണ്ട്",
+      "balanceUnavailable": "ലഭ്യമല്ല",
+      "accountStatus": "{status}: {account} — {balance} ക്രെഡിറ്റുകൾ",
+      "modelsDiscovered": "{count} മോഡലുകൾ കണ്ടെത്തി. വിലകൾ Rosebud ക്രെഡിറ്റിലാണ്.",
+      "requestFailed": "ഈ അഭ്യർത്ഥന പൂർത്തിയാക്കാനായില്ല. Rosebud അംഗീകാരം OmniRoute സെർവറിൽ പ്രവർത്തിക്കുന്നു, കൂടാതെ ലോക്കൽ അല്ലെങ്കിൽ LAN ആക്സസ് ആവശ്യമാണ്."
+    }
   },
   "settings": {
     "proxyTraffic": {
@@ -8090,6 +8454,8 @@
     "modelsDevEnabled": "models.dev സമന്വയം പ്രവർത്തനക്ഷമമാക്കുക",
     "modelsDevEnabledDesc": "ഓപ്പൺ സോഴ്സ് models.dev ഡാറ്റാബേസിൽനിന്ന് മോഡൽ വിലനിർണ്ണയം, കഴിവുകൾ, സവിശേഷതകൾ എന്നിവ ലഭ്യമാക്കുക",
     "modelsDevInterval": "സമന്വയ ഇടവേള",
+    "modelsDevSyncResult": "സമന്വയിപ്പിച്ച {models, number} വിലനിർണ്ണയ എൻട്രികൾ, {capabilities, number} കഴിവുകൾ",
+    "modelsDevNetworkError": "നെറ്റ്വർക്ക് പിശക്",
     "syncNow": "ഇപ്പോൾ സമന്വയിപ്പിക്കുക",
     "syncing": "സമന്വയിപ്പിക്കുന്നു...",
     "lastSync": "അവസാന സമന്വയം",
@@ -8435,13 +8801,14 @@
     "proxyDocumentationBulkDesc": "പൈപ്പ് ഉപയോഗിച്ച് വേർതിരിച്ച ഫീൽഡുകൾ:",
     "proxyDocumentationSocks5DescBefore": "SOCKS5 പ്രോക്സികൾ ഡിഫോൾട്ടായി പ്രവർത്തനരഹിതമാണ്. സജ്ജമാക്കുക",
     "proxyDocumentationFreePoolDesc": "Free Pool ടാബ് 1proxy, Proxifly, IPLocate എന്നിവയിൽ നിന്നുള്ള പ്രോക്സികൾ സമാഹരിക്കുന്നു. ഒരു പ്രോക്സി പരിശോധിച്ച് നിങ്ങളുടെ രജിസ്ട്രിയിലേക്ക് ചേർക്കാൻ ⊕ ഉപയോഗിക്കുക. കണക്റ്റിവിറ്റി പരിശോധന വിജയിക്കുന്ന പ്രോക്സികൾ മാത്രമേ ചേർക്കുകയുള്ളൂ.",
-    "proxyDocumentationVercelRelayDescBefore": "Vercel Relay ഒരു ഔട്ട്ബൗണ്ട് എഡ്ജ് റിലേയാണ് — ഇൻബൗണ്ട് ടണൽ അല്ല. ഒന്ന് ഡിപ്ലോയ് ചെയ്യുന്നത് Vercel-ന്റെ ഡൈനാമിക് IP-കൾ വഴി LLM API കോളുകൾ അയയ്ക്കുകയും ഡാറ്റാസെന്റർ ജിയോ-ബ്ലോക്കുകളും നിരക്ക് പരിധികളും മറികടക്കുകയും ചെയ്യുന്നു. സൃഷ്ടിച്ച രഹസ്യ ഹെഡർ ഉപയോഗിച്ചാണ് റിലേ സംരക്ഷിച്ചിരിക്കുന്നത്",
+    "proxyDocumentationVercelRelayDescBefore": "Vercel റിലേ ഒരു Node.js ഫംഗ്ഷനിലൂടെ മോഡൽ അഭ്യർത്ഥനകൾ കൈമാറുന്നു. OmniRoute ജനറേറ്റഡ് ഹെഡർ ഉപയോഗിച്ച് റിലേയെ സംരക്ഷിക്കുന്നു",
     "proxyDocumentationVercelRelayDescAfter": "നിങ്ങളുടെ Vercel ടോക്കൺ ഡിപ്ലോയ് ചെയ്യുമ്പോൾ മാത്രമാണ് ഉപയോഗിക്കുന്നത്; അത് ഒരിക്കലും സംഭരിക്കില്ല.",
     "vercelRelayTokenRequired": "ടോക്കൺ ആവശ്യമാണ്",
     "vercelRelayDeployFailed": "ഡിപ്ലോയ് പരാജയപ്പെട്ടു",
     "vercelRelayTokenHint": "ടോക്കൺ ഡിപ്ലോയ് ചെയ്യുമ്പോൾ മാത്രമാണ് ഉപയോഗിക്കുന്നത് — ഒരിക്കലും സംഭരിക്കില്ല.",
     "denoRelayTokenRequired": "Deno Deploy ടോക്കൺ ആവശ്യമാണ്",
     "denoRelayOrgDomainRequired": "ഓർഗനൈസേഷൻ ഡൊമെയ്ൻ ആവശ്യമാണ്",
+    "denoRelaySuccess": "ഡെനോ റിലേ വിന്യസിച്ചു",
     "denoRelayDeployFailed": "Deno Deploy പരാജയപ്പെട്ടു",
     "denoRelayTokenHint": "console.deno.com → Organization → Settings → Organization Tokens എന്നതിൽ നിന്നുള്ള ഓർഗനൈസേഷൻ ടോക്കൺ (പ്രിഫിക്സ് ddo_). ഡിപ്ലോയ് ചെയ്യാൻ ഒരിക്കൽ മാത്രം ഉപയോഗിക്കുന്നു; ഒരിക്കലും സംഭരിക്കില്ല.",
     "denoRelayOrgDomainHint": "നിങ്ങളുടെ Deno Deploy ഓർഗനൈസേഷന്റെ ഡിഫോൾട്ട് ഡൊമെയ്ൻ (ഉദാ. acme.deno.net). റിലേ https://&lt;app-name&gt;.&lt;org-slug&gt;.deno.net എന്ന വിലാസത്തിൽ ലഭ്യമാകും.",
@@ -9717,6 +10084,13 @@
         "CLIENT_API": "ക്ലയന്റ് API",
         "PUBLIC": "പൊതുവായത്"
       },
+      "tierDescription": {
+        "LOCAL_ONLY": "ലൂപ്പ്ബാക്ക്-മാത്രം റൂട്ടുകൾ. സ്പോൺ ശിശു പ്രക്രിയകൾ; പ്രാദേശികേതര ട്രാഫിക്കിലേക്ക് അവരെ തുറന്നുകാട്ടുന്നത് അറിയപ്പെടുന്ന ഒരു CVE ക്ലാസ്സാണ് (GHSA-fhh6-4qxv-rpqj). മാനേജ് സ്കോപ്പ് (കിൽ-സ്വിച്ച് ഗേറ്റഡ്) വഴി ചില എൻട്രികൾ തിരഞ്ഞെടുക്കാവുന്നതാണ്.",
+        "ALWAYS_PROTECTED": "requireLogin= തെറ്റാണെങ്കിൽ പോലും നിരുപാധികമായി ഓത്ത് ആവശ്യമാണ്. വിനാശകരമായ / മാറ്റാനാവാത്ത പ്രവർത്തനങ്ങൾ (ഷട്ട്ഡൗൺ, ഡാറ്റാബേസ് ക്രമീകരണങ്ങൾ) കവർ ചെയ്യുന്നു.",
+        "MANAGEMENT": "/api/* അഡ്മിൻ എൻഡ് പോയിൻ്റുകൾക്കായുള്ള ഡിഫോൾട്ട് ടയർ. requireLogin= false അല്ലാത്തപക്ഷം ഓത്ത് ആവശ്യമാണ്. PATCHes ടച്ച് സെക്യൂരിറ്റി-ഇംപാക്റ്റിംഗ് കീകൾക്ക് currentPassword റീ-ഓത്ത് ആവശ്യമാണ്.",
+        "CLIENT_API": "ഉപഭോക്താവിനെ അഭിമുഖീകരിക്കുന്ന അനുമാനം APIs. ബെയറർ API കീകൾ സ്വീകരിക്കുക; ഡാഷ്ബോർഡ് സെഷനുകൾ വഴി ഗേറ്റ് ചെയ്തിട്ടില്ല.",
+        "PUBLIC": "അംഗീകൃതമല്ലാത്ത റൂട്ടുകൾ: ആരോഗ്യ അന്വേഷണങ്ങൾ, പൊതു ആസ്തികൾ, ഓൺബോർഡിംഗ് ബൂട്ട്സ്ട്രാപ്പ്."
+      },
       "bypass": {
         "section": "മാനേജ്-സ്കോപ്പ് ബൈപാസ്",
         "kill_switch": {
@@ -9839,7 +10213,7 @@
     "vercelRelayWarning": "മുന്നറിയിപ്പ്: ഒരു Vercel വിന്യാസ ടോക്കൺ ആവശ്യമാണ്. ഈ ടോക്കൺ സെർവർലെസ് റിലേ സൃഷ്ടിക്കാൻ മാത്രമേ ഉപയോഗിക്കൂ; OmniRoute ഇത് ഒരിക്കലും സംഭരിക്കില്ല.",
     "vercelRelayTokenLabel": "Vercel ആക്സസ് ടോക്കൺ",
     "vercelRelayProjectNameLabel": "Vercel പ്രോജക്റ്റിന്റെ പേര്",
-    "vercelRelayFreeTierNote": "ലോക്കൽ നെറ്റ്വർക്ക്/മേഖലാ പരിമിതികൾ മറികടക്കാൻ Vercel-ന്റെ സൗജന്യ ടയറിൽ വിന്യസിക്കുന്ന ഭാരം കുറഞ്ഞ പ്രോക്സി എൻഡ്പോയിന്റുകളാണ് റിലേകൾ.",
+    "vercelRelayFreeTierNote": "പുതിയ റിലേകൾ Node.js, Fluid കമ്പ്യൂട്ട് എന്നിവ ഉപയോഗിക്കുന്നു. സമയ പരിധിയിൽ സ്ട്രീമിംഗ് ഉൾപ്പെടുന്നു, അത് നിങ്ങളുടെ പ്ലാനിനെ ആശ്രയിച്ചിരിക്കുന്നു (ഹോബിയിൽ 300 സെക്കൻഡ്, പ്രോയിലും എൻ്റർപ്രൈസിലും 800 വരെ). മാറാൻ നിലവിലുള്ള എഡ്ജ് റിലേകൾ വീണ്ടും വിന്യസിക്കുക.",
     "vercelRelayDeploying": "വിന്യസിക്കുന്നു...",
     "vercelRelayDeploy": "വിന്യസിക്കുക",
     "deployRelayButton": "Relay വിന്യസിക്കുക",
@@ -9896,8 +10270,8 @@
     "disableSessionStickinessDesc": "ആദ്യ സന്ദേശത്തിന്റെ ഹാഷ് അടിസ്ഥാനമാക്കി ഒരു മുഴുവൻ സംഭാഷണവും ഒരൊറ്റ കണക്ഷനിൽ പിൻ ചെയ്യുന്നതിനുപകരം, റൗണ്ട്-റോബിൻ, റാൻഡം കോംബോകൾ ഓരോ അഭ്യർത്ഥനയിലും വ്യത്യസ്ത കണക്ഷനിലേക്ക് മാറും. മൾട്ടി-ടേൺ ചാറ്റുകളിൽ പ്രോംപ്റ്റ്-കാഷ് ഹിറ്റുകൾ നിലനിർത്താൻ ഇത് ഓഫായി വിടുക. ഓരോ കോംബോയ്ക്കുമുള്ള ഓവർറൈഡുകൾക്ക് മുൻഗണനയുണ്ട്.",
     "promptCacheAffinity": "പ്രോംപ്റ്റ്-കാഷ് ലോക്കാലിറ്റി റൂട്ടിംഗ്",
     "promptCacheAffinityDesc": "ആരോഗ്യനിലയും ക്വാട്ട ഫെയിൽഓവറും നിലനിർത്തിക്കൊണ്ട്, പൊരുത്തപ്പെടുന്ന പ്രോംപ്റ്റ്-കാഷ് കീകൾക്കായി അതേ പ്രൊവൈഡർ അക്കൗണ്ടിന് മുൻഗണന നൽകുക.",
-    "geminiPromptCacheMode": "ആൻ്റിഗ്രാവിറ്റി ജെമിനി ഇൻപ്ലിസിറ്റ് പ്രോംപ്റ്റ് കാഷിംഗ്",
-    "geminiPromptCacheModeDesc": "ഡിഫോൾട്ടായി ഓഫ്. ഓണായിരിക്കുമ്പോൾ, ആൻ്റിഗ്രാവിറ്റി ജെമിനി അഭ്യർത്ഥനകൾ ഇൻപ്ലിസിറ്റ് പ്രോംപ്റ്റ് കാഷിംഗ് ഉപയോഗിക്കുകയും കംപ്രഷൻ അവരുടെ കാഷെ ചെയ്യാവുന്ന സിസ്റ്റം പ്രോംപ്റ്റിനെ കേടുകൂടാതെ നിലനിർത്തുകയും ചെയ്യുന്നു.",
+    "geminiPromptCacheMode": "ജെമിനി ഇംപ്ലിസിറ്റ് പ്രോംപ്റ്റ്-കാഷെ സംരക്ഷണം",
+    "geminiPromptCacheModeDesc": "സ്ഥിരസ്ഥിതിയായി ഓഫ്. പ്രവർത്തനക്ഷമമാക്കുമ്പോൾ, ജെമിനി, വെർട്ടെക്സ് AI ജെമിനി, ആൻ്റിഗ്രാവിറ്റി ജെമിനി അഭ്യർത്ഥനകൾ എന്നിവയ്ക്കായുള്ള കാഷെ ചെയ്യാവുന്ന പ്രിഫിക്സിനെ കംപ്രഷൻ പരിരക്ഷിക്കുന്നു. ലൈവ്-സോൺ കംപ്രഷൻ ഒരു കാഷെ മിസ്സിൽ മുമ്പത്തെ തിരിവുകൾ കേടുകൂടാതെയിരിക്കും.",
     "reasoningTokenBuffer": "റീസണിംഗ് ടോക്കൺ ബഫർ",
     "reasoningTokenBufferDesc": "അറിയപ്പെടുന്ന റീസണിംഗ് മോഡലുകൾക്ക് മാത്രം, മുഴുവൻ ബഫറും അറിയപ്പെടുന്ന ഔട്ട്പുട്ട് പരിധിക്കുള്ളിൽ ഒതുങ്ങുമ്പോൾ, കോംബോ റൂട്ടിംഗ് max_tokens ഹെഡ്റൂം ചേർക്കാൻ അനുവദിക്കുക.",
     "zeroLatencyOptimizations": "സീറോ-ലേറ്റൻസി ഒപ്റ്റിമൈസേഷനുകൾ",
@@ -9986,17 +10360,10 @@
     "modalityBridgeVideoFrameCount": "ഓരോ വീഡിയോയിലുമുള്ള ഫ്രെയിമുകൾ",
     "modalityBridgeVideoMaxVideos": "ഓരോ അഭ്യർത്ഥനയിലുമുള്ള പരമാവധി വീഡിയോകൾ",
     "modelRoutingDescriptionPlaceholder": "Opus മോഡലുകളെ ഫ്രോണ്ടിയർ കോമ്പോയിലേക്ക് റൂട്ട് ചെയ്യുക",
-    "cliproxyapiFallbackCodes": "Cliproxyapi ഫാൾബാക്ക് കോഡുകൾ",
-    "cliproxyapiFallbackDescription": "Cliproxyapi ഫാൾബാക്ക് വിവരണം",
     "cliproxyapiHealthLabel": "Cliproxyapi ആരോഗ്യനില ലേബൽ",
-    "cliproxyapiImportFailed": "Cliproxyapi ഇമ്പോർട്ട് പരാജയപ്പെട്ടു",
-    "cliproxyapiImportResult": "Cliproxyapi ഇമ്പോർട്ട് ഫലം",
-    "cliproxyapiInvalidUrl": "Cliproxyapi അസാധുവായ URL",
-    "cliproxyapiLifecycleNoticeAfter": "Cliproxyapi ലൈഫ്സൈക്കിൾ അറിയിപ്പിന് ശേഷം",
-    "cliproxyapiLifecycleNoticeBefore": "Cliproxyapi ലൈഫ്സൈക്കിൾ അറിയിപ്പിന് മുമ്പ്",
-    "cliproxyapiLifecycleNoticeLink": "Cliproxyapi ലൈഫ്സൈക്കിൾ അറിയിപ്പ് ലിങ്ക്",
+    "cliproxyapiImportSummary": "ഇറക്കുമതി ചെയ്തത്: {imported}. ഒഴിവാക്കി: {skipped}. ഫയലുകൾ സ്കാൻ ചെയ്തു: {scanned}.",
     "cliproxyapiPortLabel": "Cliproxyapi പോർട്ട് ലേബൽ",
-    "cliproxyapiStatusLabel": "Cliproxyapi സ്റ്റാറ്റസ് ലേബൽ",
+    "cliproxyapiServicesNotice": "<link>ഉൾച്ചേർത്ത സേവനങ്ങൾ</link> പേജിൽ നിന്ന് CLIProxyAPI ഇൻസ്റ്റാൾ ചെയ്യുക, ആരംഭിക്കുക, നിർത്തുക.",
     "cliproxyapiVersionLabel": "Cliproxyapi പതിപ്പ് ലേബൽ",
     "collection": "ശേഖരം",
     "errorPage": {
@@ -10129,6 +10496,11 @@
     "semanticCacheDefaultUrl": "സ്ഥിരസ്ഥിതി URL",
     "semanticCacheModelDimensions": "{name} ({count, number} മാനങ്ങൾ)",
     "semanticCacheDimensions": "മാനങ്ങൾ: {count, number}",
+    "semanticCacheEmbeddingDimension": "ഉൾച്ചേർക്കൽ അളവ്",
+    "semanticCacheEmbeddingDimensionHint": "നിങ്ങളുടെ എംബെഡിംഗ് മോഡൽ വഴി വെക്റ്റർ വലുപ്പം തിരികെ നൽകി. അത് കൃത്യമായി പൊരുത്തപ്പെടണം; കണക്ഷൻ ടെസ്റ്റ് യഥാർത്ഥ വലുപ്പം റിപ്പോർട്ട് ചെയ്യുന്നു.",
+    "semanticCacheDimensionEnvHint": "OMNIROUTE_SEMANTIC_CACHE_EMBEDDING_DIMENSION അസാധുവാക്കിയത്: റൺടൈം {count, number} അളവുകൾ ഉപയോഗിക്കുന്നു. ഇത് എഡിറ്റുചെയ്യാൻ പരിസ്ഥിതി വേരിയബിൾ മാറ്റുക.",
+    "semanticCacheDimensionDetected": "കണക്ഷൻ ടെസ്റ്റ് വഴി കണ്ടെത്തിയ {count, number} അളവുകൾ ഉപയോഗിക്കുന്നു.",
+    "semanticCacheDimensionMismatch": "എൻഡ്പോയിൻ്റ് {detected, number} അളവുകൾ നൽകി, പക്ഷേ {configured, number} കോൺഫിഗർ ചെയ്തിരിക്കുന്നു. ക്രമീകരിച്ച മൂല്യം സൂക്ഷിച്ചു; ശൂന്യമായ വെക്റ്റർ പൊരുത്തങ്ങൾ ഒഴിവാക്കാൻ ഇത് {detected, number} ആയി സജ്ജമാക്കുക.",
     "semanticCacheMaxTokens": "പരമാവധി ടോക്കണുകൾ: {count, number}",
     "semanticCacheInputTypes": "ഇൻപുട്ട്: {types}",
     "semanticCacheHideAdvanced": "വിപുലമായ എൻഡ്‌പോയിന്റ് മാറ്റങ്ങൾ മറയ്ക്കുക",
@@ -10719,6 +11091,8 @@
     "installing": "ഇൻസ്റ്റാൾ ചെയ്യുന്നു…",
     "autoStart": "സ്വയമേവ ആരംഭിക്കുക",
     "autoStartDescription": "OmniRoute ആരംഭിക്കുമ്പോൾ {name} സ്വയമേവ പ്രവർത്തിപ്പിക്കുക",
+    "autoRestartAdopted": "സ്വീകരിച്ച പ്രക്രിയ സ്വയമേവ പുനരാരംഭിക്കുക",
+    "autoRestartAdoptedDescription": "ഈ സേവനം ഇതിനകം പ്രവർത്തിക്കുന്നതായി കണ്ടെത്തിയാൽ (പുതുതായി ആരംഭിച്ചതിന് പകരം സ്വീകരിച്ചു), അത് കൊന്ന് സ്വയമേവ പുനരാരംഭിക്കുക, അങ്ങനെ ലോഗുകൾ ക്യാപ്ചർ ചെയ്യാൻ കഴിയും. സ്ഥിരസ്ഥിതിയായി ഓഫ്.",
     "apiKey": "API കീ",
     "apiKeyDescription": "{name}-ൽ പ്രാമാണീകരിക്കാൻ OmniRoute ഉപയോഗിക്കുന്ന കീ",
     "keyRotated": "കീ മാറ്റി — പുതിയ കീ പ്രയോഗിക്കാൻ {name} പുനരാരംഭിച്ചു",
@@ -11114,8 +11488,8 @@
     "advancedTestBenchSubtitle": "എല്ലാ സാഹചര്യങ്ങളും പ്രവർത്തിപ്പിച്ച് വിജയം/പരാജയം + അനുയോജ്യത % റിപ്പോർട്ട് ചെയ്യുന്നു.",
     "advancedCompressionTitle": "കംപ്രഷൻ പ്രിവ്യൂ",
     "advancedCompressionSubtitle": "വ്യത്യസ്ത കംപ്രഷൻ മോഡുകളിലെ ടോക്കൺ ലാഭം കണക്കാക്കുക.",
-    "monitorOriginHint": "Translate അല്ലെങ്കിൽ പ്രധാന പൈപ്പ്ലൈൻ സൃഷ്ടിക്കുന്ന ഇവന്റുകൾ തത്സമയം ഇവിടെ ദൃശ്യമാകും.",
-    "monitorEmptyCta": "Translate ടാബിലേക്ക് പോയി ഒരു അഭ്യർത്ഥന അയയ്ക്കുക — അത് ഇവിടെ ദൃശ്യമാകും.",
+    "monitorOriginHint": "വിവർത്തനത്തിൽ നിന്നോ പ്രധാന പൈപ്പ് ലൈനിലൂടെയോ അയച്ച അഭ്യർത്ഥനകൾ തത്സമയം ഇവിടെ ദൃശ്യമാകും. വിവർത്തനത്തിന് മാത്രമുള്ള പ്രിവ്യൂകൾ രേഖപ്പെടുത്തിയിട്ടില്ല.",
+    "monitorEmptyCta": "വിവർത്തനം ടാബിലേക്ക് പോകുക, \"അയയ്ക്കുക, പ്രതികരണം കാണുക\" തിരഞ്ഞെടുത്ത് ഒരു അഭ്യർത്ഥന അയയ്ക്കുക. അത് ഇവിടെ ദൃശ്യമാകും.",
     "monitorOpenTranslateButton": "Translate-ലേക്ക് പോകുക",
     "pipelineStepClientRequest": "ക്ലയന്റ് അഭ്യർത്ഥന",
     "pipelineStepClientRequestDesc": "ക്ലയന്റ് ഫോർമാറ്റിൽ അഭ്യർത്ഥന ലഭിച്ചു",
@@ -11352,6 +11726,7 @@
     "loadingQuotas": "ലോഡ് ചെയ്യുന്നു...",
     "showMoreQuotas": "കൂടുതൽ {count} എണ്ണം കാണിക്കുക",
     "showLessQuotas": "കുറച്ച് മാത്രം കാണിക്കുക",
+    "antigravityModelsAvailable": "ലഭ്യമായ മോഡലുകൾ: {count}",
     "hideQuotaRow": "ഈ ക്വോട്ട വരി മറയ്ക്കുക",
     "showQuotaRow": "ഈ ക്വോട്ട വരി കാണിക്കുക",
     "hiddenQuotaRowsLabel": "മറച്ചവ:",
@@ -11413,6 +11788,7 @@
     "editCutoffs": "പരിധികൾ തിരുത്തുക",
     "forceRefresh": "ഇപ്പോൾ പുതുക്കുക",
     "resetCreditsLabel": "റീസെറ്റ് ക്രെഡിറ്റുകൾ",
+    "resetCreditsAwaitingRefresh": "പുതുക്കലിനായി കാത്തിരിക്കുന്നു",
     "redeemResetCredit": "റീസെറ്റ് റിഡീം ചെയ്യുക",
     "manageResetCredits": "ക്രെഡിറ്റുകൾ കാണുക",
     "viewResetCredits": "റീസെറ്റ് ക്രെഡിറ്റുകൾ കാണുക",
@@ -11563,6 +11939,19 @@
     "quotaCutoffsDefaultHint": "ശേഷിക്കുന്ന ക്വാട്ടയുടെ ഡിഫോൾട്ട് കുറഞ്ഞ പരിധി: {default}%",
     "quotaCutoffsResetAll": "എല്ലാം പുനഃസജ്ജമാക്കുക",
     "quotaCutoffsNoWindows": "ഈ അക്കൗണ്ടിനായി ഇതുവരെ ക്വാട്ട വിൻഡോകളൊന്നും ലഭ്യമല്ല.",
+    "quotaCutoffsDisabledBothTitle": "ഈ അക്കൗണ്ടിനായി ക്വാട്ട പരിശോധനകൾ പ്രവർത്തനരഹിതമാക്കിയിരിക്കുന്നു",
+    "quotaCutoffsDisabledBothDesc": "പ്രിഫ്ലൈറ്റ് കട്ട്ഓഫുകളും (quotaPreflightEnabled: false), പ്രാദേശിക പരിധി നയവും (limitPolicy.enabled: false) പ്രവർത്തനരഹിതമാക്കി. വീണ്ടും പ്രവർത്തനക്ഷമമാക്കുകയോ സംരക്ഷിക്കുകയോ ചെയ്യുന്നതുവരെ കോൺഫിഗർ ചെയ്ത കട്ട്ഓഫുകൾ നിലവിൽ അവഗണിക്കപ്പെടും.",
+    "quotaCutoffsDisabledTitle": "ഈ അക്കൗണ്ടിന് ക്വാട്ട കട്ട്ഓഫുകൾ പ്രവർത്തനരഹിതമാക്കിയിരിക്കുന്നു",
+    "quotaCutoffsDisabledDesc": "പ്രീഫ്ലൈറ്റ് കട്ട്ഓഫ് മൂല്യനിർണ്ണയം ഒഴിവാക്കി (quotaPreflightEnabled: തെറ്റ്). വീണ്ടും പ്രവർത്തനക്ഷമമാക്കുകയോ സംരക്ഷിക്കുകയോ ചെയ്യുന്നതുവരെ കോൺഫിഗർ ചെയ്ത കട്ട്ഓഫുകൾ നിലവിൽ അവഗണിക്കപ്പെടും.",
+    "quotaLimitPolicyDisabledTitle": "പ്രാദേശിക ക്വാട്ട പരിധി നയം പ്രവർത്തനരഹിതമാക്കി",
+    "quotaLimitPolicyDisabledDesc": "ഈ അക്കൗണ്ടിൽ ലോക്കൽ ലിമിറ്റ് പോളിസി എൻഫോഴ്സ്മെൻ്റ് പ്രവർത്തനരഹിതമാക്കിയിരിക്കുന്നു (limitPolicy.enabled: false). പ്രാദേശിക പരിധി നയ പരിശോധനകൾ വീണ്ടും ഓണാക്കാൻ ഇത് വീണ്ടും പ്രവർത്തനക്ഷമമാക്കുക.",
+    "quotaCutoffsReenableButton": "ക്വാട്ട പരിശോധനകൾ വീണ്ടും പ്രവർത്തനക്ഷമമാക്കുക",
+    "quotaCutoffsDisabledBadge": "ക്വാട്ട കട്ട്ഓഫുകൾ പ്രവർത്തനരഹിതമാക്കി",
+    "quotaCutoffsDisabledCardHint": "പ്രീഫ്ലൈറ്റ് കട്ട്ഓഫുകൾ പ്രവർത്തനരഹിതമാക്കി (quotaPreflightEnabled: തെറ്റ്). വീണ്ടും പ്രവർത്തനക്ഷമമാക്കാൻ എഡിറ്റ് കട്ട്ഓഫുകൾ തുറക്കുക.",
+    "quotaLimitPolicyDisabledBadge": "പരിധി നയം പ്രവർത്തനരഹിതമാക്കി",
+    "quotaLimitPolicyDisabledCardHint": "പ്രാദേശിക ക്വാട്ട പരിധി നയം പ്രവർത്തനരഹിതമാക്കി (limitPolicy.enabled: false). വീണ്ടും പ്രവർത്തനക്ഷമമാക്കാൻ എഡിറ്റ് കട്ട്ഓഫുകൾ തുറക്കുക.",
+    "healthQuotaCutoffsDisabled": "ഈ അക്കൗണ്ടിന് ക്വാട്ട കട്ട്ഓഫുകൾ പ്രവർത്തനരഹിതമാക്കിയിരിക്കുന്നു (quotaPreflightEnabled: false).",
+    "healthLimitPolicyDisabled": "ഈ അക്കൗണ്ടിന് ലോക്കൽ ക്വാട്ട പരിധി നയം പ്രവർത്തനരഹിതമാക്കി (limitPolicy.enabled: false).",
     "quotaThresholdInvalid": "0 മുതൽ 100 വരെയുള്ള ഒരു പൂർണ്ണസംഖ്യ നൽകുക.",
     "budgetKpiToday": "ഇന്ന്",
     "budgetKpiThisMonth": "ഈ മാസം",
@@ -11882,6 +12271,9 @@
     "backToLogin": "ലോഗിനിലേക്ക് മടങ്ങുക",
     "forgotPassword": "പാസ്വേഡ് മറന്നോ?",
     "continueWithOidc": "OIDC ഉപയോഗിച്ച് തുടരുക",
+    "oidcAccessDenied": "നിങ്ങളുടെ അക്കൗണ്ടിന് ഈ ഡാഷ്ബോർഡിലേക്ക് ആക്സസ് ഇല്ല. നിങ്ങളുടെ അഡ്മിനിസ്ട്രേറ്ററെ ബന്ധപ്പെടുക.",
+    "oidcSignInIncomplete": "സൈൻ ഇൻ പൂർത്തിയായില്ല. ദയവായി വീണ്ടും ശ്രമിക്കുക.",
+    "oidcSignInUnavailable": "OIDC സൈൻ-ഇൻ ലഭ്യമല്ല. നിങ്ങളുടെ അഡ്മിനിസ്ട്രേറ്ററെ ബന്ധപ്പെടുക.",
     "defaultPasswordHint": "ഡിഫോൾട്ട് പാസ്വേഡ്: CHANGEME (INITIAL_PASSWORD സജ്ജീകരിച്ചിട്ടില്ലെങ്കിൽ)",
     "Authorization": "Authorization",
     "Content-Disposition": "Content-Disposition",
@@ -12321,32 +12713,35 @@
     "termsMetadataDescription": "OmniRoute AI API പ്രോക്സി റൂട്ടറിനായുള്ള സേവന നിബന്ധനകൾ.",
     "backToHome": "ഹോമിലേക്ക് മടങ്ങുക",
     "lastUpdated": "അവസാനം അപ്ഡേറ്റ് ചെയ്തത്: {date}",
-    "policyLastUpdatedDate": "ഫെബ്രുവരി 13, 2026",
+    "policyLastUpdatedDate": "ഡിസംബർ 8, 2026",
     "listSeparator": "-",
     "questionsVisit": "ചോദ്യങ്ങളുണ്ടോ? ഞങ്ങളുടെ",
     "githubRepository": "GitHub റെപ്പോസിറ്ററി സന്ദർശിക്കുക",
     "privacySection1Title": "1. ലോക്കൽ-ഫസ്റ്റ് ആർക്കിടെക്ചർ",
-    "privacySection1Text": "OmniRoute ഒരു ലോക്കൽ-ഫസ്റ്റ് ആപ്ലിക്കേഷനായാണ് രൂപകൽപ്പന ചെയ്തിരിക്കുന്നത്. എല്ലാ ഡാറ്റാ പ്രോസസ്സിംഗും സംഭരണവും പൂർണ്ണമായും നിങ്ങളുടെ മെഷീനിലാണ് നടക്കുന്നത്. നിങ്ങളുടെ വിവരങ്ങൾ ശേഖരിക്കുന്ന ഒരു കേന്ദ്രീകൃത സെർവറും ഇല്ല.",
+    "privacySection1Text": "OmniRoute ഒരു പ്രാദേശിക-ആദ്യ ആപ്ലിക്കേഷനായി രൂപകൽപ്പന ചെയ്തിരിക്കുന്നു. ഇത് നിങ്ങളുടെ മെഷീനിൽ പ്രവർത്തിക്കുകയും അതിൻ്റെ ഡാറ്റ അവിടെ സൂക്ഷിക്കുകയും ചെയ്യുന്നു. ഇതിലൂടെ നിങ്ങൾ അയയ്ക്കുന്ന അഭ്യർത്ഥനകൾ നിങ്ങൾ ഉപയോഗിക്കുന്ന AI ദാതാക്കൾക്ക് കൈമാറും (വിഭാഗം 4), കൂടാതെ ആപ്ലിക്കേഷൻ സ്വന്തമായി ചില ഔട്ട്ബൗണ്ട് ലുക്കപ്പുകൾ നടത്തുന്നു (വിഭാഗം 3).",
     "privacySection2Title": "2. ഞങ്ങൾ സംഭരിക്കുന്ന ഡാറ്റ",
     "privacyDataStoredIn": "ഇനിപ്പറയുന്ന ഡാറ്റ പ്രാദേശികമായി ഇതിൽ സംഭരിക്കുന്നു:",
     "privacyDataProviderConfigurationsDesc": "കണക്ഷൻ URL-കൾ, പ്രൊവൈഡർ തരങ്ങൾ, മുൻഗണനാ ക്രമീകരണങ്ങൾ",
     "privacyDataApiKeysDesc": "AI പ്രൊവൈഡറുകളുമായി പ്രാമാണീകരിക്കുന്നതിനായി എൻക്രിപ്റ്റ് ചെയ്ത് പ്രാദേശികമായി സംഭരിക്കുന്നു",
-    "privacyDataUsageLogsDesc": "അഭ്യർത്ഥനകളുടെ എണ്ണം, ടോക്കൺ ഉപയോഗം, മോഡൽ പേരുകൾ, ടൈംസ്റ്റാമ്പുകൾ, പ്രതികരണ സമയങ്ങൾ",
+    "privacyDataUsageLogsDesc": "അഭ്യർത്ഥന എണ്ണങ്ങൾ, ടോക്കൺ ഉപയോഗം, മോഡൽ പേരുകൾ, ടൈംസ്റ്റാമ്പുകൾ, പ്രതികരണ സമയം. ഡിഫോൾട്ടായി ഓരോ അഭ്യർത്ഥനയുടെയും പ്രതികരണത്തിൻ്റെയും ഉള്ളടക്കം ഡാറ്റ ഡയറക്ടറിയിലെ call_logs ഫോൾഡറിലെ ഫയലുകളായി സംരക്ഷിക്കുകയും 7 ദിവസത്തിന് ശേഷം ഇല്ലാതാക്കുകയും ചെയ്യുന്നു (വിഭാഗം 6 കാണുക)",
     "privacyDataApplicationSettingsDesc": "തീം മുൻഗണനകൾ, റൂട്ടിംഗ് തന്ത്രം, കോംബോ കോൺഫിഗറേഷനുകൾ",
-    "privacySection3Title": "3. ടെലിമെട്രി ഇല്ല",
-    "privacySection3Text": "OmniRoute ടെലിമെട്രി, അനലിറ്റിക്സ്, അല്ലെങ്കിൽ ക്രാഷ് റിപ്പോർട്ടുകൾ ശേഖരിക്കുന്നില്ല. ഞങ്ങളിലേക്കോ ഏതെങ്കിലും മൂന്നാം കക്ഷിയിലേക്കോ ഡാറ്റ അയയ്ക്കുന്നില്ല. നിങ്ങളുടെ ഉപയോഗ രീതികൾ, API കോളുകൾ, കോൺഫിഗറേഷനുകൾ എന്നിവ പൂർണ്ണമായും സ്വകാര്യമായി തുടരുന്നു.",
+    "privacyDataRadarStar": "<strong>റഡാർ സ്റ്റാർ അൺലോക്ക്</strong>, നിങ്ങൾ അൺലോക്ക് ചെയ്താൽ മാത്രം: നിങ്ങളുടെ GitHub ഉപയോക്തൃനാമം, പാസ്, GitHub അംഗീകാരം, അതിനാൽ OmniRoute നിങ്ങളോട് വീണ്ടും ചോദിക്കാതെ തന്നെ പാസ് കാലഹരണപ്പെടുന്നതിന് ഏകദേശം 7 ദിവസം മുമ്പ് അത് പുതുക്കാൻ കഴിയും. ദാതാവിൻ്റെ ക്രെഡൻഷ്യലുകൾ പോലെ തന്നെ പാസും അംഗീകാരവും എൻക്രിപ്റ്റ് ചെയ്തിരിക്കുന്നു.",
+    "privacySection3Title": "3. ടെലിമെട്രിയും ഔട്ട്ബൗണ്ട് കണക്ഷനുകളും",
+    "privacySection3Text": "OmniRoute ഞങ്ങൾക്ക് അനലിറ്റിക്സ്, ടെലിമെട്രി അല്ലെങ്കിൽ ക്രാഷ് റിപ്പോർട്ടുകൾ അയയ്ക്കുന്നില്ല. ഓപ്ഷണൽ ഫീച്ചറുകളൊന്നും ഓണാക്കാതെ തന്നെ, അത് ഇപ്പോഴും സ്വന്തമായി ചില ഔട്ട്ബൗണ്ട് അഭ്യർത്ഥനകൾ നടത്തുന്നു. ഇവ ഉൾപ്പെടുന്നു: പുതിയ പതിപ്പുകൾക്കും റിലീസ് അറിയിപ്പുകൾക്കുമായി npm രജിസ്ട്രിയും GitHub പരിശോധിക്കുന്നു; ഒരു പൊതു മോഡൽ റാങ്കിംഗ് ഡൗൺലോഡ് ചെയ്യുന്നു (അരീന ലീഡർബോർഡ്, ഫാൾബാക്ക് ഉറവിടമായി ഹഗ്ഗിംഗ് ഫേസ്); OpenRouter യിൽ നിന്ന് പൊതു ദാതാവിൻ്റെ സ്ഥിതിവിവരക്കണക്കുകൾ ഡൗൺലോഡ് ചെയ്യുന്നു; AI ഹോർഡിൽ നിന്ന് ഇമേജ് മോഡലുകളുടെ പൊതു ലിസ്റ്റ് ഡൗൺലോഡ് ചെയ്യുന്നു, ഒരു അക്കൗണ്ട് ഇല്ലാതെ ലഭ്യമായ ഒരു സൗജന്യ ദാതാവ്, മോഡൽ ലിസ്റ്റ് നിർമ്മിക്കുമ്പോൾ; കൂടാതെ, നിങ്ങൾ ഇംഗ്ലീഷ് അല്ലാതെ മറ്റൊരു ഭാഷയിൽ ബിൽറ്റ്-ഇൻ ഡോക്യുമെൻ്റേഷൻ തുറക്കുമ്പോൾ, ആ പേജ് GitHub ൽ നിന്ന് ഡൗൺലോഡ് ചെയ്യുന്നു. ഈ അഭ്യർത്ഥനകളിൽ നിങ്ങളുടെ നിർദ്ദേശങ്ങളോ പ്രതികരണങ്ങളോ API കീകളോ കോൺഫിഗറേഷനോ അടങ്ങിയിട്ടില്ല; ഏതൊരു ഇൻ്റർനെറ്റ് അഭ്യർത്ഥനയും പോലെ, അവ സ്വീകരിക്കുന്ന സേവനത്തിന് നിങ്ങളുടെ IP വിലാസം കാണിക്കുന്നു. എൻവയോൺമെൻ്റ് വേരിയബിളുകൾ ARENA_ELO_SYNC_ENABLED=false, OPENROUTER_PROVIDER_STATS_ENABLED=false എന്നിവ ഉപയോഗിച്ച് റാങ്കിംഗും സ്ഥിതിവിവരക്കണക്കുകളും ഡൗൺലോഡുകൾ ഓഫാക്കാനാകും, കൂടാതെ സെർവറിൻ്റെ പതിപ്പ് പരിശോധനയും OMNIROUTE_NO_UPDATE_NOTIFIER=1 CLI 1. ഡെസ്ക്ടോപ്പ് ആപ്പ് GitHub ആരംഭിക്കുമ്പോൾ അപ്ഡേറ്റുകൾക്കായി പരിശോധിക്കുന്നു.",
+    "privacyRadarStarSent": "തത്സമയ ഫീഡുകൾ അയയ്ക്കുന്നതിന് മുമ്പ്<strong>റഡാർ സ്റ്റാർ അൺലോക്ക് (നിങ്ങൾ അൺലോക്ക് ചെയ്യാൻ തിരഞ്ഞെടുക്കുകയാണെങ്കിൽ മാത്രം).</strong> റഡാർ OmniRoute റിപ്പോസിറ്ററിയിൽ ഒരു GitHub നക്ഷത്രം ആവശ്യപ്പെട്ടേക്കാം. നിങ്ങൾ അൺലോക്ക് ചെയ്യാൻ തിരഞ്ഞെടുക്കുകയാണെങ്കിൽ, github.com-ൽ അത് അംഗീകരിക്കാൻ OmniRoute നിങ്ങളോട് ആവശ്യപ്പെടുന്നു; ഇത് അധിക അനുമതികളൊന്നും അഭ്യർത്ഥിക്കുന്നില്ല ( OAuth സ്കോപ്പുകളില്ല), അതിനാൽ അംഗീകാരം പൊതുവിവരങ്ങളിലേക്ക് റീഡ് ആക്സസ് മാത്രമേ നൽകുന്നുള്ളൂ. നിങ്ങളുടെ നക്ഷത്രം പരിശോധിക്കാൻ OmniRoute ഒരിക്കൽ ആ അംഗീകാരം radar.omniroute.online-ലേക്ക് അയയ്ക്കുന്നു. നിങ്ങളുടെ അക്കൗണ്ട് ID, നിങ്ങളുടെ ഉപയോക്തൃനാമം, നിങ്ങൾ ശേഖരത്തിൽ നക്ഷത്രമിട്ടിട്ടുണ്ടോ എന്ന് GitHub ചോദിക്കാൻ ഞങ്ങളുടെ സെർവർ ഇത് ഉപയോഗിക്കുന്നു, തുടർന്ന് അത് നിരസിക്കുന്നു: ഞങ്ങളുടെ സോഫ്റ്റ്വെയർ ഇത് സംഭരിക്കുകയോ ലോഗ് ചെയ്യുകയോ ചെയ്യുന്നില്ല. നിങ്ങൾ നക്ഷത്രചിഹ്നമിട്ടാൽ, നിങ്ങളുടെ GitHub അക്കൗണ്ട് ID, ഉപയോക്തൃനാമം, ശേഖരം, അത് നൽകിയ സമയവും കാലഹരണപ്പെടുന്ന സമയവും അടങ്ങുന്ന ഒപ്പിട്ട പാസ് ഞങ്ങളുടെ സെർവർ തിരികെ നൽകുന്നു. ഒരു പാസ് 30 ദിവസത്തേക്ക് സാധുതയുള്ളതാണ്. ഞങ്ങളുടെ സെർവർ അതിൻ്റെ ഒരു പകർപ്പും സൂക്ഷിക്കുന്നില്ല. ഓരോ റഡാർ ഫീഡ് അഭ്യർത്ഥനയ്ക്കൊപ്പവും നിങ്ങളുടെ OmniRoute ഒരു അഭ്യർത്ഥന തലക്കെട്ടിൽ പാസ് അയയ്ക്കുന്നു, ഞങ്ങളുടെ സോഫ്റ്റ്വെയർ അത് റെക്കോർഡ് ചെയ്യുന്നില്ല. ഞങ്ങളുടെ ഹോസ്റ്റിംഗ് പ്രൊവൈഡർ, Vercel, 1 ദിവസം വരെ സ്റ്റാൻഡേർഡ് അഭ്യർത്ഥന ലോഗുകൾ (അഭ്യർത്ഥന രീതി, പാത, അന്വേഷണ പാരാമീറ്ററുകൾ, സ്റ്റാറ്റസ് കോഡ്, സമയം, ഉപയോക്തൃ ഏജൻ്റ്, പ്രദേശം) സൂക്ഷിക്കുന്നു; അംഗീകാരമോ പാസോ ആ ലോഗുകളുടെ ഭാഗമല്ല. Vercel സ്വന്തം സ്വകാര്യതാ നയത്തിന് കീഴിൽ സേവനം നൽകുന്നതിനും പരിരക്ഷിക്കുന്നതിനും നിങ്ങളുടെ IP വിലാസം പ്രോസസ്സ് ചെയ്തേക്കാം. GitHub അതിൻ്റെ സ്വന്തം സ്വകാര്യതാ പ്രസ്താവനയ്ക്ക് കീഴിലുള്ള അംഗീകാരം പ്രോസസ്സ് ചെയ്യുന്നു.",
     "privacySection4Title": "4. മൂന്നാം കക്ഷി AI പ്രൊവൈഡർമാർ",
-    "privacySection4Text": "OmniRoute വഴി നിങ്ങൾ API കോളുകൾ നടത്തുമ്പോൾ, നിങ്ങളുടെ അഭ്യർത്ഥനകൾ നിങ്ങൾ കോൺഫിഗർ ചെയ്ത AI പ്രൊവൈഡർമാരിലേക്ക് (ഉദാഹരണത്തിന്: OpenAI, Anthropic, Google) കൈമാറുന്നു. നിങ്ങളുടെ ഡാറ്റ അവർ എങ്ങനെ കൈകാര്യം ചെയ്യുന്നു എന്നതിനെ നിയന്ത്രിക്കുന്ന സ്വന്തം സ്വകാര്യതാ നയങ്ങൾ ഈ പ്രൊവൈഡർമാർക്കുണ്ട്. ദയവായി ഇവ അവലോകനം ചെയ്യുക:",
+    "privacySection4Text": "നിങ്ങൾ OmniRoute വഴി API കോളുകൾ ചെയ്യുമ്പോൾ, നിങ്ങളുടെ അഭ്യർത്ഥനകൾ നിങ്ങൾ ഉപയോഗിക്കുന്ന AI ദാതാക്കൾക്ക് കൈമാറും (ഉദാഹരണത്തിന്: OpenAI, Anthropic, Google). ഈ ദാതാക്കൾക്ക് നിങ്ങളുടെ ഡാറ്റ എങ്ങനെ കൈകാര്യം ചെയ്യണമെന്നതിനെ നിയന്ത്രിക്കുന്ന അവരുടെ സ്വന്തം സ്വകാര്യതാ നയങ്ങളുണ്ട്. ഒരു അഭ്യർത്ഥനയിൽ നിങ്ങൾ തിരഞ്ഞെടുത്ത മോഡലിന് പ്രോസസ്സ് ചെയ്യാൻ കഴിയാത്ത ഒരു ചിത്രമോ ഓഡിയോയോ അല്ലെങ്കിൽ ഇമേജ് പിന്തുണ OmniRoute സ്ഥിരീകരിക്കാൻ കഴിയാത്ത ഒരു മോഡലിൻ്റെ ചിത്രമോ അടങ്ങിയിരിക്കുമ്പോൾ, OmniRoute ഡിഫോൾട്ടായി ആ ചിത്രമോ ഓഡിയോയോ നിങ്ങളുടെ കണക്ഷനുകൾ ആക്സസ് നൽകുന്ന മറ്റൊരു മോഡലിലേക്ക് അയയ്ക്കുകയും തത്ഫലമായുണ്ടാകുന്ന വിവരണമോ ട്രാൻസ്ക്രിപ്റ്റോ തുടരുകയും ചെയ്യുന്നു. ഡിഫോൾട്ടായി, ഒരു ചിത്രത്തോടൊപ്പം നിങ്ങളുടെ ഏറ്റവും പുതിയ സന്ദേശത്തിൻ്റെ ആദ്യത്തെ 500 പ്രതീകങ്ങൾ വരെ ഇത് അയയ്ക്കുന്നു, അതിനാൽ വിവരണം നിങ്ങൾ ചോദിച്ചതിൽ ശ്രദ്ധ കേന്ദ്രീകരിക്കുന്നു. ചില സന്ദർഭങ്ങളിൽ, ഉദാഹരണത്തിന്, നിങ്ങൾ സ്വയമേവയുള്ള മോഡൽ തിരഞ്ഞെടുക്കൽ ഉപയോഗിക്കുമ്പോൾ, മുഴുവൻ അഭ്യർത്ഥനയും പകരം ഇമേജുകൾ വായിക്കാൻ കഴിയുന്ന ഒരു മോഡലിലേക്ക് അയയ്ക്കുന്നു. ഏതുവിധേനയും, ഉള്ളടക്കത്തിന് നിങ്ങൾ തിരഞ്ഞെടുത്ത ദാതാവിന് പുറമെ മറ്റൊരു ദാതാവിൽ എത്തിച്ചേരാനാകും. ക്രമീകരണങ്ങളിൽ നിങ്ങൾക്ക് ഈ ബ്രിഡ്ജുകൾ ഓഫ് ചെയ്യാം. ദയവായി അവലോകനം ചെയ്യുക:",
     "privacyOpenAiPolicy": "OpenAI സ്വകാര്യതാ നയം",
     "privacyAnthropicPolicy": "Anthropic സ്വകാര്യതാ നയം",
     "privacyGooglePolicy": "Google സ്വകാര്യതാ നയം",
     "privacySection5Title": "5. ക്ലൗഡ് സമന്വയം (ഐച്ഛികം)",
     "privacySection5Text": "ഐച്ഛികമായ ക്ലൗഡ് സമന്വയ ഫീച്ചർ നിങ്ങൾ പ്രവർത്തനക്ഷമമാക്കുകയാണെങ്കിൽ, പ്രൊവൈഡർ കോൺഫിഗറേഷനുകളും API കീകളും കോൺഫിഗർ ചെയ്ത ക്ലൗഡ് എൻഡ്പോയിന്റിലേക്ക് കൈമാറിയേക്കാം. ഈ ഫീച്ചർ ഡിഫോൾട്ടായി പ്രവർത്തനരഹിതമാണ്, ഇത് പ്രവർത്തനക്ഷമമാക്കാൻ വ്യക്തമായ സമ്മതം ആവശ്യമാണ്.",
     "privacySection6Title": "6. ലോഗിംഗ്",
-    "privacyLoggingIntro": "ഡാഷ്ബോർഡ് ക്രമീകരണങ്ങളിലൂടെ അഭ്യർത്ഥനാ ലോഗുകൾ കോൺഫിഗർ ചെയ്യാം. നിങ്ങൾക്ക് ചെയ്യാവുന്നത്:",
+    "privacyLoggingIntro": "ഡിഫോൾട്ടായി OmniRoute നിങ്ങളുടെ മെഷീനിൽ അഭ്യർത്ഥനകളുടെയും പ്രതികരണങ്ങളുടെയും ഉള്ളടക്കം സംരക്ഷിക്കുകയും 7 ദിവസത്തിന് ശേഷം അത് ഇല്ലാതാക്കുകയും ചെയ്യുന്നു. ഉള്ളടക്കം സംരക്ഷിക്കുന്നത് നിർത്താൻ, ഒരു API കീയുടെ നോ-ലോഗ് പേലോഡ് പ്രൈവസി ഓപ്ഷൻ ഓണാക്കുക, അല്ലെങ്കിൽ x-omniroute-no-log: ഒരു അഭ്യർത്ഥനയ്ക്കൊപ്പം ശരി എന്ന തലക്കെട്ട് അയയ്ക്കുക; അഭ്യർത്ഥന ഇപ്പോഴും കണക്കാക്കുന്നു, പക്ഷേ അതിൻ്റെ ഉള്ളടക്കം അഭ്യർത്ഥന ലോഗിൽ സംരക്ഷിച്ചിട്ടില്ല. ഡാഷ്ബോർഡ് ക്രമീകരണങ്ങൾ വഴിയും അഭ്യർത്ഥന ലോഗുകൾ കോൺഫിഗർ ചെയ്യാവുന്നതാണ്. നിങ്ങൾക്ക് കഴിയും:",
     "privacySection7Title": "7. നിങ്ങളുടെ അവകാശങ്ങൾ",
     "privacySection7TextStart": "എല്ലാ ഡാറ്റയും പ്രാദേശികമായി സംഭരിക്കുന്നതിനാൽ നിങ്ങൾക്ക് അതിനുമേൽ പൂർണ്ണ നിയന്ത്രണമുണ്ട്. നിങ്ങൾക്ക് എപ്പോൾ വേണമെങ്കിലും ഈ",
     "privacySection7TextEnd": "ഡയറക്ടറി നീക്കം ചെയ്തോ ഡാഷ്ബോർഡിലെ ഡാറ്റാബേസ് ബാക്കപ്പ്, പുനഃസ്ഥാപന ഫീച്ചറുകൾ ഉപയോഗിച്ചോ നിങ്ങളുടെ ഡാറ്റ ഇല്ലാതാക്കാം.",
+    "privacyRadarStarForget": "റഡാർ ഓഫാക്കുകയോ <code>ഓമ്നിറൂട്ട് റഡാർ നക്ഷത്രം --forget</code> പ്രവർത്തിപ്പിക്കുകയോ ചെയ്യുന്നത് നിങ്ങളുടെ മെഷീനിൽ നിന്ന് ഉപയോക്തൃനാമവും പാസ്സും GitHub അംഗീകാരവും ഇല്ലാതാക്കുന്നു. GitHub യിലെ അംഗീകാരം അസാധുവാക്കാൻ, നിങ്ങളുടെ GitHub ക്രമീകരണങ്ങളിൽ അപ്ലിക്കേഷനുകൾക്ക് കീഴിൽ അത് നീക്കം ചെയ്യുക.",
     "termsSection1Title": "1. അവലോകനം",
     "termsSection1Text": "OmniRoute പൂർണ്ണമായും നിങ്ങളുടെ മെഷീനിൽ പ്രവർത്തിക്കുന്ന ഒരു ലോക്കൽ-ഫസ്റ്റ് AI API പ്രോക്സി റൂട്ടറാണ്. ലോഡ് ബാലൻസിംഗ്, ഫെയിൽഓവർ, ഉപയോഗ ട്രാക്കിംഗ് എന്നിവ ഉപയോഗിച്ച് ഇത് അഭ്യർത്ഥനകൾ ഒന്നിലധികം AI പ്രൊവൈഡർമാരിലേക്ക് റൂട്ട് ചെയ്യുന്നു.",
     "termsSection2Title": "2. ഉപയോക്താവിന്റെ ഉത്തരവാദിത്തങ്ങൾ",
@@ -12354,10 +12749,10 @@
     "termsResponsibilityCompliance": "OmniRoute വഴി നിങ്ങൾ API ആക്സസ് ചെയ്യുന്ന ഓരോ AI പ്രൊവൈഡറുടെയും സേവന നിബന്ധനകൾ നിങ്ങൾ പാലിക്കണം.",
     "termsResponsibilitySecurity": "പാസ്വേഡ് സജ്ജീകരിക്കുന്നതും നെറ്റ്വർക്ക് ആക്സസ് നിയന്ത്രിക്കുന്നതും ഉൾപ്പെടെ, നിങ്ങളുടെ പ്രാദേശിക OmniRoute ഇൻസ്റ്റലേഷന്റെ സുരക്ഷയ്ക്ക് നിങ്ങൾ ഉത്തരവാദിയാണ്.",
     "termsSection3Title": "3. ഇത് എങ്ങനെ പ്രവർത്തിക്കുന്നു",
-    "termsSection3Text": "OmniRoute ഒരു ഇടനില പ്രോക്സിയായി പ്രവർത്തിക്കുന്നു. OmniRoute-ലേക്ക് അയയ്ക്കുന്ന API കോളുകൾ പരിവർത്തനം ചെയ്ത് നിങ്ങൾ കോൺഫിഗർ ചെയ്ത AI പ്രൊവൈഡർമാരിലേക്ക് കൈമാറുന്നു. ആവശ്യമായ പ്രോട്ടോക്കോൾ പരിവർത്തനത്തിനപ്പുറം നിങ്ങളുടെ അഭ്യർത്ഥനകളുടെയോ പ്രതികരണങ്ങളുടെയോ ഉള്ളടക്കം OmniRoute പരിഷ്കരിക്കുന്നില്ല.",
+    "termsSection3Text": "OmniRoute ഒരു ഇടനില പ്രോക്സി ആയി പ്രവർത്തിക്കുന്നു. OmniRoute ലേക്ക് അയച്ച API കോളുകൾ നിങ്ങൾ ഉപയോഗിക്കുന്ന AI ദാതാക്കൾക്ക് വിവർത്തനം ചെയ്യുകയും കൈമാറുകയും ചെയ്യുന്നു. ആവശ്യമായ പ്രോട്ടോക്കോൾ വിവർത്തനത്തിനപ്പുറം, സന്ദർഭ കംപ്രഷൻ, മെമ്മറി, ഗാർഡ്റെയിലുകൾ അല്ലെങ്കിൽ PII റീഡക്ഷൻ പോലുള്ള ഒരു സവിശേഷത സജീവമാകുമ്പോൾ നിങ്ങളുടെ അഭ്യർത്ഥനകളുടെയോ പ്രതികരണങ്ങളുടെയോ ഉള്ളടക്കം OmniRoute മാറ്റിയേക്കാം. സ്ഥിരസ്ഥിതിയായി, നിങ്ങൾ ഒരു ഇമേജ് അല്ലെങ്കിൽ ഓഡിയോ പ്രോസസ്സ് ചെയ്യാൻ കഴിയാത്ത മോഡലിലേക്കോ അല്ലെങ്കിൽ ഇമേജ് സപ്പോർട്ട് OmniRoute സ്ഥിരീകരിക്കാൻ കഴിയാത്ത ഒരു മോഡലിലേക്കോ അയയ്ക്കുമ്പോൾ, നിങ്ങൾക്ക് ആക്സസ് ഉള്ള മറ്റൊരു മോഡലിൽ നിന്ന് ലഭിച്ച ഒരു വിവരണമോ ട്രാൻസ്ക്രിപ്റ്റോ ഉപയോഗിച്ച് OmniRoute അത് മാറ്റിസ്ഥാപിക്കുന്നു അല്ലെങ്കിൽ ഇമേജുകൾക്കായി, അവ വായിക്കാൻ കഴിയുന്ന ഒരു മോഡലിലേക്ക് അഭ്യർത്ഥന റൂട്ട് ചെയ്യാം; നിങ്ങൾക്ക് ഇത് ക്രമീകരണങ്ങളിൽ ഓഫ് ചെയ്യാം.",
     "termsSection4Title": "4. ഡാറ്റ കൈകാര്യം ചെയ്യൽ",
-    "termsDataStoredLocally": "എല്ലാ ഡാറ്റയും നിങ്ങളുടെ മെഷീനിലെ ഒരു SQLite ഡാറ്റാബേസിൽ പ്രാദേശികമായി സംഭരിച്ചിരിക്കുന്നു.",
-    "termsNoTransmission": "നിങ്ങൾ ക്ലൗഡ് സമന്വയ ഫീച്ചറുകൾ വ്യക്തമായി പ്രവർത്തനക്ഷമമാക്കുന്നില്ലെങ്കിൽ OmniRoute ഒരു ഡാറ്റയും ബാഹ്യ സെർവറുകളിലേക്ക് കൈമാറുന്നില്ല.",
+    "termsDataStoredLocally": "OmniRoute അതിൻ്റെ ഡാറ്റ നിങ്ങളുടെ മെഷീനിലും ഒരു SQLite ഡാറ്റാബേസിലും ഡാറ്റ ഡയറക്ടറിയിലെ ഫയലുകളിലും പ്രാദേശികമായി സംഭരിക്കുന്നു.",
+    "termsNoTransmission": "നിങ്ങൾ ഉപയോഗിക്കുന്ന AI ദാതാക്കൾക്ക്OmniRoute നിങ്ങളുടെ അഭ്യർത്ഥനകൾ കൈമാറുന്നു. ഇത് സ്വകാര്യതാ നയത്തിൻ്റെ സെക്ഷൻ 3-ൽ വിവരിച്ചിരിക്കുന്ന ലുക്കപ്പുകളും ചെയ്യുന്നു, കൂടാതെ നിങ്ങൾ ഓണാക്കുന്ന ഓപ്ഷണൽ ഫീച്ചർ (ക്ലൗഡ് സമന്വയം പോലുള്ളവ) ഫീച്ചർ ഉപയോഗിക്കുന്ന സേവനത്തിലേക്ക് ഡാറ്റ അയച്ചേക്കാം.",
     "termsDataLocationText": "ഉപയോഗ ലോഗുകൾ, API കീകൾ, കോൺഫിഗറേഷൻ എന്നിവ ഇതിൽ സംഭരിക്കുന്നു:",
     "termsSection5Title": "5. നിരാകരണം",
     "termsSection5Text": "OmniRoute യാതൊരു തരത്തിലുള്ള വാറന്റിയും കൂടാതെ \"ഉള്ളതുപോലെ\" നൽകുന്നതാണ്. API ഉപയോഗത്തിലൂടെ ഉണ്ടാകുന്ന ചെലവുകൾക്കോ സേവന തടസ്സങ്ങൾക്കോ ഡാറ്റാ നഷ്ടത്തിനോ ഞങ്ങൾ ഉത്തരവാദികളല്ല. നിങ്ങളുടെ കോൺഫിഗറേഷന്റെ ബാക്കപ്പുകൾ എപ്പോഴും സൂക്ഷിക്കുക.",
@@ -12739,6 +13134,7 @@
     "errorClearSavedProxy": "സംരക്ഷിച്ച പ്രോക്സി മായ്ക്കുന്നതിൽ പരാജയപ്പെട്ടു",
     "errorSaveProxy": "പ്രോക്സി കോൺഫിഗറേഷൻ സംരക്ഷിക്കുന്നതിൽ പരാജയപ്പെട്ടു",
     "errorClearProxy": "പ്രോക്സി കോൺഫിഗറേഷൻ മായ്ക്കുന്നതിൽ പരാജയപ്പെട്ടു",
+    "errorRedactedCredentials": "സംരക്ഷിച്ച ഉപയോക്തൃനാമവും പാസ്വേഡും മറച്ചിരിക്കുന്നു. ഈ പ്രോക്സി പരിശോധിക്കുന്നതിനോ ഇവിടെ സംരക്ഷിക്കുന്നതിനോ അവ വീണ്ടും നൽകുക.",
     "errorSocks5Hidden": "SOCKS5 കോൺഫിഗർ ചെയ്തിട്ടുണ്ട്, എന്നാൽ NEXT_PUBLIC_ENABLE_SOCKS5_PROXY=false ആയതിനാൽ അത് മറച്ചിരിക്കുന്നു."
   },
   "oauthModal": {
@@ -12849,7 +13245,9 @@
     "claudeSetupTokenPlaceholder": "sk-ant-oat01-...",
     "tabPasteRefreshToken": "ടോക്കൺ പുതുക്കുക",
     "antigravityRefreshTokenDescription": "Antigravity നായി നിങ്ങളുടെ Google OAuth പുതുക്കിയ ടോക്കൺ ഒട്ടിക്കുക. സംരക്ഷിക്കുന്നതിന് മുമ്പ് OmniRoute അത് സാധൂകരിക്കുകയും കൈമാറ്റം ചെയ്യുകയും ചെയ്യുന്നു.",
-    "antigravityRefreshTokenPlaceholder": "1//..."
+    "antigravityRefreshTokenPlaceholder": "1//...",
+    "mistralVibePasteDescription": "നിങ്ങളുടെ Mistral Vibe API കീ ഒട്ടിക്കുക (console.mistral.ai → കോഡിൽ നിന്ന് → Vibe CLI, അല്ലെങ്കിൽ MISTRAL_API_KEY ൽ ~/.vibe/.env). OmniRoute സംരക്ഷിക്കുന്നതിന് മുമ്പ് Mistral's whoami എൻഡ്പോയിൻ്റിനെതിരെ ഇത് സ്ഥിരീകരിക്കുന്നു.",
+    "mistralVibeTokenPlaceholder": "MISTRAL_API_KEY ഒട്ടിക്കുക..."
   },
   "cursorAuthModal": {
     "title": "Cursor കണക്റ്റ് ചെയ്യുക",
@@ -13156,6 +13554,10 @@
     "thinking": "ചിന്തനം",
     "effort": "ശ്രമം",
     "effortDefault": "ഡിഫോൾട്ട്",
+    "persistentMode": "പെർസിസ്റ്റൻ്റ് മോഡ് (24 മണിക്കൂർ)",
+    "persistentModeHint": "24 മണിക്കൂർ വരെ വിപുലീകരിച്ച സ്വയംഭരണ ന്യായവാദം; സ്ഥിരമായ പരിശ്രമം പ്രവർത്തനരഹിതമാക്കുകയും ഉപയോഗം വർദ്ധിപ്പിക്കുകയും ചെയ്യുന്നു.",
+    "persistentModeStatus": "സ്ഥിരമായത്: {status}",
+    "persistentModeCancel": "ടാസ്ക് റദ്ദാക്കുക",
     "seedPlaceholder": "ക്രമരഹിതം (ശൂന്യമായി വിടുക)",
     "presetsLabel": "പ്രീസെറ്റുകൾ",
     "loadPreset": "പ്രീസെറ്റ് ലോഡ് ചെയ്യുക",
@@ -13377,6 +13779,7 @@
     "filteredTotals": {
       "title": "എല്ലാ പേജുകളിലും ഫിൽട്ടർ ചെയ്ത ആകെത്തുക",
       "entries": "{count, plural, one {# എല്ലാ പേജുകളിലും എൻട്രി സംഭരിച്ചു} other {# എല്ലാ പേജുകളിലും എൻട്രികൾ സംഭരിച്ചു}}",
+      "retention": "അഭ്യർത്ഥനകൾ {days, plural, one {# ദിവസം} other {# ദിവസങ്ങൾ}} വരെ സൂക്ഷിക്കുന്നു. മറ്റ് പേജുകളിലെ മൊത്തം ഉപയോഗവും ചെലവും പഴയവ ഉൾപ്പെടുത്താം.",
       "input": "ഇൻപുട്ട് ടോക്കണുകൾ",
       "output": "ഔട്ട്പുട്ട് ടോക്കണുകൾ",
       "cacheRead": "കാഷെ റീഡ് ടോക്കണുകൾ",
@@ -14217,7 +14620,7 @@
     "title": "പ്രവർത്തനം",
     "description": "സമീപകാല ഇവന്റുകളുടെ ഫീഡ്",
     "emptyTitle": "ഇതുവരെ പ്രവർത്തനങ്ങളൊന്നുമില്ല",
-    "emptyDescription": "നിങ്ങൾ പ്രൊവൈഡർമാരെ ചേർക്കുമ്പോഴോ കോമ്പോകൾ സൃഷ്ടിക്കുമ്പോഴോ കീകൾ റൊട്ടേറ്റ് ചെയ്യുമ്പോഴോ ഇവന്റുകൾ ഇവിടെ ദൃശ്യമാകും.",
+    "emptyDescription": "നിങ്ങൾ ദാതാക്കളെ ചേർക്കുമ്പോഴോ കീകൾ തിരിക്കുകയോ ചെയ്യുമ്പോൾ, ഇവൻ്റുകൾ ഇവിടെ ദൃശ്യമാകും. ഒരു മോഡൽ കാറ്റലോഗിൽ നിന്ന് പുറത്തുപോകുമ്പോൾ, മോഡൽ സമന്വയത്തിൽ നിന്നാണ് കോംബോ ഇവൻ്റുകൾ വരുന്നത്.",
     "todayHeader": "ഇന്ന്",
     "yesterdayHeader": "ഇന്നലെ",
     "filterAll": "എല്ലാം",
@@ -14251,6 +14654,16 @@
       "apiKeyCreated": "{actor} API കീ {target} സൃഷ്ടിച്ചു",
       "apiKeyRevoked": "{actor} API കീ {target} അസാധുവാക്കി",
       "apiKeyRotated": "{actor} API കീ {target} റൊട്ടേറ്റ് ചെയ്തു",
+      "apiKeyBanned": "{actor} നിരോധിച്ച API കീ {target}",
+      "apiKeyUnbanned": "{actor} നിരോധിച്ചിട്ടില്ലാത്ത API കീ {target}",
+      "apiKeyActivated": "{actor} സജീവമാക്കി API കീ {target}",
+      "apiKeyDeactivated": "{actor} നിർജ്ജീവമാക്കി API കീ {target}",
+      "apiKeyScopesGranted": "{actor} API കീ {target} ന് മാനേജ് സ്കോപ്പ് അനുവദിച്ചു",
+      "apiKeyScopesRevoked": "{actor} API കീ {target} ൽ നിന്ന് മാനേജ് സ്കോപ്പ് നീക്കം ചെയ്തു",
+      "apiKeyScopesUpdated": "{actor} API കീ {target} യുടെ വ്യാപ്തി മാറ്റി",
+      "apiKeyDeleted": "{actor} API കീ {target} ഇല്ലാതാക്കി",
+      "comboStaleModelPruned": "{actor} കോംബോ {target} ൽ നിന്ന് കാറ്റലോഗ് വിട്ട ഒരു മോഡൽ നീക്കം ചെയ്തു",
+      "comboStaleModelsFlagged": "{target} കാറ്റലോഗ് വിട്ട മോഡലുകൾ ഉപയോഗിച്ച്{actor} ഫ്ലാഗുചെയ്ത കോമ്പോകൾ",
       "budgetThreshold": "{target}-ന്റെ ബജറ്റ് പരിധിയിലെത്തി",
       "settingUpdated": "{actor} ക്രമീകരണം {target} അപ്ഡേറ്റ് ചെയ്തു",
       "authLogin": "{actor} സൈൻ ഇൻ ചെയ്തു",
@@ -14259,6 +14672,7 @@
       "mcpToolRegistered": "MCP ടൂൾ {target} രജിസ്റ്റർ ചെയ്തു",
       "webhookCreated": "{actor} വെബ്ഹുക്ക് {target} സൃഷ്ടിച്ചു",
       "webhookDeleted": "{actor} വെബ്ഹുക്ക് {target} നീക്കം ചെയ്തു",
+      "webhookUpdated": "{actor} വെബ്ഹൂക്ക് {target} അപ്ഡേറ്റുചെയ്തു",
       "quotaPoolCreated": "{actor} ക്വാട്ട പൂൾ {target} സൃഷ്ടിച്ചു",
       "quotaPoolUpdated": "{actor} ക്വാട്ട പൂൾ {target} അപ്ഡേറ്റ് ചെയ്തു",
       "quotaPoolDeleted": "{actor} ക്വാട്ട പൂൾ {target} നീക്കം ചെയ്തു",
@@ -14277,6 +14691,7 @@
       "providerCredentialsBulkCreated": "{actor} ക്രെഡൻഷ്യലുകൾ കൂട്ടമായി സൃഷ്ടിച്ചു",
       "providerCredentialsBulkImported": "{actor} ക്രെഡൻഷ്യലുകൾ കൂട്ടമായി ഇംപോർട്ട് ചെയ്തു",
       "providerCredentialsImported": "{actor} ക്രെഡൻഷ്യലുകൾ ഇംപോർട്ട് ചെയ്തു",
+      "providerCredentialsExported": "{actor} കയറ്റുമതി ചെയ്ത ദാതാവിൻ്റെ ക്രെഡൻഷ്യലുകൾ",
       "providerSsrfBlocked": "{target}-നുള്ള SSRF ശ്രമം തടഞ്ഞു",
       "authLoginSuccess": "{actor} സൈൻ ഇൻ ചെയ്തു",
       "authLoginError": "{actor}-നുള്ള ലോഗിൻ പിശക്",
@@ -14885,7 +15300,7 @@
       },
       "omni-mcp": {
         "name": "MCP സെർവർ",
-        "description": "OmniRoute MCP സെർവറിലേക്ക് കണക്റ്റ് ചെയ്യുക (110 ടൂളുകൾ, 3 ട്രാൻസ്പോർട്ടുകൾ: SSE/stdio/HTTP). 33 അനുമതി പരിധികളിലായി റൂട്ടിംഗ്, കാഷ്, കംപ്രഷൻ, മെമ്മറി, സ്കില്ലുകൾ, പ്രൊവൈഡർമാർ, ഓഡിറ്റ് ടൂളുകൾ എന്നിവ ഉൾക്കൊള്ളുന്നു."
+        "description": "OmniRoute MCP സെർവറിലേക്ക് കണക്റ്റുചെയ്യുക (129 ടൂളുകൾ, 3 ട്രാൻസ്പോർട്ടുകൾ: SSE/stdio/HTTP). 34 അനുമതി സ്കോപ്പുകളിലുടനീളം റൂട്ടിംഗ്, കാഷെ, കംപ്രഷൻ, മെമ്മറി, കഴിവുകൾ, ദാതാക്കൾ, ഓഡിറ്റ് ടൂളുകൾ എന്നിവ ഉൾക്കൊള്ളുന്നു."
       },
       "omni-agents-a2a": {
         "name": "ഏജന്റുകളും A2A പ്രോട്ടോക്കോളും",
@@ -15750,9 +16165,21 @@
         "label": "Batch & File ഓട്ടോ-ക്ലീനപ്പ്",
         "description": "OMNIROUTE_BATCH_RETENTION_DAYS-നേക്കാൾ പഴക്കമുള്ള ടെർമിനൽ (completed/failed/cancelled/expired) Batch API ജോലികളും അവയുടെ ഓരോ വരിയിലുമുള്ള ചെക്ക്‌പോയിന്റുകളും ഇല്ലാതാക്കാനും, നിശ്ചിത expires_at കഴിഞ്ഞ അപ്‌ലോഡ് ചെയ്ത ഫയലുകളുടെ BLOB ഉള്ളടക്കം നീക്കംചെയ്യാനും ഓട്ടോമാറ്റിക് ക്ലീനപ്പ് സ്വീപ്പിനെ അനുവദിക്കുക. ഡിഫോൾട്ടായി ഓഫാണ്: ഒരു ഓപ്പറേറ്റർ ഇത് തിരഞ്ഞെടുക്കുന്നത് വരെ നിലവിലുള്ള ഓരോ ഇൻസ്റ്റാളേഷനും ഈ ഡാറ്റ മുമ്പത്തെപ്പോലെ തന്നെ നിലനിർത്തുന്നു. ഓപ്പറേറ്റർ ട്രിഗർ ചെയ്യുന്ന DELETE /api/v1/batches/delete-completed റൂട്ടിനെ ഇത് ഒരു തരത്തിലും ബാധിക്കില്ല -- ഇതൊരു പ്രത്യേക, നിരുപാധികമായ പബ്ലിക് API കരാറാണ്."
       },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "ആൻ്റിഗ്രാവിറ്റി OAuth PKCE",
+        "description": "ആൻ്റിഗ്രാവിറ്റി, എജി ബ്രൗസർ സൈൻ-ഇൻ എന്നിവയിൽ ഒരു PKCE (S256) കോഡ് ചലഞ്ചും ടോക്കൺ അഭ്യർത്ഥനയിൽ പൊരുത്തപ്പെടുന്ന കോഡ് വെരിഫയറും അയയ്ക്കുക. ഡിഫോൾട്ടായി ഓഫ്: സൈൻ-ഇൻ മുമ്പത്തെപ്പോലെ വെല്ലുവിളിയും വെരിഫയറും അയയ്ക്കുന്നില്ല, കാരണം PKCE openid സ്കോപ്പുമായി സംയോജിപ്പിച്ച ഒരു നേരത്തെ സൈൻ-ഇൻ ഡെസ്ക്ടോപ്പ് ക്ലയൻ്റിനായുള്ള Google സമ്മത സ്ക്രീൻ സ്തംഭിപ്പിച്ചു. നിലവിലെ സ്കോപ്പുകൾ ഉപയോഗിച്ച് PKCE പരീക്ഷിക്കുന്നതിന് അത് ഓണാക്കുക; സമ്മത സ്ക്രീൻ നിലച്ചാൽ, അത് വീണ്ടും ഓഫാക്കുക."
+      },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Antigravity അക്കൗണ്ട് ലീസ്",
         "description": "തിരഞ്ഞെടുത്ത Antigravity അക്കൗണ്ടിനെ അത് തിരഞ്ഞെടുത്ത റിക്വസ്റ്റിന്റെ സ്ട്രീമിംഗ് ലൈഫ്‌സൈക്കിളിലേക്ക് റിസർവ് ചെയ്യുക, അതുവഴി ഒരേസമയത്ത് വരുന്ന റീട്രൈക്കോ ക്രെഡൻഷ്യൽ ഹാൻഡ്‌ഓഫിനോ നിലവിലുള്ള ഒരു സ്ട്രീമിൽ പ്രവർത്തിക്കുന്ന അക്കൗണ്ട് വീണ്ടും തിരഞ്ഞെടുക്കാനാകില്ല. ഈ റിസർവേഷൻ (connection, callable upstream model) എന്നതിലേക്ക് പരിമിതപ്പെടുത്തിയിരിക്കുന്നു (scoped), അതിനാൽ ഒരൊറ്റ അക്കൗണ്ടിന് ഒരേസമയം രണ്ട് വ്യത്യസ്ത മോഡലുകൾക്ക് സേവനം നൽകാൻ കഴിയും. ആ മോഡലിനായി യോഗ്യതയുള്ള എല്ലാ അക്കൗണ്ടുകളും ഇതിനകം ലീസ് ചെയ്യപ്പെട്ടിട്ടുണ്ടെങ്കിൽ, തിരക്കുള്ള അക്കൗണ്ടിലേക്ക് വീണ്ടും ലോഡ് കൂട്ടുന്നതിന് പകരം റിക്വസ്റ്റ് നിർദ്ദിഷ്ട Retry-After സഹിതം ഒരു സ്ട്രക്ച്ചേർഡ് 503 POOL_BUSY നൽകുന്നു. ഡിഫോൾട്ടായി ഓഫാണ്: അക്കൗണ്ട് തിരഞ്ഞെടുക്കൽ മുമ്പത്തെപ്പോലെ തന്നെ തുടരുകയും റിസർവേഷനുകൾ ഒന്നും എടുക്കാതിരിക്കുകയും ചെയ്യുന്നു."
+      },
+      "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
+        "label": "ആൻ്റിഗ്രാവിറ്റി ഫാമിലി ക്വാട്ട ഉപദേശം",
+        "description": "അഭ്യർത്ഥിച്ച മോഡലിൻ്റെ ക്വാട്ടയിലേക്ക് ഓട്ടോമാറ്റിക് ആൻ്റിഗ്രാവിറ്റി അക്കൗണ്ട് ഒഴിവാക്കൽ പരിമിതപ്പെടുത്തുക. ഫാമിലി സെഷനും പ്രതിവാര മൊത്തങ്ങളും ഉപദേശമായി മാറുന്നു, അപ്സ്ട്രീം 429 പ്രതികരണങ്ങൾ ഇപ്പോഴും കൂൾഡൗണുകൾക്ക് കാരണമാകുന്നു. സ്ഥിരസ്ഥിതിയായി ഓഫ്. പ്രവർത്തനരഹിതമാക്കുമ്പോൾ, ഒരു കുടുംബ ജാലകത്തിന് അക്കൗണ്ട് ഒഴിവാക്കാനാകും."
+      },
+      "ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED": {
+        "label": "ആൻ്റിഗ്രാവിറ്റി കപ്പാസിറ്റി അക്കൗണ്ട് പരാജയം",
+        "description": "503 MODEL_CAPACITY_EXHAUSTED ഉപയോഗിച്ച് Google ഒരു ആൻ്റിഗ്രാവിറ്റി അഭ്യർത്ഥനയ്ക്ക് ഉത്തരം നൽകുകയും യോഗ്യതയുള്ള മറ്റൊരു ആൻ്റിഗ്രാവിറ്റി അക്കൗണ്ടിന് അത് എടുക്കുകയും ചെയ്യുമ്പോൾ, അതേ അക്കൗണ്ടിൽ Google യുടെ പുനഃപരിശോധനാ കാലതാമസം കാത്തിരിക്കുന്നതിന് പകരം അഭ്യർത്ഥന ഒരേസമയം ആ അക്കൗണ്ടിലേക്ക് നീക്കുക. ഡിഫോൾട്ടായി ഓഫ്: അഭ്യർത്ഥന കാത്തിരിക്കുകയും മുമ്പത്തെ അതേ അക്കൗണ്ടിൽ വീണ്ടും ശ്രമിക്കുകയും ചെയ്യുന്നു."
       },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "പഴകിയ Combo സ്റ്റെപ്പുകൾ ഓട്ടോ-പ്രൂൺ ചെയ്യുക",
@@ -15764,7 +16191,7 @@
       },
       "KIRO_TOOL_CALL_REPAIR_ENABLED": {
         "label": "Kiro ടൂൾ കോൾ റിപ്പയർ",
-        "description": "ദൃശ്യമായ എന്തെങ്കിലും ഔട്ട്‌പുട്ടിന് മുമ്പ് സ്ട്രീമിംഗ് Kiro റെസ്‌പോൺസ് രൂപഭേദം വന്ന tool_call റാപ്പർ (input.name അല്ലെങ്കിൽ input.arguments ഇല്ലാത്തത്) പുറപ്പെടുവിക്കുമ്പോൾ, invalid_kiro_tool_call ഉപയോഗിച്ച് ടേൺ അവസാനിപ്പിക്കുന്നതിന് പകരം അത് തടയുകയും ഒരു തിരുത്തൽ നിർദ്ദേശത്തോടെ അഭ്യർത്ഥന ഒരിക്കൽ കൂടി വീണ്ടും അയയ്ക്കുകയും ചെയ്യുക. വീണ്ടും ശ്രമിക്കുന്നത് ഒരു അധിക Kiro അഭ്യർത്ഥന ചിലവാക്കുന്നു; രണ്ടാമതും പരാജയപ്പെട്ടാൽ kiro_tool_call_repair_retry_failed ഉപയോഗിച്ച് ടേൺ അവസാനിക്കും. സ്വതവേ ഓൺ ആണ്. ആദ്യത്തെ രൂപഭേദം വന്ന റാപ്പറിൽ തന്നെ ടേൺ പരാജയപ്പെടുത്താൻ false ആയി സജ്ജമാക്കുക."
+        "description": "കേടായ Kiro tool_call റാപ്പർ നന്നാക്കുക ( input.name അല്ലെങ്കിൽ input.arguments നഷ്ടപ്പെട്ടിരിക്കുന്നു): അത് അടിച്ചമർത്തുക, invalid_kiro_tool_call ഉപയോഗിച്ച് ടേൺ അവസാനിപ്പിക്കുന്നതിന് പകരം ഒരു തിരുത്തൽ നിർദ്ദേശത്തോടെ ഒരിക്കൽ അഭ്യർത്ഥന വീണ്ടും അയയ്ക്കുക. ഏതെങ്കിലും ടെക്സ്റ്റ്, യുക്തിവാദം അല്ലെങ്കിൽ ടൂൾ കോൾ എന്നിവ ക്ലയൻ്റിലേക്ക് എത്തുന്നതിന് മുമ്പ് മാത്രമേ സ്ട്രീമിംഗ് പ്രതികരണം റിപ്പയർ ചെയ്യപ്പെടുകയുള്ളൂ. ഒരു നോൺ-സ്ട്രീമിംഗ് പ്രതികരണം ഓരോ ശ്രമത്തെയും പൂർണ്ണമായി തടഞ്ഞുനിർത്തുന്നു, അതിനാൽ വാചകത്തിന് ശേഷവും അത് നന്നാക്കുന്നു. വീണ്ടും ശ്രമിക്കുന്നതിന് ഒരു അധിക Kiro അഭ്യർത്ഥന ചിലവാകും; രണ്ടാമത്തെ പരാജയം kiro_tool_call_repair_retry_failed ഉപയോഗിച്ച് ടേൺ അവസാനിക്കുന്നു. സ്ഥിരസ്ഥിതിയായി ഓണാണ്. ആദ്യത്തെ വികലമായ റാപ്പർ ഓണാക്കുന്നതിൽ പരാജയപ്പെടാൻ false ആയി സജ്ജീകരിക്കുക."
       },
       "MODELS_DEV_EFFORT_TIERS_ENABLED": {
         "label": "models.dev എഫർട്ട് ടയറുകൾ",
@@ -15789,6 +16216,10 @@
       "CATALOG_MIRROR_REFINEMENTS_ENABLED": {
         "label": "കാറ്റലോഗ് മിറർ പരിഷ്കരണങ്ങൾ",
         "description": "/v1/models-ലെ claude/ ഡിസ്കവറിയും functional-gateway മിററുകളും പരിഷ്കരിക്കുക. സ്ഥിരസ്ഥിതിയായി ഓഫാണ്: രണ്ട് മിറർ പാസുകളും മുമ്പത്തെപ്പോലെ തന്നെ പ്രവർത്തിക്കുന്നു. ഓണായിരിക്കുമ്പോൾ: claude/ ഡിസ്കവറി മിററുകൾ ലിസ്റ്റ് ചെയ്തിട്ടുള്ള reasoning-effort വേരിയന്റുകളെയും (-low/-medium/-high/-xhigh) ഉൾക്കൊള്ളുന്നു, അഭ്യർത്ഥന പാത്തിന് മെറ്റീരിയലൈസ് ചെയ്യാൻ കഴിയാത്ത ബിൽറ്റ്-ഇൻ auto/* ഐഡികൾ ഒഴിവാക്കുന്നു, കൂടാതെ ഇതിനകം ലിസ്റ്റ് ചെയ്ത ഒരു അപരനാമം ഒഴിവാക്കുന്നു; functional-gateway മിററുകൾ കോമ്പോകളും OmniRoute-സിന്തസൈസ് ചെയ്ത ഐഡികളും (claude/, no-think/) ഒഴിവാക്കുന്നു, owned_by-ൽ നിന്ന് ഉടമയെ എടുക്കുന്നു, ഉടമയെ ഒരിക്കലും സ്വന്തം ഗേറ്റ്‌വേയായി ഉപയോഗിക്കില്ല, blockedProviders-ൽ പ്രവർത്തനരഹിതമാക്കിയ ഗേറ്റ്‌വേകളും ഒരു ഗേറ്റ്‌വേയുടെ ആധികാരിക ലൈവ് കാറ്റലോഗിന് പുറത്തുള്ള മോഡലുകളും ഒഴിവാക്കുന്നു."
+      },
+      "MINIMAX_M31_FORCE_ADAPTIVE_THINKING": {
+        "label": "MiniMax M3.1 ഫ്ലാഷ് നിർബന്ധിത അഡാപ്റ്റീവ് തിങ്കിംഗ്",
+        "description": "MiniMax-M3.1-ഫ്ലാഷ് അഭ്യർത്ഥനകൾക്കായി, മോഡലിൻ്റെ അഡാപ്റ്റീവ്-ഓൺലി തിങ്കിംഗ് നടപ്പിലാക്കുക: ഡ്രോപ്പ് തിങ്കിംഗ്.ടൈപ്പ് \"ഡിസേബിൾഡ്\" അതിനാൽ മോഡലിൻ്റെ അഡാപ്റ്റീവ് ഡിഫോൾട്ട് ബാധകമാണ്, \"പ്രാപ്തമാക്കിയത്\" \"അഡാപ്റ്റീവ്\" എന്നാക്കി മാറ്റിയെഴുതുക, ചിന്തയിൽ നിന്ന് ബജറ്റ്_ടോക്കണുകളും max_ടോക്കണുകളും ഡ്രോപ്പ് ചെയ്യുക, ഒപ്പം യുക്തി_പ്രയത്നം ചെറുതല്ല, കുറയ്ക്കുക. ക്ലയൻ്റ് ഒന്നും ആവശ്യപ്പെടുമ്പോൾ പോലും അഭ്യർത്ഥന ന്യായവാദം സൃഷ്ടിക്കുന്നു, ഇത് ഔട്ട്പുട്ട് ടോക്കണുകളും ലേറ്റൻസിയും ചെലവും ചേർക്കുന്നു. ഡിഫോൾട്ടായി ഓഫ്: ക്ലയൻ്റ് അയച്ച ചിന്തയും യുക്തിയും_പ്രയത്നവും ഉപയോഗിച്ച് അഭ്യർത്ഥന MiniMax എത്തുന്നു (അൾട്രാ ഇപ്പോഴും പരമാവധി ഒന്നുകിൽ ഘടിപ്പിച്ചിരിക്കുന്നു)."
       },
       "PROXY_HEALTH_BLOCKED_RESETS_STREAK": {
         "label": "പ്രോക്സി ഹെൽത്ത്: നിരസിക്കൽ പരാജയ സ്ട്രീക്ക് റീസെറ്റ് ചെയ്യുന്നു",
@@ -15822,9 +16253,45 @@
         "label": "ഓട്ടോ-കൊംബോ: കീലസ് ട്രാൻസ്പോർട്ട് ഗേറ്റ്",
         "description": "ട്രാൻസ്പോർട്ടിന് ഒരു ലോക്കൽ ബ്രൗസർ (browserBacked) അല്ലെങ്കിൽ ലോക്കലായി ഇൻസ്റ്റാൾ ചെയ്ത CLI (isLocalCli) ആവശ്യമുള്ള കീലെസ് (no-auth) പ്രൊവൈഡറുകളെ auto/* കാൻഡിഡേറ്റ് പൂളിൽ നിന്ന് മാറ്റിനിർത്തുന്നു; ഇതുവഴി പ്രതികരിക്കാതെ കുടുങ്ങിയ ഒരു അംഗത്തിന് per-target timeout (#17036) വരെ auto request-നെ തടസ്സപ്പെടുത്താൻ കഴിയില്ല. ഡിഫോൾട്ടായി ഓഫ്: എമുലേറ്റ് ചെയ്ത ടൂൾ കോളിംഗ് ഉള്ള എല്ലാ no-auth പ്രൊവൈഡറുകളും മുമ്പത്തെപ്പോലെ പൂളിൽ തുടരും. നേരിട്ടുള്ള '<alias>'/'<model>' കോളുകൾ ഏത് സാഹചര്യത്തിലും പ്രവർത്തിക്കും."
       },
+      "UPSTREAM_RESET_LOCKOUT_GUARD_ENABLED": {
+        "label": "അപ്സ്ട്രീം നിലനിർത്തുക-വിജയത്തിന് ശേഷം ലോക്കൗട്ടുകൾ പുനഃസജ്ജമാക്കുക",
+        "description": "വിജയകരമായ ഒരു ചാറ്റ് പ്രതികരണത്തിൽ, പ്രഖ്യാപിച്ച തൽക്ഷണം വരെ പരിശോധിച്ചുറപ്പിച്ച അപ്സ്ട്രീം റീസെറ്റ് (വീണ്ടും ശ്രമിക്കുക-ശേഷം, X-RateLimit-Reset അല്ലെങ്കിൽ RetryInfo) മോഡൽ ലോക്കൗട്ടുകൾ നിലനിർത്തുക, കൂടാതെ ലോക്കൗട്ട് മായ്ക്കാനോ ക്വാട്ട ആരോഗ്യകരമാണെന്ന് അടയാളപ്പെടുത്താനോ ആന്തരിക ലൈവ്-ടെസ്റ്റ് പ്രോബുകളെ അനുവദിക്കുക. ഡിഫോൾട്ടായി ഓഫ്: ഓരോ വിജയവും മോഡൽ ലോക്കൗട്ട് മായ്ക്കുകയും ക്വാട്ട ആരോഗ്യകരമാണെന്ന് അടയാളപ്പെടുത്തുകയും ചെയ്യുന്നു."
+      },
+      "RESPONSES_FAIL_ON_ABORT_FINISH": {
+        "label": "പ്രതികരണങ്ങൾ: ഒരു അബോർട്ട് ഫിനിഷ് കാരണത്തോടെ അവസാനിക്കുന്ന പരാജയ ടേണുകൾ",
+        "description": "പ്രതികരണത്തോടെ ഒരു പ്രതികരണ സ്ട്രീം അവസാനിപ്പിക്കുക (502 upstream_aborted) അപ്സ്ട്രീം ടേൺ അവസാനിക്കുമ്പോൾ, Gemini FINISH_REASON_UNSPECIFIED അല്ലെങ്കിൽ OTHER പോലുള്ള ഒരു അബോർട്ട് ഫിനിഷ് കാരണത്തോടെ അവസാനിക്കുമ്പോൾ, പ്രതികരണത്തിന് പകരം ഭാഗിക ടെക്സ്റ്റ് (#22154) പൂർത്തിയാക്കി. ഒരു ക്ലയൻ്റ് ആ തിരിവുകൾ വീണ്ടും പരീക്ഷിച്ചേക്കാം. ഡിഫോൾട്ടായി ഓഫ്: അത്തരം തിരിവുകൾ മുമ്പത്തെപ്പോലെ തന്നെ ഇപ്പോഴും അവസാനിക്കുന്നു."
+      },
+      "CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN": {
+        "label": "Codex ആപ്പ് സെർവർ റീസെറ്റ് കൂൾഡൗൺ റിലീസ് ചെയ്യുന്നു",
+        "description": "സ്ഥിരീകരിക്കപ്പെട്ട Codex ആപ്പ് സെർവർ റീസെറ്റ്-ക്രെഡിറ്റ് വീണ്ടെടുക്കൽ കണക്ഷൻ്റെ ലോക്കൽ Codex ക്വാട്ട കൂൾഡൗണും അതിൻ്റെ ക്വാട്ട-ഫാമിലി മോഡൽ ലോക്ക് നേരത്തേയും മായ്ക്കട്ടെ, ഒരിക്കൽ അതേ ഡെമണിൽ നിന്നും അക്കൗണ്ടിൽ നിന്നുമുള്ള പുതിയ വായന സാധാരണ ഉപയോഗം വീണ്ടും അനുവദനീയമാണെന്ന് പറയുന്നു. ഓഫ്: ഉപയോഗ പ്രദർശനവും വീണ്ടെടുക്കലും ഇപ്പോഴും പ്രവർത്തിക്കുന്നു, കൂടാതെ കൂൾഡൗൺ സ്വയം കാലഹരണപ്പെടും."
+      },
+      "GEMINI_WEB_STRICT_TOOL_BINDING": {
+        "label": "ജെമിനി വെബ് കർശനമായ ടൂൾ ബൈൻഡിംഗ്",
+        "description": "ഒരു ജെമിനി വെബ് ടൂൾ കോൾ അതിൻ്റെ സ്വന്തം ലൈനിലെ ഒരു ടൂൾ എൻവലപ്പായി മാത്രം സ്വീകരിക്കുക, കോഡ് ബ്ലോക്കുകൾക്ക് പുറത്ത്, കറൻ്റ് ടേണിൻ്റെ ബൈൻഡിംഗ് വഹിക്കുക, അഭ്യർത്ഥിച്ച ടൂളിന് പേരിടുക, ടൂളിൻ്റെ പ്രഖ്യാപിത JSON സ്കീമയെ മറികടക്കുന്ന ആർഗ്യുമെൻ്റുകൾ. മറ്റെന്തെങ്കിലും പ്ലെയിൻ ടെക്സ്റ്റായി തിരികെ നൽകും. ഓഫ്: മുമ്പത്തെ ടൂൾ-കോൾ പാഴ്സർ ഉപയോഗിച്ചു. കോൾ ഐഡിയും ടെക്സ്റ്റ് പരിഹാരങ്ങളും ഒരു വിധത്തിലും ബാധകമാണ്."
+      },
+      "SYNTX_STRICT_EOF": {
+        "label": "SYNTX: ഫൈനൽ ഫ്രെയിമിന് മുമ്പ് പരാജയ മറുപടികൾ കട്ട് ചെയ്യുക",
+        "description": "SYNTX മറുപടി, അതിൻ്റെ usage_final അല്ലെങ്കിൽ [DONE] ഫ്രെയിമിന് മുമ്പ് അവസാനിക്കുന്ന ഒരു അപ്സ്ട്രീം റീഡായി പരാജയപ്പെട്ടു: ഒരു നോൺ-സ്ട്രീം അഭ്യർത്ഥന 502-നും സ്ട്രീം അഭ്യർത്ഥന പിശകുകൾക്കും ഉത്തരം നൽകുന്നു, അതിനാൽ ഒരു ഡ്രോപ്പ് ചെയ്ത കണക്ഷൻ വീണ്ടും ശ്രമിക്കാം അല്ലെങ്കിൽ അടുത്ത കോംബോ ടാർഗെറ്റിലേക്ക് വീഴാം (#22162). ഡിഫോൾട്ടായി ഓഫ്: ഒരു കട്ട് മറുപടി മുമ്പത്തെപ്പോലെ പൂർത്തിയായ ഉത്തരമായി നൽകും."
+      },
+      "TERMINAL_REASONING_RECOVERY_ENABLED": {
+        "label": "ടെർമിനൽ റീസണിംഗ് സംഗ്രഹ വീണ്ടെടുക്കൽ",
+        "description": "ടെർമിനൽ പ്രതികരണത്തിൽ ആദ്യം ദൃശ്യമാകുന്ന സ്ട്രീം ന്യായവാദ സംഗ്രഹങ്ങൾ. OpenAI പ്രതികരണങ്ങളുടെ സ്ട്രീമിൻ്റെ പൂർത്തിയാക്കിയ സ്നാപ്പ്ഷോട്ട്, കൂടാതെ ക്ലൗഡ്-ഫോർമാറ്റിലെ ക്ലയൻ്റുകളിൽ ടൂൾ ബ്ലോക്കുകൾ അടയുന്നത് വരെ ടൂൾ കോളുകൾ തുറന്നിരിക്കുമ്പോൾ ലഭിക്കുന്ന ന്യായവാദം ഹോൾഡ് ചെയ്യുന്നു. ഡിഫോൾട്ടായി ഓഫ്: പ്രതികരണത്തിൽ മാത്രം കാണുന്ന ന്യായവാദം. കംപ്ലീറ്റഡ് സ്ട്രീം ചെയ്യപ്പെടുന്നില്ല, കൂടാതെ ക്ലൗഡ് ക്ലയൻ്റുകൾക്ക് അവർ എത്തുമ്പോൾ ഡെൽറ്റകളെ കുറിച്ച് ചിന്തിക്കുന്നു."
+      },
+      "ANTHROPIC_NONSTREAMING_ACCOUNT_HEADERS_ENABLED": {
+        "label": "നോൺ-സ്ട്രീമിംഗ് സന്ദേശങ്ങളിലെ ആന്ത്രോപിക് അക്കൗണ്ട് ഹെഡറുകൾ",
+        "description": "സ്ട്രീമിംഗ് (ഫോർവേഡ്, സ്വയമേവ അല്ലെങ്കിൽ സ്ട്രിപ്പ്) പോലെയുള്ള ഓരോ കീ നയത്തിന് കീഴിലും, അപ്സ്ട്രീം ആന്ത്രോപിക്-റേറ്റലിമിറ്റ്-*, ആന്ത്രോപിക്-ഓർഗനൈസേഷൻ-ഐഡി തലക്കെട്ടുകൾ എന്നിവ നോൺ-സ്ട്രീമിംഗ് /v1/messages പ്രതികരണങ്ങളിൽ ഫോർവേഡ് ചെയ്യുക. ഡിഫോൾട്ടായി ഓഫ്: നോൺ-സ്ട്രീമിംഗ് പ്രതികരണങ്ങളിൽ മുമ്പത്തെപ്പോലെ അപ്സ്ട്രീം ആന്ത്രോപിക് അക്കൗണ്ട് ഹെഡറുകൾ ഇല്ല."
+      },
+      "APIKEY_QUOTA_REFRESH_ENABLED": {
+        "label": "API-കീ ക്വാട്ട പുതുക്കലും Kimi ത്രെഷോൾഡ് ഇൻഹെറിറ്റൻസും",
+        "description": "ക്വാട്ട കാഷെയിൽ നിന്ന് ഒഴിവാക്കുന്നതിനുപകരം, kimi-coding-apikey പോലുള്ള ദാതാവ് ക്വാട്ട റിപ്പോർട്ട് ചെയ്യുന്ന API-കീ കണക്ഷനുകളുടെ പശ്ചാത്തലത്തിൽ ക്വാട്ട പുതുക്കിയെടുക്കുക, കൂടാതെ kimi-coding-apikey kimi-coding per-window quota thresholds (അതിൻ്റെ സ്വന്തം ത്രെഷോൾഡുകൾ ജയം) അവകാശമാക്കട്ടെ. ഡിഫോൾട്ടായി ഓഫ്: OAuth കണക്ഷനുകൾ മാത്രമേ പുതുക്കിയിട്ടുള്ളൂ കൂടാതെ kimi-coding-apikey അതിൻ്റേതായ പരിധികൾ മാത്രം ഉപയോഗിക്കുന്നു."
+      },
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN: ഓൺലൈൻ റീസണിംഗ് റീപ്ലേ",
         "description": "codebuddy-cn thinking മോഡലുകൾക്കായി (reasoning replay ആവശ്യമുള്ള DeepSeek-V4 / Kimi-K2 കുടുംബങ്ങൾ), replay ചെയ്യുന്ന ഓരോ assistant reasoning_content-ഉം സന്ദേശ ഉള്ളടക്കത്തിന്റെ തുടക്കത്തിൽ ദൃശ്യമായ '<thought>' ബ്ലോക്കായി inline ചെയ്യുക; അങ്ങനെ reasoning_content ഫീൽഡ് ഒഴിവാക്കുന്ന gateway-യിലൂടെയും അത് നിലനിൽക്കും (#13632). ഡിഫോൾട്ടായി ഓഫ്: codebuddy-cn അഭ്യർത്ഥനകൾ മാറ്റമില്ലാതെ അയയ്ക്കുന്നു; reasoning_content ഫീൽഡ് എല്ലായ്പ്പോഴും നിലനിർത്തുന്നു."
+      },
+      "ZCODE_PROMPT_CACHE_MARKERS": {
+        "label": "GLM ആന്ത്രോപിക് ട്രാൻസ്പോർട്ട്: പ്രോംപ്റ്റ്-കാഷെ മാർക്കറുകൾ",
+        "description": "glm ദാതാവിൻ്റെ Z.ai ആന്ത്രോപിക് എൻഡ്പോയിൻ്റിലേക്ക് അയച്ച അഭ്യർത്ഥനകളിലേക്ക് പ്രോംപ്റ്റ്-കാഷെ മാർക്കറുകൾ ചേർക്കുക (cache_control ephemeral, 5m, ttl ഫീൽഡ് ഇല്ല) ZCode ആ അവസാന പോയിൻ്റിലേക്ക് സമാന തരത്തിലുള്ള മാർക്കറുകൾ അയയ്ക്കുന്നു. ഡിഫോൾട്ടായി ഓഫ്: glm ആന്ത്രോപിക് അഭ്യർത്ഥനകളിൽ നിന്ന് എല്ലാ മാർക്കറും മുമ്പത്തെപ്പോലെ നീക്കം ചെയ്യപ്പെടും. Z.ai-യിലെ കാഷെ ഹിറ്റ് നിരക്ക് ഇതുവരെ സ്ഥിരീകരിച്ചിട്ടില്ല."
       },
       "PROVIDER_SAFETY_STOPS_TERMINAL": {
         "label": "പ്രൊവൈഡർ സേഫ്റ്റി സ്റ്റോപ്പുകൾ: ടെർമിനൽ",
@@ -15836,7 +16303,7 @@
       },
       "CREDENTIAL_GATE_AUTH_DIAGNOSES_ONLY": {
         "label": "ക്രെഡൻഷ്യൽ ഗേറ്റ്: Auth ഡയഗ്നോസിസ് മാത്രം",
-        "description": "ക്യാഷ് ചെയ്‌ത പരാജയപ്പെട്ട ക്രെഡൻഷ്യൽ പ്രോബ് ഒരു കണക്ഷനെ തടയുന്നത് അതിന്റെ ഡയഗ്നോസിസ് തെറ്റായ ക്രെഡൻഷ്യലുകൾ തെളിയിക്കുമ്പോൾ മാത്രം (upstream_auth_error, auth_missing, token_expired, token_refresh_failed, reauth_required, account_deactivated, auth_required) എന്ന രീതിയിൽ കോംബോ ക്രെഡൻഷ്യൽ ഗേറ്റ് പരിമിതപ്പെടുത്തുക. അനിശ്ചിതമായ പരാജയങ്ങൾ (ടൈംഔട്ടുകൾ, റേറ്റ് ലിമിറ്റുകൾ, തകരാറുകൾ, പിന്തുണയില്ലാത്ത പ്രോബുകൾ, അൺടൈപ്പ് ചെയ്‌ത ഷെഡ്യൂളർ പിശകുകൾ) അജ്ഞാതമായവയായി കണക്കാക്കുകയും കണക്ഷനിലേക്ക് ട്രാഫിക് തുടർന്നും ലഭിക്കുകയും ചെയ്യും. സ്വതവേ ഓഫാണ്: കാഷെ ചെയ്‌ത ഏതൊരു പ്രോബ് പിശകും കാഷെ TTL (5 മിനിറ്റ്) സമയത്തേക്ക് കണക്ഷനെ തടയുന്നു."
+        "description": "കോംബോ ക്രെഡൻഷ്യൽ ഗേറ്റ് ഇടുങ്ങിയതാക്കുക, അങ്ങനെ കാഷെ ചെയ്ത പരാജയപ്പെട്ട ക്രെഡൻഷ്യൽ അന്വേഷണം അതിൻ്റെ രോഗനിർണയം മോശം ക്രെഡൻഷ്യലുകൾ (upstream_auth_error, auth_missing, token_expired, token_refresh_failed, reauth_required, account_deactivated, auth_required) തെളിയിക്കുമ്പോൾ മാത്രമേ കണക്ഷൻ തടയുകയുള്ളൂ. അനിശ്ചിതത്വത്തിലുള്ള പരാജയങ്ങൾ (കാലാവധികൾ, നിരക്ക് പരിധികൾ, ഔട്ടേജുകൾ, പിന്തുണയ്ക്കാത്ത പ്രോബുകൾ, ടൈപ്പ് ചെയ്യാത്ത ഷെഡ്യൂളർ പിശകുകൾ) പിന്നീട് അജ്ഞാതമായി കണക്കാക്കുകയും കണക്ഷൻ ട്രാഫിക് സ്വീകരിക്കുകയും ചെയ്യുന്നു. ഡിഫോൾട്ടായി ഓൺ (#20256): ഏതെങ്കിലും കാഷെ ചെയ്ത പ്രോബ് പിശക് കാഷെ TTL നുള്ള കണക്ഷനെ തടയുന്ന കർശനമായ ലെഗസി ഗേറ്റ് പുനഃസ്ഥാപിക്കുന്നതിന് false ആയി സജ്ജീകരിക്കുക (5 മിനിറ്റ്)."
       },
       "CONTENT_POLICY_REFUSAL_COMBO_STOP_ENABLED": {
         "label": "കോംബോ: കണ്ടന്റ്-പോളിസി നിരസിക്കലിൽ നിർത്തുക",
@@ -15857,8 +16324,13 @@
       "AIHORDE_CATALOG_BACKGROUND_REFRESH_ENABLED": {
         "label": "AI ഹോർഡ് ഇമേജ് കാറ്റലോഗ് പശ്ചാത്തലം പുതുക്കുക",
         "description": "കാറ്റലോഗ് പശ്ചാത്തലത്തിൽ പുതുക്കുമ്പോൾ അവസാനത്തെ വിജയകരമായ സ്നാപ്പ്ഷോട്ടിൽ നിന്ന് AI ഹോർഡ് ഇമേജ് മോഡലുകൾ ലിസ്റ്റ് ചെയ്യുക. ആദ്യ പുതുക്കൽ വിജയിക്കുന്നതുവരെ AI ഹോർഡ് ഇമേജ് മോഡലുകൾ പട്ടികയിൽ ഇല്ല. ഡിഫോൾട്ടായി ഓഫ്."
+      },
+      "ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED": {
+        "label": "ആൻ്റിഗ്രാവിറ്റി CLI: crypto/tls HTTP/1.1 ഗതാഗതത്തിലേക്ക് പോകുക",
+        "description": "ഓപ്ഷണൽ Go HTTP/1.1 സൈഡ്കാർ വഴി ആൻ്റിഗ്രാവിറ്റി CLI ഔട്ട്ബൗണ്ട് അഭ്യർത്ഥനകൾ റൂട്ട് ചെയ്യുക. സൈഡ്കാർ സ്റ്റാർട്ടപ്പിൽ ലഭ്യമായിരിക്കണം. സൈഡ്കാർ ലഭ്യമല്ലാത്തപ്പോഴോ വീണ്ടും ശ്രമിക്കുമ്പോൾ സുരക്ഷിതമായിരിക്കുമ്പോഴോ സ്റ്റാൻഡേർഡ് ഫെച്ച് ഉപയോഗിക്കുന്നു. സ്ഥിരസ്ഥിതിയായി ഓഫ്."
       }
-    }
+    },
+    "envOnlyHint": "വിന്യാസ പരിതസ്ഥിതിയിൽ നിന്ന് വായിക്കുക. ഡാഷ്ബോർഡിന് അത് മാറ്റാൻ കഴിയില്ല."
   },
   "combo": {
     "sort": {
@@ -15950,6 +16422,7 @@
       "trackMetrics": "മെട്രിക്സ് ട്രാക്ക് ചെയ്യുക",
       "reasoningTokenBufferEnabled": "ന്യായവാദം ടോക്കൺ ബഫർ",
       "outputLimitAdvisory": "ഔട്ട്പുട്ട് പരിധി ഉപദേശമാണ്",
+      "demoteZeroOutputHeadroom": "കൂടുതൽ ഔട്ട്പുട്ട് റൂമുള്ള മോഡലുകൾ ആദ്യം പരീക്ഷിക്കുക",
       "reasoningTransportFallback": "ഗതാഗത വീഴ്ചയെ ന്യായീകരിക്കുന്നു",
       "compressionMode": "കംപ്രഷൻ മോഡ്",
       "comboCooldownWaitEnabled": "ശീതീകരണത്തിനായി കാത്തിരിക്കുക",
@@ -16129,18 +16602,18 @@
       "bigNote": "* കാറ്റലോഗിലെ എല്ലാ വരികളുടെയും ആകെത്തുക, അവസാനിച്ച ഓഫറുകൾ ഉൾപ്പെടുത്തിയിട്ടുണ്ട്, ഫ്രീ-ടയർ കാറ്റലോഗുകൾ കണക്കാക്കുന്ന രീതി. പങ്കിട്ട ഓരോ ക്വാട്ടയും ഒരു തവണ കണക്കാക്കിയാൽ, ഒരു ദാതാവിന് ഒരു അക്കൗണ്ട് ഇന്ന് ഒരു മാസത്തിൽ ഏകദേശം {real} എത്തുന്നു.",
       "realOnly": "{real} സൗജന്യ ടോക്കണുകൾ / മാസം, ഓരോ പങ്കിട്ട ക്വാട്ടയും ഒരിക്കൽ കണക്കാക്കുന്നു",
       "howWeCount": "നമ്മൾ എങ്ങനെയാണ് → കണക്കാക്കുന്നത്",
-      "freeHere": "ഇവിടെ എല്ലാം സൗജന്യമാണ്. പേവാൾ ഇല്ല.",
-      "priceCompare": "മറ്റ് കാറ്റലോഗുകൾ തത്സമയ ഡാറ്റയിലേക്കുള്ള ആജീവനാന്ത ആക്സസിനായി പ്രതിവർഷം US$ {yearly} മുതൽ US$ {lifetime} വരെ ഈടാക്കുന്നു. ഇവിടെ എല്ലാം സൗജന്യമാണ്.",
+      "freeHere": "ഇവിടെ എല്ലാം സൗജന്യമാണ്. തത്സമയ കാറ്റലോഗ് ഒരു GitHub നക്ഷത്രം ആവശ്യപ്പെടുന്നു.",
+      "priceCompare": "മറ്റ് കാറ്റലോഗുകൾ തത്സമയ ഡാറ്റയിലേക്കുള്ള ആജീവനാന്ത ആക്സസിനായി പ്രതിവർഷം US$ {yearly} മുതൽ US$ {lifetime} വരെ ഈടാക്കുന്നു. ഇവിടെ ഇതിന് ഒരു GitHub നക്ഷത്രം ചിലവാകും.",
       "priceCheckedOn": "വിലകൾ {date} യിൽ പരിശോധിച്ചു.",
-      "starInvite": "ഇഷ്ടമാണോ? GitHub യിൽ ഞങ്ങളെ നക്ഷത്രചിഹ്നം നൽകുക",
+      "starInvite": "GitHub ഉപയോഗിച്ച് അൺലോക്ക് ചെയ്യുക",
       "growth": "ഓരോ ആഴ്ചയും പുതിയ സൗജന്യ ഓഫറുകളും പ്രമോഷനുകളും ചേർക്കുന്നു. റഡാറിൽ യഥാർത്ഥ സംഖ്യ വളരുന്നത് കാണുക.",
       "socialGated": "+{tokens}/mo കൂടുതൽ ഫോണിന് പിന്നിൽ, Telegram അല്ലെങ്കിൽ Discord സൈൻ അപ്പ്, മുകളിൽ കണക്കാക്കിയിട്ടില്ല",
       "methodTitle": "ഞങ്ങൾ എങ്ങനെ കണക്കാക്കുന്നു",
       "methodReal": "ഓരോ ദാതാവിൻ്റെയും സ്വന്തം വിലനിർണ്ണയ പേജിൽ നിന്നുള്ള ആവർത്തന അലവൻസുകൾ. കാർഡ്, ഡെപ്പോസിറ്റ് അല്ലെങ്കിൽ ID ചെക്ക്, സമയ പരിമിതമായ പ്രമോഷനുകൾ എന്നിവയില്ല.",
       "methodLive": "തത്സമയ കാറ്റലോഗിന് മാത്രം{tokens}, ലിസ്റ്റ് ചെയ്ത ഓരോ മോഡൽ വരിയും പ്രത്യേകം കണക്കാക്കുന്നു",
       "methodRetiredShare": "കഴിഞ്ഞ 12 മാസത്തിനുള്ളിൽ അവസാനിച്ച ഓഫറുകളിൽ നിന്നാണ് വലിയ സംഖ്യയുടെ{share} വരുന്നത്",
-      "bannerTitle": "ഈ പേജ് കാലികമായി നിലനിർത്തുക. സൗജന്യവും ഒപ്പിട്ടതും വായിക്കാൻ മാത്രം.",
-      "bannerBody": "OmniRoute റഡാർ ഒപ്പിട്ട ഫ്രീ-ടയർ കാറ്റലോഗ് ദിവസത്തിൽ ഒരിക്കൽ ഡൗൺലോഡ് ചെയ്യുന്നു. നിങ്ങളെക്കുറിച്ചോ നിങ്ങളുടെ കീകളെക്കുറിച്ചോ നിങ്ങളുടെ ട്രാഫിക്കിനെക്കുറിച്ചോ ഒന്നും അയച്ചിട്ടില്ല.",
+      "bannerTitle": "ഒപ്പിട്ട റഡാർ കാറ്റലോഗ് ഉപയോഗിച്ച് ഈ പേജ് കാലികമായി നിലനിർത്തുക.",
+      "bannerBody": "തത്സമയ കാറ്റലോഗ് ഒരു GitHub നക്ഷത്രം ആവശ്യപ്പെടുന്നു. നിങ്ങളുടെ ഇൻസ്റ്റാളേഷൻ ദിവസത്തിൽ ഒരിക്കൽ ഒപ്പിട്ട അപ്ഡേറ്റുകൾക്കായി പരിശോധിക്കുന്നു. നിങ്ങളുടെ നക്ഷത്രം പരിശോധിച്ചുറപ്പിക്കുന്നതിന് റഡാറിന് നിങ്ങളുടെ GitHub ടോക്കണും നിങ്ങളുടെ GitHub ഉപയോക്തൃ ID ഉം ഓരോ സംരക്ഷിത സമന്വയത്തിനൊപ്പം ഉപയോക്തൃനാമവും അടങ്ങിയ ഒരു പാസും ലഭിക്കുന്നു.",
       "bannerAccept": "ഇത് അപ്ഡേറ്റ് ചെയ്ത് സൂക്ഷിക്കുക",
       "bannerDecline": "ഇപ്പോൾ വേണ്ട",
       "bannerFooter": "റഡാർ ക്രമീകരണത്തിൽ നിങ്ങൾക്ക് എപ്പോൾ വേണമെങ്കിലും ഇത് ഓഫാക്കാം.",
@@ -16448,14 +16921,14 @@
     "feedVersion": "ഫീഡ് പതിപ്പ്",
     "feedFetched": "അവസാനമായി ലഭ്യമാക്കിയത്",
     "activateTitle": "Radar സജീവമാക്കുക",
-    "activateDescription": "Radar ഒപ്പിട്ട സൗജന്യ-ടയർ കാറ്റലോഗും ഓഫറുകളും Intel-ഉം ഏകദേശം ദിവസത്തിൽ ഒരിക്കലും റഫറൽ ലിങ്കുകൾ ഏതാനും മണിക്കൂറുകൾ കൂടുമ്പോഴും ഡൗൺലോഡ് ചെയ്യുന്നു. ഇത് എല്ലാവർക്കും സൗജന്യമാണ്, കൂടാതെ നിങ്ങളെക്കുറിച്ചോ നിങ്ങളുടെ കീകളെക്കുറിച്ചോ ട്രാഫിക്കിനെക്കുറിച്ചോ യാതൊന്നും അയയ്ക്കുന്നില്ല.",
+    "activateDescription": "തത്സമയ റഡാർ കാറ്റലോഗും ഓഫർ ക്ലബ്ബും സൗജന്യമാണ്. പകരമായി, ഞങ്ങൾ GitHub യിൽ ഒരു നക്ഷത്രം ആവശ്യപ്പെടുന്നു. ഒപ്പിട്ട കാറ്റലോഗ്, ഓഫറുകൾ, ഇൻ്റൽ അപ്ഡേറ്റുകൾ എന്നിവയ്ക്കായി റഡാർ ഒരു ദിവസത്തിൽ ഒരിക്കൽ പരിശോധിക്കുകയും ഏതാനും മണിക്കൂറുകൾ കൂടുമ്പോൾ റഫറൽ ലിങ്കുകൾക്കായി പരിശോധിക്കുകയും ചെയ്യുന്നു.",
     "accessScaleTitle": "Radar നിങ്ങൾക്ക് നൽകുന്നത്",
-    "accessScaleIntro": "നിങ്ങൾ പ്രവർത്തനക്ഷമമാക്കുന്നതുവരെ Radar നെറ്റ്വർക്ക് കോളുകളൊന്നും നടത്തുന്നില്ല. അതിനുശേഷം എല്ലാ ഇൻസ്റ്റലേഷനുകൾക്കും ഒരേ ഡാറ്റ ലഭിക്കും.",
-    "accessEveryoneRule": "എല്ലാവർക്കും തത്സമയ ഒപ്പിട്ട കാറ്റലോഗും ഓഫറുകളും ഇൻ്റലും ലഭിക്കും. താക്കോലില്ല, പണമടച്ച ടയറില്ല, കാലതാമസമില്ല.",
+    "accessScaleIntro": "നിങ്ങൾ അത് ഓണാക്കുന്നതുവരെ റഡാർ നെറ്റ്വർക്ക് കോളുകളൊന്നും ചെയ്യുന്നില്ല. ഒരു GitHub നക്ഷത്രം തത്സമയ അപ്ഡേറ്റുകൾ അൺലോക്ക് ചെയ്യുന്നു. നിങ്ങളുടെ റിലീസിനൊപ്പം അയച്ച കാറ്റലോഗ് ഇപ്പോഴും ലഭ്യമാണ്.",
+    "accessEveryoneRule": "ഒപ്പിട്ട ലൈവ് കാറ്റലോഗ്, പ്രമോഷനുകൾ, ഓഫറുകൾ, ഇൻ്റൽ എന്നിവ ഒരു GitHub നക്ഷത്രം അൺലോക്ക് ചെയ്യുന്നു. ചാർജും കാത്തിരിപ്പ് കാലയളവും ഇല്ല. റഫറൽ ലിങ്കുകൾ തുറന്നിരിക്കും.",
     "accessOffersRule": "ഓരോ ഓഫറും പ്രത്യക്ഷപ്പെടുന്നതിന് മുമ്പ് ഒരാൾ പരിശോധിക്കുന്നു. കാലാവധി കഴിയുമ്പോൾ ഓഫറുകൾ അപ്രത്യക്ഷമാകും.",
     "privacyTitle": "Radar കൈമാറുന്ന വിവരങ്ങൾ",
     "privacyDownloadsRule": "ഡൗൺലോഡുകൾ: ഒപ്പിട്ട കാറ്റലോഗ്, റഫറൽ, ഓഫർ, Intel ഫയലുകൾ. അവ ഉപയോഗിക്കുന്നതിന് മുമ്പ് നിങ്ങളുടെ ഇൻസ്റ്റലേഷൻ ഓരോ ഒപ്പും പരിശോധിക്കുന്നു.",
-    "privacySendsRule": "അയയ്ക്കുന്നത്: കീ, അക്കൗണ്ട്, അല്ലെങ്കിൽ ഐഡന്റിഫയർ ഒന്നുമില്ലാത്ത ഒരു സാധാരണ HTTPS അഭ്യർത്ഥന.",
+    "privacySendsRule": "നിങ്ങളുടെ നക്ഷത്രം പരിശോധിക്കുമ്പോൾ Radar നിങ്ങളുടെ GitHub ടോക്കൺ സ്വീകരിക്കുന്നു. ഓരോ സംരക്ഷിത സമന്വയത്തിലും, നിങ്ങളുടെ GitHub ഉപയോക്തൃ ID ഉം ഉപയോക്തൃനാമവും അടങ്ങുന്ന ഒരു ആക്സസ് പാസ്സും ഇതിന് ലഭിക്കുന്നു. GitHub സൈൻ-ഇൻ അനുമതികളൊന്നും അഭ്യർത്ഥിക്കുന്നില്ല. Radar അതിൻ്റെ സെർവറുകളിൽ ടോക്കൺ സംഭരിക്കുന്നില്ല. Radar അതിൻ്റെ സെർവറുകളിൽ ആക്സസ് പാസ് സംഭരിക്കുന്നില്ല.",
     "privacyNeverRule": "ഒരിക്കലും ശേഖരിക്കാത്തവ — പ്രോംപ്റ്റുകൾ, പ്രതികരണങ്ങൾ, സംഭാഷണങ്ങൾ, പ്രൊവൈഡർ ക്രെഡൻഷ്യലുകൾ, മോഡൽ ട്രാഫിക്, പ്രവർത്തനസമയം, ലേറ്റൻസി, ലോക്കൽ പ്രൊവൈഡർ കോൺഫിഗറേഷൻ എന്നിവ ഒരിക്കലും Radar-ലേക്ക് അയയ്ക്കില്ല.",
     "activateButton": "കാറ്റലോഗ് പുതുക്കി നിലനിർത്തുക",
     "activating": "സജീവമാക്കുന്നു...",
@@ -16503,15 +16976,15 @@
     "intel": "വിവരങ്ങൾ"
   },
   "starInvite": {
-    "title": "ഇവിടെ എല്ലാം സൗജന്യമാണ്. പേവാൾ ഇല്ല.",
-    "body": "OmniRoute നിങ്ങളുടെ സമയമോ പണമോ ലാഭിക്കുകയാണെങ്കിൽ, GitHub യിലെ ഒരു നക്ഷത്രം അത് കണ്ടെത്താൻ മറ്റുള്ളവരെ സഹായിക്കുന്നു.",
-    "button": "ഇഷ്ടമായോ? GitHub യിൽ ഞങ്ങളെ നക്ഷത്രചിഹ്നം നൽകുക",
+    "title": "ഒരു GitHub നക്ഷത്രം ഉപയോഗിച്ച് തത്സമയ കാറ്റലോഗ് അൺലോക്ക് ചെയ്യുക",
+    "body": "തത്സമയ റഡാർ കാറ്റലോഗും ഓഫർ ക്ലബ്ബും സൗജന്യമാണ്. പകരമായി, ഞങ്ങൾ GitHub യിൽ ഒരു നക്ഷത്രം ആവശ്യപ്പെടുന്നു. ഞങ്ങൾ അനുമതികളൊന്നും അഭ്യർത്ഥിക്കുന്നില്ല കൂടാതെ ഞങ്ങളുടെ സെർവറുകളിൽ ടോക്കണോ പാസോ സൂക്ഷിക്കുകയുമില്ല.",
+    "button": "GitHub ഉപയോഗിച്ച് അൺലോക്ക് ചെയ്യുക",
     "reportChange": "മാറിയ ഒരു ഫ്രീ ടയർ കണ്ടെത്തിയോ? ഞങ്ങളോട് പറയൂ",
     "dismiss": "പിരിച്ചുവിടുക"
   },
   "starUnlock": {
     "title": "ഒരു GitHub നക്ഷത്രം ഉപയോഗിച്ച് തത്സമയ കാറ്റലോഗ് അൺലോക്ക് ചെയ്യുക",
-    "body": "തത്സമയ റഡാർ കാറ്റലോഗും ഓഫർ ക്ലബ്ബും സൗജന്യമാണ്. ഞങ്ങൾ ഒരു കാര്യം തിരിച്ചു ചോദിക്കുന്നു: GitHub യിലെ ഒരു നക്ഷത്രം. ഞങ്ങൾ അനുമതികളൊന്നും അഭ്യർത്ഥിക്കുകയും ഞങ്ങളുടെ സെർവറുകളിൽ ഒന്നും സംഭരിക്കുകയും ചെയ്യുന്നു.",
+    "body": "തത്സമയ റഡാർ കാറ്റലോഗും ഓഫർ ക്ലബ്ബും സൗജന്യമാണ്. പകരമായി, ഞങ്ങൾ GitHub യിൽ ഒരു നക്ഷത്രം ആവശ്യപ്പെടുന്നു. ഞങ്ങൾ അനുമതികളൊന്നും അഭ്യർത്ഥിക്കുന്നില്ല കൂടാതെ ഞങ്ങളുടെ സെർവറുകളിൽ ടോക്കണോ പാസോ സൂക്ഷിക്കുകയുമില്ല.",
     "button": "GitHub ഉപയോഗിച്ച് അൺലോക്ക് ചെയ്യുക",
     "announced": "{date} യിൽ നിന്ന്, തത്സമയ റഡാർ അപ്ഡേറ്റുകൾ ഒരു GitHub നക്ഷത്രം ആവശ്യപ്പെടും. അവ സൂക്ഷിക്കാൻ ഇപ്പോൾ അൺലോക്ക് ചെയ്യുക.",
     "deviceCode": "GitHub യിൽ ഈ കോഡ് നൽകുക:",
@@ -17089,7 +17562,9 @@
     "headersAfter": "ശീർഷകങ്ങൾ ശേഷം",
     "firstChunkAfter": "ആദ്യ ഭാഗം ശേഷം",
     "servedBy": "സർവുഡ് ബൈ",
-    "correlationId": "സംബന്ധീകരണ ഐഡി"
+    "correlationId": "സംബന്ധീകരണ ഐഡി",
+    "attemptNumber": "ശ്രമം",
+    "attemptIssue": "{issue, select, served {സേവിച്ചു} abandoned {ഉപേക്ഷിച്ചു} other {—}}"
   },
   "requestTimeline": {
     "title": "അഭ്യർത്ഥനയുടെ സമയരേഖ",
@@ -17190,6 +17665,7 @@
     "voiceSpeaking": "സംസാരിക്കുന്നു…",
     "sttFailed": "ട്രാൻസ്ക്രിപ്ഷൻ പരാജയപ്പെട്ടു (STT model/provider പരിശോധിക്കുക)",
     "ttsFailed": "സ്പീച്ച് സിന്തസിസ് പരാജയപ്പെട്ടു (TTS model/provider പരിശോധിക്കുക)",
+    "ttsModelRequired": "ഉത്തരങ്ങൾ കേൾക്കാൻ, താഴെ \"വോയിസ് മോഡലുകൾ\" എന്നതിന് കീഴിൽ ഒരു TTS മോഡൽ നൽകുക. അതുവരെ, ഉത്തരങ്ങൾ വാചകത്തിൽ തന്നെ തുടരും.",
     "micDenied": "മൈക്രോഫോൺ ലഭ്യമല്ല അല്ലെങ്കിൽ അനുമതി നിരസിച്ചു"
   },
   "orchestration": {

@@ -269,7 +269,7 @@ API መንገዶች `Route → CORS → Zod validation → optional auth → pol
 | `db/migrationRunner/` | የስደት ሯጭ                                                                                  |
 | `db/adapters/`        | SQLite ነጂ አስማሚዎች (better-sqlite3፣ node:sqlite፣ bun:sqlite፣ sql.js)                       |
 | `db/repositories/`    | SQLite ማከማቻ አተገባበር (ኮምቦስ፣ የመጫወቻ ስፍራ ቅድመ-ቅምጦች፣ የማዞሪያ ውቅር)                                 |
-| `db/<domain>.ts`      | ወደ 175 የሚሆኑ የጎራ ሞጁሎች (አቅራቢዎች፣ ጥንብሮች፣ apiKeys፣ መቼቶች፣ አጠቃቀም፣…) — ሁልጊዜ እነዚህን በቀጥታ ያስመጣሉ።    |
+| `db/<domain>.ts`      | ወደ 213 የሚሆኑ የጎራ ሞጁሎች (አቅራቢዎች፣ ጥንብሮች፣ apiKeys፣ መቼቶች፣ አጠቃቀም፣…) — ሁልጊዜ እነዚህን በቀጥታ ያስመጣሉ።    |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 
@@ -491,7 +491,6 @@ scripts/
 | `quality/eslint-suppressions.json`       | የቀዘቀዙ ESLint ማፈኛዎች በ `npm run lint` ተተግብረዋል።                                                   |
 | `quality/gate-manifest.json`             | የበር አንጸባራቂ `scripts/quality/gate-manifest.mjs` የተረጋገጠ                                          |
 | `quality/vitest-exclusions.json`         | ለ `vitest.quarantine.config.ts` የኳራንቲን ክምችት                                                    |
-| `quality/skill-templates/`               | ቀኖናዊ SKILL.md አብነቶች በ `scripts/quality/check-skill-contract.mjs` ተረጋግጠዋል                       |
 | `quality/release-acceptance.schema.json` | የመልቀቂያ-ተቀባይነት ማስረጃ schema — ተመልከት [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md) |
 | `release/`                               | Changelog reconciliations እና wreq-js ቤተኛ አንጸባራቂ፣ የፍቃድ ክምችት እና ማስታወቂያዎች                         |
 

@@ -52,13 +52,13 @@ the JWT and API key secrets on first start.
 
 Key variables for development:
 
-| Variable               | Development Default      | Description           |
-| ---------------------- | ------------------------ | --------------------- |
-| `PORT`                 | `20128`                  | Server port           |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | Base URL for frontend |
-| `JWT_SECRET`           | (generated at startup)   | JWT signing secret    |
-| `INITIAL_PASSWORD`     | `CHANGEME`               | First login password  |
-| `APP_LOG_LEVEL`        | `info`                   | Log verbosity level   |
+| Variable               | Development Default      | Description                                                                                                         |
+| ---------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| `PORT`                 | `20128`                  | Server port                                                                                                         |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | Base URL for frontend                                                                                               |
+| `JWT_SECRET`           | (generated at startup)   | JWT signing secret                                                                                                  |
+| `INITIAL_PASSWORD`     | _(unset)_                | Optional first-boot password; leave unset for the onboarding wizard (one-time bootstrap token in logs off-loopback) |
+| `APP_LOG_LEVEL`        | `info`                   | Log verbosity level                                                                                                 |
 
 ### Dashboard Settings
 
@@ -183,7 +183,7 @@ Scopes (v3.8): `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci`, 
 npm run test:all
 
 # Single test file (Node.js native test runner — most tests use this)
-node --import tsx/esm --test tests/unit/your-file.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/your-file.test.ts
 
 # Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
 npm run test:scoped            # changes in the last commit (or the working tree)
@@ -204,7 +204,7 @@ npm run test:protocols:e2e
 # Ecosystem compatibility tests
 npm run test:ecosystem
 
-# Coverage gate: 60% statements/lines/functions/branches
+# Full-suite coverage with the 60% floor (the blocking bar is the CI ratchet, see "Coverage notes")
 npm run test:coverage
 npm run coverage:report
 
@@ -228,7 +228,10 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 Coverage notes:
 
 - `npm run test:coverage` clears `coverage/` before running `c8`. It measures source coverage for the main unit test suite, excludes `tests/**`, and includes `open-sse/**`.
-- Pull requests must keep the coverage gate at **60%+** statements/lines/functions/branches
+- Its `--check-coverage` flags enforce 60% statements/lines/functions/branches. That is the absolute floor of Hard Rule 9 in [`AGENTS.md`](AGENTS.md), not the bar that decides a pull request.
+- The blocking bar is the coverage ratchet: the `coverage.*` metrics in [`config/quality/quality-baseline.json`](config/quality/quality-baseline.json), judged by the CI **Coverage** check. Read the current values from that file, not from a doc: the release tightens them with `npm run quality:ratchet -- --update`. A run that passes the 60% floor can still fail the ratchet.
+- On a typical development machine the monolithic `npm run test:coverage` may not finish. The whole suite writes tens of gigabytes of raw V8 coverage, and `c8` folds all of it at the end of the run. CI does not run it that way. Each unit shard folds its own coverage, and the Coverage job combines the shard results into one report ([`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md), sections "Unit coverage: merged per shard" and "The coverage ratchet runs in `test-coverage`").
+- To read the result that decides a pull request, open its **Coverage** check. The job summary carries the coverage report and the ratchet result, and the `coverage-report` artifact holds `coverage-summary.json` and `coverage-report.md`. The job runs only when every unit shard ran and passed. On a draft pull request, on a pull request the CI classifies as having no code changes, or after a red shard, **Coverage** shows as skipped, with no summary or artifact. On a non-draft pull request that changes code and was opened from a branch of this repository, the **PR Coverage Comment** job posts the report as a comment. When Coverage did not run, that comment says the coverage artifact was not available.
 - If a PR changes production code in `src/`, `open-sse/`, `electron/`, or `bin/`, it must add or update automated tests in the same PR
 - `npm run coverage:report` prints the detailed file-by-file report from the latest coverage run
 - `npm run test:coverage:legacy` preserves the older metric for historical comparison
@@ -238,11 +241,13 @@ Coverage notes:
 
 Before opening a PR, use the
 [Contribution Golden Path](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) to run the focused loop for
-what you changed. The full unit suite (4 CI shards), Vitest, the **60%+** coverage gate, and
+what you changed. The full unit suite (sharded in CI, see
+[`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md)), Vitest, the coverage
+floor and ratchet (see "Coverage notes" above), and
 the production build are CI's responsibility — running them locally adds no signal the PR
 checks will not already give you, and on smaller machines it can saturate the host (#8084):
 
-- Run the test files that cover your change: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- Run the test files that cover your change: `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts`
 - Run `npm run lint`
 - Include or update automated tests in the same PR whenever production code changes
 - In `node:test` files, put every top-level `await` (such as `await import(...)`) before the first `test()` / `describe()`: under `--test-force-exit`, tests registered after it can silently never run (#18045; enforced by `npm run check:test-tla-order`)
@@ -433,7 +438,7 @@ Write unit tests in `tests/unit/` covering at minimum:
 
    ```bash
    npm run check:free-catalog-evidence
-   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/catalog-drift-live-manifest.test.ts
    ```
 
 6. Open the PR and add `Closes #<issue>` to its description.

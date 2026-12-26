@@ -9,7 +9,7 @@ const CODE_LINE_RE =
   /[{};]|=>|^\s*(?:import|export|const|let|var|function|def|class|return|if|for|while|type|interface)\b|[,(]\s*$/;
 const MARKDOWN_HEADING_RE = /^\s*#{1,6}\s/;
 const INLINE_CODE_RE = /`[^`\r\n]+`/;
-const FENCE_RE = /^\s*(`{3,})([^\r\n]*)/;
+const FENCE_RE = /^\s*(`{3,}|~{3,})([^\r\n]*)/;
 const FILE_PATH_RE = /(?:^|[\s("'=])(?:[a-z]:[\\/]|[~/]|[\w.-]+[\\/])[\w.-]/i;
 
 interface ToolResultLine {
@@ -35,21 +35,27 @@ function isProtectedText(text: string): boolean {
   );
 }
 
-/** Length of the fence still open after this line; 0 means outside a fenced block. */
-function nextFenceLength(fence: RegExpExecArray | null, fenceLength: number): number {
-  if (!fence) return fenceLength;
-  if (fenceLength === 0) return fence[2].includes("`") ? 0 : fence[1].length;
-  return fence[1].length >= fenceLength && !fence[2].trim() ? 0 : fenceLength;
+/**
+ * Opening marker of the fence still open after this line ("" = outside a fenced block).
+ * A fence closes only on a bare marker of the same character and at least the same length,
+ * so a ``` line inside a ~~~ block (or a shorter ~~~ inside ~~~~) leaves the block open.
+ */
+function nextOpenFence(fence: RegExpExecArray | null, openFence: string): string {
+  if (!fence) return openFence;
+  const [, marker, info] = fence;
+  if (!openFence) return marker[0] === "`" && info.includes("`") ? "" : marker;
+  const closes = marker[0] === openFence[0] && marker.length >= openFence.length && !info.trim();
+  return closes ? "" : openFence;
 }
 
 function splitToolResultLines(lines: string[]): ToolResultLine[] {
-  let fenceLength = 0;
+  let openFence = "";
   return lines.map((line) => {
     const ending = line.match(/\r?\n$/)?.[0] ?? "";
     const text = line.slice(0, line.length - ending.length);
     const fence = FENCE_RE.exec(text);
-    const keep = fenceLength > 0 || fence !== null || isProtectedText(text);
-    fenceLength = nextFenceLength(fence, fenceLength);
+    const keep = openFence !== "" || fence !== null || isProtectedText(text);
+    openFence = nextOpenFence(fence, openFence);
 
     const units =
       keep || text.length <= MAX_UNSPLIT_LINE_CHARS ? [text] : text.split(SENTENCE_SPLIT_RE);

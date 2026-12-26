@@ -243,6 +243,16 @@ describe("KEA-10222: Translator without a provider connection", () => {
     expect(selectedMode(container)).toBe("send");
   });
 
+  it("starts in preview mode when only the provider-node lookup fails", async () => {
+    // The node list only refines labels; losing it must not hide that there is no connection.
+    stubFetch({
+      "/api/providers": { ok: true, status: 200, body: { connections: [] } },
+      "/api/provider-nodes": new Error("nodes unavailable"),
+    });
+    const container = await renderTranslateTab();
+    expect(selectedMode(container)).toBe("preview");
+  });
+
   it("lets the user pick send mode again with no connection", async () => {
     stubFetch({
       "/api/providers": { ok: true, status: 200, body: { connections: [] } },
@@ -325,6 +335,44 @@ describe("KEA-10222: Translator without a provider connection", () => {
       seeJson?.click();
     });
     expect(onSeeTranslatedJson).toHaveBeenCalledTimes(1);
+  });
+
+  it("see translated JSON tells the shell before it opens the Raw JSON panel", async () => {
+    stubFetch({
+      "/api/providers": { ok: true, status: 200, body: { connections: [] } },
+      "/api/provider-nodes": NO_NODES,
+    });
+    const { default: TranslateTab } =
+      await import("@/app/(dashboard)/dashboard/translator/components/TranslateTab");
+    const onSeeTranslatedJson = vi.fn();
+    const onAdvancedSlugChange = vi.fn();
+    const session: UseTranslateSessionReturn = {
+      result: errorResult('{"messages":[]}'),
+      run: vi.fn(),
+      reset: vi.fn(),
+    } as unknown as UseTranslateSessionReturn;
+    const container = makeContainer();
+    const root = createRoot(container);
+    cleanupCallbacks.push(() => act(() => root.unmount()));
+    await act(async () => {
+      root.render(
+        <TranslateTab
+          session={session}
+          onSeeTranslatedJson={onSeeTranslatedJson}
+          onAdvancedSlugChange={onAdvancedSlugChange}
+        />
+      );
+    });
+    await flush();
+    const seeJson = container.querySelector(
+      "button[aria-label='see translated JSON']"
+    ) as HTMLButtonElement | null;
+    expect(seeJson).toBeTruthy();
+    await act(async () => {
+      seeJson?.click();
+    });
+    expect(onSeeTranslatedJson).toHaveBeenCalledTimes(1);
+    expect(onAdvancedSlugChange).toHaveBeenCalledWith("rawjson");
   });
 
   it("offers no translated request when the translation itself failed", async () => {

@@ -1,0 +1,1 @@
+- **fix(api):** a test in the Translator is refused with the reason when it has no address for the provider, or when the connection uses a custom address that the Translator does not follow. If you have sent tests from the Translator page, consider rotating the API key of the connection you used ([#24177](https://github.com/cheaper-inference/OmniRoute/pull/24177))

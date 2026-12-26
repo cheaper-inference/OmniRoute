@@ -18,6 +18,7 @@ export const KNOWN_MODEL_PRICING: Record<string, ModelPricing> = {
   "claude-fable-5-2": { inputCostPer1M: 8.0, outputCostPer1M: 40.0, isFree: false },
   "claude-fable-5-1": { inputCostPer1M: 10.0, outputCostPer1M: 50.0, isFree: false },
   "claude-fable-5": { inputCostPer1M: 15.0, outputCostPer1M: 75.0, isFree: false },
+  "claude-opus-5-6": { inputCostPer1M: 4.0, outputCostPer1M: 20.0, isFree: false },
   "claude-opus-5-5": { inputCostPer1M: 4.0, outputCostPer1M: 20.0, isFree: false },
   "claude-opus-5": { inputCostPer1M: 5.0, outputCostPer1M: 25.0, isFree: false },
   "claude-opus-4-8": { inputCostPer1M: 15.0, outputCostPer1M: 75.0, isFree: false },
@@ -25,6 +26,7 @@ export const KNOWN_MODEL_PRICING: Record<string, ModelPricing> = {
   "claude-sonnet-4-6": { inputCostPer1M: 3.0, outputCostPer1M: 15.0, isFree: false },
   "claude-sonnet-5": { inputCostPer1M: 2.0, outputCostPer1M: 10.0, isFree: false },
   "claude-sonnet-5-5": { inputCostPer1M: 2.0, outputCostPer1M: 10.0, isFree: false },
+  "claude-sonnet-5-6": { inputCostPer1M: 2.0, outputCostPer1M: 10.0, isFree: false },
   "claude-haiku-4-5": { inputCostPer1M: 0.8, outputCostPer1M: 4.0, isFree: false },
   // Base (<=100k prompt) tier; see CLAUDE_HAIKU_5_PRICING for the over-100k tier.
   "claude-haiku-5-5": { inputCostPer1M: 0.1, outputCostPer1M: 0.5, isFree: false },

@@ -4,14 +4,9 @@
 
 ---
 
-> **Fírinne aon fhoinse amháin:** rith an tionscadail go léir d'oiríontaí AI atá i
-> [`AGENTS.md`](AGENTS.md). Léigh é ina iomláine sula ndéanann tú aon athrú — tá na 23 Rialacha Crua,
-> geataí cáilíochta, comhshrianta cód, rialacha glanadh suímh comhaid / fréamh stórtha, léarscáil an stórtha
-> agus nótaí rochtana forbartha áitiúla ann a bhí sa chomhad seo roimhe seo.
+> Léigh [AGENTS.md](../../../AGENTS.md) sula ndéanann tú athruithe. Tá na rialacha atá i bpáirt ag gach rannpháirtí ann: na 23 riail chrua, na geataí cáilíochta, na coinbhinsiúin chód, cá dtéann gach comhad, léarscáil an stór agus conas rochtain a fháil ar an timpeallacht forbartha áitiúil.
 
-Nótaí speisialta don Gemini:
+Nótaí nach mbaineann ach le Gemini:
 
-- Gníomhachtú scileanna trí úsáid an uirlis `activate_skill` (luchtaítear meiteashonraí an scile ag tosú an tseisiúin agus
-  gníomhachtútear an t-iomlán a ábhar ar éileamh).
-- Níl aon rialacha eile ann atá speisialta don Gemini inniu. Ná cuir rialacha tionscadail ar ais anseo — dean eagarthóireacht ar
-  `AGENTS.md` ina ionad, ionas go bhfeiceann gach cúntóir na treoracha chéanna.
+- Cuirtear scileanna i ngníomh leis an uirlis `activate_skill` (luchtaítear meiteashonraí na scileanna nuair a thosaíonn an seisiún, agus cuirtear an t-ábhar iomlán i ngníomh ar éileamh).
+- Sa lá atá inniu ann níl aon rialacha eile ann a bhaineann le Gemini amháin. Ná cuir rialacha tionscadail leis an gcomhad seo arís. Cuir an comhad `AGENTS.md` in eagar ina ionad sin, ionas go bhfeiceann gach cúntóir na treoracha céanna.

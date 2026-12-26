@@ -4,7 +4,8 @@ import { NextResponse } from "next/server";
 import {
   getApiKeyRequestScope,
   canAccessOwnedRecord,
-  resolveEffectiveApiKeyId,
+  resolveAuthenticatedItemScope,
+  resolveAuthenticatedMutationScope,
 } from "@/app/api/v1/_helpers/apiKeyScope";
 import { enforceApiKeyPolicy } from "@/shared/utils/apiKeyPolicy";
 import { buildErrorBody } from "@omniroute/open-sse/utils/error";
@@ -43,19 +44,26 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const policy = await enforceApiKeyPolicy(request, null);
   if (policy.rejection) return policy.rejection;
 
+  // Resolve the caller's authenticated identity without falling back to
+  // ANONYMOUS_OWNER_ID (#21012): bare x-api-key/x-goog-api-key keeps its
+  // resolved key id (LEDGER-27), an unresolvable key 401s, and anonymous reads
+  // fail closed to 404 via canAccessOwnedRecord().
+  const itemScope = resolveAuthenticatedItemScope(scope, policy, request);
+  if (itemScope.ok === false) return itemScope.response;
+
   const { id } = await params;
   const batch = getBatch(id);
-
-  // A key resolved only via the ungated x-api-key/x-goog-api-key transport
-  // never sets scope.apiKeyId — fall back to the id enforceApiKeyPolicy()
-  // independently resolved, so that key can still reach its own rows
-  // (LEDGER-27, omni-code-sec round 3).
-  const effectiveApiKeyId = resolveEffectiveApiKeyId(scope, policy.apiKeyInfo);
 
   // Session = operator, key = own rows only, null owner = denied
   // (GHSA-2jm2-mpx8-6523): the previous local check let ANY caller read or
   // delete an unowned batch by id.
-  if (!batch || !canAccessOwnedRecord({ ...scope, apiKeyId: effectiveApiKeyId }, batch.apiKeyId)) {
+  if (
+    !batch ||
+    !canAccessOwnedRecord(
+      { ...scope, apiKeyId: itemScope.apiKeyId, apiKeyMetadata: itemScope.apiKeyMetadata },
+      batch.apiKeyId
+    )
+  ) {
     return NextResponse.json(
       { error: { message: "Batch not found", type: "invalid_request_error" } },
       { status: 404, headers: CORS_HEADERS }
@@ -94,16 +102,21 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
   const policy = await enforceApiKeyPolicy(request, null);
   if (policy.rejection) return policy.rejection;
 
+  // Require an authenticated API key or dashboard session before deleting any
+  // batch even when REQUIRE_API_KEY=false (#21012).
+  const auth = resolveAuthenticatedMutationScope(scope, policy, request);
+  if (auth.ok === false) return auth.response;
+
   const { id } = await params;
   const batch = getBatch(id);
 
-  // A key resolved only via the ungated x-api-key/x-goog-api-key transport
-  // never sets scope.apiKeyId — fall back to the id enforceApiKeyPolicy()
-  // independently resolved, so that key can still delete its own rows
-  // (LEDGER-27, omni-code-sec round 3).
-  const effectiveApiKeyId = resolveEffectiveApiKeyId(scope, policy.apiKeyInfo);
-
-  if (!batch || !canAccessOwnedRecord({ ...scope, apiKeyId: effectiveApiKeyId }, batch.apiKeyId)) {
+  if (
+    !batch ||
+    !canAccessOwnedRecord(
+      { ...scope, apiKeyId: auth.apiKeyId, apiKeyMetadata: auth.apiKeyMetadata },
+      batch.apiKeyId
+    )
+  ) {
     return NextResponse.json(
       { error: { message: "Batch not found", type: "invalid_request_error" } },
       { status: 404, headers: CORS_HEADERS }

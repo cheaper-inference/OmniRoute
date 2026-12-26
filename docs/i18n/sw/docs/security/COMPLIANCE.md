@@ -106,27 +106,20 @@ Indeksi huundwa kwenye `timestamp`, `action`, `actor`, `resource_type`,
 
 ## Uhifadhi na Usafishaji
 
-Vipindi viwili tofauti vya uhifadhi vinazingatiwa:
+Dirisha mbili tofauti za uhifadhi zinaheshimiwa:
 
-| Kigezo cha mazingira        | Chaguo-msingi | Hutumika kwa                                                      |
-| --------------------------- | ------------- | ----------------------------------------------------------------- |
-| `APP_LOG_RETENTION_DAYS`    | `7`           | `audit_log`, `mcp_tool_audit`                                     |
-| `CALL_LOG_RETENTION_DAYS`   | `7`           | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000`      | Upunguzaji wa kikomo cha safu mlalo kwa `call_logs`               |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000`      | Upunguzaji wa kikomo cha safu mlalo kwa `proxy_logs`              |
+| Env var                     | Chaguomsingi | Inatumika kwa                                                     |
+| --------------------------- | ------------ | ----------------------------------------------------------------- |
+| `APP_LOG_RETENTION_DAYS`    | `7`          | `audit_log`, `mcp_tool_audit`                                     |
+| `CALL_LOG_RETENTION_DAYS`   | `7`          | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000`     | Upunguzaji wa kofia ya safu kwa `call_logs`                       |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000`     | Upunguzaji wa kofia ya safu kwa `proxy_logs`                      |
 
-`cleanupExpiredLogs()` huendesha mchakato wa uhifadhi. Huitwa seva inapoanza
-kutoka `src/instrumentation-node.ts`. Kila utekelezaji hurekodi tukio la ukaguzi la
-`compliance.cleanup` pamoja na idadi ya vifutwa kwa kila jedwali. Upunguzaji wa kumbukumbu za proksi/simu
-hufanywa kwa makundi (`BATCH_SIZE = 5000`) ili kuepuka kufunga uandishi kwa muda mrefu.
+`cleanupExpiredLogs()` inaendesha pasi ya kuhifadhi. Imepangwa baada ya kuanzishwa kwa seva kutoka `src/instrumentation-node.ts` bila kungojewa, kwa hivyo uanzishaji haungojei safu kubwa ya nyuma `usage_history` iliyoisha muda wake kuviringishwa na kufutwa. Pasi huendeshwa chinichini siku moja UTC kwa kila taarifa na huzaa kati ya siku (ukusanyaji na ufutaji wa kila siku bado hutekelezwa kwa usawa kwenye SQLite), na pasi iliyoratibiwa ya kubaki inasasishwa nyuma yake badala ya kupishana. Kila kukimbia hurekodi tukio la ukaguzi wa `compliance.cleanup` na hesabu za kufuta kwa kila jedwali, na pasi ya historia ya utumiaji huandika mstari mmoja wa maendeleo kwa siku iliyofutwa. Ukataji wa logi ya wakala umeunganishwa (`BATCH_SIZE = 5000`) ili kuzuia kufuli ndefu za kuandika. Safu na safu mlalo `call_logs` zilizoisha muda wake juu ya kofia `call_logs` hufutwa 500 kwa wakati mmoja. Pasi huzaa kitanzi cha tukio baada ya kila beti hizi, kwa hivyo maombi yanatumwa kati.
 
-Usafishaji wa historia ya maombi unaofanywa mwenyewe ni tofauti na uhifadhi. Ukurasa wa Kumbukumbu za Maombi
-huita `POST /api/settings/purge-request-history`, ambayo hufuta `call_logs`,
-`request_detail_logs` za zamani, na mabaki ya maombi ya ndani yaliyo chini ya
-`${DATA_DIR}/call_logs/`.
+Usafishaji wa historia ya ombi ni tofauti na uhifadhi. Ukurasa wa Kumbukumbu za Ombi huita `POST /api/settings/purge-request-history`, ambayo hufuta `call_logs`, urithi `request_detail_logs`, na vizalia vya programu vya ndani chini ya `${DATA_DIR}/call_logs/`.
 
-Chaguo-msingi zimefafanuliwa katika `src/lib/logEnv.ts`
-(`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
+Chaguo-msingi zimefafanuliwa katika `src/lib/logEnv.ts` (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
 
 ## `noLog` Opt-Out (kwa kila kitufe cha API )
 

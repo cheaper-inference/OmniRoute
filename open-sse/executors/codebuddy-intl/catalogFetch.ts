@@ -77,7 +77,7 @@ export async function fetchCodeBuddyCatalog(
       Accept: "application/json",
       "X-IDE-Type": "CLI",
       "X-IDE-Name": "CLI",
-      "X-IDE-Version": "2.175.0",
+      "X-IDE-Version": "2.191.1",
       "X-Domain": "www.codebuddy.ai",
       "X-Product": "SaaS",
     };

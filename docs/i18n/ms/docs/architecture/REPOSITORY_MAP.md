@@ -269,7 +269,7 @@ Modul peringkat atas yang patut diketahui:
 | `db/migrationRunner/` | Pelari migrasi                                                                                                                |
 | `db/adapters/`        | penyesuai pemacu SQLite (better-sqlite3, nod:sqlite, bun:sqlite, sql.js)                                                      |
 | `db/repositories/`    | pelaksanaan repositori SQLite (kombo, pratetap taman permainan, konfigurasi penghalaan)                                       |
-| `db/<domain>.ts`      | Kira-kira 175 modul domain (penyedia, kombo, apiKeys, tetapan, penggunaan, …) — sentiasa mengimportnya secara langsung        |
+| `db/<domain>.ts`      | Kira-kira 213 modul domain (penyedia, kombo, apiKeys, tetapan, penggunaan, …) — sentiasa mengimportnya secara langsung        |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 
@@ -491,7 +491,6 @@ Inventori dan dasar gerbang: [QUALITY_GATES.md](QUALITY_GATES.md).
 | `quality/eslint-suppressions.json`       | Penindasan ESLint beku digunakan oleh `npm run lint`                                                                |
 | `quality/gate-manifest.json`             | Manifes gerbang disemak oleh `scripts/quality/gate-manifest.mjs`                                                    |
 | `quality/vitest-exclusions.json`         | Inventori kuarantin untuk `vitest.quarantine.config.ts`                                                             |
-| `quality/skill-templates/`               | Templat SKILL.md kanonik disemak oleh `scripts/quality/check-skill-contract.mjs`                                    |
 | `quality/release-acceptance.schema.json` | Skema bukti pelepasan-penerimaan — lihat [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)               |
 | `release/`                               | Penyesuaian Changelog dan manifes asli wreq-js, inventori lesen dan notis                                           |
 

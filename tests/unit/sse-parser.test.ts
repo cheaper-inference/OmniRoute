@@ -79,6 +79,28 @@ test("parseSSEToOpenAIResponse ignores Responses API SSE payloads", () => {
   assert.equal(parsed, null);
 });
 
+test("parseSSEToOpenAIResponse backfills late-arriving tool call function.name across chunks", () => {
+  const rawSSE = [
+    'data: {"id":"c1","choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"id":"call_1","type":"function"}]}}]}',
+    'data: {"id":"c1","choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"function":{"name":"get_weather"}}]}}]}',
+    'data: {"id":"c1","choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"function":{"arguments":"{\\"city\\":\\"NYC\\"}"}}]},"finish_reason":"tool_calls"}]}',
+    "data: [DONE]",
+  ].join("\n");
+
+  const parsed = parseSSEToOpenAIResponse(rawSSE, "glm-5.2");
+  assert.equal(parsed.choices[0].message.tool_calls[0].id, "call_1");
+  assert.equal(parsed.choices[0].message.tool_calls[0].function.name, "get_weather");
+  assert.equal(parsed.choices[0].message.tool_calls[0].function.arguments, '{"city":"NYC"}');
+
+  // If no chunk ever supplies function.name, still fall back to "unknown" when finalizing.
+  const unnamedSSE = [
+    'data: {"id":"c2","choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"id":"call_2","type":"function","function":{"arguments":"{}"}}]},"finish_reason":"tool_calls"}]}',
+    "data: [DONE]",
+  ].join("\n");
+  const unnamed = parseSSEToOpenAIResponse(unnamedSSE, "glm-5.2");
+  assert.equal(unnamed.choices[0].message.tool_calls[0].function.name, "unknown");
+});
+
 test("parseSSEToClaudeResponse parses text, thinking, tool_use, and usage events", () => {
   const rawSSE = [
     "event: message_start",
@@ -114,6 +136,44 @@ test("parseSSEToClaudeResponse parses text, thinking, tool_use, and usage events
   assert.equal(parsed.stop_reason, "tool_use");
   assert.equal(parsed.stop_sequence, "END");
   assert.deepEqual(parsed.usage, { input_tokens: 10, output_tokens: 4 });
+});
+
+test("parseSSEToClaudeResponse preserves safeguard_results from message_delta", () => {
+  const safeguardResults = [
+    { type: "dangerous_tool_use", tool_use_id: "toolu_1", verdict: "allow", details: { score: 0 } },
+  ];
+  const buildSSE = (delta: Record<string, unknown>) =>
+    [
+      { type: "message_start", message: { id: "msg_1", model: "claude", role: "assistant" } },
+      {
+        type: "content_block_start",
+        index: 0,
+        content_block: { type: "tool_use", id: "toolu_1", name: "Bash", input: {} },
+      },
+      {
+        type: "content_block_delta",
+        index: 0,
+        delta: { type: "input_json_delta", partial_json: '{"command":"ls"}' },
+      },
+      { type: "content_block_stop", index: 0 },
+      { type: "message_delta", delta, usage: { output_tokens: 4 } },
+      // A later delta without the field must not erase the verdict.
+      { type: "message_delta", delta: {}, usage: { output_tokens: 5 } },
+      { type: "message_stop" },
+    ]
+      .map((event) => `event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`)
+      .join("");
+
+  const parsed = parseSSEToClaudeResponse(
+    buildSSE({ stop_reason: "tool_use", safeguard_results: safeguardResults }),
+    "fallback-model"
+  );
+  assert.deepEqual((parsed as Record<string, unknown>).safeguard_results, safeguardResults);
+  assert.equal((parsed.content[0] as { id: string }).id, "toolu_1");
+  assert.equal(parsed.stop_reason, "tool_use");
+
+  const without = parseSSEToClaudeResponse(buildSSE({ stop_reason: "tool_use" }), "fallback-model");
+  assert.equal("safeguard_results" in without, false);
 });
 
 test("parseSSEToClaudeResponse tolerates event-only types and missing blank separators", () => {
