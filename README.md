@@ -390,6 +390,8 @@ Banned, expired and out-of-credit connections are terminal states, not cooldowns
       Thanks to <b>Cheaper Inference</b>, an OmniRoute Open Source Friend, for backing this project! Cheaper Inference is a cost-ranked gateway that resells 42 frontier models — Claude, GPT-5.x, Gemini, Kimi K3, GLM, DeepSeek, Grok and MiniMax — behind one OpenAI-compatible endpoint, routing each request to the cheapest eligible provider without ever charging above the model maker's list price.
       <br/><br/>
       <b>First-class support in OmniRoute:</b> Chat Completions, the native <code>/v1/responses</code> endpoint, vision, tool calling and 3 image models (<code>grok-imagine</code>, <code>nano-banana-pro</code>, <code>nano-banana-2</code>, reachable as <code>cheaperinference/&lt;model&gt;</code>). <a href="https://cheaperinference.com/?utm_source=omniroute"><b>Get an API key →</b></a>
+      <br/><br/>
+      Want to compare prices first? Install the optional <a href="https://github.com/cheaper-inference/reduce-ai-costs">Reduce AI Costs</a> skill in your coding agent with <code>npx skills add cheaper-inference/reduce-ai-costs --skill reduce-ai-costs</code>. Ask it to compare a local <a href="https://github.com/cheaper-inference/reduce-ai-costs/blob/main/skills/reduce-ai-costs/references/imports.md">OmniRoute usage export</a> against Cheaper Inference rates and flag any models it could not price. The audit leaves your routes unchanged.
     </td>
   </tr>
 </table>
