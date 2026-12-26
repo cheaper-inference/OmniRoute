@@ -10622,6 +10622,7 @@
       "sampleText": "Sample text to test the pattern against",
       "test": "Test",
       "testMatches": "{count} matches",
+      "notMaskedInStream": "In a streamed reply, part of this sample would go out before the pattern matches.",
       "testFailed": "Pattern rejected: {message}",
       "add": "Add pattern",
       "saved": "Saved",

@@ -8,8 +8,10 @@ const { resetDbInstance } = await import("../../src/lib/db/core.ts");
 const { clearPiiSettingsCache, setPiiSettings } = await import("../../src/lib/db/piiSettings.ts");
 const { getPiiDetectionStats, resetPiiDetectionStats } =
   await import("../../src/lib/pii/piiDetectionStats.ts");
-const { sanitizePII, sanitizePiiStreamText } = await import("../../src/lib/piiSanitizer.ts");
+const { masksInStream, sanitizePII, sanitizePiiStreamText } =
+  await import("../../src/lib/piiSanitizer.ts");
 const { createPiiSseTransform } = await import("../../src/lib/streamingPiiTransform.ts");
+const { previewPiiCustomPattern } = await import("../../src/shared/utils/piiCustomPatterns.ts");
 
 interface Frame {
   type?: string;
@@ -105,7 +107,7 @@ async function stream(
   return frames.map((frame) => format.read(frame) ?? "").join("");
 }
 
-function useRules(enabledTypes: string[] | null, patterns: string[] = []) {
+function useRules(enabledTypes: string[] | null, patterns: string[] = [], enabled = true) {
   setPiiSettings({
     enabledTypes,
     customPatterns: patterns.map((pattern, index) => ({
@@ -113,10 +115,17 @@ function useRules(enabledTypes: string[] | null, patterns: string[] = []) {
       name: `p${index}`,
       type: "regex",
       pattern,
-      enabled: true,
+      enabled,
     })),
   });
   clearPiiSettingsCache();
+}
+
+/** How many characters of a long answer stay behind after its first chunk. */
+async function heldBack(): Promise<number> {
+  const text = "12 ".repeat(1500);
+  const [first] = await send([FORMATS["Chat Completions"].delta(text)]);
+  return text.length - (first.choices?.[0]?.delta?.content ?? "").length;
 }
 
 const START = { sent: "", read: new Map<RegExp, number>() };
@@ -319,3 +328,58 @@ test("a held value is counted once", async () => {
   await stream(`${FILLER}ana@example.com token_${run(256)} ${FILLER}`, 3);
   assert.deepEqual(getPiiDetectionStats().response, { email: 1, api_key_generic: 1 });
 });
+
+for (const [name, pattern, value] of [
+  ["a fixed length", "CORP-[a-z0-9]{300}", `CORP-${run(300)}`],
+  ["a required ending", "CORP-[a-z0-9]{1,600}-END", `CORP-${run(600)}-END`],
+]) {
+  test(`a custom pattern with ${name} past the default window is masked in a stream`, async () => {
+    useRules([], [pattern]);
+    const out = await stream(`${FILLER}${value} ${FILLER}`, 9);
+    assert.equal(out, `${FILLER}[CUSTOM_REDACTED] ${FILLER}`);
+  });
+}
+
+for (const [name, patterns, expected, enabled = true] of [
+  ["the longest pattern sets it", ["CORP-[a-z0-9]{300}", "ACME-[a-z0-9]{500}"], 505],
+  ["a disabled pattern does not count", ["CORP-[a-z0-9]{300}"], 200, false],
+  ["a pattern of 1,024 characters still fits", ["[a-z]{1024}"], 1024],
+  ["a longer pattern leaves the default", ["[a-z]{1025}"], 200],
+  ["an open pattern leaves the default", ["ACME-[a-z0-9]+"], 200],
+] as Array<[string, string[], number, boolean?]>) {
+  test(`stream window: ${name}`, async () => {
+    useRules([], patterns, enabled);
+    assert.equal(await heldBack(), expected);
+  });
+}
+
+test("stream window: a larger PII_WINDOW_SIZE still counts", async (t) => {
+  process.env.PII_WINDOW_SIZE = "2000";
+  t.after(() => delete process.env.PII_WINDOW_SIZE);
+  useRules([], ["CORP-[a-z0-9]{300}"]);
+  assert.equal(await heldBack(), 2000);
+});
+
+for (const [name, pattern, value] of [
+  ["a long value of a known length", "CORP-[a-z0-9]{300}", `CORP-${run(300)}`],
+  ["a value past every window", "CORP-[a-z0-9]{1500}", `CORP-${run(1500)}`],
+  ["a long value of an open pattern", "CORP-[a-z0-9]+", `CORP-${run(1500)}`],
+  ["a long value that needs its ending", "CORP-[a-z0-9]+-END", `CORP-${run(300)}-END`],
+  ["a short value that needs its ending", "CORP-[a-z0-9]+-END", "CORP-1a-END"],
+  ["a value that needs text far after it", "CORP-[0-9]+(?=:[a-z0-9]+!)", `CORP-77:${run(300)}!`],
+  [
+    "a value that needs text far before it",
+    "(?<=id:[a-z ]+)[0-9]{8}",
+    `id:${"ab ".repeat(100)}12345678`,
+  ],
+  ["a value that starts like a shorter one", "CORP-[a-z0-9]+-END|CORP-", `CORP-${run(300)}-END`],
+]) {
+  test(`the pattern test in the panel is right about ${name}`, async () => {
+    useRules([], [pattern]);
+    const sampleText = `${FILLER}${value} ${FILLER}`;
+    const result = previewPiiCustomPattern({ type: "regex", pattern, sampleText });
+    assert.ok(result.valid);
+    const masked = (await stream(sampleText, 4)) === result.preview;
+    assert.equal(masksInStream(sampleText, result.regex), masked);
+  });
+}

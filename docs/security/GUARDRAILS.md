@@ -829,7 +829,12 @@ does not switch masking on: that is still `PII_REDACTION_ENABLED` (request) and
   backtracking), and must not match an empty string or a redaction placeholder.
   A pattern that fails is refused when saved and when tested, and a stored row
   that fails is skipped at runtime instead of being compiled. Custom patterns only
-  run while masking is on.
+  run while masking is on. A streamed reply holds back its last 200 characters, or the
+  length of the longest enabled pattern (up to 1,024), so that a value can match before
+  its text goes out. A pattern that needs more text than that to match is not masked in a
+  stream, unless `PII_WINDOW_SIZE` is larger. Patterns with anchors or lookarounds count
+  as having no known length. The pattern test in the panel warns when a stream would not
+  mask the sample.
 - **Detection counters** — per-type counts (never matched values), held in
   memory and reset on restart (`src/lib/pii/piiDetectionStats.ts`). They only
   increase while masking is on.
