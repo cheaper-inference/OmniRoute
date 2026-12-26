@@ -48,7 +48,7 @@ export default function LoginPage() {
   const [nodeVersion, setNodeVersion] = useState(null);
   const [nodeCompatible, setNodeCompatible] = useState(true);
   const [serverStarting, setServerStarting] = useState(false);
-  const [serverNotAnswering, setServerNotAnswering] = useState(false);
+  const [passwordStateUnknown, setPasswordStateUnknown] = useState(false);
   // Each "Try again" starts a new round of requests.
   const [checkRound, setCheckRound] = useState(0);
   const router = useRouter();
@@ -75,12 +75,13 @@ export default function LoginPage() {
         setOidcDisablePasswordLogin(!!data.oidcDisablePasswordLogin);
         setPasswordLoginAllowed(data.passwordLoginAllowed !== false);
         setPasskeyAvailable(data.passkeyAvailable === true);
+        setPasswordStateUnknown(data.settingsUnavailable === true);
       } else {
         setHasPassword(true);
         setSetupComplete(true);
         setOidcEnabled(false);
         setOidcDisablePasswordLogin(false);
-        setServerNotAnswering(gaveUp);
+        setPasswordStateUnknown(gaveUp);
       }
     }
     checkAuth();
@@ -88,7 +89,7 @@ export default function LoginPage() {
   }, [router, checkRound]);
 
   const askServerAgain = () => {
-    setServerNotAnswering(false);
+    setPasswordStateUnknown(false);
     setHasPassword(null);
     setCheckRound((round) => round + 1);
   };
@@ -104,6 +105,8 @@ export default function LoginPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ password }),
       });
+      // The server answers now, so the notice above the form is out of date.
+      if (res.status < 500) setPasswordStateUnknown(false);
 
       if (res.ok) {
         const data = await res.json().catch(() => ({}));
@@ -341,13 +344,14 @@ export default function LoginPage() {
               </div>
 
               {oidcErrorAlert}
-              {serverNotAnswering && !mfaStep && (
+              {passwordStateUnknown && !mfaStep && (
                 <Alert
+                  role="alert"
                   variant="warning"
                   dismissible={false}
                   className="mb-5"
                   icon={<Icon name="warning" size={20} />}
-                  description={t("serverNotAnswering")}
+                  description={t("passwordStateUnknown")}
                   actions={
                     <Button type="button" variant="secondary" size="sm" onClick={askServerAgain}>
                       {t("tryAgain")}

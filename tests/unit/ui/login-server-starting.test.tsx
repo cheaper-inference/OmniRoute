@@ -18,6 +18,8 @@ const { default: LoginPage } = await import("../../../src/app/login/page");
 
 const NEW_INSTALL = { requireLogin: true, hasPassword: false, setupComplete: false };
 const WITH_PASSWORD = { requireLogin: true, hasPassword: true, setupComplete: true };
+// What the server sends when it cannot read its settings: the values are not a real reading.
+const UNREADABLE = { ...WITH_PASSWORD, settingsUnavailable: true };
 
 type Answer = { status: number; body?: unknown } | "no answer";
 let signals: AbortSignal[] = [];
@@ -26,7 +28,7 @@ let signals: AbortSignal[] = [];
 function serverAnswers(...answers: Answer[]) {
   signals = [];
   const fetchMock = vi.fn((_url: string, init: RequestInit) => {
-    const signal = init.signal as AbortSignal;
+    const signal = init.signal as AbortSignal; // the sign-in request has none
     signals.push(signal);
     const answer = answers.length > 1 ? answers.shift()! : answers[0];
     if (answer !== "no answer") {
@@ -45,6 +47,7 @@ const wait = (seconds: number) =>
     await vi.advanceTimersByTimeAsync(seconds * 1000);
   });
 const passwordField = () => document.querySelector('input[type="password"]');
+const notice = () => screen.queryByText(translate("passwordStateUnknown"));
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -77,7 +80,7 @@ it("asks again after a 503 and then shows the usual form", async () => {
 
   await wait(5);
   expect(passwordField()).not.toBeNull();
-  expect(screen.queryByText(translate("serverNotAnswering"))).toBeNull();
+  expect(notice()).toBeNull();
   expect(fetchMock).toHaveBeenCalledTimes(2);
 });
 
@@ -89,7 +92,7 @@ it("stops asking after the limit, shows the form with a notice and lets the user
   const asked = fetchMock.mock.calls.length;
   expect(asked).toBeGreaterThan(1);
   expect(passwordField()).not.toBeNull();
-  expect(screen.getByText(translate("serverNotAnswering"))).toBeTruthy();
+  expect(notice()?.closest('[role="alert"]')).toBeTruthy();
   await wait(180);
   expect(fetchMock).toHaveBeenCalledTimes(asked);
 
@@ -126,6 +129,42 @@ it("takes a 4xx answer as final, without a notice", async () => {
 
   await wait(60);
   expect(passwordField()).not.toBeNull();
-  expect(screen.queryByText(translate("serverNotAnswering"))).toBeNull();
+  expect(notice()).toBeNull();
   expect(fetchMock).toHaveBeenCalledTimes(1);
+});
+
+it("shows the notice when the server answers but could not read its settings", async () => {
+  serverAnswers({ status: 200, body: UNREADABLE }, { status: 200, body: NEW_INSTALL });
+  render(<LoginPage />);
+
+  await wait(0);
+  expect(passwordField()).not.toBeNull();
+  expect(notice()).not.toBeNull();
+
+  fireEvent.click(screen.getByRole("button", { name: translate("tryAgain") }));
+  await wait(0);
+  expect(screen.getByRole("button", { name: translate("startOnboarding") })).toBeTruthy();
+});
+
+it("removes the notice once the server answers a sign-in attempt", async () => {
+  const refused = { error: { message: "Invalid password" } };
+  serverAnswers(
+    { status: 200, body: UNREADABLE },
+    { status: 503, body: {} },
+    { status: 401, body: refused }
+  );
+  render(<LoginPage />);
+  await wait(0);
+  const signIn = async () => {
+    fireEvent.change(passwordField()!, { target: { value: "wrong" } });
+    fireEvent.submit(passwordField()!.closest("form")!);
+    await wait(0);
+  };
+
+  await signIn();
+  expect(notice()).not.toBeNull();
+
+  await signIn();
+  expect(notice()).toBeNull();
+  expect(screen.getByText("Invalid password")).toBeTruthy();
 });

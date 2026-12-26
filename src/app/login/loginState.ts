@@ -10,6 +10,8 @@ export interface LoginState {
   passkeyAvailable?: boolean;
   nodeVersion?: string;
   nodeCompatible?: boolean;
+  /** The server could not read its settings, so the values above are fail-safe, not a real reading. */
+  settingsUnavailable?: boolean;
 }
 
 /** `state` is null without a usable answer; `gaveUp` tells silence and 5xx from a refusal (4xx). */
