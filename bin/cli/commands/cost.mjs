@@ -1,6 +1,7 @@
 import { apiFetch } from "../api.mjs";
 import { emit } from "../output.mjs";
 import { t } from "../i18n.mjs";
+import { parsePositiveInt } from "../utils/positiveInteger.mjs";
 
 const costSchema = [
   { key: "group", header: "Group", width: 30 },
@@ -31,7 +32,7 @@ export function registerCost(program) {
     .option("--until <date>", t("cost.until"))
     .option("--group-by <field>", t("cost.group_by"), "provider")
     .option("--api-key <key>", t("cost.api_key_filter"))
-    .option("--limit <n>", t("cost.limit"), parseInt, 100)
+    .option("--limit <n>", t("cost.limit"), parsePositiveInt, 100)
     .action(runCostCommand);
 }
 

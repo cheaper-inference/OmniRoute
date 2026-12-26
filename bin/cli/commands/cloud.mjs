@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { apiFetch } from "../api.mjs";
 import { emit } from "../output.mjs";
 import { t } from "../i18n.mjs";
+import { parsePositiveInt } from "../utils/positiveInteger.mjs";
 
 const AGENTS = ["codex", "devin", "jules"];
 
@@ -84,7 +85,7 @@ function registerTaskCommands(agentCmd, agent) {
     .command("list")
     .description(t("cloud.task.list.description"))
     .option("--status <s>", t("cloud.task.list.status"))
-    .option("--limit <n>", t("cloud.task.list.limit"), parseInt, 50)
+    .option("--limit <n>", t("cloud.task.list.limit"), parsePositiveInt, 50)
     .action(async (opts, cmd) => {
       // The server knows Codex's cloud agent as "codex-cloud".
       const provider = agent === "codex" ? "codex-cloud" : agent;
