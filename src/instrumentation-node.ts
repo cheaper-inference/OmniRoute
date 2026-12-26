@@ -770,6 +770,7 @@ export async function registerNodejs(): Promise<void> {
 
   initGracefulShutdown();
   initApiBridgeServer();
+  (await import("@/lib/runtime/serverPortsFile")).recordServerPorts();
   startSpendBatchWriter();
   registerDefaultGuardrails();
   registerBuiltinSkills(skillExecutor);

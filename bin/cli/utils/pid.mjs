@@ -243,6 +243,18 @@ export function isPidRunning(pid) {
   }
 }
 
+/** The ports that this machine's server wrote, while it runs: src/lib/runtime/serverPortsFile.ts. */
+export function runningServerPorts() {
+  try {
+    const file = join(resolveDataDir(), "server", ".ports");
+    const { pid, ports } = JSON.parse(readFileSync(file, "utf8"));
+    const running = Number.isInteger(pid) && pid > 0 && isPidRunning(pid);
+    return running && Array.isArray(ports) ? ports.map(String) : [];
+  } catch {
+    return []; // No server wrote it, or it cannot be read.
+  }
+}
+
 // #16030: shutdown intent marker. The dashboard shutdown route runs inside the
 // server CHILD, which cannot prove the supervisor's identity on every platform
 // (macOS has no /proc/<pid>/cmdline). Instead of signaling an unverified pid,
