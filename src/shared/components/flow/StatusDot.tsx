@@ -45,5 +45,3 @@ export function StatusDot({
     </span>
   );
 }
-
-export default StatusDot;
