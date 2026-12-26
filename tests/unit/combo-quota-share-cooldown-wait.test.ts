@@ -209,8 +209,12 @@ test("quota-share with comboCooldownWait disabled → 429 propagated, NO wait", 
 // combo (a) extends the wait to the "auto" strategy and (b) picks the target with
 // the SMALLER remaining cooldown to retry, not just the first one in the list.
 test("auto strategy (2 models, both rate-limited) → waits for the SHORTER cooldown, then succeeds", async (t) => {
-  const SHORT_RETRY_AFTER_MS = 200;
-  const LONG_RETRY_AFTER_MS = 3000;
+  // The model locks last as long as the short cooldown. A stalled machine can lose
+  // that much time before the combo decides to wait, and no lock is left after it.
+  const SHORT_RETRY_AFTER_MS = 1000;
+  const LONG_RETRY_AFTER_MS = 5000;
+  const settings = shortModelLockoutSettings();
+  settings.modelLockout.baseCooldownMs = SHORT_RETRY_AFTER_MS;
   const MODEL_A = "gemini/gemma-4-31b-it";
   const MODEL_B = "gemini/gemma-4-26b-a4b-it";
   const calls: string[] = [];
@@ -218,12 +222,20 @@ test("auto strategy (2 models, both rate-limited) → waits for the SHORTER cool
 
   // Measure the wait the combo asks for, not the wall clock around the whole request:
   // the first handleComboChat() of a cold process alone can take about 3 s.
-  // The target watchdogs armed for the retry last minutes and are not a wait.
+  // A wait is a timer that is armed and fires between the 2nd and the 3rd dispatch;
+  // the target watchdogs armed for the retry are cleared and never fire.
   let requestedWaitMs = 0;
   const realSetTimeout = globalThis.setTimeout;
-  t.mock.method(globalThis, "setTimeout", ((fn: () => void, ms = 0, ...args: []) => {
-    if (calls.length === 2 && ms < 60_000) requestedWaitMs += ms;
-    return realSetTimeout(fn, ms, ...args);
+  t.mock.method(globalThis, "setTimeout", ((
+    fn: (...args: unknown[]) => void,
+    ms = 0,
+    ...args: unknown[]
+  ) => {
+    const armedInWindow = calls.length === 2;
+    return realSetTimeout(() => {
+      if (armedInWindow && calls.length === 2) requestedWaitMs += ms;
+      fn(...args);
+    }, ms);
   }) as typeof setTimeout);
 
   const handleSingleModel = async (_body: unknown, modelStr: string) => {
@@ -254,7 +266,7 @@ test("auto strategy (2 models, both rate-limited) → waits for the SHORTER cool
     handleSingleModel,
     isModelAvailable: async () => true,
     log: createLog() as never,
-    settings: shortModelLockoutSettings(),
+    settings,
     allCombos: null,
   });
 
@@ -272,6 +284,7 @@ test("auto strategy (2 models, both rate-limited) → waits for the SHORTER cool
     elapsed >= SHORT_RETRY_AFTER_MS,
     `expected to have waited out the shorter cooldown, only ${elapsed}ms elapsed`
   );
+  assert.ok(requestedWaitMs > 0, "expected the combo to ask for a wait");
   assert.ok(
     requestedWaitMs <= SHORT_RETRY_AFTER_MS + COMBO_COOLDOWN_WAIT_MARGIN_MS,
     `should NOT wait for the longer cooldown (asked to wait ${requestedWaitMs}ms, B's cooldown was ${LONG_RETRY_AFTER_MS}ms)`
