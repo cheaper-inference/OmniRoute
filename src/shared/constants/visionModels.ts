@@ -91,6 +91,8 @@ export const VISION_MODEL_ID_FRAGMENTS = [
 /** Known chat transports that cannot carry media, regardless of model-family capabilities. */
 export function isTextOnlyChatTransport(providerOrModel: string | null | undefined): boolean {
   const provider = providerOrModel?.trim().toLowerCase().split("/")[0];
+  // The Adapta executor forwards only the text parts of a message.
+  if (provider === "adapta-web" || provider === "adp-web") return true;
   // The Playground executor serializes text messages only, even when the
   // underlying model supports images through another provider's native API.
   // DuckDuckGo AI Chat (ddgw / duckduckgo-web) is an anonymous text-only web
