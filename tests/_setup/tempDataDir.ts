@@ -16,15 +16,21 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { getExistingDbInstance } from "../../src/lib/db/singleton.ts";
 
 /**
- * Close the SQLite singleton if the DB module was ever loaded.
+ * Close the SQLite singleton if a database handle is actually open.
  *
- * Imported lazily and defensively: most callers never touch the database, and a
- * static import would drag the whole DB layer into every test that only needs a
- * scratch directory. If the module was never loaded, there is nothing to close.
+ * Checks `getExistingDbInstance()` first so we never dynamically import
+ * `src/lib/db/core.ts` when no database was opened. `core.ts` resolves and
+ * freezes `DATA_DIR` / `SQLITE_FILE` at module evaluation time, so an eager
+ * import during teardown of a non-DB test would prematurely pin `core.DATA_DIR`
+ * to a throwaway or restored path before a later test in the same process opens
+ * the database.
  */
 async function closeDbIfOpen(): Promise<void> {
+  if (!getExistingDbInstance()) return;
+
   try {
     const core = await import("../../src/lib/db/core.ts");
     core.resetDbInstance?.();
