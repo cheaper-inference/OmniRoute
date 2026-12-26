@@ -1,1 +1,0 @@
-- **fix(providers):** a model that Hetzner refuses no longer marks the whole Hetzner connection as expired. Only that model is paused, and the other models on the same key keep working. A wrong key still marks the connection as expired. Qwen4 35B also stops reasoning when the request has `enable_thinking: false`
