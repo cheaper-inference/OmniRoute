@@ -12,6 +12,7 @@ import Badge from "@/shared/components/Badge";
 import Button from "@/shared/components/Button";
 import Card from "@/shared/components/Card";
 import { useConfirmDialog } from "@/shared/hooks/useConfirmDialog";
+import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 import { useNotificationStore } from "@/store/notificationStore";
 import { AUTO_COMBO_TEMPLATES, type AutoComboTemplate } from "@/domain/assessment/types";
 import AutoComboTosControl from "./AutoComboTosControl";
@@ -287,7 +288,7 @@ export default function AutoComboCatalog({
         if (!res.ok) {
           const data = await res.json().catch(() => ({}));
           notifyError(
-            `${t("duplicateAutoComboFailedPrefix")} ${data.error || t("duplicateAutoComboUnknownError")}`
+            `${t("duplicateAutoComboFailedPrefix")} ${extractApiErrorMessage(data, t("duplicateAutoComboUnknownError"))}`
           );
           return;
         }
