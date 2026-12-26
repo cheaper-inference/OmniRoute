@@ -86,6 +86,7 @@ import { imageQuotaPreflightOptions } from "@/sse/services/imageQuotaSelectionPo
 import { RequestBodyTooLargeError } from "@/shared/middleware/bodySizeGuard";
 import { readEditInput, type EditInput } from "./editInput.ts";
 import {
+  agnesComboReferenceRejection,
   agnesEditValidationError,
   dispatchAgnesEdit,
   isAgnesEditTarget,
@@ -438,6 +439,7 @@ async function dispatchImageEditTarget(
   credentials: unknown,
   ctx: ImageEditContext,
   comboId: string | null,
+  strictAgnesCombo: boolean,
   quotaOnlyFallback: boolean,
   openAIMask?: Buffer
 ): Promise<ImageComboDispatchResult> {
@@ -453,6 +455,12 @@ async function dispatchImageEditTarget(
     );
   }
 
+  const refRejection = agnesComboReferenceRejection(
+    quotaOnlyFallback,
+    images.length,
+    providerConfig
+  );
+  if (refRejection) return refRejection;
   // Built-in Codex — native Responses hosted tool for reference-image edits.
   if (providerConfig?.format === "codex-responses") {
     if (parsed.model === "gpt-6.1-sol" && ctx.hasMask) {
@@ -508,8 +516,8 @@ async function dispatchImageEditTarget(
         signal: request.signal,
       });
     return resolveAndRunImageEditWithProxy(connectionId, editImage, {
-      apiKeyId: quotaOnlyFallback ? (ctx.accounting.apiKeyInfo?.id ?? undefined) : undefined,
-      strictComboId: quotaOnlyFallback ? comboId : undefined,
+      apiKeyId: strictAgnesCombo ? (ctx.accounting.apiKeyInfo?.id ?? undefined) : undefined,
+      strictComboId: strictAgnesCombo ? comboId : undefined,
     }) as Promise<ImageComboDispatchResult>;
   }
 
@@ -685,7 +693,7 @@ async function dispatchImageEditTarget(
       ctx,
       ctx.accounting.apiKeyInfo?.id ?? undefined,
       openAIMask,
-      quotaOnlyFallback ? comboId : undefined
+      strictAgnesCombo ? comboId : undefined
     );
   }
 
@@ -715,13 +723,6 @@ async function dispatchImageEditTarget(
   })) as ImageComboDispatchResult;
 }
 
-/**
- * #12547: run an image-edit request whose model is a bare combo/alias name over
- * the combo's edit-capable targets, mirroring how /v1/images/generations diverts
- * bare combos to executeImageCombo (#9239). A combo whose first target isn't
- * edit-capable (or lacks credentials) now falls through to a later edit-capable
- * target instead of flattening to the first target and hard-erroring.
- */
 /**
  * Build the edit-capable target list (prefix-resolved). Non-edit-capable and
  * retired targets are skipped here so the loop only iterates dispatchable ones.
@@ -865,7 +866,6 @@ async function executeImageEditCombo(comboName: string, ctx: ImageEditContext): 
   const resolved = await resolveScopedEditCombo(comboName, ctx);
   if ("response" in resolved) return resolved.response;
   const { projected, editTargets, scoped } = resolved;
-  // A local Agnes request-shape rejection is safe to skip before provider dispatch.
   const compatibleTargets = filterAgnesCompatibleEditTargets(scoped.targets, ctx);
   if (compatibleTargets instanceof Response) return compatibleTargets;
   const maskFilteredTargets = maskHonoringEditTargets(compatibleTargets, ctx.hasMask);
@@ -885,6 +885,7 @@ async function executeImageEditCombo(comboName: string, ctx: ImageEditContext): 
   const openAIMask = prepareOpenAIComboEdit(orderedTargets, ctx);
   if (openAIMask instanceof Response) return openAIMask;
 
+  const strictAgnesCombo = scoped.targets.some((target) => target.parsed.provider === "agnes");
   const quotaOnlyFallback = orderedTargets.some((target) => target.parsed.provider === "agnes");
   const run = await runImageComboTargets(orderedTargets, {
     quotaOnlyFallback,
@@ -914,6 +915,7 @@ async function executeImageEditCombo(comboName: string, ctx: ImageEditContext): 
             credentials,
             ctx,
             projected.combo.id ?? null,
+            strictAgnesCombo,
             quotaOnlyFallback,
             openAIMask
           )

@@ -1181,3 +1181,100 @@ for (const mode of ["proven-conflict", "untyped-error", "body-error"] as const) 
     assert.equal(calls.length, conflict ? 2 : 1);
   });
 }
+
+for (const withCodex of [false, true]) {
+  test(`Two-reference Agnes fallback refuses a single-reference OpenRouter target (Codex=${withCodex})`, async () => {
+    await seedAgnesConnection();
+    await seedOpenRouterConnection();
+    if (withCodex)
+      await providersDb.createProviderConnection({
+        provider: "codex",
+        authType: "apikey",
+        name: "codex-two-ref-backup",
+        apiKey: "codex-fixture",
+        isActive: true,
+        testStatus: "active",
+      });
+    const model = "agnes-full-reference-fallback";
+    await combosDb.createCombo({
+      name: model,
+      strategy: "priority",
+      models: [
+        AGNES_MODEL,
+        "openrouter/google/gemini-3.1-flash-image-preview",
+        ...(withCodex ? ["codex/gpt-image-2.5-flare"] : []),
+      ],
+    });
+    const calls: string[] = [];
+    globalThis.fetch = async (input, init) => {
+      const url = String(input);
+      calls.push(url);
+      if (url.includes("apihub.agnes-ai.com")) {
+        return Response.json(
+          { error: { code: "quota_exceeded", message: "Quota exhausted" } },
+          { status: 429 }
+        );
+      }
+      if (url.includes("chatgpt.com")) {
+        assert.deepEqual(
+          JSON.parse(String(init?.body)).images,
+          [REF_A, REF_B].map((image_url) => ({ image_url }))
+        );
+      }
+      return Response.json({ created: 123, data: [{ b64_json: "mock-image" }] });
+    };
+    const response = await imageEditRoute.POST(editRequest(model, [REF_A, REF_B]));
+    if (withCodex) {
+      assert.equal(response.status, 200, await response.text());
+      assert.match(calls[1] ?? "", /chatgpt\.com/);
+    } else assert.ok(!response.ok, "must not report a paid partial-image success");
+    assert.equal(calls.length, withCodex ? 2 : 1);
+    assert.ok(calls.every((url) => !url.includes("openrouter.ai")));
+  });
+}
+
+for (const provider of ["openai", "codex"] as const) {
+  test(`${provider} strict Agnes proxy policy remains after incompatible Agnes is filtered`, async () => {
+    await seedAgnesConnection();
+    const primaryModel = provider === "openai" ? "openai/gpt-image-2" : "codex/gpt-image-2.5-flare";
+    await providersDb.createProviderConnection({
+      provider,
+      authType: "apikey",
+      name: "native-edit-fixture",
+      apiKey: "native-edit-fixture",
+      isActive: true,
+      testStatus: "active",
+    });
+    const other = await combosDb.createCombo({
+      name: "covering-combo",
+      strategy: "priority",
+      models: [primaryModel],
+    });
+    const model = "requested-agnes-combo";
+    await combosDb.createCombo({
+      name: model,
+      strategy: "priority",
+      models: [primaryModel, AGNES_MODEL],
+    });
+    const { createProxyAndAssign, updateProxy } = await import("../../src/lib/db/proxies.ts");
+    const { proxy } = await createProxyAndAssign(
+      { name: "inactive", type: "http", host: "127.0.0.1", port: 9 },
+      { scope: "combo", scopeId: other.id }
+    );
+    await updateProxy(proxy.id, { status: "inactive" });
+    const calls: string[] = [];
+    globalThis.fetch = async (url) => {
+      calls.push(String(url));
+      return Response.json({ created: 123, data: [{ b64_json: "must-not-dispatch" }] });
+    };
+    const mask =
+      "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=";
+    const result = await imageEditRoute.POST(
+      provider === "openai"
+        ? editRequest(model, [REF_A], { mask })
+        : editRequest(model, [REF_A, REF_B, REF_A])
+    );
+    assert.equal(result.status, 503, await result.text());
+    assert.deepEqual(calls, []);
+  });
+}

@@ -4,6 +4,7 @@ import { resolveAndRunImageEditWithProxy } from "./editProxy.ts";
 import { handleImageGeneration } from "@omniroute/open-sse/handlers/imageGeneration.ts";
 import type { ImageComboDispatchResult } from "@omniroute/open-sse/services/imageCombo.ts";
 import * as log from "@/sse/utils/logger";
+import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
 import { clearRecoveredProviderState } from "@/sse/services/auth";
 import type {
   parseImageModel,
@@ -20,6 +21,26 @@ export function isAgnesEditTarget(
   providerConfig: ReturnType<typeof getImageProvider> | null
 ): boolean {
   return providerConfig?.format === "agnes-image" && parsed.model === "agnes-image-2.5-flash";
+}
+
+/** Legacy single-reference adapters must not discard references in Agnes-bearing combos. */
+export function agnesComboReferenceRejection(
+  hasEligibleAgnes: boolean,
+  referenceCount: number,
+  providerConfig: ReturnType<typeof getImageProvider> | null
+): ImageComboDispatchResult | null {
+  if (
+    !hasEligibleAgnes ||
+    referenceCount <= 1 ||
+    (providerConfig && providerConfig.id !== "openrouter")
+  )
+    return null;
+  return {
+    success: false,
+    status: HTTP_STATUS.BAD_REQUEST,
+    error: "This image edit provider currently supports only one reference image",
+    submissionState: "not-submitted",
+  };
 }
 
 export type AgnesEditInput = Pick<
