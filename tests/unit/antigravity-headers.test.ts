@@ -184,3 +184,28 @@ test("a changelist override that is not digits is ignored with one warning", (t)
   assert.equal(warnings.length, 1);
   assert.equal(JSON.stringify(warnings[0]).includes("auth_method"), false);
 });
+
+test("profile contracts keep the public defaults, aliases and UI choices", async () => {
+  const ui = await import("../../src/shared/constants/antigravityClientProfile.ts");
+  const engine = await import("../../open-sse/services/antigravityClientProfile.ts");
+  assert.equal(engine.ANTIGRAVITY_CLIENT_PROFILE_VALUES, ui.ANTIGRAVITY_CLIENT_PROFILE_VALUES);
+  assert.deepEqual(engine.ANTIGRAVITY_CLIENT_PROFILE_VALUES, ["ide", "cli"]);
+  assert.equal(engine.DEFAULT_ANTIGRAVITY_CLIENT_PROFILE, "ide");
+  assert.equal(ui.DEFAULT_ANTIGRAVITY_CLIENT_PROFILE, "ide");
+  assert.equal(
+    engine.normalizeAntigravityClientProfile,
+    ui.normalizeAntigravityClientProfileSetting
+  );
+  assert.equal(ui.normalizeAntigravityClientProfile, ui.normalizeAntigravityClientProfileSetting);
+  assert.deepEqual(ui.ANTIGRAVITY_CLIENT_PROFILE_OPTIONS, [
+    { value: "ide", labelKey: "antigravityClientProfileIde" },
+    { value: "cli", labelKey: "antigravityClientProfileCli" },
+  ]);
+  assert.equal(engine.getAntigravityClientProfile(), "ide");
+  for (const clientProfile of [" Cli ", "SDK", " harness "]) {
+    assert.equal(
+      engine.getAntigravityClientProfile({ providerSpecificData: { clientProfile } }),
+      "cli"
+    );
+  }
+});

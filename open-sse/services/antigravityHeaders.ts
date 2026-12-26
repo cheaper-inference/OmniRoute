@@ -1,4 +1,4 @@
-import type { AntigravityClientProfile } from "@/shared/constants/antigravityClientProfile";
+import type { AntigravityClientProfile } from "../config/antigravityClientProfile.ts";
 import {
   getAntigravityIdeAppVersionOverride,
   getCachedAntigravityCliVersion,

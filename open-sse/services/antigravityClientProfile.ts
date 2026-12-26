@@ -2,7 +2,7 @@ import {
   DEFAULT_ANTIGRAVITY_CLIENT_PROFILE,
   normalizeAntigravityClientProfile,
   type AntigravityClientProfile,
-} from "@/shared/constants/antigravityClientProfile";
+} from "../config/antigravityClientProfile.ts";
 import {
   getAntigravityContentHeaders,
   getAntigravityOAuthUserAgent,
@@ -18,7 +18,7 @@ export {
   DEFAULT_ANTIGRAVITY_CLIENT_PROFILE,
   normalizeAntigravityClientProfile,
   type AntigravityClientProfile,
-} from "@/shared/constants/antigravityClientProfile";
+} from "../config/antigravityClientProfile.ts";
 
 type AntigravityProfileCredentials = AntigravityCredentialsLike & {
   providerSpecificData?: Record<string, unknown> | null;
