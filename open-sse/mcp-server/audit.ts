@@ -9,6 +9,7 @@
 import { hashInput, summarizeOutput } from "./schemas/audit.ts";
 import { runtimeRequire } from "../../src/lib/db/adapters/runtimeRequire.ts";
 import { isNativeSqliteLoadError } from "../../src/lib/db/core.ts";
+import { registerDbStateResetter } from "../../src/lib/db/stateReset.ts";
 import { isTestContext } from "../../src/lib/dataPaths.ts";
 import { resolveMcpAuditCallerApiKeyId } from "./mcpCallerIdentity.ts";
 
@@ -335,6 +336,9 @@ async function getDb(): Promise<AuditDatabase | null> {
       return null;
     }
 
+    // A restore is replacing the file. Opening it now would block the restore on Windows (#23817).
+    if (globalThis.__omnirouteDbSwapInProgress) return null;
+
     try {
       const database = await openBetterSqliteAuditDb(dbPath);
       setCachedAuditDb(database);
@@ -386,6 +390,10 @@ export function closeAuditDb(): boolean {
 
   return true;
 }
+
+// A restore replaces the database file, so this connection must close with the main one. The next
+// tool call opens the restored file.
+registerDbStateResetter(closeAuditDb);
 
 // ============ Audit Logger ============
 

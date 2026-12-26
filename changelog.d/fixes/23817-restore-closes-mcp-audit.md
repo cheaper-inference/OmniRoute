@@ -1,0 +1,1 @@
+- **fix(db):** restoring or importing a database now closes the connection of the MCP audit log first. It stayed open after the first visit to the Endpoint page, so on Windows the restore could fail, and on Linux and macOS the tool calls that followed were missing from the audit log until a restart (#23817)
