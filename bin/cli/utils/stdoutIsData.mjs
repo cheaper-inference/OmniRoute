@@ -1,4 +1,4 @@
-import { getNativeAgyCommand } from "./storageKeyProvision.mjs";
+import { getNativeAgyCommand, isReviewCommand } from "./storageKeyProvision.mjs";
 
 /**
  * Decide whether stdout carries machine-readable data for this invocation, so the
@@ -22,7 +22,8 @@ import { getNativeAgyCommand } from "./storageKeyProvision.mjs";
  * @returns {boolean}
  */
 export function isStdoutData(argv) {
-  if (getNativeAgyCommand(argv)) return true;
+  // Review prints structured data or exact replacement text, including when redirected.
+  if (getNativeAgyCommand(argv) || isReviewCommand(argv.slice(2))) return true;
   if (argv.includes("--mcp") || /^(deploy|launch|gateway)$/.test(argv[2])) return true;
   const radarArg = argv.indexOf("radar", 2);
   return (
