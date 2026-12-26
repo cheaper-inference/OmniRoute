@@ -194,7 +194,7 @@
       "set": {
         "key": "Name or ID of the API key to limit",
         "period": "Budget period: daily|weekly|monthly (default: monthly)",
-        "invalidAmount": "Invalid amount: {amount}. Use a number above 0, or \"usage budget reset\" to remove the limits."
+        "invalidAmount": "Invalid amount: {amount}. Use a number above 0, or \"usage budget reset <key>\" to remove the limits."
       }
     },
     "quota": {
