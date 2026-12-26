@@ -7,9 +7,10 @@
  * content — it can only call `omniroute_ccr_retrieve` if it (a) knows the tool
  * exists and (b) copies the 24-hex hash verbatim.
  *
- * This module injects a single, idempotent `system` message the first time a
- * request carries a CCR marker, teaching the model the marker → tool contract —
- * but ONLY when the caller's advertised `tools[]` proves it can actually reach
+ * This module injects a single, idempotent system note the first time a
+ * request carries a CCR marker (a leading `system` message, or an entry in the
+ * top-level `system` field of a Claude Messages body), teaching the model the
+ * marker → tool contract — but ONLY when the caller's advertised `tools[]` proves it can actually reach
  * `omniroute_ccr_retrieve` (an MCP-capable caller). Plain OpenAI-compatible
  * callers that cannot reach the tool must never be told to call it.
  *
@@ -49,8 +50,15 @@ export const CCR_PROTOCOL_MARKER_SENTINEL = "[CCR protocol]";
 /** Prefix of the CCR retrieve marker (the engine writes the 24-hex hash + char count). */
 const CCR_MARKER_PREFIX = "[CCR retrieve hash=";
 
-/** Prefix of the session-dedup marker (the dedup engine writes the 8-hex sha). */
+/** Prefix of the session-dedup marker (the dedup engine writes the hex sha). */
 const DEDUP_MARKER_PREFIX = "[dedup:ref sha=";
+
+/**
+ * Markers exactly as the engines write them. Placeholders such as `[dedup:ref sha=...]`, in
+ * this module's own note or in a file a tool printed, are not markers.
+ */
+const CCR_MARKER = /\[CCR retrieve hash=[0-9a-f]{24} chars=\d{1,15}\]/;
+const DEDUP_MARKER = /\[dedup:ref sha=(?:[0-9a-f]{24}|[0-9a-f]{8})\]/;
 
 const DEDUP_CLAUSE =
   "If you instead see a marker like `[dedup:ref sha=...]`, it means that content already " +
@@ -122,43 +130,90 @@ type MessageWithContent = {
   content?: unknown;
 };
 
-function messageTextContent(message: MessageWithContent): string {
-  const content = message?.content;
-  if (typeof content === "string") return content;
-  if (Array.isArray(content)) {
-    return content
-      .map((part) =>
-        part &&
-        typeof part === "object" &&
-        typeof (part as Record<string, unknown>)["text"] === "string"
-          ? ((part as Record<string, unknown>)["text"] as string)
-          : ""
-      )
-      .join("\n");
-  }
-  return "";
+function textOf(value: unknown): string {
+  if (typeof value === "string") return value;
+  if (!Array.isArray(value)) return "";
+  return value
+    .map((part) => {
+      const text = part && typeof part === "object" ? (part as { text?: unknown }).text : undefined;
+      return typeof text === "string" ? text : "";
+    })
+    .join("\n");
 }
 
-function messageContainsSentinel(message: MessageWithContent): boolean {
-  return messageTextContent(message).includes(CCR_PROTOCOL_MARKER_SENTINEL);
+/** Text of every Claude `tool_result` block in a message, in string or text-block form. */
+function toolResultText(message: MessageWithContent): string {
+  if (!Array.isArray(message?.content)) return "";
+  return message.content
+    .map((part: { type?: unknown; content?: unknown } | null) =>
+      part?.type === "tool_result" ? textOf(part.content) : ""
+    )
+    .join("\n");
 }
 
-function messageHasCcrMarker(message: MessageWithContent): boolean {
-  return messageTextContent(message).includes(CCR_MARKER_PREFIX);
+/** Tool results are left out: a tool that prints the sentinel has not explained anything. */
+function containsSentinel(value: unknown): boolean {
+  return textOf(value).includes(CCR_PROTOCOL_MARKER_SENTINEL);
 }
 
-function messageHasDedupMarker(message: MessageWithContent): boolean {
-  return messageTextContent(message).includes(DEDUP_MARKER_PREFIX);
+/** The note that explains the markers in `messages`, or null when there is nothing to add. */
+function buildProtocolNote(
+  messages: MessageWithContent[],
+  body: Record<string, unknown>
+): string | null {
+  const announcedToolName = resolveCcrRetrieveToolName(body);
+  const hasMarker = (marker: RegExp) =>
+    messages.some(
+      (message) => marker.test(textOf(message?.content)) || marker.test(toolResultText(message))
+    );
+
+  // The CCR marker is only ever produced for callers that pass the tool gate,
+  // so a CCR marker without a reachable tool means there is nothing to teach.
+  const hasExplainableCcrMarker = announcedToolName !== null && hasMarker(CCR_MARKER);
+  if (!hasExplainableCcrMarker && !hasMarker(DEDUP_MARKER)) return null;
+  // An earlier pass over a Claude body, or its translation, keeps the note in `system`.
+  if (containsSentinel(body["system"])) return null;
+  if (messages.some((message) => containsSentinel(message?.content))) return null;
+
+  return announcedToolName !== null
+    ? ccrRetrieveInstruction(announcedToolName)
+    : DEDUP_ONLY_INSTRUCTION;
+}
+
+/**
+ * True for an Anthropic Messages body, which keeps instructions in a top-level `system` field
+ * and rejects `role: "system"` inside `messages[]`. Without a known wire format, `system` or a
+ * tool block with no OpenAI-only role decides.
+ */
+function usesTopLevelSystem(
+  body: Record<string, unknown>,
+  messages: MessageWithContent[],
+  wireFormat: string | undefined
+): boolean {
+  if (wireFormat) return wireFormat === "claude";
+  if (body["system"] !== undefined) return true;
+  if (messages.some(({ role }) => role !== "user" && role !== "assistant")) return false;
+  return messages.some(
+    ({ content }) =>
+      Array.isArray(content) &&
+      content.some((part) => part?.type === "tool_use" || part?.type === "tool_result")
+  );
+}
+
+/** Adds the note after the existing `system`, so a cached system prefix stays the same. */
+function appendToSystem(system: unknown, note: string): unknown {
+  if (Array.isArray(system)) return [...system, { type: "text", text: note }];
+  return typeof system === "string" && system.length > 0 ? `${system}\n\n${note}` : note;
 }
 
 /**
  * Prepend a single leading `system` message teaching the marker → tool
  * contract, but only when the message history actually carries a marker to
  * explain:
- *  - a CCR marker (`[CCR retrieve hash=...`) and the caller's `tools[]`
+ *  - a CCR marker (`[CCR retrieve hash=<24hex> chars=N]`) and the caller's `tools[]`
  *    proves it can reach the retrieve tool → full note, with the tool name
  *    exactly as advertised (possibly gateway-namespaced);
- *  - a dedup marker (`[dedup:ref sha=...`) → look-back clause, with the tool
+ *  - a dedup marker (`[dedup:ref sha=<hex>]`) → look-back clause, with the tool
  *    name when one is advertised and none otherwise;
  *  - no marker → `messages` unchanged (no-op);
  *  - sentinel already present → `messages` unchanged (idempotent — multi-turn
@@ -169,18 +224,8 @@ export function injectCcrProtocolInstruction<T extends MessageWithContent>(
   messages: T[],
   body: Record<string, unknown>
 ): T[] {
-  const announcedToolName = resolveCcrRetrieveToolName(body);
-  const hasCcrMarker = messages.some((message) => messageHasCcrMarker(message));
-  const hasDedupMarker = messages.some((message) => messageHasDedupMarker(message));
-
-  // The CCR marker is only ever produced for callers that pass the tool gate,
-  // so a CCR marker without a reachable tool means there is nothing to teach.
-  const hasExplainableCcrMarker = hasCcrMarker && announcedToolName !== null;
-  if (!hasExplainableCcrMarker && !hasDedupMarker) return messages;
-  if (messages.some((message) => messageContainsSentinel(message))) return messages;
-
-  const content =
-    announcedToolName !== null ? ccrRetrieveInstruction(announcedToolName) : DEDUP_ONLY_INSTRUCTION;
+  const content = buildProtocolNote(messages, body);
+  if (content === null) return messages;
 
   const instructionMessage = {
     role: "system",
@@ -197,8 +242,15 @@ export function injectCcrProtocolInstruction<T extends MessageWithContent>(
  * Returns the same `body` object when nothing is injected (idempotent: a
  * replayed prior-turn instruction carrying the sentinel suppresses a second
  * note). Malformed bodies fail OPEN — the body passes through untouched.
+ *
+ * `wireFormat` is the format `body` is in right now. A Claude Messages body gets the note in
+ * its top-level `system`; `messages[]` is left alone, so `tool_use` and `tool_result` turns
+ * stay adjacent. Every other body gets one leading `system` message.
  */
-export function applyCcrProtocolInstruction(body: Record<string, unknown>): {
+export function applyCcrProtocolInstruction(
+  body: Record<string, unknown>,
+  wireFormat?: string
+): {
   body: Record<string, unknown>;
   injected: boolean;
 } {
@@ -206,6 +258,11 @@ export function applyCcrProtocolInstruction(body: Record<string, unknown>): {
   if (!Array.isArray(messages)) return { body, injected: false };
   try {
     const typed = messages as Array<MessageWithContent>;
+    if (usesTopLevelSystem(body, typed, wireFormat)) {
+      const note = buildProtocolNote(typed, body);
+      if (note === null) return { body, injected: false };
+      return { body: { ...body, system: appendToSystem(body["system"], note) }, injected: true };
+    }
     const injected = injectCcrProtocolInstruction(typed, body);
     if (injected === typed) return { body, injected: false };
     return { body: { ...body, messages: injected }, injected: true };
