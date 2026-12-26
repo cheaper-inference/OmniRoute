@@ -1,1 +1,0 @@
-- **dashboard:** the MCP page shows how many tools and scopes the server really has. It always said 37 tools and 13 scopes. The agent skills page and the welcome images no longer carry an old tool count, and the assistant's instructions no longer carry old totals of tools, providers and strategies
