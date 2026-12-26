@@ -8,7 +8,7 @@ import {
 } from "./opencodeFreeTierContract.ts";
 import { resolvePlaceholderNames } from "./opencodeToolObservation.ts";
 import { isOpencodeFreeTierRefusal, isOpencodeQuotaShapeRefusal } from "./opencodeGeoBlock.ts";
-import { resolveOpencodeTargetFormat } from "./opencode.ts";
+import { getModelTargetFormat } from "../config/providerModels.ts";
 
 type ExecutorInput = Parameters<BaseExecutorType["execute"]>[0];
 type ExecutorLog = ExecutorInput["log"];
@@ -120,7 +120,9 @@ export async function retryFreeTierRefusalWithObservedTools(
   const configured = configuredPlaceholderToolNames();
   const merged = mergeClientToolsWithObserved(
     input.body,
-    ctx.requestFormat ?? resolveOpencodeTargetFormat(ctx.provider, model),
+    // Same fallback as resolveOpencodeTargetFormat in opencode.ts, inlined so
+    // this leaf module never imports back into the executor (import cycle).
+    ctx.requestFormat ?? getModelTargetFormat(ctx.provider, model) ?? "openai",
     ctx.provider,
     model,
     ctx.clientSession,

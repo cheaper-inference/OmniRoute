@@ -36,6 +36,8 @@ import {
 } from "./proxies/mappers";
 import { isGlobalProxyEnabled, PROXY_ALIVE_PREDICATE } from "./proxies/guards";
 import { bumpProxyRegistryGeneration } from "./proxies/registryGeneration";
+import { bumpProxyConfigGeneration } from "./settings/proxyResolutionState";
+import { ensureDbReadCacheLoaders, getDbReadCacheLoader } from "./cacheInvalidation";
 import { isProxyRegistryStatus } from "@/shared/constants/proxyRegistryStatus";
 
 /** upsertProxy input: like ProxyPayload, but an import may omit the proxy type. */
@@ -506,9 +508,6 @@ export async function createProxyAndAssign(
   backupDbFile("pre-write");
   bumpProxyRegistryGeneration();
   if (result.legacyClearStatus === "cleared") {
-    // Dynamic import avoids a static proxies.ts -> settings.ts cycle; settings.ts
-    // imports registry helpers for proxy resolution.
-    const { bumpProxyConfigGeneration } = await import("./settings");
     bumpProxyConfigGeneration();
   }
   return {
@@ -548,9 +547,6 @@ export async function updateProxyAndAssign(
   backupDbFile("pre-write");
   bumpProxyRegistryGeneration();
   if (result.legacyClearStatus === "cleared") {
-    // Dynamic import avoids a static proxies.ts -> settings.ts cycle; settings.ts
-    // imports registry helpers for proxy resolution.
-    const { bumpProxyConfigGeneration } = await import("./settings");
     bumpProxyConfigGeneration();
   }
   return {
@@ -1190,8 +1186,11 @@ export async function resolveProxyForProvider(providerId: string) {
     // token-refresh paths ignore a proxy configured the legacy way and connect
     // directly — which on a VPS trips Anthropic's IP rate limit (#2456).
     // resolveProxyForConnection already has this fallback; mirror it here.
-    // Dynamic import avoids a static cycle (settings.ts imports from proxies.ts).
-    const { getProxyForLevel } = await import("./settings");
+    // Legacy level reader registered by settings.ts (see cacheInvalidation):
+    // a static import would close proxies <-> settings.
+    await ensureDbReadCacheLoaders();
+    const getProxyForLevel = getDbReadCacheLoader("getProxyForLevel");
+    if (!getProxyForLevel) throw new Error("DB read-cache loader not registered: getProxyForLevel");
     const legacyProvider = readLegacyProxyLevel(
       await getProxyForLevel("provider", providerId),
       `Provider proxy for "${providerId}"`
