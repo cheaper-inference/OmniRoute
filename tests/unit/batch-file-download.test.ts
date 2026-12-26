@@ -11,6 +11,8 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { z } from "zod";
+
 import { makeManagementSessionRequest } from "../helpers/managementSession.ts";
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-file-download-"));
@@ -21,6 +23,13 @@ const core = await import("../../src/lib/db/core.ts");
 const { createFile, deleteFile } = await import("@/lib/db/files");
 const localDb = { createFile, deleteFile };
 const fileContentRoute = await import("../../src/app/api/files/[id]/content/route.ts");
+
+const downloadError = z.object({
+  error: z.object({
+    message: z.string(),
+    type: z.literal("invalid_request_error"),
+  }),
+});
 
 async function resetStorage() {
   core.resetDbInstance();
@@ -75,8 +84,9 @@ test("GET /api/files/{id}/content — null-owner file, no session/key → anonym
   );
 
   assert.equal(res.status, 404);
-  const body = await res.json();
+  const body = downloadError.parse(await res.json());
   assert.equal(body.error.message, "File not found");
+  assert.equal(body.error.type, "invalid_request_error");
 });
 
 test("GET /api/files/{id}/content — with management session → 200 and file content", async () => {
@@ -155,9 +165,8 @@ test("GET /api/files/{id}/content — unknown file ID returns 404", async () => 
   );
 
   assert.equal(res.status, 404);
-  const body = await res.json();
+  const body = downloadError.parse(await res.json());
   assert.equal(body.error.message, "File not found");
-  assert.equal(body.error.type, "invalid_request_error");
 });
 
 test("GET /api/files/{id}/content — deleted file returns 404", async () => {
@@ -173,7 +182,7 @@ test("GET /api/files/{id}/content — deleted file returns 404", async () => {
   );
 
   assert.equal(res.status, 404);
-  const body = await res.json();
+  const body = downloadError.parse(await res.json());
   assert.equal(body.error.message, "File not found");
 });
 
@@ -192,7 +201,7 @@ test("GET /api/files/{id}/content — file with null content returns 404", async
   );
 
   assert.equal(res.status, 404);
-  const body = await res.json();
+  const body = downloadError.parse(await res.json());
   assert.equal(body.error.message, "File content not found");
 });
 
