@@ -23,6 +23,7 @@
  */
 
 import { analyzeSpecificity } from "./specificityDetector";
+import { stripHarnessWrappers } from "./specificityRules";
 
 // ── Types ───────────────────────────────────────────────────────────────────
 
@@ -364,43 +365,12 @@ interface RequestMessage {
 }
 
 /**
- * Blocks that agent harnesses inject into user turns — Claude Code wraps project
- * instructions, skill/tool listings and reminders in `<system-reminder>`, and Codex sends its
- * cwd/sandbox/shell as a user message holding only `<environment_context>`. They are not the
- * user's request, and their boilerplate ("implement", code fences, …) would otherwise drive
- * detection.
+ * With `stripHarness`, blocks that agent harnesses inject into user turns (reminders, Codex's
+ * AGENTS.md and environment messages, …) are dropped: they are not the user's request, and their
+ * boilerplate ("implement", code fences, …) would otherwise drive detection.
  */
-const HARNESS_INJECTED_TAGS = ["system-reminder", "environment_context"];
-
-/**
- * Remove every complete `<tag>…</tag>` block for the injected tags. Plain indexOf scanning,
- * linear in the input — no regex, so no ReDoS surface. An unterminated opening tag is kept
- * as-is: only text that is provably injected is dropped.
- */
-export function stripHarnessInjectedBlocks(text: string): string {
-  let out = text;
-  for (const tag of HARNESS_INJECTED_TAGS) {
-    const open = `<${tag}>`;
-    const close = `</${tag}>`;
-    let kept = "";
-    let cursor = 0;
-    for (;;) {
-      const start = out.indexOf(open, cursor);
-      const end = start === -1 ? -1 : out.indexOf(close, start + open.length);
-      if (end === -1) {
-        kept += out.slice(cursor);
-        break;
-      }
-      kept += out.slice(cursor, start);
-      cursor = end + close.length;
-    }
-    out = kept;
-  }
-  return out;
-}
-
 function extractRawText(content: unknown, stripHarness: boolean): string {
-  const clean = (text: string) => (stripHarness ? stripHarnessInjectedBlocks(text) : text);
+  const clean = (text: string) => (stripHarness ? stripHarnessWrappers(text) : text);
   if (typeof content === "string") return clean(content);
   if (Array.isArray(content)) {
     return content

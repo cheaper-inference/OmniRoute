@@ -138,6 +138,23 @@ test("harness blocks never count toward the score, in either detection mode", ()
   }
 });
 
+test("with Codex's AGENTS.md ahead of it, the request is what gets scored", () => {
+  resetConfig();
+  setTaskRoutingConfig({ detectionAnchor: "first-user", complexityRouting: ESCALATE_TO_OPUS });
+  const agentsMd =
+    "# AGENTS.md instructions for /repo\n\n<INSTRUCTIONS>\nWrite tests.\n</INSTRUCTIONS>";
+  const body = (request: string) => ({
+    tools: [{ type: "function", name: "shell" }],
+    input: [agentsMd, request].map((text) => ({
+      type: "message",
+      role: "user",
+      content: [{ type: "input_text", text }],
+    })),
+  });
+  assert.equal(resolveComplexityEscalation("coding", body(HARD_PROMPT))?.model, OPUS);
+  assert.equal(resolveComplexityEscalation("coding", body(EASY_PROMPT))?.model, null);
+});
+
 test("background and vision requests never escalate", () => {
   resetConfig();
   setTaskRoutingConfig({ complexityRouting: { enabled: true, minScore: 0, model: OPUS } });

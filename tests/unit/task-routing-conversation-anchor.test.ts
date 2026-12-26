@@ -16,8 +16,8 @@ import {
   getTaskRoutingConfig,
   hydrateTaskRoutingConfig,
   setTaskRoutingConfig,
-  stripHarnessInjectedBlocks,
 } from "../../open-sse/services/taskAwareRouter.ts";
+import { stripHarnessWrappers } from "../../open-sse/services/specificityRules.ts";
 import { updateTaskRoutingSchema } from "../../src/shared/validation/schemas/routing.ts";
 
 const OPUS = "claude/claude-opus-5-5";
@@ -99,18 +99,18 @@ test("the default mode still classifies by the newest user turn", () => {
 
 // ── harness-injected blocks ──────────────────────────────────────────────────
 
-test("stripHarnessInjectedBlocks removes complete blocks and keeps the surrounding text", () => {
+test("stripHarnessWrappers removes complete blocks and keeps the surrounding text", () => {
   assert.equal(
-    stripHarnessInjectedBlocks(
+    stripHarnessWrappers(
       "a<system-reminder>x</system-reminder>b<system-reminder>y</system-reminder>c"
     ),
     "abc"
   );
 });
 
-test("stripHarnessInjectedBlocks keeps an unterminated opening tag and what follows it", () => {
+test("stripHarnessWrappers keeps an unterminated opening tag and what follows it", () => {
   const text = "please <system-reminder> is a literal tag here";
-  assert.equal(stripHarnessInjectedBlocks(text), text);
+  assert.equal(stripHarnessWrappers(text), text);
 });
 
 test("first-user mode ignores injected reminder text", () => {
@@ -180,6 +180,30 @@ test("first-user anchor skips Codex's environment_context message (Responses API
     ],
   };
   assert.equal(detectTaskType(body), "summarization");
+});
+
+test("first-user anchor reads the request, not Codex's AGENTS.md block", () => {
+  resetConfig();
+  setTaskRoutingConfig({ detectionAnchor: "first-user" });
+  const agentsMd =
+    "# AGENTS.md instructions for /home/dev/repo\n\n<INSTRUCTIONS>\n" +
+    "Implement features with unit tests.\n```ts\nconst x = 1;\n```\n</INSTRUCTIONS>";
+  const environment = "<environment_context>\n  <cwd>/home/dev/repo</cwd>\n</environment_context>";
+  const request = "summarize the open TODOs in this repo";
+  const userTurn = (...parts: string[]) => ({
+    type: "message",
+    role: "user",
+    content: parts.map((text) => ({ type: "input_text", text })),
+  });
+  const inputs = {
+    "one message per block": [userTurn(agentsMd), userTurn(environment), userTurn(request)],
+    "blocks joined in one message": [userTurn(agentsMd, environment), userTurn(request)],
+    "everything in one message": [userTurn(agentsMd, environment, request)],
+  };
+  for (const [shape, input] of Object.entries(inputs)) {
+    const body = { tools: [{ type: "function", name: "shell" }], input };
+    assert.equal(detectTaskType(body), "summarization", shape);
+  }
 });
 
 test("first-user anchor only treats images in the anchor message as vision", () => {

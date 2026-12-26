@@ -31,14 +31,21 @@ type Config = Record<string, unknown>;
 let server: Config;
 let puts: Config[];
 let failPuts: boolean;
+let combos: Config[];
 
-function stubFetch({ getStatus = 200 }: { getStatus?: number } = {}) {
+function stubFetch({
+  getStatus = 200,
+  modelsStatus = 200,
+}: { getStatus?: number; modelsStatus?: number } = {}) {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string, init: RequestInit = {}) => {
       if (String(url).startsWith("/api/models")) {
         const models = [SONNET, OPUS].map((fullModel) => ({ fullModel }));
-        return new Response(JSON.stringify({ models }), { status: 200 });
+        return new Response(JSON.stringify({ models }), { status: modelsStatus });
+      }
+      if (String(url).startsWith("/api/combos")) {
+        return new Response(JSON.stringify({ combos }), { status: 200 });
       }
       if (init.method === "PUT") {
         const update = JSON.parse(String(init.body)) as Config;
@@ -82,6 +89,7 @@ describe("TaskAwareRoutingCard", () => {
     };
     puts = [];
     failPuts = false;
+    combos = [];
   });
 
   afterEach(() => {
@@ -158,6 +166,62 @@ describe("TaskAwareRoutingCard", () => {
     expect(
       (screen.getByLabelText("taskRoutingComplexityThreshold") as HTMLInputElement).value
     ).toBe("12");
+  });
+
+  it("with the model list down, saves a typed model once, when the edit ends", async () => {
+    server.enabled = true;
+    stubFetch({ modelsStatus: 500 });
+    const user = userEvent.setup();
+    render(<TaskAwareRoutingCard />);
+    const field = (name: string) => screen.getByRole<HTMLInputElement>("textbox", { name });
+
+    const coding = await screen.findByRole("textbox", { name: "taskRoutingTaskCoding" });
+    await user.clear(coding);
+    await user.type(coding, SONNET);
+    expect(puts).toEqual([]);
+
+    const codingSaved = { taskModelMap: { ...DEFAULT_MAP, coding: SONNET } };
+    await user.tab();
+    await waitFor(() => expect(puts).toEqual([codingSaved]));
+    await waitFor(() => expect(field("taskRoutingComplexityModel").disabled).toBe(false));
+    expect(field("taskRoutingTaskCoding").value).toBe(SONNET);
+
+    await user.type(field("taskRoutingComplexityModel"), OPUS);
+    expect(puts).toEqual([codingSaved]);
+    await user.keyboard("{Enter}");
+    await waitFor(() =>
+      expect(puts).toEqual([
+        codingSaved,
+        { complexityRouting: { enabled: false, minScore: 6, model: OPUS } },
+      ])
+    );
+  });
+
+  it("lists the default intents and the combos a request can be routed to", async () => {
+    server = { ...server, enabled: true, taskModelMap: { ...DEFAULT_MAP, coding: SONNET } };
+    combos = [
+      { name: "team-fast" },
+      { name: "paused", isActive: false },
+      { name: "hidden", isHidden: true },
+      { name: "qtSd/team/claude/opus" },
+    ];
+    stubFetch();
+    render(<TaskAwareRoutingCard />);
+
+    await pick("taskRoutingTaskCoding", "auto/coding");
+    await waitFor(() => expect(puts.at(-1)).toEqual({ taskModelMap: DEFAULT_MAP }));
+
+    const chat = await screen.findByRole("combobox", { name: "taskRoutingTaskChat" });
+    await waitFor(() => expect(chat.hasAttribute("disabled")).toBe(false));
+    fireEvent.keyDown(chat, { key: "Enter" });
+    const combo = await screen.findByRole("option", { name: "team-fast" });
+    for (const name of ["paused", "hidden", "qtSd/team/claude/opus"]) {
+      expect(screen.queryByRole("option", { name })).toBeNull();
+    }
+    fireEvent.click(combo);
+    await waitFor(() =>
+      expect(puts.at(-1)).toEqual({ taskModelMap: { ...DEFAULT_MAP, chat: "team-fast" } })
+    );
   });
 
   it("restores the default model map", async () => {

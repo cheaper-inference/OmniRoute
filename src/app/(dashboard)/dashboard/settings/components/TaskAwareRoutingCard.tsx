@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Button, Card, ModelSelectField, NumberInput, Toggle } from "@/shared/components";
 import Icon from "@/shared/components/Icon";
+import { isQuotaModelName } from "@/lib/quota/quotaModelNaming";
 
 type TaskType =
   "coding" | "analysis" | "summarization" | "background" | "vision" | "creative" | "chat";
@@ -64,6 +65,7 @@ function useTaskRoutingSettings() {
   const [loadFailed, setLoadFailed] = useState(false);
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState<"idle" | "saved" | "error">("idle");
+  const extraTargets = useExtraTargets(settings);
 
   useEffect(() => {
     let alive = true;
@@ -102,7 +104,42 @@ function useTaskRoutingSettings() {
     }
   };
 
-  return { settings, loadFailed, saving, status, save };
+  return { settings, extraTargets, loadFailed, saving, status, save };
+}
+
+type ComboEntry = { name?: unknown; isActive?: boolean; isHidden?: boolean };
+
+/** Combos a request can be routed to; `qtSd/*` ones only serve keys with a quota. */
+function routableComboNames(combos: unknown): string[] {
+  return (Array.isArray(combos) ? (combos as ComboEntry[]) : [])
+    .filter((combo) => combo.isActive !== false && combo.isHidden !== true)
+    .map((combo) => (typeof combo.name === "string" ? combo.name : ""))
+    .filter((name) => name !== "" && !isQuotaModelName(name));
+}
+
+/** Targets `GET /api/models` does not list: the default `auto/*` intents and the saved combos. */
+function useExtraTargets(settings: TaskRoutingSettings | null): string[] {
+  const enabled = settings?.enabled === true;
+  const [combos, setCombos] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (!enabled) return;
+    let alive = true;
+    void (async () => {
+      try {
+        const res = await fetch("/api/combos", { cache: "no-store" });
+        const data = res.ok ? ((await res.json()) as { combos?: unknown }) : null;
+        if (alive) setCombos(routableComboNames(data?.combos));
+      } catch {
+        // Without the combos the pickers still list the models and the default intents.
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [enabled]);
+
+  return [...Object.values(settings?.defaultTaskModelMap ?? {}).filter(Boolean), ...combos];
 }
 
 function SettingRow({
@@ -128,11 +165,13 @@ function SettingRow({
 function TaskModelsSection({
   taskModelMap,
   defaults,
+  extraTargets,
   saving,
   save,
 }: {
   taskModelMap: TaskModelMap;
   defaults: TaskModelMap;
+  extraTargets: string[];
   saving: boolean;
   save: (update: TaskRoutingUpdate) => void;
 }) {
@@ -151,6 +190,8 @@ function TaskModelsSection({
             value={taskModelMap[type] ?? ""}
             placeholder={t("taskRoutingKeepRequested")}
             allowEmpty
+            commitOnBlur
+            extraIds={extraTargets}
             disabled={saving}
             testId={`task-routing-model-${type}`}
             onChange={(model) => save({ taskModelMap: { ...taskModelMap, [type]: model } })}
@@ -174,10 +215,12 @@ function TaskModelsSection({
 // complexityRouting is replaced as a whole on update, so every save sends all three fields.
 function EscalationSection({
   complexity,
+  extraTargets,
   saving,
   save,
 }: {
   complexity: ComplexityRouting;
+  extraTargets: string[];
   saving: boolean;
   save: (update: TaskRoutingUpdate) => void;
 }) {
@@ -198,6 +241,8 @@ function EscalationSection({
         <ModelSelectField
           label={t("taskRoutingComplexityModel")}
           value={complexity.model}
+          commitOnBlur
+          extraIds={extraTargets}
           disabled={saving}
           testId="task-routing-complexity-model"
           onChange={(model) => update({ model })}
@@ -229,7 +274,7 @@ function EscalationSection({
  */
 export default function TaskAwareRoutingCard() {
   const t = useTranslations("settings");
-  const { settings, loadFailed, saving, status, save } = useTaskRoutingSettings();
+  const { settings, extraTargets, loadFailed, saving, status, save } = useTaskRoutingSettings();
 
   if (loadFailed) {
     return (
@@ -286,11 +331,13 @@ export default function TaskAwareRoutingCard() {
             <TaskModelsSection
               taskModelMap={settings.taskModelMap}
               defaults={settings.defaultTaskModelMap}
+              extraTargets={extraTargets}
               saving={saving}
               save={save}
             />
             <EscalationSection
               complexity={settings.complexityRouting}
+              extraTargets={extraTargets}
               saving={saving}
               save={save}
             />
