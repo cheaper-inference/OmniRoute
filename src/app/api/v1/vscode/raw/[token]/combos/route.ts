@@ -5,8 +5,7 @@
  * The VS Code extension expects a standard Ollama server at the base URL,
  * so we re-export /api/version, /api/tags, etc. from the [token] parent route.
  */
-import { getCombos } from "@/lib/db/combos";
-import { projectComboCollectionWithCapabilities } from "@/app/api/v1/combos/projectCombo";
+import { comboMetadataResponse } from "@/app/api/v1/vscode/comboMetadata";
 
 // Re-export Ollama-compatible endpoints from the parent [token] route
 // so VS Code can validate the server version and list models normally
@@ -19,22 +18,5 @@ export async function GET(request: Request) {
     return parentGET(request);
   }
 
-  // Default: return combos metadata
-  try {
-    const combos = await getCombos();
-    const allCombos = Array.isArray(combos) ? combos : [];
-    const data = projectComboCollectionWithCapabilities(allCombos);
-
-    return new Response(JSON.stringify({ object: "list", data, combos: data }), {
-      headers: {
-        "Content-Type": "application/json",
-        "Cache-Control": "no-store",
-      },
-    });
-  } catch {
-    return new Response(JSON.stringify({ error: "Failed to fetch combos" }), {
-      status: 500,
-      headers: { "Content-Type": "application/json" },
-    });
-  }
+  return comboMetadataResponse();
 }
