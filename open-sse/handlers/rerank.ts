@@ -133,6 +133,14 @@ function transformAlibabaQwen3Response(data, options: RerankResponseOptions) {
   };
 }
 
+/** Contextual AI reports no usage, so a request counts as one search unit. */
+function transformContextualResponse(data, options: RerankResponseOptions) {
+  return {
+    ...transformAlibabaQwen3Response(data, options),
+    meta: { api_version: { version: "2" }, billed_units: { search_units: 1 } },
+  };
+}
+
 // NVIDIA's rankings carry only index and logit: take the text from the caller's documents.
 function rankingDocumentText(options: RerankResponseOptions, ranking): string {
   const doc = options.documents?.[ranking.index];
@@ -224,9 +232,10 @@ function rankingDocumentText(options: RerankResponseOptions, ranking): string {
     };
   }
   if (providerConfig.format === "pinecone") return normalizePineconeRerank(data, options);
-  if (providerConfig.format === "alibaba-qwen3" || providerConfig.format === "contextual-ai") {
+  if (providerConfig.format === "alibaba-qwen3") {
     return transformAlibabaQwen3Response(data, options);
   }
+  if (providerConfig.format === "contextual-ai") return transformContextualResponse(data, options);
   return data;
 }
 

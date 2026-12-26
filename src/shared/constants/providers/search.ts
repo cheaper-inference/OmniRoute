@@ -376,7 +376,7 @@ export const SEARCH_PROVIDERS = {
     hasFree: true,
     // https://docs.fastcrw.com/credit-costs
     freeNote:
-      "Up to 1,000 one-time credits, with no card: 500 at signup and the rest from onboarding tasks. A search costs 2 credits.",
+      "Up to 1,000 one-time credits, with no card: 500 at signup and the rest from onboarding tasks. A search costs 2 credits and reading a page costs 1.",
     authHint: "API key from the fastCRW dashboard",
     serviceKinds: ["webSearch", "webFetch"],
   },

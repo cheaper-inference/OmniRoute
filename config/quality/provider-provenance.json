@@ -2071,7 +2071,7 @@
       "discoveredVia": "provider-page",
       "sourceUrl": "https://varosity.ai/pricing",
       "checkedAt": "2026-12-25",
-      "checkedExcerpt": "New accounts get a single credit of 1.50 US dollars after confirming an email.",
+      "checkedExcerpt": "New accounts can get one credit of 1.50 US dollars after confirming an email, one per company email domain.",
       "tos": {
         "verdict": "caution",
         "url": "https://varosity.ai/terms",
@@ -13015,14 +13015,14 @@
         {
           "fact": { "scope": "provider", "field": "baseUrl" },
           "source": "official-doc",
-          "sourceUrl": "https://docs.lumenfall.ai",
-          "checkedAt": "2026-12-25"
+          "sourceUrl": "https://docs.lumenfall.ai/quickstart.md",
+          "checkedAt": "2026-12-26"
         },
         {
           "fact": { "scope": "provider", "field": "authType" },
           "source": "official-doc",
-          "sourceUrl": "https://docs.lumenfall.ai",
-          "checkedAt": "2026-12-25"
+          "sourceUrl": "https://docs.lumenfall.ai/quickstart.md",
+          "checkedAt": "2026-12-26"
         }
       ]
     },
@@ -13059,12 +13059,6 @@
           "checkedAt": "2026-12-25"
         },
         {
-          "fact": { "scope": "model", "modelId": "moondream3.1-9B-A2B", "field": "contextWindow" },
-          "source": "official-doc",
-          "sourceUrl": "https://docs.moondream.ai/openai/",
-          "checkedAt": "2026-12-25"
-        },
-        {
           "fact": { "scope": "model", "modelId": "moondream3.1-9B-A2B", "field": "maxOutput" },
           "source": "official-doc",
           "sourceUrl": "https://docs.moondream.ai/openai/",
@@ -13085,8 +13079,8 @@
         {
           "fact": { "scope": "model", "modelId": "moondream3-preview", "field": "contextWindow" },
           "source": "official-doc",
-          "sourceUrl": "https://docs.moondream.ai/openai/",
-          "checkedAt": "2026-12-25"
+          "sourceUrl": "https://docs.moondream.ai/",
+          "checkedAt": "2026-12-26"
         },
         {
           "fact": { "scope": "model", "modelId": "moondream3-preview", "field": "maxOutput" },
@@ -13123,14 +13117,14 @@
         {
           "fact": { "scope": "provider", "field": "baseUrl" },
           "source": "official-doc",
-          "sourceUrl": "https://platform.vidu.com/docs",
-          "checkedAt": "2026-12-25"
+          "sourceUrl": "https://platform.vidu.com/docs/api-reference/video-models/vidu-q3/text-to-video",
+          "checkedAt": "2026-12-26"
         },
         {
           "fact": { "scope": "provider", "field": "authType" },
           "source": "official-doc",
-          "sourceUrl": "https://platform.vidu.com/docs",
-          "checkedAt": "2026-12-25"
+          "sourceUrl": "https://platform.vidu.com/docs/api-reference/video-models/vidu-q3/text-to-video",
+          "checkedAt": "2026-12-26"
         }
       ]
     },

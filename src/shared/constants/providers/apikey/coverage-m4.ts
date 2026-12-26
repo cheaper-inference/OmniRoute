@@ -26,7 +26,7 @@ export const APIKEY_PROVIDERS_COVERAGE_M4 = {
     subscriptionRisk: true,
     riskNoticeVariant: "unofficial-service",
     freeNote:
-      "New accounts get a one-time $1.50 credit after confirming an email, with no card (checked 2026-12-25). Varosity resells other companies' video models without a public agreement with their owners.",
+      "New accounts can get a one-time $1.50 credit after confirming an email, with no card: one per company email domain, and a limited number each day (checked 2026-12-25). Varosity runs other companies' video models, and we found no public agreement with them.",
     authHint: "Create an API key (vsk_...) in Varosity.",
     freeQuotas: [
       { kind: "video", amount: 1.5, unit: "usd", period: "once", checkedAt: "2026-12-25" },

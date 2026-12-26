@@ -3,6 +3,10 @@ import test, { type TestContext } from "node:test";
 
 import { VIDEO_PROVIDERS, parseVideoModel } from "@omniroute/open-sse/config/videoRegistry.ts";
 import { handleVideoGeneration } from "@omniroute/open-sse/handlers/videoGeneration.ts";
+import {
+  PROXY_FETCH_NO_REPLAY,
+  type FetchWithDispatcherOptions,
+} from "@omniroute/open-sse/utils/proxyFetchTransportSupport.ts";
 import { resetDbInstance } from "@/lib/db/core.ts";
 import { validateProviderApiKey } from "@/lib/providers/validation.ts";
 import { waitForCallLogSaves } from "@/lib/usage/callLogs.ts";
@@ -60,6 +64,8 @@ async function generate(
   signal?: AbortSignal
 ) {
   const calls: { url: string; init: RequestInit }[] = [];
+  const logged: string[] = [];
+  const waits: number[] = [];
   const fetchMock = t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
     calls.push({ url: String(url), init });
     const answer = answers.length > 1 ? answers.shift() : answers[0];
@@ -67,6 +73,7 @@ async function generate(
     return answer instanceof Response ? answer.clone() : Response.json(answer);
   });
   const timerMock = t.mock.method(globalThis, "setTimeout", (callback: () => void, ms = 0) => {
+    waits.push(ms);
     if (ms < 1_000) return realSetTimeout(callback, ms);
     callback();
     return 0;
@@ -75,10 +82,10 @@ async function generate(
     const result = await handleVideoGeneration({
       body: { prompt: "a boat", ...body },
       credentials: { apiKey },
-      log: null,
+      log: { info: (...line: string[]) => logged.push(line.join(" ")) },
       signal,
     });
-    return { result: result as Outcome, calls };
+    return { result: result as Outcome, calls, logged, waits };
   } finally {
     timerMock.mock.restore();
     fetchMock.mock.restore();
@@ -99,6 +106,9 @@ function assertOwnHostCalls(
   for (const { init } of calls) {
     assert.equal(new Headers(init.headers).get("Authorization"), authorization);
     assert.equal(init.redirect, "error");
+    // The create may already be billed when a connection drops, so only it is never sent again.
+    const { [PROXY_FETCH_NO_REPLAY]: noReplay = false } = init as FetchWithDispatcherOptions;
+    assert.equal(noReplay, init.method === "POST");
   }
 }
 
@@ -127,7 +137,10 @@ test("M4 registers its video endpoints, models and terms", () => {
   for (const id of ["vidu", "varosity"]) assert.ok(VIDEO_PROVIDER_IDS.has(id), id);
   // Both list veo-3.1; the unprefixed id keeps the provider it had.
   assert.equal(parseVideoModel("veo-3.1").provider, "renderhour");
-  assert.match(getProviderById("varosity")?.freeNote ?? "", /resells.*without a public agreement/i);
+  assert.match(
+    getProviderById("varosity")?.freeNote ?? "",
+    /one per company email domain.*we found no public agreement/
+  );
   assertRiskNoticeWave([
     { id: "vidu", tos: "caution" },
     { id: "varosity", tos: "caution", riskNotice: "unofficial-service" },
@@ -135,7 +148,7 @@ test("M4 registers its video endpoints, models and terms", () => {
 });
 
 test("Vidu turns text into a video on its own host", async (t) => {
-  const { result, calls } = await generate(
+  const { result, calls, logged } = await generate(
     t,
     { model: "vidu/viduq3-turbo", duration: 5, resolution: "720p", aspect_ratio: "9:16", seed: 7 },
     [
@@ -156,6 +169,7 @@ test("Vidu turns text into a video on its own host", async (t) => {
   });
   assert.equal(result.success, true, result.error);
   assert.deepEqual(result.data.data, [{ url: "https://cdn.example.com/a.mp4", format: "mp4" }]);
+  assert.ok(logged.at(-1)?.endsWith("created task task-1"), logged.join("\n"));
 });
 
 test("Vidu sends an image to its image route, which has no aspect ratio", async (t) => {
@@ -198,7 +212,7 @@ test("Vidu reports a failed task by its code and never returns the refused body"
     { state: "failed", err_code: "TaskPromptPolicyViolation", creations: [] },
   ]);
   assert.equal(failed.result.status, 502);
-  assert.match(failed.result.error, /TaskPromptPolicyViolation/);
+  assert.match(failed.result.error, /TaskPromptPolicyViolation.* \[task task-3\]$/);
 
   const refused = await generate(t, { model }, [new Response(`trace ${apiKey}`, { status: 403 })]);
   assert.equal(refused.result.status, 403);
@@ -238,11 +252,15 @@ test("a create answer whose body never ends stops at the time limit", async (t) 
 });
 
 test("a status check that is never answered ends at the time limit", async (t) => {
-  const { result, calls } = await generate(t, { model: "varosity/ltx-video", timeout_ms: 1_000 }, [
-    { ok: true, jobId: "job-4", status: "queued" },
-    unanswered,
-  ]);
-  assert.deepEqual([result.status, result.error], [504, "Varosity video request timed out"]);
+  const { result, calls } = await generate(
+    t,
+    { model: "varosity/ltx-video", timeout_ms: 1_000, poll_interval_ms: 10 },
+    [{ ok: true, jobId: "job-4", status: "queued" }, unanswered]
+  );
+  assert.deepEqual(
+    [result.status, result.error],
+    [504, "Varosity video request timed out [task job-4]"]
+  );
   assert.equal(calls.length, 2);
 });
 
@@ -261,20 +279,48 @@ test("a cancel during a status check returns the cancelled result", async (t) =>
     ],
     client.signal
   );
-  assert.deepEqual([result.status, result.error], [499, "Request aborted"]);
+  assert.deepEqual([result.status, result.error], [499, "Request aborted [task task-6]"]);
   assert.equal(calls.length, 2);
   // A create request can already be billed, so a cancel never reaches it.
   assert.ok(!calls[0].init.signal?.aborted);
 });
 
-test("no status check starts after the time limit", async (t) => {
-  const { result, calls } = await generate(
+test("a wait between checks ends at the time limit, with no check after it", async (t) => {
+  const { result, calls, waits } = await generate(
     t,
-    { model: "vidu/viduq3-pro", timeout_ms: 300, poll_interval_ms: 500 },
+    { model: "vidu/viduq3-pro", timeout_ms: 100, poll_interval_ms: 900 },
     [{ task_id: "task-7", state: "created" }]
   );
-  assert.deepEqual([result.status, result.error], [504, "Vidu video task task-7 timed out"]);
+  assert.deepEqual([result.status, result.error], [504, "Vidu video timed out [task task-7]"]);
   assert.equal(calls.length, 1);
+  assert.ok(waits[0] <= 100, `waited ${waits[0]} ms`);
+});
+
+test("a failure after the create names the task, which may already be billed", async (t) => {
+  const run = (...answers: Answer[]) =>
+    generate(t, { model: "vidu/viduq3-pro" }, [
+      { task_id: "task-8", state: "created" },
+      ...answers,
+    ]);
+  const dropped = () => Promise.reject(new TypeError("fetch failed"));
+  for (const [answer, status, error] of [
+    [new Response("gone", { status: 404 }), 404, "Vidu video poll failed (HTTP 404)"],
+    [{ state: "success", creations: [] }, 502, "Vidu finished without a video URL"],
+    [dropped, 502, "Vidu video error: TypeError: fetch failed"],
+  ] satisfies [Answer, number, string][]) {
+    const { result, logged } = await run(answer);
+    assert.deepEqual([result.status, result.error], [status, `${error} [task task-8]`]);
+    assert.ok(logged.at(-1)?.endsWith("created task task-8"), logged.join("\n"));
+  }
+});
+
+test("a task id is shown without upstream internals", async (t) => {
+  const { result, logged } = await generate(t, { model: "vidu/viduq3-pro" }, [
+    { task_id: stackDetail, state: "created" },
+    { state: "success", creations: [] },
+  ]);
+  assert.equal(result.error, "Vidu finished without a video URL [task Upstream failed]");
+  assert.ok(!logged.join("\n").includes("/srv/app"));
 });
 
 test("Varosity maps the request, polls its job and returns the output URL", async (t) => {
