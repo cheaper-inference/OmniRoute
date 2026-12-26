@@ -850,12 +850,25 @@ export function getResolvedModelContextOverride(
 export function getResolvedModelContextOverrideSource(
   input: CapabilityInput
 ): ModelContextOverrideSource | null {
-  const resolved = resolveCapabilityInput(input);
+  return resolvedContextOverrideRecord(resolveCapabilityInput(input))?.source ?? null;
+}
+
+function resolvedContextOverrideRecord(resolved: ReturnType<typeof resolveCapabilityInput>) {
   const canonical = getModelContextOverrideRecord(resolved.provider, resolved.model);
-  if (canonical) return canonical.source;
+  if (canonical) return canonical;
   return resolved.rawModel && resolved.rawModel !== resolved.model
-    ? (getModelContextOverrideRecord(resolved.provider, resolved.rawModel)?.source ?? null)
+    ? getModelContextOverrideRecord(resolved.provider, resolved.rawModel)
     : null;
+}
+
+/** Client-managed context still respects manual ceilings, but not discovered or catalog hints. */
+export function getOperatorContextLimits(input: CapabilityInput) {
+  const resolved = resolveCapabilityInput(input);
+  const override = resolvedContextOverrideRecord(resolved);
+  return {
+    contextWindow: override?.source === "manual" ? override.realContext : null,
+    maxInputTokens: getInputTokenCapabilityOverride(resolved),
+  };
 }
 
 function getInputTokenCapabilityOverride(resolved: {

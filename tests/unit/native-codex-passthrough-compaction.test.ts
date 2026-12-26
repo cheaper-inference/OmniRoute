@@ -20,6 +20,7 @@ const originalFetch = globalThis.fetch;
 const originalEnvContext = process.env[ENV_CONTEXT_LIMIT];
 const originalFlag = process.env[NATIVE_CODEX_REACTIVE_COMPACTION_FLAG];
 
+let rejectUpstream = false;
 let upstreamPayload: Record<string, unknown> | null = null;
 
 async function resetStorage() {
@@ -30,7 +31,6 @@ async function resetStorage() {
 
 test.before(async () => {
   await resetStorage();
-  process.env[ENV_CONTEXT_LIMIT] = "4000";
 
   await updateCompressionSettings({
     enabled: true,
@@ -47,6 +47,18 @@ test.before(async () => {
       } catch {
         upstreamPayload = null;
       }
+    }
+    if (rejectUpstream) {
+      return Response.json(
+        {
+          error: {
+            type: "invalid_request_error",
+            code: "context_length_exceeded",
+            message: "upstream context limit reached",
+          },
+        },
+        { status: 400 }
+      );
     }
     return new Response(
       JSON.stringify({
@@ -69,6 +81,13 @@ test.before(async () => {
       }
     );
   };
+});
+
+test.beforeEach(() => {
+  process.env[ENV_CONTEXT_LIMIT] = "4000";
+  delete process.env[NATIVE_CODEX_REACTIVE_COMPACTION_FLAG];
+  rejectUpstream = false;
+  upstreamPayload = null;
 });
 
 test.after(async () => {
@@ -109,18 +128,32 @@ function buildOversizedNativeCodexRequest() {
   return { input, responsesBody };
 }
 
-function runNativeCodex(responsesBody: Record<string, unknown>) {
+function runNativeCodex(
+  responsesBody: Record<string, unknown>,
+  comboName?: string,
+  originator = "codex_cli_rs"
+) {
   return handleChatCore({
     body: responsesBody,
-    modelInfo: { provider: "codex", model: "gpt-5.6-terra", extendedContext: false },
+    connectionId: undefined,
+    onCredentialsRefreshed: undefined,
+    onRequestSuccess: undefined,
+    onStreamFailure: undefined,
+    onDisconnect: undefined,
+    modelInfo: { provider: "codex", model: String(responsesBody.model), extendedContext: false },
     credentials: { apiKey: "sk-test", providerSpecificData: { baseUrl: "https://api.openai.com" } },
     clientRawRequest: {
       endpoint: "/v1/responses",
       body: responsesBody,
-      headers: new Headers({ accept: "application/json", "content-type": "application/json" }),
+      headers: new Headers({
+        originator,
+        accept: "application/json",
+        "content-type": "application/json",
+      }),
     },
     userAgent: "codex_cli/1.0.0",
-    isCombo: false,
+    isCombo: Boolean(comboName),
+    comboName,
     log: { debug() {}, info() {}, warn() {}, error() {} },
   });
 }
@@ -152,9 +185,7 @@ test("flag resolver: exclusion holds by default, opts in only when the flag is o
   assert.equal(askedKey, "NATIVE_CODEX_REACTIVE_COMPACTION_ENABLED");
 });
 
-test("flag off (default): native Codex history is never compacted — oversized request is rejected unchanged", async () => {
-  delete process.env[NATIVE_CODEX_REACTIVE_COMPACTION_FLAG];
-  upstreamPayload = null;
+test("flag off: native history is never compacted and an explicit environment limit still rejects overflow", async () => {
   const { responsesBody } = buildOversizedNativeCodexRequest();
 
   const result = await runNativeCodex(responsesBody);
@@ -187,4 +218,110 @@ test("flag on: native Codex passthrough compacts multi-turn Responses payloads w
     (upstreamPayload.input as unknown[]).length < input.length,
     `expected input turns to be compacted/pruned: original ${input.length}, upstream ${(upstreamPayload.input as unknown[]).length}`
   );
+});
+
+// The catalog lists 272k. The serialized replay exceeds that estimate, but
+// only the upstream can determine how many tokens the opaque item consumes.
+const model = "gpt-6.2-astra";
+function boundTurn() {
+  return {
+    model,
+    stream: false,
+    client_metadata: {
+      "x-codex-turn-metadata": JSON.stringify({ thread_id: "thread", turn_id: "turn" }),
+    },
+    input: [
+      { type: "reasoning", encrypted_content: "A".repeat(1_120_000), summary: [] },
+      { type: "message", role: "user", content: [{ type: "input_text", text: "continue" }] },
+    ],
+  };
+}
+
+test("verified native Codex leaves catalog overflow to the upstream on direct and combo routes", async () => {
+  const { createCombo } = await import("../../src/lib/db/combos.ts");
+  const name = "native-context";
+  await createCombo({ name, strategy: "priority", models: [`codex/${model}`] });
+  delete process.env[ENV_CONTEXT_LIMIT];
+  for (const combo of [undefined, name]) {
+    upstreamPayload = null;
+    const body = boundTurn();
+    const result = await runNativeCodex(body, combo);
+    assert.equal(result.success, true, String(result.error));
+    const sent = upstreamPayload as Record<string, unknown> | null;
+    assert.ok(sent && Array.isArray(sent.input));
+    assert.ok(sent.input[0].encrypted_content === "A".repeat(1_120_000));
+    assert.deepEqual(sent.input.at(-1).content, [{ type: "input_text", text: "continue" }]);
+  }
+});
+
+test("a native upstream overflow reaches the client", async () => {
+  delete process.env[ENV_CONTEXT_LIMIT];
+  rejectUpstream = true;
+  const result = await runNativeCodex({ ...boundTurn(), stream: true });
+  assert.ok(upstreamPayload);
+  assert.equal(result.status, 400);
+  assert.match(String(result.error), /upstream context limit reached/);
+  const payload = await result.response.clone().json();
+  assert.equal(payload.error.code, "context_length_exceeded");
+});
+
+test("an unbound Responses request still uses the catalog gate", async () => {
+  delete process.env[ENV_CONTEXT_LIMIT];
+  const result = await runNativeCodex({ ...boundTurn(), client_metadata: {} });
+  assert.equal(result.status, 400);
+  const generic = await runNativeCodex(boundTurn(), undefined, "generic");
+  assert.equal(generic.status, 400);
+  assert.equal(upstreamPayload, null);
+});
+
+test("opting into gateway compaction restores the catalog gate for verified turns", async () => {
+  delete process.env[ENV_CONTEXT_LIMIT];
+  process.env[NATIVE_CODEX_REACTIVE_COMPACTION_FLAG] = "true";
+  const body = boundTurn();
+  // There is no compressible message to shrink, so the final gate must reject.
+  const result = await runNativeCodex({ ...body, input: body.input.slice(0, 1) });
+  assert.equal(result.status, 400);
+  assert.equal(upstreamPayload, null);
+});
+
+test("verified Codex respects operator windows and independent input caps", async (t) => {
+  const contexts = await import("../../src/lib/db/modelContextOverrides.ts");
+  const overrides = await import("../../src/lib/db/modelCapabilityOverrides.ts");
+  const { createCombo } = await import("../../src/lib/db/combos.ts");
+  const name = "native-limited";
+  await createCombo({
+    name,
+    strategy: "priority",
+    models: [`codex/${model}`],
+    context_length: 4000,
+  });
+  t.after(() => {
+    contexts.removeModelContextOverride("codex", model);
+    overrides.removeModelCapabilityOverride(`codex/${model}`, "max_input_tokens");
+  });
+  async function rejected(combo?: string) {
+    upstreamPayload = null;
+    const result = await runNativeCodex(
+      { ...boundTurn(), input: buildOversizedNativeCodexRequest().input },
+      combo
+    );
+    assert.equal(result.status, 400);
+    assert.equal(upstreamPayload, null);
+  }
+  await rejected();
+  delete process.env[ENV_CONTEXT_LIMIT];
+  await rejected(`combo/${name}`);
+  const onlyReasoning = {
+    ...boundTurn(),
+    input: [{ type: "reasoning", encrypted_content: "A".repeat(32_000) }],
+  };
+  assert.equal((await runNativeCodex(onlyReasoning, name)).status, 400);
+  assert.equal(upstreamPayload, null);
+  assert.ok(contexts.setModelContextOverride("codex", model, 4000, "auto:discovery"));
+  assert.equal((await runNativeCodex(onlyReasoning)).success, true);
+  assert.ok(contexts.setModelContextOverride("codex", model, 4000));
+  await rejected();
+  contexts.removeModelContextOverride("codex", model);
+  assert.ok(overrides.setModelCapabilityOverride(`codex/${model}`, "max_input_tokens", 4000));
+  await rejected();
 });

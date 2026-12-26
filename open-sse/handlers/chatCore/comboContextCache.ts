@@ -26,6 +26,13 @@ let _combosCacheTs = 0;
 let _combosCacheVersionSnapshot = -1;
 const COMBOS_CACHE_TTL = 10_000;
 
+/** Accept both the stored name and the routed combo/name form. */
+export async function getContextCombo(name: string) {
+  const { getComboByName } = await import("@/lib/db/combos");
+  const combo = await getComboByName(name);
+  return !combo && name.startsWith("combo/") ? getComboByName(name.slice(6)) : combo;
+}
+
 export async function getCombosCached(): Promise<unknown[]> {
   const now = Date.now();
   const { getCombos } = await import("@/lib/db/combos");
