@@ -145,6 +145,7 @@ export const bankedResetAutoApplySchema = z.object({
   weeklyResetGuardHours: bankedResetHoursSchema.optional(),
   weeklyFloorPercent: bankedResetPercentSchema.optional(),
   expiringCreditHours: bankedResetHoursSchema.optional(),
+  expiringCreditMinutes: bankedResetMinutesSchema.optional(),
   expiringCreditMinUsedPercent: bankedResetPercentSchema.optional(),
   poolHeadroomPercent: bankedResetPercentSchema.optional(),
   maxPerAccountPerDay: bankedResetCapSchema.optional(),

@@ -9932,6 +9932,8 @@
     "bankedResetAutoApplyWeeklyFloorHint": "Skip a 5-hour reset when the weekly window has less than this percentage left.",
     "bankedResetAutoApplyExpiringHoursLabel": "Expiring credit window (hours)",
     "bankedResetAutoApplyExpiringHoursHint": "A credit expiring within this many hours may be redeemed even without a limit wall.",
+    "bankedResetAutoApplyExpiringMinutesLabel": "Expiring credit window (minutes)",
+    "bankedResetAutoApplyExpiringMinutesHint": "Extra minutes added to the hours above: with hours 0 and minutes 10, a credit expiring in 10 minutes or less qualifies. Set minutes back to 0 to keep using whole hours.",
     "bankedResetAutoApplyExpiringUsedLabel": "Expiring credit minimum usage (%)",
     "bankedResetAutoApplyExpiringUsedHint": "For expiring credits, the account must have used at least this percentage of its busiest window.",
     "bankedResetAutoApplyPoolTitle": "Pool",

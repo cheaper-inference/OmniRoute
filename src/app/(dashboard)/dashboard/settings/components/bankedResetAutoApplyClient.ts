@@ -19,6 +19,7 @@ export type BankedResetNumberKey =
   | "weeklyResetGuardHours"
   | "weeklyFloorPercent"
   | "expiringCreditHours"
+  | "expiringCreditMinutes"
   | "expiringCreditMinUsedPercent"
   | "poolHeadroomPercent"
   | "maxPerAccountPerDay"
@@ -30,6 +31,7 @@ export const BANKED_RESET_NUMBER_MAX: Record<BankedResetNumberKey, number> = {
   weeklyResetGuardHours: BANKED_RESET_LIMITS.hoursMax,
   weeklyFloorPercent: BANKED_RESET_LIMITS.percentMax,
   expiringCreditHours: BANKED_RESET_LIMITS.hoursMax,
+  expiringCreditMinutes: BANKED_RESET_LIMITS.minutesMax,
   expiringCreditMinUsedPercent: BANKED_RESET_LIMITS.percentMax,
   poolHeadroomPercent: BANKED_RESET_LIMITS.percentMax,
   maxPerAccountPerDay: BANKED_RESET_LIMITS.capMax,
