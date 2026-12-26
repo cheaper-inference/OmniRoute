@@ -7,6 +7,7 @@ import { resetDbInstance } from "../../src/lib/db/core.ts";
 import { validateProviderApiKey } from "../../src/lib/providers/validation.ts";
 import { AUDIO_ONLY_PROVIDERS } from "../../src/shared/constants/providers.ts";
 import { SAFE_OUTBOUND_FETCH_PRESETS } from "../../src/shared/network/safeOutboundFetch.ts";
+import { assertRiskNoticeWave } from "./_helpers/freeProviderWave.ts";
 import { assertMediaWave } from "./_helpers/mediaProviderWave.ts";
 import {
   API_KEY,
@@ -279,7 +280,6 @@ test("a SpeechFlow failure after the create names the task, which is already bil
   for (const [reply, status, message] of [
     [speechflowReply(11402, { msg: "Bad format" }), 400, "SpeechFlow error 11402: Bad format"],
     [speechflowReply(9, { msg: "Down\n    at /srv/app.py" }), 502, "SpeechFlow error 9: Down"],
-    [new Error("connect ECONNREFUSED 10.0.0.9"), 502, "speechflow request failed"],
   ] as const) {
     mockUpstream(t, speechflowReply(10000, { taskId: "t1" }), reply);
     const res = await speechflow();
@@ -288,8 +288,43 @@ test("a SpeechFlow failure after the create names the task, which is already bil
   }
   assert.deepEqual(
     info.mock.calls.map(({ arguments: line }) => line),
-    Array(3).fill(["AUDIO", "speechflow created task t1"])
+    Array(2).fill(["AUDIO", "speechflow created task t1"])
   );
+});
+
+test("SpeechFlow asks again when a question about the task gets no answer", async (t) => {
+  t.mock.method(globalThis, "setTimeout", (callback: () => void) => callback());
+  const limits: number[] = [];
+  t.mock.method(AbortSignal, "timeout", (ms: number) => {
+    limits.push(ms);
+    return new AbortController().signal;
+  });
+  mockUpstream(
+    t,
+    speechflowReply(10000, { taskId: "t1" }),
+    new TypeError("fetch failed"),
+    new Response("<html>Down for maintenance</html>"),
+    new Response("busy", { status: 503 }),
+    speechflowReply(11000, { result: "olá" })
+  );
+  assert.deepEqual(await (await speechflow()).json(), { text: "olá" });
+  // One question that hangs cannot use up the two minutes.
+  assert.deepEqual(limits.slice(1), Array(4).fill(10_000));
+});
+
+test("SpeechFlow stops asking once the caller has left", async (t) => {
+  t.mock.method(globalThis, "setTimeout", (callback: () => void) => callback());
+  const caller = new AbortController();
+  const methods: string[] = [];
+  t.mock.method(globalThis, "fetch", async (_url: string, { method, signal }: RequestInit) => {
+    methods.push(method);
+    if (method === "POST") return speechflowReply(10000, { taskId: "t1" });
+    caller.abort();
+    throw signal.reason;
+  });
+  const { signal } = caller;
+  await transcribe({ model: "speechflow/speechflow-asr" }, { apiKey: speechflowKey, signal });
+  assert.deepEqual(methods, ["POST", "GET"]);
 });
 
 test("SpeechFlow stops waiting after two minutes", async (t) => {
@@ -484,6 +519,10 @@ test("a key without a free read route is reported as not checked", async (t) => 
     assert.deepEqual({ valid, unsupported }, { valid: false, unsupported: true }, provider);
   }
   assert.equal(calls.length, 0);
+});
+
+test("Unreal Speech warns that its terms restrict this kind of use", () => {
+  assertRiskNoticeWave([{ id: "unreal-speech", tos: "caution", riskNotice: "unofficial-service" }]);
 });
 
 test("the first six voice providers are registered with their free quotas", () => {

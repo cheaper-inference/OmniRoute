@@ -3,6 +3,7 @@ import {
   audioAdapter,
   bareLanguage,
   callProvider,
+  refuseSubtitles,
   shownFailure,
   textField,
   transcriptResponse,
@@ -15,6 +16,7 @@ import { log } from "../utils/logger.ts";
 
 const LANGUAGES = "en, fr, de, id, it, ja, ko, zh, pt, ru, es, zht, tr, vi".split(", ");
 const POLL_INTERVAL_MS = 2_000;
+const POLL_TIMEOUT_MS = 10_000;
 const MAX_WAIT_MS = 120_000;
 
 const CREATED = 10000;
@@ -54,11 +56,32 @@ function languageField(value: unknown): string {
   return language;
 }
 
-function speechflowError({ code, msg }: SpeechflowReply): AudioAdapterError {
+function speechflowError({ code, msg }: SpeechflowReply, mayBeBilled = true): AudioAdapterError {
   return new AudioAdapterError(
     STATUS_BY_CODE.get(code) ?? 502,
-    `SpeechFlow error ${code}: ${msg || "transcription failed"}`
+    `SpeechFlow error ${code}: ${msg || "transcription failed"}`,
+    mayBeBilled
   );
+}
+
+/** Asks about a task once. Undefined when no answer came, which does not mean that it failed. */
+async function askAboutTask(
+  request: TranscriptionRequest,
+  url: string,
+  headers: Record<string, string>
+): Promise<SpeechflowReply | undefined> {
+  try {
+    const res = await callProvider(request, {
+      url,
+      method: "GET",
+      headers,
+      timeoutMs: POLL_TIMEOUT_MS,
+    });
+    return res.ok ? await res.json() : undefined;
+  } catch (error) {
+    if (request.signal?.aborted) throw error;
+    return undefined;
+  }
 }
 
 /** Asks for the plain text of a task until it is ready. */
@@ -73,9 +96,8 @@ async function waitForText(
   const start = Date.now();
   while (Date.now() - start < MAX_WAIT_MS) {
     await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS));
-    const res = await callProvider(request, { url, method: "GET", headers });
-    if (!res.ok) continue;
-    const reply: SpeechflowReply = await res.json();
+    const reply = await askAboutTask(request, url, headers);
+    if (!reply) continue;
     if (reply.code === READY) return transcriptResponse(reply.result);
     if (reply.code !== WAITING) throw speechflowError(reply);
   }
@@ -85,6 +107,7 @@ async function waitForText(
 /** SpeechFlow transcription: create a task, then wait for its text. */
 export const handleSpeechflowTranscription = audioAdapter(async (request: TranscriptionRequest) => {
   const { providerConfig, token, file, formData } = request;
+  refuseSubtitles(request);
   const headers = speechflowHeaders(token);
   const lang = languageField(formData.get("language"));
 
@@ -96,7 +119,7 @@ export const handleSpeechflowTranscription = audioAdapter(async (request: Transc
   });
   if (!created.ok) return upstreamErrorResponse(created, await created.text());
   const task: SpeechflowReply = await created.json();
-  if (task.code !== CREATED) throw speechflowError(task);
+  if (task.code !== CREATED) throw speechflowError(task, false);
 
   const taskId = sanitizeErrorMessage(task.taskId).slice(0, 100);
   log.info("AUDIO", `speechflow created task ${taskId}`);

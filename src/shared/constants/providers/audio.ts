@@ -263,7 +263,7 @@ export const AUDIO_ONLY_PROVIDERS = {
       checkedAt: "2026-12-25",
     } satisfies AudioFreeQuota,
     freeNote:
-      "30 API minutes per month, no card required. The terms allow the audio you send to be used to train models.",
+      "30 API minutes per month, no card required. The terms allow the audio you send to be used to improve their models.",
     authHint: "keyId and keySecret from SpeechFlow, joined as keyId:keySecret.",
   },
 
@@ -277,7 +277,7 @@ export const AUDIO_ONLY_PROVIDERS = {
     textIcon: "LF",
     website: "https://www.lemonfox.ai",
     hasFree: true,
-    freeNote: "Only the first month is free.",
+    freeNote: "Only the first month is free, then the plan costs $5 a month.",
   },
 
   "unreal-speech": {
@@ -290,6 +290,8 @@ export const AUDIO_ONLY_PROVIDERS = {
     textIcon: "US",
     website: "https://unrealspeech.com",
     hasFree: true,
+    subscriptionRisk: true,
+    riskNoticeVariant: "unofficial-service",
     freeQuota: {
       amount: 250_000,
       unit: "characters",
@@ -297,7 +299,7 @@ export const AUDIO_ONLY_PROVIDERS = {
       checkedAt: "2026-12-25",
     } satisfies AudioFreeQuota,
     freeNote:
-      "250,000 characters per month, and published audio must link to unrealspeech.com. The terms restrict use inside third-party applications.",
+      "250,000 characters per month, and published audio must link to unrealspeech.com. The terms do not allow use in unauthorized third-party applications.",
   },
 
   rime: {
@@ -370,6 +372,8 @@ export const AUDIO_ONLY_PROVIDERS = {
     textIcon: "SA",
     website: "https://smallest.ai",
     hasFree: true,
+    subscriptionRisk: true,
+    riskNoticeVariant: "unofficial-service",
     freeQuota: {
       amount: 1,
       unit: "usd",
@@ -377,7 +381,7 @@ export const AUDIO_ONLY_PROVIDERS = {
       checkedAt: "2026-12-25",
     } satisfies AudioFreeQuota,
     freeNote:
-      "$1 in credits once. The terms restrict commercial use and access through tools that are not from Smallest AI.",
+      "$1 in credits once. The terms restrict commercial use, use for the benefit of third parties, and access through tools that are not from Smallest AI.",
   },
 
   voicegain: {
@@ -419,7 +423,7 @@ export const AUDIO_ONLY_PROVIDERS = {
       gates: ["card"],
     } satisfies AudioFreeQuota,
     freeNote:
-      "1 million characters per month for each of Chirp 3 HD, Neural2 and Studio, and 4 million for WaveNet and Standard together. Billing must be enabled, and use above that is charged automatically.",
+      "1 million characters per month for each of Chirp 3 HD, Neural2, Polyglot and Studio, and 4 million for WaveNet and Standard together. Gemini-TTS voices have no free use. Billing must be enabled, and use above these amounts is charged automatically.",
     authHint:
       "The whole JSON key file of a Google Cloud service account. Billing must be enabled in the project.",
   },

@@ -59,14 +59,21 @@ export function speak(body: Record<string, unknown>, apiKey = API_KEY): Promise<
   return handleAudioSpeech({ body: { input: "Hello", ...body }, credentials: { apiKey } });
 }
 
+interface TranscribeOptions {
+  name?: string;
+  type?: string;
+  apiKey?: string;
+  signal?: AbortSignal;
+}
+
 export function transcribe(
   fields: Record<string, string>,
-  { name = "clip.wav", type = "audio/wav", apiKey = API_KEY } = {}
+  { name = "clip.wav", type = "audio/wav", apiKey = API_KEY, signal }: TranscribeOptions = {}
 ): Promise<Response> {
   const formData = new FormData();
   formData.set("file", new File(["audio"], name, { type }));
   for (const [field, value] of Object.entries(fields)) formData.set(field, value);
-  return handleAudioTranscription({ formData, credentials: { apiKey } });
+  return handleAudioTranscription({ formData, credentials: { apiKey }, signal });
 }
 
 export async function errorMessage(res: Response): Promise<string> {

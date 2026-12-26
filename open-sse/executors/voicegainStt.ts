@@ -4,6 +4,7 @@ import {
   bareLanguage,
   base64File,
   postJson,
+  refuseSubtitles,
   transcriptResponse,
   type TranscriptionRequest,
 } from "../utils/audioAdapter.ts";
@@ -12,6 +13,7 @@ import { upstreamErrorResponse } from "../utils/audioResponse.ts";
 /** Voicegain transcription over the synchronous route, for up to 60 seconds of audio. */
 export const handleVoicegainTranscription = audioAdapter(async (request: TranscriptionRequest) => {
   const { file, formData, modelId } = request;
+  refuseSubtitles(request);
   const language = bareLanguage(formData.get("language"));
   const res = await postJson(request, {
     audio: { source: { inline: { data: await base64File(file) } } },

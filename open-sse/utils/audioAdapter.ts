@@ -8,8 +8,10 @@ import { FETCH_TIMEOUT_MS } from "../config/constants.ts";
 import { buildAuthHeaders } from "../config/registryUtils.ts";
 import { audioErrorResponse, audioStreamResponse, upstreamErrorResponse } from "./audioResponse.ts";
 import { CORS_HEADERS } from "./cors.ts";
+import { markNoSameConnectionReplayResponse } from "./noReplayResponse.ts";
 import {
   PROXY_FETCH_NO_REPLAY,
+  isPreSendConnectionError,
   type FetchWithDispatcherOptions,
 } from "./proxyFetchTransportSupport.ts";
 
@@ -38,7 +40,9 @@ export type TranscriptionAdapter = Adapter<TranscriptionRequest>;
 export class AudioAdapterError extends Error {
   constructor(
     readonly status: number,
-    message: string
+    message: string,
+    /** False when the provider certainly did no work. */
+    readonly mayBeBilled = true
   ) {
     super(message);
   }
@@ -47,18 +51,27 @@ export class AudioAdapterError extends Error {
 /** What the caller may see of a failure: only an AudioAdapterError keeps its message. */
 export function shownFailure({ providerConfig }: AdapterRequest, error: unknown) {
   if (error instanceof AudioAdapterError) return error;
-  return new AudioAdapterError(502, `${providerConfig.id} request failed`);
+  const message = `${providerConfig.id} request failed`;
+  return new AudioAdapterError(502, message, !isPreSendConnectionError(error));
 }
 
-/** Turns what an adapter throws into an answer. */
+/**
+ * Turns what an adapter throws into an answer. After a timeout or a server error the work may
+ * already be billed, so a combo moves on to its next target and does not repeat this one.
+ */
 export function audioAdapter<T extends AdapterRequest>(run: Adapter<T>): Adapter<T> {
   return async (request) => {
+    let res: Response;
+    let mayBeBilled = true;
     try {
-      return await run(request);
+      res = await run(request);
     } catch (error) {
-      const { status, message } = shownFailure(request, error);
-      return audioErrorResponse(status, message);
+      const failure = shownFailure(request, error);
+      res = audioErrorResponse(failure.status, failure.message);
+      mayBeBilled = failure.mayBeBilled;
     }
+    const isUncertain = res.status === 408 || res.status >= 500;
+    return mayBeBilled && isUncertain ? markNoSameConnectionReplayResponse(res) : res;
   };
 }
 
@@ -118,9 +131,14 @@ export function speechSpeed({ body }: SpeechRequest, min: number, max: number): 
  */
 export function callProvider(
   { providerConfig, signal }: AdapterRequest,
-  { url = providerConfig.baseUrl, method = "POST", ...init }: RequestInit & { url?: string }
+  {
+    url = providerConfig.baseUrl,
+    method = "POST",
+    timeoutMs = FETCH_TIMEOUT_MS,
+    ...init
+  }: RequestInit & { url?: string; timeoutMs?: number }
 ): Promise<Response> {
-  const timeout = AbortSignal.timeout(FETCH_TIMEOUT_MS);
+  const timeout = AbortSignal.timeout(timeoutMs);
   const options: FetchWithDispatcherOptions = {
     ...init,
     method,
@@ -192,6 +210,16 @@ export async function base64File(file: Blob): Promise<string> {
   return Buffer.from(await file.arrayBuffer()).toString("base64");
 }
 
-export function transcriptResponse(text: unknown): Response {
-  return Response.json({ text: textField(text) ?? "" }, { headers: { ...CORS_HEADERS } });
+/** Refuses subtitles, instead of answering a caller who needs the times with plain text. */
+export function refuseSubtitles({ providerConfig, formData }: TranscriptionRequest): void {
+  const format = textField(formData.get("response_format"))?.toLowerCase();
+  if (format === "srt" || format === "vtt") {
+    throw new AudioAdapterError(400, `${providerConfig.id} does not return ${format} subtitles`);
+  }
+}
+
+/** The transcript as OpenAI answers it, with the seconds of audio billed when they are known. */
+export function transcriptResponse(text: unknown, seconds?: number): Response {
+  const usage = Number.isFinite(seconds) ? { type: "duration", seconds } : undefined;
+  return Response.json({ text: textField(text) ?? "", usage }, { headers: { ...CORS_HEADERS } });
 }
