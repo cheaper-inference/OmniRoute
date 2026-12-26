@@ -3,23 +3,30 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b54",
+    "batchId": "b55",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b54-76190002badd",
-    "candidateSha": "76190002badd2ed93dcfbe990313d0e85514a2d8",
-    "baseSha": "873112e3e2ba71356a486ea9b7c47b454914aa67",
-    "treeSha": "1a7142402c2496ca347be5f1e7350a75b4112565",
+    "candidateRef": "omni-queue/release-v3.8.57/b55-321ade0064c9",
+    "candidateSha": "321ade0064c9915fda220b892aef42b4ffb71e57",
+    "baseSha": "76190002badd2ed93dcfbe990313d0e85514a2d8",
+    "treeSha": "579e6be31298c3646f6cdb87fbd189b05e2226e8",
     "prs": [
       {
-        "n": 24173,
-        "head": "c8c31bfc5bd12035d86f5d35ca2b0a987fc2a33d",
-        "title": "fix(combo): keep a conversation in progress out of the auto combo draws",
+        "n": 24213,
+        "head": "ab25d6804eeb87eef038535a2da27ac2676192ee",
+        "title": "fix(dashboard): start the monthly forecast on Costs from the current month",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-26T12:25:42Z"
+        "labeledAt": "2026-12-26T12:29:23Z"
+      },
+      {
+        "n": 24219,
+        "head": "2bdde6b413717f8ea5a1817447d98e9d5b472f00",
+        "title": "fix(auth): warn at startup when INITIAL_PASSWORD is too long for the dashboard login",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-26T12:44:21Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-26T12:29:18.570Z",
+    "stage": "testing",
+    "startedAt": "2026-12-26T12:59:05.970Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "9954be33a7af7ca0b139fca4044253a8ab86e3a3",
@@ -100,23 +107,24 @@
         "title": "fix(routing): deliver a finished combo video when a later write fails",
         "author": "diegosouzapw",
         "labeledAt": "2026-12-26T12:24:04Z"
+      },
+      {
+        "n": 24173,
+        "head": "c8c31bfc5bd12035d86f5d35ca2b0a987fc2a33d",
+        "title": "fix(combo): keep a conversation in progress out of the auto combo draws",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-26T12:25:42Z"
       }
-    ],
-    "rerun": {
-      "ref": "omni-queue/release-v3.8.57/b54-76190002badd",
-      "requestedAt": "2026-12-26T12:58:29.929Z",
-      "afterMs": 1798289578000,
-      "runIds": [
-        51947848125
-      ],
-      "jobs": [
-        "Gate / CI",
-        "Unit Tests (2/16)"
-      ]
-    },
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "76190002badd2ed93dcfbe990313d0e85514a2d8",
+      "ref": "omni-queue/release-v3.8.57/b54-76190002badd",
+      "status": "green",
+      "startedAt": "2026-12-26T12:29:18.570Z",
+      "signatures": []
+    },
     {
       "baseSha": "873112e3e2ba71356a486ea9b7c47b454914aa67",
       "ref": "omni-queue/release-v3.8.57/b53-873112e3e2ba",
@@ -179,13 +187,6 @@
       "status": "green",
       "startedAt": "2026-12-26T04:44:41.682Z",
       "signatures": []
-    },
-    {
-      "baseSha": "20df5e293353784c6ec0a5df2e9783bbd7ff7ba4",
-      "ref": "omni-queue/release-v3.8.57/b44-20df5e293353",
-      "status": "green",
-      "startedAt": "2026-12-26T04:14:07.675Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -194,47 +195,13 @@
   "counters": {
     "batchSeq": 55,
     "ciRuns": 55,
-    "landedPrs": 181,
-    "landedBatches": 47,
+    "landedPrs": 182,
+    "landedBatches": 48,
     "redBatches": 6,
     "bisections": 1,
     "culprits": 1
   },
   "history": [
-    {
-      "at": "2026-12-24T17:29:43.051Z",
-      "type": "batch-started",
-      "batchId": "b5",
-      "prs": [
-        23992
-      ],
-      "sha": "bc2bae333f6dd3a5375835a3494a8590d28c5812",
-      "detail": "1 PR(s) on 9be4a7db2124; window 6",
-      "labeledAt": {
-        "23992": "2026-12-24T17:28:43Z"
-      },
-      "kind": "root",
-      "window": 6,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51634605665"
-    },
-    {
-      "at": "2026-12-24T17:37:20.755Z",
-      "type": "batch-started",
-      "batchId": "b6",
-      "prs": [
-        23985,
-        23983
-      ],
-      "sha": "b3351d586ed2a9910c724182415fd20ea5ecd722",
-      "detail": "2 PR(s) on bc2bae333f6d; window 6; stacked on b5, compared with 9be4a7db2124",
-      "labeledAt": {
-        "23983": "2026-12-24T17:29:49Z",
-        "23985": "2026-12-24T17:29:16Z"
-      },
-      "kind": "root",
-      "window": 6,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51635804715"
-    },
     {
       "at": "2026-12-24T17:56:06.120Z",
       "type": "checks-green",
@@ -3475,127 +3442,30 @@
         "Unit Tests"
       ],
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51954007659"
-    }
-  ],
-  "updatedAt": "2026-12-26T13:25:12.187Z",
-  "batchWindow": 12,
-  "lastFullReadAt": "2026-12-26T12:58:33.073Z",
-  "stack": [
+    },
     {
-      "batchId": "b55",
-      "candidateRef": "omni-queue/release-v3.8.57/b55-321ade0064c9",
-      "candidateSha": "321ade0064c9915fda220b892aef42b4ffb71e57",
-      "baseSha": "76190002badd2ed93dcfbe990313d0e85514a2d8",
-      "compareSha": "9954be33a7af7ca0b139fca4044253a8ab86e3a3",
-      "treeSha": "579e6be31298c3646f6cdb87fbd189b05e2226e8",
+      "at": "2026-12-26T13:25:14.175Z",
+      "type": "land-blessed",
+      "batchId": "b54",
       "prs": [
-        {
-          "n": 24213,
-          "head": "ab25d6804eeb87eef038535a2da27ac2676192ee",
-          "title": "fix(dashboard): start the monthly forecast on Costs from the current month",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-26T12:29:23Z"
-        },
-        {
-          "n": 24219,
-          "head": "2bdde6b413717f8ea5a1817447d98e9d5b472f00",
-          "title": "fix(auth): warn at startup when INITIAL_PASSWORD is too long for the dashboard login",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-26T12:44:21Z"
-        }
+        24173
       ],
-      "chainPrs": [
-        {
-          "n": 24131,
-          "head": "c4e6903b496987c3cad472959ee1ec5056e9e979",
-          "title": "test: keep fake upstream events in order and measure only the requested wait",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-26T11:29:50Z"
-        },
-        {
-          "n": 24174,
-          "head": "cbe4e7f1ef868f5bbbc644945ab4d5eb9bc2f2f1",
-          "title": "fix(bifrost): use the normal request path for keys with limits",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-26T11:31:14Z"
-        },
-        {
-          "n": 24186,
-          "head": "48fb0305a7ba3d3fe1a35c908e78cc061c420b55",
-          "title": "fix(docker): ship the password reset command in the published image",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-26T11:35:06Z"
-        },
-        {
-          "n": 24189,
-          "head": "4fbd1f107bf48a0fac10c3ab94e6f597fcef2561",
-          "title": "fix(logging): redact the acl-token header in call-log artifacts like authorization",
-          "author": "jjxyxsjr",
-          "labeledAt": "2026-12-26T11:35:17Z"
-        },
-        {
-          "n": 24185,
-          "head": "22619c9713fa4d95c3eed4e74fd1632e3ffd61a4",
-          "title": "feat(pii): fit the stream window to the operator's patterns",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-26T11:37:38Z"
-        },
-        {
-          "n": 19980,
-          "head": "f1d21313c36be69547679ddc345dc4cfe5120128",
-          "title": "fix(sse): fail over on Claude \"out of extra usage\" 400 when a usage reading confirms it",
-          "author": "krzemienski",
-          "labeledAt": "2026-12-26T11:38:58Z"
-        },
-        {
-          "n": 24162,
-          "head": "aff7d353dcba6f9f2f607bc4c38ec377a153c83d",
-          "title": "fix(resilience): classify the key-scope-emptied 403 as request-scoped",
-          "author": "jjxyxsjr",
-          "labeledAt": "2026-12-26T11:39:12Z"
-        },
-        {
-          "n": 24195,
-          "head": "47a9c54c83a0376df9144f33b45907bcd631e1a9",
-          "title": "chore(check): translate the license and vulnerability gates into English",
-          "author": "drdixit",
-          "labeledAt": "2026-12-26T11:44:09Z"
-        },
-        {
-          "n": 24182,
-          "head": "d56a130960635d18a2e435fdcb714712a1dedc3e",
-          "title": "fix(models): move defaults off the OpenAI models that retire in January",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-26T11:53:08Z"
-        },
-        {
-          "n": 24176,
-          "head": "404bdcece70d0a9ecd86526852dbb38f6d6ff597",
-          "title": "fix(dashboard): show the refusal reason on eight more screens",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-26T12:13:48Z"
-        },
-        {
-          "n": 24212,
-          "head": "14d48460d871cdbf3e8bd275472996d2a7eebf17",
-          "title": "fix(routing): deliver a finished combo video when a later write fails",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-26T12:24:04Z"
-        },
-        {
-          "n": 24173,
-          "head": "c8c31bfc5bd12035d86f5d35ca2b0a987fc2a33d",
-          "title": "fix(combo): keep a conversation in progress out of the auto combo draws",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-26T12:25:42Z"
-        }
+      "sha": "76190002badd2ed93dcfbe990313d0e85514a2d8",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51954007659"
+    },
+    {
+      "at": "2026-12-26T13:25:17.225Z",
+      "type": "landed",
+      "batchId": "b54",
+      "prs": [
+        24173
       ],
-      "startedAt": "2026-12-26T12:59:05.970Z",
-      "status": "testing"
+      "sha": "76190002badd2ed93dcfbe990313d0e85514a2d8",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51954007659"
     }
   ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-26T13:25:12.187Z"
-  }
+  "updatedAt": "2026-12-26T13:25:26.832Z",
+  "batchWindow": 12,
+  "lastFullReadAt": "2026-12-26T13:25:22.629Z"
 }
