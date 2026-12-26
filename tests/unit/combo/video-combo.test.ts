@@ -20,7 +20,7 @@ fs.mkdirSync(TEST_DATA_DIR, { recursive: true });
 
 const core = await import("@/lib/db/core.ts");
 const { createCombo } = await import("@/lib/db/combos");
-const { createProviderConnection } = await import("@/lib/db/providers");
+const { createProviderConnection, updateProviderConnection } = await import("@/lib/db/providers");
 const { executeVideoCombo } = await import("@omniroute/open-sse/services/videoCombo");
 
 type LogEntry = { level: string; tag: unknown; msg: unknown };
@@ -157,14 +157,17 @@ const SECOND_TARGET = "xai/grok-imagine-video";
 
 /** Seed a priority combo of two paid targets, each with its own connection. */
 async function seedTwoTargetCombo(name: string) {
+  const connectionIds: string[] = [];
   for (const provider of ["agnes", "xai"]) {
-    await createProviderConnection({
+    const connection = await createProviderConnection({
       provider,
       authType: "apikey",
       apiKey: `${provider}-test-key`,
     });
+    connectionIds.push(String(connection.id));
   }
   await createCombo({ name, strategy: "priority", models: [FIRST_TARGET, SECOND_TARGET] });
+  return { firstConnectionId: connectionIds[0] };
 }
 
 /** Record the order targets start and end in, and how many are ever in flight together. */
@@ -261,4 +264,87 @@ test("a priority combo submits nothing more once the client disconnects", async 
 
   assert.equal(response.status, 499);
   assert.deepEqual(stats.events, [`start ${FIRST_TARGET}`, `end ${FIRST_TARGET}`]);
+});
+
+test("a finished video is delivered when the write that follows it fails", async () => {
+  const { firstConnectionId } = await seedTwoTargetCombo("vid-write-fails");
+  // The write after a success only runs when the connection still holds an old error.
+  await updateProviderConnection(firstConnectionId, {
+    lastError: "old failure",
+    lastErrorType: "server_error",
+  });
+  const { stats, generateVideo } = trackDispatches({
+    [FIRST_TARGET]: async () => {
+      core.getDbInstance().exec(`
+        CREATE TRIGGER reject_agnes_update BEFORE UPDATE ON provider_connections
+        WHEN NEW.provider = 'agnes'
+        BEGIN SELECT RAISE(ABORT, 'database or disk is full'); END;
+      `);
+      return videoSuccess();
+    },
+    [SECOND_TARGET]: videoSuccess,
+  });
+  const log = createLog();
+
+  const response = await executeVideoCombo(
+    "vid-write-fails",
+    { model: "vid-write-fails", prompt: "a red cube", duration: 5 },
+    { ...createMockAuth(), generateVideo },
+    Date.now(),
+    log
+  );
+
+  assert.deepEqual(
+    stats.events,
+    [`start ${FIRST_TARGET}`, `end ${FIRST_TARGET}`],
+    "a paid video must not be generated again on the next target"
+  );
+  assert.equal(response.status, 200, await response.clone().text());
+  assert.equal(response.headers.get("X-OmniRoute-Provider"), "agnes");
+  assert.match(await response.text(), /cdn\.example\.test\/clip\.mp4/);
+  assert.equal(log.entries.filter((entry) => entry.level === "warn").length, 1);
+});
+
+test("the last failure is reported when the last target throws", async () => {
+  await seedTwoTargetCombo("vid-last-throws");
+  const { generateVideo } = trackDispatches({
+    [FIRST_TARGET]: async () => ({ success: false, status: 503, error: "provider down" }),
+    [SECOND_TARGET]: async () => {
+      throw new Error("socket hang up");
+    },
+  });
+
+  const response = await executeVideoCombo(
+    "vid-last-throws",
+    { model: "vid-last-throws", prompt: "a red cube", duration: 5 },
+    { ...createMockAuth(), generateVideo },
+    Date.now(),
+    createLog()
+  );
+
+  const body = await response.text();
+  assert.equal(response.status, 502, body);
+  assert.match(body, /socket hang up/);
+  assert.doesNotMatch(body, /provider down/);
+});
+
+test("an authentication failure is still reported ahead of a later thrown failure", async () => {
+  await seedTwoTargetCombo("vid-auth-then-throw");
+  const { generateVideo } = trackDispatches({
+    [FIRST_TARGET]: async () => ({ success: false, status: 401, error: "invalid key" }),
+    [SECOND_TARGET]: async () => {
+      throw new Error("socket hang up");
+    },
+  });
+
+  const response = await executeVideoCombo(
+    "vid-auth-then-throw",
+    { model: "vid-auth-then-throw", prompt: "a red cube", duration: 5 },
+    { ...createMockAuth(), generateVideo },
+    Date.now(),
+    createLog()
+  );
+
+  assert.equal(response.status, 401, await response.clone().text());
+  assert.match(await response.text(), /invalid key/);
 });
