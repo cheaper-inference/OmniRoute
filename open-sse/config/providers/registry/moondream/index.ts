@@ -6,7 +6,6 @@ const API_ROOT = "https://api.moondream.ai/v1";
 const UNSUPPORTED_PARAMS = ["stop", "tools", "tool_choice", "parallel_tool_calls"];
 
 const MODEL_LIMITS = {
-  contextLength: 32_000,
   maxOutputTokens: 4096,
   supportsVision: true,
   toolCalling: false,
@@ -21,6 +20,11 @@ export const moondreamProvider = buildOpenAiCompatibleRegistryEntry({
   unsupportedParams: UNSUPPORTED_PARAMS,
   models: [
     { id: "moondream3.1-9B-A2B", name: "Moondream 3.1 9B A2B", ...MODEL_LIMITS },
-    { id: "moondream3-preview", name: "Moondream 3 Preview", ...MODEL_LIMITS },
+    {
+      id: "moondream3-preview",
+      name: "Moondream 3 Preview",
+      contextLength: 32_000, // https://docs.moondream.ai/ gives no size for 3.1
+      ...MODEL_LIMITS,
+    },
   ],
 });

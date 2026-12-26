@@ -1,6 +1,10 @@
 import { sanitizeErrorMessage } from "../../utils/error.ts";
 import { isJsonObject } from "../../utils/kieTask.ts";
 import { clampPollTimeoutMs, clampVideoPollIntervalMs } from "../../utils/pollBounds.ts";
+import {
+  PROXY_FETCH_NO_REPLAY,
+  type FetchWithDispatcherOptions,
+} from "../../utils/proxyFetchTransportSupport.ts";
 import { sleep } from "../../utils/sleep.ts";
 import { abortedVideoResult } from "./abort.ts";
 import type { RecordVideoJobCall, VideoJobResult } from "./job.ts";
@@ -58,10 +62,8 @@ export function firstImage(body: JsonObject): string | undefined {
 }
 
 /** The result of a task that ended, or that was still pending when its time ran out. */
-function taskResult({ name }: VideoTask, taskId: unknown, last: VideoTaskState): VideoJobResult {
-  if (last.state === "pending") {
-    return videoFailure(504, `${name} video task ${taskId} timed out`);
-  }
+function taskResult({ name }: VideoTask, last: VideoTaskState): VideoJobResult {
+  if (last.state === "pending") return videoFailure(504, `${name} video timed out`);
   if (last.state === "failed") {
     return videoFailure(last.status, sanitizeErrorMessage(last.error).slice(0, 300));
   }
@@ -80,7 +82,8 @@ function taskResult({ name }: VideoTask, taskId: unknown, last: VideoTaskState):
 async function runTask(
   { body, signal }: VideoTaskArgs,
   task: VideoTask,
-  apiKey: string
+  apiKey: string,
+  onCreated: (taskId: string) => void
 ): Promise<VideoJobResult> {
   const deadline = Date.now() + clampPollTimeoutMs(body.timeout_ms, DEFAULT_TIMEOUT_MS);
   const pollIntervalMs = clampVideoPollIntervalMs(body.poll_interval_ms, DEFAULT_POLL_INTERVAL_MS);
@@ -88,7 +91,7 @@ async function runTask(
     Authorization: `${task.authScheme} ${apiKey}`,
     "Content-Type": "application/json",
   };
-  const send = async (url: string, init: RequestInit) => {
+  const send = async (url: string, init: FetchWithDispatcherOptions) => {
     const timeLeft = AbortSignal.timeout(Math.max(1, deadline - Date.now()));
     const response = await fetch(url, {
       ...init,
@@ -108,25 +111,30 @@ async function runTask(
     return videoFailure(status, detail ? `${summary}: ${detail}` : summary);
   };
 
-  // The caller's signal is not passed on: a create cut halfway can still be billed.
+  // A create cut halfway can still be billed. So the caller's signal is not passed on, and a
+  // create that may have arrived is never sent again.
   const created = await send(task.createUrl, {
     method: "POST",
     body: JSON.stringify(task.request),
+    [PROXY_FETCH_NO_REPLAY]: true,
   });
   if (!created.response.ok) return refused("create", created.response, created.answer);
   let current = task.readState(created.answer);
   const taskId = created.answer[task.idField];
-  if (current.state === "pending" && (typeof taskId !== "string" || !taskId)) {
+  if (typeof taskId === "string" && taskId) {
+    onCreated(taskId);
+  } else if (current.state === "pending") {
     return videoFailure(502, `${task.name} did not return a video task id`);
   }
 
   const pollUrl = task.pollUrl(encodeURIComponent(String(taskId)));
   let retries = 0;
   let delay = pollIntervalMs;
-  while (current.state === "pending" && Date.now() < deadline) {
-    await sleep(delay, signal);
+  while (current.state === "pending") {
+    const nextCheck = Date.now() + delay;
+    await sleep(Math.min(nextCheck, deadline) - Date.now(), signal);
     if (signal?.aborted) return abortedVideoResult();
-    if (Date.now() >= deadline) break;
+    if (nextCheck >= deadline) break;
     const { response, answer } = await send(pollUrl, { method: "GET", signal });
     if (isRetryablePollStatus(response.status) && retries < MAX_CONSECUTIVE_POLL_RETRIES) {
       retries += 1;
@@ -140,7 +148,15 @@ async function runTask(
     current = task.readState(answer);
   }
 
-  return taskResult(task, taskId, current);
+  return taskResult(task, current);
+}
+
+function thrownResult({ name }: VideoTask, error: unknown): VideoJobResult {
+  // The TLS client route reports a timeout as an AbortError.
+  if (error instanceof Error && ["TimeoutError", "AbortError"].includes(error.name)) {
+    return videoFailure(504, `${name} video request timed out`);
+  }
+  return videoFailure(502, `${name} video error: ${sanitizeErrorMessage(error)}`);
 }
 
 /** Create one task, poll it on the provider's own host and return the video URL. */
@@ -150,16 +166,21 @@ export async function runVideoTask(args: VideoTaskArgs, task: VideoTask): Promis
   if (!apiKey) return videoFailure(401, `${task.name} API key is required`);
 
   const startTime = Date.now();
+  let taskId = "";
+  const onCreated = (id: string) => {
+    taskId = sanitizeErrorMessage(id).slice(0, 100);
+    log?.info?.("VIDEO", `${provider}/${model} | created task ${taskId}`);
+  };
   log?.info?.("VIDEO", `${provider}/${model} | creating a video task`);
   let result: VideoJobResult;
   try {
-    result = await runTask(args, task, apiKey);
+    result = await runTask(args, task, apiKey, onCreated);
   } catch (error) {
-    // The TLS client route reports a timeout as an AbortError.
-    const timedOut = error instanceof Error && ["TimeoutError", "AbortError"].includes(error.name);
-    if (signal?.aborted) result = abortedVideoResult();
-    else if (timedOut) result = videoFailure(504, `${task.name} video request timed out`);
-    else result = videoFailure(502, `${task.name} video error: ${sanitizeErrorMessage(error)}`);
+    result = signal?.aborted ? abortedVideoResult() : thrownResult(task, error);
+  }
+  // The provider may still finish and bill the task, so the failure says which one it is.
+  if (result.success === false && taskId) {
+    result = videoFailure(result.status, `${result.error} [task ${taskId}]`);
   }
   // A recording failure must never turn a finished generation into an error.
   try {

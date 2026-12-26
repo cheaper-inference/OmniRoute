@@ -268,9 +268,9 @@ test("Contextual AI rerank receives only the fields its schema accepts", async (
     documents: ["alpha", "beta"],
     top_n: 1,
   });
-  assert.deepEqual((await response.json()).results, [
-    { index: 1, relevance_score: 0.91, document: { text: "beta" } },
-  ]);
+  const { results, meta } = await response.json();
+  assert.deepEqual(results, [{ index: 1, relevance_score: 0.91, document: { text: "beta" } }]);
+  assert.equal(meta.billed_units.search_units, 1);
 });
 
 test("Lumenfall images use its OpenAI route and hide upstream internals", async (t) => {
@@ -311,8 +311,12 @@ test("Moondream is a vision chat provider without tools or stop sequences", () =
     },
   ]);
   assert.deepEqual(modelIds(REGISTRY.moondream), ["moondream3.1-9B-A2B", "moondream3-preview"]);
+  // Moondream publishes a context size for the preview only.
+  assert.deepEqual(
+    REGISTRY.moondream.models.map(({ contextLength }) => contextLength),
+    [undefined, 32_000]
+  );
   for (const model of REGISTRY.moondream.models) {
-    assert.equal(model.contextLength, 32_000, model.id);
     assert.equal(model.supportsVision, true, model.id);
     assert.equal(model.toolCalling, false, model.id);
     for (const param of ["stop", "tools", "tool_choice"]) {

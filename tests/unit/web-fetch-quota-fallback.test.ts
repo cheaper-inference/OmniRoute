@@ -396,6 +396,47 @@ for (const status of [401, 403]) {
   });
 }
 
+// Outcrawl lists 402, 403 and 429 for a read and does not say which one ends the monthly credits.
+for (const status of [402, 403, 429]) {
+  test(`auto-select moves from Outcrawl to fastCRW on ${status}`, async () => {
+    await seedConnection("outcrawl");
+    await seedConnection("fastcrw");
+    const calls: string[] = [];
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = async (url) => {
+      const host = new URL(String(url)).hostname;
+      calls.push(host);
+      if (host.endsWith("outcrawl.ai")) {
+        return Response.json({ message: "monthly credits used up" }, { status });
+      }
+      return Response.json({ success: true, data: { markdown: "page text" } });
+    };
+    try {
+      const response = await postWebFetch({});
+      const body = await readJson(response);
+      assert.equal(response.status, 200, body.error?.message);
+      assert.equal(body.provider, "fastcrw");
+      assert.equal(body.content, "page text");
+      assert.equal(calls.length, 2, calls.join(" "));
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
+}
+
+test("a fastCRW account without credits counts as an exhausted pool", async () => {
+  await seedConnection("fastcrw");
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () =>
+    Response.json({ success: false, error: "Credits exhausted" }, { status: 402 });
+  try {
+    assert.equal((await postWebFetch({})).status, 429);
+    assert.equal((await postWebFetch({ provider: "fastcrw" })).status, 402);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("explicit Jina insufficient balance does not silently choose another provider", async () => {
   await seedConnection("jina-reader");
   await seedConnection("tavily-search");

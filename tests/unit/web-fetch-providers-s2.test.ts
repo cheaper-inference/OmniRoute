@@ -95,6 +95,10 @@ test("credits shared with search are counted once, on the search side", () => {
   // 1,000 credits at 5 per search, and one-time credits that are no monthly allowance.
   assert.equal(SEARCH_REGISTRY.outcrawl.freeMonthlyQuota, 200);
   assert.equal(SEARCH_REGISTRY.fastcrw.freeMonthlyQuota, 0);
+  assert.match(
+    SEARCH_PROVIDERS.fastcrw.freeNote,
+    /search costs 2 credits and reading a page costs 1\.$/
+  );
 });
 
 for (const provider of READERS) {
