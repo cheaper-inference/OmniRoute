@@ -16,7 +16,7 @@ interface WikipediaSearchParams {
 }
 
 interface WikipediaSearchBody {
-  error?: unknown;
+  error?: { code?: unknown };
   query?: {
     general?: { server?: unknown; articlepath?: unknown };
     search?: unknown;
@@ -26,6 +26,9 @@ interface WikipediaSearchBody {
 // The caller's language becomes a host label, so only its letters are ever used.
 const LANGUAGE = /^([a-z]{2,3})(?:-[A-Za-z]{2})?$/;
 const WIKIPEDIA_ORIGIN = /^https:\/\/[a-z]{2,3}\.wikipedia\.org$/;
+// Error of CirrusSearch, Wikipedia's search engine, which can end in "-with-exemptions":
+// https://github.com/wikimedia/mediawiki-extensions-CirrusSearch/blob/master/includes/Parser/QueryStringRegex/QueryStringRegexParser.php
+const QUERY_TOO_LONG = "cirrussearch-query-too-long";
 
 /**
  * https://www.mediawiki.org/wiki/API:Search. The answer carries no article URL, so the same
@@ -70,7 +73,7 @@ export function normalizeWikipediaSearchResponse(
 ): OrganicPage {
   const { error, query } = (data ?? {}) as WikipediaSearchBody;
   // https://www.mediawiki.org/wiki/API:Errors_and_warnings: a failed call can be an HTTP 200.
-  if (error) throw new SearchEnvelopeError(502);
+  if (error) throw searchError(error.code);
   const { general, search } = query ?? {};
   const pages = Array.isArray(search) ? search : [];
   return normalizeOrganicResults(
@@ -84,6 +87,13 @@ export function normalizeWikipediaSearchResponse(
     makeResult,
     domainFilter
   );
+}
+
+/** A search text over Wikipedia's limit is the request's fault, so it cools no connection. */
+function searchError(code: unknown): SearchEnvelopeError {
+  return String(code).startsWith(QUERY_TOO_LONG)
+    ? new SearchEnvelopeError(400, "the search query is too long for Wikipedia")
+    : new SearchEnvelopeError(502);
 }
 
 /** Address of an article, or null when the answer does not describe a Wikipedia site. */

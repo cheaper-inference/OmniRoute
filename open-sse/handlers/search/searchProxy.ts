@@ -14,6 +14,7 @@ import { readResponseTextWithinCap } from "../../utils/responseBodyCap.ts";
 import { formatSearchProviderFailure } from "./providerFailure.ts";
 import { envelopeErrorStatus, SearchEnvelopeError } from "./envelopeError.ts";
 import { noteRateLimit, remainingWaitMs } from "./keylessBackoff.ts";
+import { requestedResults } from "./organicResults.ts";
 import { validSearchResultUrl } from "./resultFilters.ts";
 import { fetchWithCheckedRedirects, isRegistryEndpoint } from "./redirectGuard.ts";
 import type { SearchUrlGuard } from "./baseUrl.ts";
@@ -372,11 +373,12 @@ async function callProvider(p: ExecuteProviderFetchParams): Promise<ProviderFetc
     const data = JSON.parse(await readResponseTextWithinCap(response, SEARCH_MAX_BODY_BYTES));
     clearTimeout(timer);
     const normalized = normalize(config.id, data, query, searchType);
-    // A fixed-size page comes whole, with the results before the caller's offset.
-    const skip = (p.offset ?? 0) % (config.fixedPageSize ?? 1);
-    const results = normalized.results
-      .filter((result) => validSearchResultUrl(result.url))
-      .slice(skip, skip + maxResults);
+    const results = requestedResults(
+      normalized.results.filter((result) => validSearchResultUrl(result.url)),
+      maxResults,
+      p.offset,
+      config.fixedPageSize
+    );
     const duration = Date.now() - startTime;
     const usage = resolveSearchUsage(
       config,

@@ -2,6 +2,7 @@
 // …). Extracted from validation.ts (god-file decomposition) — top-level functions/data with no
 // dispatcher-state captures; behavior is byte-identical to the original inline defs.
 import { SAFE_OUTBOUND_FETCH_PRESETS, safeOutboundFetch } from "@/shared/network/safeOutboundFetch";
+import { FetchTimeoutError } from "@/shared/utils/fetchTimeout";
 import { DEEPSEEK_SEARCH_URL } from "@omniroute/open-sse/config/deepseekSearch.ts";
 import {
   dataforseoAuthorization,
@@ -50,10 +51,16 @@ const ENVELOPE_STATUS: Record<string, (data: unknown) => number> = {
 };
 
 /** The status an answer stands for, read from the body when the provider keeps it there. */
-async function answerStatus(response: Response, providerId = ""): Promise<number> {
+async function answerStatus(response: Response, url: string, providerId = ""): Promise<number> {
   const readEnvelope = response.ok ? ENVELOPE_STATUS[providerId] : undefined;
-  // A body that is not JSON has no status to read, which the readers count as a 502.
-  return readEnvelope ? readEnvelope(await response.json().catch(() => null)) : response.status;
+  if (!readEnvelope) return response.status;
+  const body = await response.json().catch((error: Error) => {
+    // A body that is not JSON has no status to read, which the readers count as a 502.
+    if (error.name !== "AbortError") return null;
+    const { timeoutMs } = SAFE_OUTBOUND_FETCH_PRESETS.validationWrite;
+    throw new FetchTimeoutError(`Request to ${url} timed out after ${timeoutMs}ms`, timeoutMs, url);
+  });
+  return readEnvelope(body);
 }
 
 // Fixed message for a status the provider's strict policy rejects (400 bad request, 404 wrong
@@ -89,7 +96,7 @@ export async function validateSearchProvider(
     // Uses its own outbound guard, so it bypasses fetchWithProxyFallback —
     // record the response explicitly for verdict refinement + the log line.
     await recordValidationResponse(url, response);
-    const status = await answerStatus(response, providerId);
+    const status = await answerStatus(response, url, providerId);
     if (status >= 200 && status < 300) return { valid: true, error: null, unsupported: false };
     if (status === 401 || status === 403) {
       return { valid: false, error: "Invalid API key", unsupported: false };
