@@ -109,7 +109,7 @@ function normaliseTag(tag) {
 // `end` is the offset just past the line holding the last directive (-1 when there is none).
 // When code follows the directive's `;` on the same line (`"use client"; import x …`), `end`
 // is the offset just past that `;`, so an inserted import never lands after that code.
-export function directivePrologue(src) {
+function directivePrologue(src) {
   const directives = [];
   let i = 0;
   let end = -1;
