@@ -904,10 +904,14 @@ text. They are never chat models, and the two wire formats are never translated 
 other:
 
 - `POST /v1/systemone` — System One `{ model, state, questions: { <id>: … } }` (TypeSafe Jev,
-  OpenRouter decisions, Cloudflare Workers AI, local Ollama, Nace, Liquid AI, LunaRoute). Nace
-  serves `nace/drex-max-v1.2` and `nace/drex-max-finance`. Liquid AI decision models use the
-  `liquid/` prefix (for example `liquid/d1.2`), and LunaRoute serves `lunaroute/clef-flash` and
-  `lunaroute/djev` (`lr/` also works). Each uses the API key of its own connection.
+  OpenRouter decisions, Cloudflare Workers AI, local Ollama, Nace, Liquid AI, LunaRoute, EU-Jev,
+  AI SENSE, local Laya). Nace serves `nace/drex-max-v1.2` and `nace/drex-max-finance`. Liquid AI
+  decision models use the `liquid/` prefix (for example `liquid/d1.2`), and LunaRoute serves
+  `lunaroute/clef-flash` and `lunaroute/djev` (`lr/` also works). EU-Jev serves
+  `eu-jev/eu-jeff-latest`, AI SENSE serves `aisenseapi/clef`, `aisenseapi/nimble` and
+  `aisenseapi/tev1`, and a Laya server serves `laya/english`, `laya/multilingual` and
+  `laya/typed-decisions`. Each uses the API key of its own connection; AI SENSE and Laya also work
+  without a key.
 - `POST /v1/decisions` — native OpenAI Decisions `{ model, input, questions: [...] }`, served by
   an `openai` connection. The model is `openai/gpt-6-luna` (the bare `gpt-6-luna` also works).
   Answers come back in question order, untouched.

@@ -1,7 +1,8 @@
 /**
  * MiniMax (Hailuo) video generation: create task → poll query → resolve file download URL.
  *
- * Documented v1 transport (https://platform.minimax.io/docs/api-reference/video-generation-t2v):
+ * Documented v1 transport (https://platform.minimax.io/docs/api-reference/video-generation-t2v),
+ * the same for the international and the China provider. Each entry has its own host:
  *   POST {baseUrl}                        { model, prompt, ... } → { task_id, base_resp }
  *   GET  {statusUrl}?task_id=<id>         → { status: Preparing|Queueing|Processing|Success|Fail, file_id }
  *   GET  {filesUrl}?file_id=<id>          → { file: { download_url } }
@@ -13,6 +14,10 @@
 import { saveCallLog } from "@/lib/usageDb";
 import { sanitizeErrorMessage } from "../../utils/error.ts";
 import { clampVideoPollIntervalMs, clampPollTimeoutMs } from "../../utils/pollBounds.ts";
+import {
+  PROXY_FETCH_NO_REPLAY,
+  type FetchWithDispatcherOptions,
+} from "../../utils/proxyFetchTransportSupport.ts";
 import { isJsonObject } from "../../utils/kieTask.ts";
 import { sleep } from "../../utils/sleep.ts";
 import { abortedVideoResult } from "./abort.ts";
@@ -28,7 +33,8 @@ const ALLOWED_DURATIONS = new Set([6, 10]);
 const ALLOWED_RESOLUTIONS = new Set(["720P", "768P", "1080P"]);
 const DEFAULT_TIMEOUT_MS = 300_000;
 const DEFAULT_POLL_INTERVAL_MS = 5_000;
-const DEFAULT_FILES_URL = "https://api.minimax.io/v1/files/retrieve";
+/** The video is made and paid for by then, so the last step gets at least this long. */
+const MIN_FILE_LOOKUP_MS = 30_000;
 // base_resp.status_code values that signal a transient upstream condition on a poll.
 const MINIMAX_RATE_LIMIT_CODE = 1002;
 
@@ -132,7 +138,7 @@ function minimaxCodeToHttpStatus(code: number): number {
   if (code === 1004 || code === 2049) return 401;
   if (code === 1008) return 402;
   if (code === MINIMAX_RATE_LIMIT_CODE || code === 1039) return 429;
-  if (code === 1026 || code === 2013) return 400;
+  if (code === 1026 || code === 1027 || code === 2013) return 400;
   return 502;
 }
 
@@ -153,25 +159,12 @@ function minimaxError(step: string, code: number, message: string, httpStatus?: 
   };
 }
 
-async function readJson(res: Response): Promise<unknown> {
-  return res.json().catch(() => ({}));
-}
-
 function readString(data: unknown, key: string): string {
   if (!isJsonObject(data)) return "";
   const value = data[key];
   if (typeof value === "string") return value.trim();
   if (typeof value === "number" && Number.isFinite(value)) return String(value);
   return "";
-}
-
-function resolveFilesUrl(providerConfig: { baseUrl: string; filesUrl?: string }): string {
-  if (providerConfig.filesUrl) return providerConfig.filesUrl;
-  try {
-    return new URL("/v1/files/retrieve", providerConfig.baseUrl).toString();
-  } catch {
-    return DEFAULT_FILES_URL;
-  }
 }
 
 export async function handleMinimaxVideoGeneration({
@@ -197,7 +190,7 @@ export async function handleMinimaxVideoGeneration({
   signal?: AbortSignal | null;
 }): Promise<VideoResult> {
   const startTime = Date.now();
-  const timeoutMs = clampPollTimeoutMs(body.timeout_ms, DEFAULT_TIMEOUT_MS);
+  const deadline = startTime + clampPollTimeoutMs(body.timeout_ms, DEFAULT_TIMEOUT_MS);
   const pollIntervalMs = clampVideoPollIntervalMs(body.poll_interval_ms, DEFAULT_POLL_INTERVAL_MS);
   const token = credentials?.apiKey || credentials?.accessToken;
 
@@ -212,7 +205,8 @@ export async function handleMinimaxVideoGeneration({
   const createUrl = providerConfig.baseUrl;
   const statusUrl =
     providerConfig.statusUrl || createUrl.replace(/\/video_generation$/, "/query/video_generation");
-  const filesUrl = resolveFilesUrl(providerConfig);
+  const filesUrl =
+    providerConfig.filesUrl || createUrl.replace(/\/video_generation$/, "/files/retrieve");
   const headers = { Authorization: `Bearer ${token}` };
 
   const logFailure = (status: number, error: string) => {
@@ -226,9 +220,26 @@ export async function handleMinimaxVideoGeneration({
       error: error.slice(0, 500),
     }).catch(() => {});
   };
+  let taskTag = "";
   const fail = (result: { success: false; status: number; error: string }) => {
-    logFailure(result.status, result.error);
-    return result;
+    const error = `${result.error}${taskTag}`;
+    logFailure(result.status, error);
+    return { ...result, error };
+  };
+
+  // One deadline covers the create and the polls, and the reading of each answer.
+  const send = async (url: string, init: FetchWithDispatcherOptions, minMs = 1) => {
+    const timeLeft = AbortSignal.timeout(Math.max(minMs, deadline - Date.now()));
+    const res = await fetch(url, {
+      ...init,
+      redirect: "error",
+      signal: init.signal ? AbortSignal.any([init.signal, timeLeft]) : timeLeft,
+    });
+    const data: unknown = await res.json().catch((error: unknown) => {
+      if (timeLeft.aborted) throw error;
+      return {};
+    });
+    return { res, data };
   };
 
   log?.info(
@@ -238,12 +249,12 @@ export async function handleMinimaxVideoGeneration({
 
   try {
     // Step 1: create the task.
-    const createRes = await fetch(createUrl, {
+    const { res: createRes, data: createData } = await send(createUrl, {
       method: "POST",
       headers: { ...headers, "Content-Type": "application/json" },
       body: JSON.stringify(request),
+      [PROXY_FETCH_NO_REPLAY]: true,
     });
-    const createData = await readJson(createRes);
     const createResp = readBaseResp(createData);
     if (!createRes.ok) {
       return fail(
@@ -266,23 +277,24 @@ export async function handleMinimaxVideoGeneration({
         error: "MiniMax video create did not return a task_id",
       });
     }
+    const safeTaskId = sanitizeErrorMessage(taskId).slice(0, 100);
+    taskTag = ` [task ${safeTaskId}]`;
+    log?.info("VIDEO", `${provider}/${model} | created task ${safeTaskId}`);
 
     // Step 2: poll the task until it reaches a terminal state or the deadline passes.
-    const deadline = startTime + timeoutMs;
     let lastStatus: MinimaxTaskStatus = "pending";
     let consecutiveRetries = 0;
     let nextDelay = pollIntervalMs;
     let fileId = "";
     while (Date.now() < deadline) {
-      await sleep(nextDelay, signal);
+      await sleep(Math.min(nextDelay, deadline - Date.now()), signal);
       if (signal?.aborted) return abortedVideoResult();
+      if (Date.now() >= deadline) break;
       nextDelay = pollIntervalMs;
-      const pollRes = await fetch(`${statusUrl}?task_id=${encodeURIComponent(taskId)}`, {
-        method: "GET",
-        headers,
-        ...(signal ? { signal } : {}),
-      });
-      const pollData = await readJson(pollRes);
+      const { res: pollRes, data: pollData } = await send(
+        `${statusUrl}?task_id=${encodeURIComponent(taskId)}`,
+        { method: "GET", headers, signal }
+      );
       const pollResp = readBaseResp(pollData);
       const transient =
         isRetryablePollStatus(pollRes.status) || pollResp.code === MINIMAX_RATE_LIMIT_CODE;
@@ -312,7 +324,7 @@ export async function handleMinimaxVideoGeneration({
         return fail({
           success: false,
           status: 502,
-          error: `MiniMax video task ${taskId} failed${
+          error: `MiniMax video failed${
             pollResp.code
               ? ` (code ${pollResp.code}): ${sanitizeErrorMessage(pollResp.message).slice(0, 300)}`
               : ""
@@ -333,7 +345,7 @@ export async function handleMinimaxVideoGeneration({
       return fail({
         success: false,
         status: 504,
-        error: `MiniMax video task ${taskId} timed out (status: ${lastStatus})`,
+        error: `MiniMax video timed out (status: ${lastStatus})`,
       });
     }
     if (!fileId) {
@@ -345,11 +357,11 @@ export async function handleMinimaxVideoGeneration({
     }
 
     // Step 3: resolve the file id into a download URL.
-    const fileRes = await fetch(`${filesUrl}?file_id=${encodeURIComponent(fileId)}`, {
-      method: "GET",
-      headers,
-    });
-    const fileData = await readJson(fileRes);
+    const { res: fileRes, data: fileData } = await send(
+      `${filesUrl}?file_id=${encodeURIComponent(fileId)}`,
+      { method: "GET", headers },
+      MIN_FILE_LOOKUP_MS
+    );
     const fileResp = readBaseResp(fileData);
     if (!fileRes.ok || fileResp.code !== 0) {
       return fail(
@@ -388,7 +400,11 @@ export async function handleMinimaxVideoGeneration({
     };
   } catch (err: unknown) {
     if (signal?.aborted) return abortedVideoResult();
-    log?.error("VIDEO", `MiniMax video error: ${sanitizeErrorMessage(err)}`);
+    // The TLS client route reports a timeout as an AbortError.
+    if (err instanceof Error && ["TimeoutError", "AbortError"].includes(err.name)) {
+      return fail({ success: false, status: 504, error: "MiniMax video request timed out" });
+    }
+    log?.error("VIDEO", `MiniMax video error: ${sanitizeErrorMessage(err)}${taskTag}`);
     return fail({
       success: false,
       status: isJsonObject(err) && Number.isFinite(Number(err.status)) ? Number(err.status) : 502,

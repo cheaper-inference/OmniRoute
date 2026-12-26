@@ -413,7 +413,7 @@ test("the monthly voice total leaves out quotas that ask for a card", () => {
     hasFree && freeQuota ? [freeQuota] : []
   );
   assert.deepEqual(sumMonthlyAudioQuota(quotas), {
-    characters: 500_000 + 250_000,
+    characters: 500_000 + 250_000 + 10_000,
     credits: 10_000 + 20_000 + 15_000,
     minutes: 30,
     usd: 50,

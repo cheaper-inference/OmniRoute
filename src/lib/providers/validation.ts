@@ -140,7 +140,10 @@ import { validateCloudgpuProvider } from "./validation/cloudgpu";
 import { validateAdobeFireflyProvider } from "./validation/adobeFirefly";
 import { validateByteplusProvider } from "./validation/byteplus";
 import {
+  validateAkashmlProvider,
   validateDatalabProvider,
+  validateIaskProvider,
+  validateLayaProvider,
   validateLlamaParseProvider,
   validateLumenfallProvider,
   validateMoondreamProvider,
@@ -355,6 +358,10 @@ async function dispatchProviderValidation({
     moondream: validateMoondreamProvider,
     vidu: validateViduProvider,
     varosity: validateVarosityProvider,
+    laya: validateLayaProvider,
+    "fastgpt-cloud": validateOcrWithoutKeyProbe,
+    iask: validateIaskProvider,
+    akashml: validateAkashmlProvider,
     "azure-speech": validateAzureSpeechProvider,
     "cloudflare-ai": validateCloudflareAiProvider,
     "v0-vercel": ({ apiKey, providerSpecificData }: any) =>

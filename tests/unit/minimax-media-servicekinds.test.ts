@@ -22,8 +22,8 @@ test("minimax (international) derives image/tts/video/music from the registries"
   assert.deepEqual(kinds, ["image", "music", "tts", "video"]);
 });
 
-test("minimax-cn derives STT and TTS from its regional registry entries", () => {
-  assert.deepEqual(getRegistryMediaKinds("minimax-cn").sort(), ["stt", "tts"]);
+test("minimax-cn derives STT, TTS and video from its regional registry entries", () => {
+  assert.deepEqual(getRegistryMediaKinds("minimax-cn").sort(), ["stt", "tts", "video"]);
 });
 
 test("representative media providers derive the expected kinds", () => {
@@ -79,7 +79,7 @@ test("media listing filter surfaces minimax where the old declared-only filter m
       `precondition (bug): old filter missed minimax under ${kind}`
     );
     assert.ok(newListFor(kind).includes("minimax"), `fix: minimax now listed under ${kind}`);
-    assert.equal(newListFor(kind).includes("minimax-cn"), kind === "tts");
+    assert.equal(newListFor(kind).includes("minimax-cn"), kind !== "music");
   }
 
   // The fix is systemic, not minimax-only: many providers were invisible before.

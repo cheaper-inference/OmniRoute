@@ -1,0 +1,93 @@
+import { randomUUID } from "node:crypto";
+
+import { PROVIDERS } from "../config/constants.ts";
+import { redactSecret } from "../services/codexAccountHeaders.ts";
+import { errorResponse } from "../utils/error.ts";
+import {
+  PROXY_FETCH_NO_REPLAY,
+  type FetchWithDispatcherOptions,
+} from "../utils/proxyFetchTransportSupport.ts";
+import { buildSynthesizedTextStream } from "../utils/synthesizedTextStream.ts";
+import { BaseExecutor, mergeUpstreamExtraHeaders, type ExecuteInput } from "./base.ts";
+import { buildPrompt } from "./oneminai.ts";
+
+interface IaskReply {
+  response?: { message?: unknown };
+  error?: { message?: string };
+}
+
+/** iAsk (https://docs.iask.ai/reference) takes one prompt and returns one whole answer. */
+export class IaskExecutor extends BaseExecutor {
+  constructor() {
+    super("iask", PROVIDERS.iask);
+  }
+
+  /**
+   * @executorRecovery native
+   * @executorRecoveryReason The body is one prompt with fixed options, so the base loop has no field to drop or clamp, and a billed request is not sent twice.
+   * @executorRecoveryTest tests/unit/iask-executor.test.ts
+   */
+  async execute({ model, body, stream, credentials, signal, upstreamExtraHeaders }: ExecuteInput) {
+    const url = this.config.baseUrl;
+    const key = credentials.apiKey || credentials.accessToken || "";
+    const headers: Record<string, string> = {
+      Authorization: `Bearer ${key}`,
+      "Content-Type": "application/json",
+    };
+    mergeUpstreamExtraHeaders(headers, upstreamExtraHeaders);
+    const { messages } = body as { messages?: Parameters<typeof buildPrompt>[0] };
+    const prompt = buildPrompt(messages);
+    const transformedBody = { prompt, mode: "question", detail_level: "detailed", stream: false };
+    const result = (response: Response) => ({ response, url, headers, transformedBody });
+    if (!prompt.trim()) return result(errorResponse(400, "iAsk needs a message with text"));
+
+    const timeLimit = AbortSignal.timeout(this.getTimeoutMs());
+    const init: FetchWithDispatcherOptions = {
+      method: "POST",
+      headers,
+      body: JSON.stringify(transformedBody),
+      redirect: "error",
+      signal: signal ? AbortSignal.any([signal, timeLimit]) : timeLimit,
+      // Billed by the answer: a request that may have arrived is not sent again.
+      [PROXY_FETCH_NO_REPLAY]: true,
+    };
+    try {
+      this.assertOutboundUrlAllowed(url);
+      const response = await this.dispatchRequest(url, init, credentials);
+      const reply = parseReply(await response.text());
+      if (!response.ok) {
+        const message = reply.error?.message || `iAsk returned HTTP ${response.status}`;
+        return result(errorResponse(response.status, redactSecret(message, key)));
+      }
+      const content = reply.response?.message;
+      if (typeof content !== "string" || !content) {
+        return result(errorResponse(502, "iAsk returned no answer"));
+      }
+
+      const id = `chatcmpl-iask-${randomUUID()}`;
+      const created = Math.floor(Date.now() / 1000);
+      if (stream) return result(buildSynthesizedTextStream(content, model, id, created));
+      const message = { role: "assistant", content };
+      const choices = [{ index: 0, message, finish_reason: "stop" }];
+      return result(Response.json({ id, object: "chat.completion", created, model, choices }));
+    } catch (error) {
+      if (signal?.aborted) throw error;
+      const timedOut =
+        error instanceof Error && ["TimeoutError", "AbortError"].includes(error.name);
+      return result(
+        timedOut
+          ? errorResponse(504, "iAsk request timed out")
+          : errorResponse(502, "iAsk request failed")
+      );
+    }
+  }
+}
+
+/** A body that is not JSON has nothing to read. */
+function parseReply(text: string): IaskReply {
+  try {
+    return (JSON.parse(text) as IaskReply | null) ?? {};
+  } catch {
+    return {};
+  }
+}

@@ -50,6 +50,7 @@ import * as serpbaseSearch from "./search/serpbaseSearch.ts";
 import * as fastcrwSearch from "./search/fastcrwSearch.ts";
 import * as apiserpentSearch from "./search/apiserpentSearch.ts";
 import * as dataforseoSearch from "./search/dataforseoSearch.ts";
+import * as mojeekSearch from "./search/mojeekSearch.ts";
 import { DESEARCH_SEARCH_PROVIDER_ID } from "../config/desearch.ts";
 import { AIMLAPI_SEARCH_PROVIDER_ID } from "../config/aimlapiToolbox.ts";
 import {
@@ -827,6 +828,7 @@ const requestBuilders: Record<string, SearchRequestBuilder> = {
   fastcrw: fastcrwSearch.buildFastcrwSearchRequest,
   "apiserpent-search": apiserpentSearch.buildApiserpentSearchRequest,
   "dataforseo-search": dataforseoSearch.buildDataforseoSearchRequest,
+  "mojeek-search": mojeekSearch.buildMojeekSearchRequest,
 };
 
 function buildRequest(
@@ -1490,6 +1492,7 @@ const responseNormalizers: Record<string, SearchResponseNormalizer> = {
   fastcrw: withDomainFilter(fastcrwSearch.normalizeFastcrwSearchResponse),
   "apiserpent-search": withDomainFilter(apiserpentSearch.normalizeApiserpentSearchResponse),
   "dataforseo-search": withDomainFilter(dataforseoSearch.normalizeDataforseoSearchResponse),
+  "mojeek-search": withDomainFilter(mojeekSearch.normalizeMojeekSearchResponse),
 };
 
 function normalizeResponse(

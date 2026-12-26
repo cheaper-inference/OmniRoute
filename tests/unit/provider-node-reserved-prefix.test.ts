@@ -313,7 +313,8 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // Clarifai, Lambda AI, Galadriel, CrofAI, PlayHT and the duplicate gitlawb-gmi entry are
   // retired: their ids and aliases are tombstones in RUNTIME_RETIRED_PROVIDER_IDS. Only
   // "clarifai" and "playht" were not reserved before (606 → 608).
-  assert.equal(RESERVED_PREFIX_COUNT, 608);
+  // EU-Jev, AI SENSE, FastGPT Cloud, iAsk and AkashML register id == alias (608 → 613).
+  assert.equal(RESERVED_PREFIX_COUNT, 613);
   for (const id of [
     "clarifai",
     "lambda-ai",

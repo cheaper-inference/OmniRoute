@@ -241,6 +241,22 @@ export const VIDEO_PROVIDERS: Record<string, VideoProvider> = {
     ],
   },
 
+  "minimax-cn": {
+    id: "minimax-cn",
+    baseUrl: "https://api.minimax.cn/v1/video_generation",
+    statusUrl: "https://api.minimax.cn/v1/query/video_generation",
+    authType: "apikey",
+    authHeader: "bearer",
+    filesUrl: "https://api.minimax.cn/v1/files/retrieve",
+    format: "minimax-video",
+    models: [
+      { id: "MiniMax-Hailuo-2.3", name: "Hailuo 2.3" },
+      { id: "MiniMax-Hailuo-02", name: "Hailuo 02" },
+      { id: "T2V-01-Director", name: "T2V 01 Director" },
+      { id: "T2V-01", name: "T2V 01" },
+    ],
+  },
+
   together: {
     id: "together",
     baseUrl: "https://api.together.xyz/videos",

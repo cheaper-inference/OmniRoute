@@ -406,4 +406,20 @@ export const SEARCH_PROVIDERS = {
       "API login and password from the DataForSEO dashboard, joined as login:password. The minimum top-up is $50.",
     serviceKinds: ["webSearch"],
   },
+  "mojeek-search": {
+    id: "mojeek-search",
+    alias: "mojeek-search",
+    name: "Mojeek",
+    icon: "travel_explore",
+    color: "#4D7C0F",
+    textIcon: "MJ",
+    website: "https://www.mojeek.com",
+    hasFree: false,
+    // https://www.mojeek.com/services/search/web-search-api/
+    freeNote:
+      "There is a starting credit with no published amount, and the account needs a bank card. The terms let results be kept for up to 1 hour, and only for the same user.",
+    authHint:
+      "API key from Mojeek. Searches are billed in pounds, from £2 per 1,000, so the cost shows as $0 here. Checking the key runs one search.",
+    serviceKinds: ["webSearch"],
+  },
 };

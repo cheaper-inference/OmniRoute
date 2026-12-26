@@ -485,6 +485,52 @@
       "stream": "https://api.aionlabs.ai/v1/chat/completions"
     }
   },
+  "aisenseapi": {
+    "format": "systemone",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://aisenseapi.com/services/v1/decide",
+      "stream": "https://aisenseapi.com/services/v1/decide"
+    }
+  },
+  "akashml": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://api.akashml.com/v1/chat/completions",
+      "stream": "https://api.akashml.com/v1/chat/completions"
+    }
+  },
   "alibaba": {
     "format": "openai",
     "headers": {
@@ -3221,6 +3267,29 @@
       "stream": "https://api.empiriolabs.ai/v1/chat/completions"
     }
   },
+  "eu-jev": {
+    "format": "systemone",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://eu-jev.com/v1/systemone",
+      "stream": "https://eu-jev.com/v1/systemone"
+    }
+  },
   "eurouter": {
     "format": "openai",
     "headers": {
@@ -3334,6 +3403,29 @@
     "url": {
       "nonStream": "https://fal.run/openrouter/router/openai/v1/chat/completions",
       "stream": "https://fal.run/openrouter/router/openai/v1/chat/completions"
+    }
+  },
+  "fastgpt-cloud": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://cloud.fastgpt.io/api/v2/chat/completions",
+      "stream": "https://cloud.fastgpt.io/api/v2/chat/completions"
     }
   },
   "fastrouter": {
@@ -4681,6 +4773,29 @@
     "url": {
       "nonStream": "https://api.hyperbolic.xyz/v1/chat/completions",
       "stream": "https://api.hyperbolic.xyz/v1/chat/completions"
+    }
+  },
+  "iask": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://api.iask.ai/v1/query",
+      "stream": "https://api.iask.ai/v1/query"
     }
   },
   "ideogram": {
