@@ -1,0 +1,1 @@
+- **fix(cli):** `omniroute usage budget set`, `get`, `list` and `reset` work again: they name an API key by name or ID, and `set` keeps the key's other limits ([#24160](https://github.com/cheaper-inference/OmniRoute/pull/24160)) — thanks @adityabrabb
