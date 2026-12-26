@@ -8,7 +8,6 @@
 import path from "node:path";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { useTranslations } from "next-intl";
-import { NextRequest } from "next/server";
 import { expect, it, vi } from "vitest";
 import ChaosConfigPage from "@/app/(dashboard)/dashboard/chaos/ChaosConfigPageClient";
 import HermesAgentToolCard from "@/app/(dashboard)/dashboard/cli-code/components/HermesAgentToolCard";
@@ -54,6 +53,7 @@ import {
   serve,
   serverStopping,
   sessionEnded,
+  throughTunnel,
 } from "../../helpers/refusedRequests";
 
 vi.setConfig({ testTimeout: 60_000 });
@@ -77,7 +77,6 @@ vi.mock("@/app/(dashboard)/dashboard/context/combos/CompressionHub", blank);
 // Runs the models. The route refuses before it gets here, and loading it takes most of the time.
 vi.mock("@/lib/chaos/chaosExecutor", () => ({ executeChaosRun: vi.fn() }));
 
-const { runAuthzPipeline } = await import("@/server/authz/pipeline");
 const login = await import("@/app/api/auth/login/route");
 const providers = await import("@/app/api/providers/route");
 const requireLogin = await import("@/app/api/settings/require-login/route");
@@ -595,12 +594,6 @@ it("a compression combo says that its name is too long", async () => {
 
   await expectReason(/name: .*120 characters/);
 });
-
-/** The guard's answer to a dashboard opened through a tunnel. The session is still valid. */
-const throughTunnel: Handler = ({ headers, method, nextUrl }) => {
-  const url = `https://omniroute.example.com${nextUrl.pathname}${nextUrl.search}`;
-  return runAuthzPipeline(new NextRequest(url, { headers, method }), { enforce: true });
-};
 
 it("the Kiro import says that finding the token needs localhost access", async () => {
   serve("GET", "/api/oauth/kiro/auto-import?targetProvider=kiro", throughTunnel);

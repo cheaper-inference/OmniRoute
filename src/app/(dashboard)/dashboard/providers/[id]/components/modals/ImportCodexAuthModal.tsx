@@ -313,7 +313,7 @@ export function ImportCodexAuthModal({ onClose, onSuccess }: ImportCodexAuthModa
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        notify.error(data.error || t("codexImportFailed") || "Failed to import");
+        notify.error(extractApiErrorMessage(data, t("codexImportFailed") || "Failed to import"));
         return;
       }
       setBulkResult({ success: data.success, failed: data.failed, errors: data.errors || [] });

@@ -8,7 +8,10 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { NextRequest } from "next/server";
 import { afterAll, afterEach, expect, vi } from "vitest";
+import { dismissToast } from "@omniroute/ui-kit/toast";
 import en from "@/i18n/messages/en.json";
+import NotificationToast from "@/shared/components/NotificationToast";
+import { useNotificationStore } from "@/store/notificationStore";
 import { createManagementSessionHeaders } from "./managementSession";
 
 export const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-structured-errors-"));
@@ -53,6 +56,12 @@ export const serverStopping: Handler = async (request) => {
   }
 };
 
+/** The guard's answer to a dashboard opened through a tunnel. The session is still valid. */
+export const throughTunnel: Handler = ({ headers, method, nextUrl }) => {
+  const url = `https://omniroute.example.com${nextUrl.pathname}${nextUrl.search}`;
+  return runAuthzPipeline(new NextRequest(url, { headers, method }), { enforce: true });
+};
+
 /** Stands in for error.tsx, which replaces the whole section when a render throws. */
 class Section extends React.Component<{ children: React.ReactNode }, { crash: string }> {
   state = { crash: "" };
@@ -71,6 +80,14 @@ export const mount = (page: React.ReactNode) =>
     <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
       <Section>{page}</Section>
     </NextIntlClientProvider>
+  );
+/** The same, with the floating notices the dashboard layout draws. */
+export const mountWithToasts = (page: React.ReactNode) =>
+  mount(
+    <>
+      {page}
+      <NotificationToast />
+    </>
   );
 export const fill = (field: HTMLElement, value: string) =>
   fireEvent.change(field, { target: { value } });
@@ -93,6 +110,9 @@ export async function expectReason(reason: RegExp): Promise<void> {
 
 afterEach(() => {
   cleanup();
+  // Both lists outlive the page, and an old notice would answer for the next case.
+  useNotificationStore.getState().clearAll();
+  dismissToast();
   vi.unstubAllGlobals();
 });
 
