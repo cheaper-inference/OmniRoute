@@ -13,9 +13,12 @@
 import { extractXmlInvokeBlocks } from "../../helpers/xmlToolCalls.ts";
 import { chargeRetained } from "../../../utils/streamRetainedBudget.ts";
 
+/** A piece of the turn that waits for its end, in the order the model wrote it. */
+type HeldPart = { type: "text" | "reasoning"; text: string };
+
 type TextualToolCall = ReturnType<typeof extractXmlInvokeBlocks>["toolCalls"][number] & {
-  /** Visible text between this call and the next one, held until the end of the turn. */
-  textAfter?: string;
+  /** Text and reasoning between this call and the next one, held until the end of the turn. */
+  heldAfter?: HeldPart[];
 };
 
 export type TextualToolCallState = {
@@ -43,8 +46,8 @@ export type ChatToolCallDelta = {
 export type TextualToolCallPlan = {
   /** Calls to emit as function_call items. */
   promote: ChatToolCallDelta[];
-  /** Markup of the calls that are not promoted, to deliver as ordinary text. */
-  releaseText: string;
+  /** The held text and reasoning, and the markup of the calls that are not promoted, in order. */
+  release: HeldPart[];
 };
 
 /**
@@ -54,7 +57,8 @@ export type TextualToolCallPlan = {
  * budget refuses it the stream driver aborts the stream.
  *
  * Text after a queued `<function=…>` call is held as well: whether the call runs or stays text is
- * known only at the end of the turn, and as text it belongs before what follows it.
+ * known only at the end of the turn, and as text it belongs before what follows it. Reasoning
+ * after such a call waits for the same reason (holdReasoning).
  *
  * @param state - The Responses translator stream state.
  * @param text - Visible text of this chunk (after reasoning has been split off).
@@ -120,7 +124,7 @@ function queueTextualToolCalls(
     const text = cleaned.slice(from, end);
     from = end;
     const last = pending[pending.length - 1];
-    if (state._holdTextAfterCalls && last) last.textAfter = (last.textAfter ?? "") + text;
+    if (state._holdTextAfterCalls && last) appendPart((last.heldAfter ??= []), "text", text);
     else visible += text;
   };
   for (const call of calls) {
@@ -130,6 +134,68 @@ function queueTextualToolCalls(
   }
   takeUntil(cleaned.length);
   return visible;
+}
+
+/**
+ * Add text to an ordered list of parts. Text of the same type as the last part extends it.
+ *
+ * @param parts - The list to extend.
+ * @param type - Whether the text is visible text or reasoning.
+ * @param text - The text; nothing is added when it is empty.
+ */
+function appendPart(parts: HeldPart[], type: HeldPart["type"], text: string): void {
+  if (!text) return;
+  const last = parts[parts.length - 1];
+  if (last?.type === type) last.text += text;
+  else parts.push({ type, text });
+}
+
+/**
+ * Whether reasoning has to wait for the end of the turn: a `<function=…>` call is queued, and
+ * the call and the text after it come before that reasoning.
+ *
+ * @param state - The Responses translator stream state.
+ * @returns True while such a call is queued.
+ */
+export function holdsReasoning(state: TextualToolCallState): boolean {
+  return !!state._holdTextAfterCalls && !!state._pendingTextualToolCalls?.length;
+}
+
+/**
+ * Hold reasoning that follows a queued `<function=…>` call, and charge it to the stream's
+ * retained-state budget. Once the budget refuses it the stream driver aborts the stream.
+ *
+ * @param state - The Responses translator stream state.
+ * @param text - The reasoning text.
+ * @returns False when nothing is queued and the reasoning can be sent now.
+ */
+export function holdReasoning(state: TextualToolCallState, text: string): boolean {
+  if (!holdsReasoning(state)) return false;
+  const last = state._pendingTextualToolCalls?.at(-1);
+  if (last && chargeRetained(state, text.length)) {
+    appendPart((last.heldAfter ??= []), "reasoning", text);
+  }
+  return true;
+}
+
+/**
+ * Take the held reasoning out of the queue, for output that cannot wait for the end of the turn
+ * and belongs after that reasoning. The held text stays.
+ *
+ * @param state - The Responses translator stream state.
+ * @returns The reasoning, one entry for each block that text or a call had separated.
+ */
+export function takeHeldReasoning(state: TextualToolCallState): string[] {
+  const taken: string[] = [];
+  for (const call of state._pendingTextualToolCalls ?? []) {
+    const parts = call.heldAfter ?? [];
+    call.heldAfter = [];
+    for (const { type, text } of parts) {
+      if (type === "reasoning") taken.push(text);
+      else appendPart(call.heldAfter, type, text);
+    }
+  }
+  return taken;
 }
 
 /**
@@ -311,14 +377,14 @@ function nextFreeToolCallIndex(state: TextualToolCallState): number {
  *   one of the request's tools, and it is distinct from every structured call;
  * - any other call (including one a structured call with unreadable arguments cannot be told
  *   apart from) goes back to the client as text at the end of the turn (renderTextualToolCall).
- * Promoted calls get a stream-unique id and an unused tool-call index. Text held after a call
- * is released in its place.
+ * Promoted calls get a stream-unique id and an unused tool-call index. Text and reasoning held
+ * after a call are released in their place.
  *
  * @param state - The Responses translator stream state.
  * @param completed - True when the upstream ended the turn normally (stop or tool_calls).
  * @param isDeclared - Whether a tool name belongs to the request's tools.
  * @param publish - What the client receives for a call.
- * @returns The calls to promote and the text to release; the queue is cleared.
+ * @returns The calls to promote and the parts to release; the queue is cleared.
  */
 export function planTextualToolCalls(
   state: TextualToolCallState,
@@ -329,7 +395,7 @@ export function planTextualToolCalls(
   const pending = state._pendingTextualToolCalls ?? [];
   state._pendingTextualToolCalls = [];
   state._holdTextAfterCalls = false;
-  const plan: TextualToolCallPlan = { promote: [], releaseText: "" };
+  const plan: TextualToolCallPlan = { promote: [], release: [] };
   let index = nextFreeToolCallIndex(state);
   for (const call of pending) {
     const match = matchStructuredCall(state, call, publish);
@@ -337,7 +403,7 @@ export function planTextualToolCalls(
       match === "uncomparable" ||
       (match === "distinct" && !(completed && isDeclared(call.name)))
     ) {
-      plan.releaseText += renderTextualToolCall(call);
+      appendPart(plan.release, "text", renderTextualToolCall(call));
     } else if (match === "distinct") {
       state._textualToolCallSeq = (state._textualToolCallSeq ?? 0) + 1;
       plan.promote.push({
@@ -347,7 +413,7 @@ export function planTextualToolCalls(
         function: { name: call.name, arguments: JSON.stringify(call.args ?? {}) },
       });
     }
-    plan.releaseText += call.textAfter ?? "";
+    for (const { type, text } of call.heldAfter ?? []) appendPart(plan.release, type, text);
   }
   return plan;
 }

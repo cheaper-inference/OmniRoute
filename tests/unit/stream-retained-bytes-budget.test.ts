@@ -484,3 +484,34 @@ test("openai-to-responses: buffered reasoning text stays under the retained budg
   assert.ok(state.reasoningBuf.length > 0, "reasoning was buffered");
   assert.ok(state.reasoningBuf.length <= BUDGET, `retained ${state.reasoningBuf.length}`);
 });
+
+test("openai-to-responses: reasoning held after a text call counts toward the budget once", async () => {
+  const chunk = (delta: unknown, finish_reason: string | null = null) =>
+    data({
+      id: "c1",
+      object: "chat.completion.chunk",
+      model: "m",
+      choices: [{ index: 0, delta, finish_reason }],
+    });
+  const held = (count: number) =>
+    runStream(
+      [
+        chunk(textCall("ls")),
+        ...Array.from({ length: count }, (_, i) => chunk({ reasoning_content: fragment(i) })),
+        chunk({}, "stop"),
+        "data: [DONE]\n\n",
+      ],
+      {
+        mode: "translate",
+        targetFormat: FORMATS.OPENAI,
+        sourceFormat: FORMATS.OPENAI_RESPONSES,
+        tools: [{ type: "function", function: { name: "run", parameters: { type: "object" } } }],
+      }
+    );
+  // 30 fragments fit once in the 4096 budget, and would not fit twice.
+  const fits = await held(30);
+  assertNoBudgetError(fits);
+  assert.match(fits.output, /"type":"response\.completed"/);
+  assert.ok(fits.output.includes(fragment(29)), "the held reasoning is delivered");
+  assertOneBudgetErrorFrame(await held(FRAGMENTS));
+});

@@ -680,6 +680,149 @@ test("a line that only starts like a closing fence keeps the fence open in any c
   }
 });
 
+/**
+ * Stream Chat deltas and list what a client receives, by item and by delta.
+ *
+ * @param deltas - The delta of each chunk, in order.
+ * @param finish - The finish reason, or null for a stream that ends without one.
+ * @param request - More request metadata for the translator state.
+ * @returns The items of the terminal event, the deltas as they arrived, and the deltas that had
+ *   arrived before the turn ended.
+ */
+function runInOrder(deltas: Json[], finish: string | null = "stop", request: Json = {}) {
+  const state = initState("openai-responses") as Json;
+  Object.assign(state, { declaredToolNames: new Set(["control_probe"]) }, request);
+  const events: Event[] = [];
+  const feed = (delta: Json, finishReason: string | null) => {
+    const choices = [{ index: 0, delta, finish_reason: finishReason }];
+    const chunk = { id: "c1", object: "chat.completion.chunk", model: "m", choices };
+    const usage = finishReason ? { usage: USAGE } : {};
+    events.push(...(openaiToOpenAIResponsesResponse({ ...chunk, ...usage }, state) as Event[]));
+  };
+  const arrived = () =>
+    events.flatMap(({ event, data }) => {
+      if (event === "response.output_text.delta") return [`text ${data.delta}`];
+      if (event === "response.refusal.delta") return [`refusal ${data.delta}`];
+      if (event === "response.reasoning_summary_text.delta") return [`reasoning ${data.delta}`];
+      const item = data.item as Item | undefined;
+      const isCall = event === "response.output_item.added" && item?.type === "function_call";
+      return isCall ? [`call ${item.name}`] : [];
+    });
+  for (const delta of deltas) feed(delta, null);
+  const live = arrived();
+  if (finish) feed({}, finish);
+  else events.push(...(openaiToOpenAIResponsesResponse(null, state) as Event[]));
+
+  const added = events.filter((e) => e.event === "response.output_item.added");
+  const indexes = added.map((e) => e.data.output_index);
+  assert.equal(new Set(indexes).size, indexes.length, "every item has its own index");
+  const done = events.filter((e) => e.event === "response.output_item.done");
+  assert.equal(done.length, added.length, "every item that opens also closes");
+
+  const terminal = events[events.length - 1].data.response as { output: Json[] };
+  const items = terminal.output.map((item) => {
+    if (item.type === "function_call") return `call ${item.name}`;
+    const parts = (item.content ?? item.summary) as Array<{ text?: string; refusal?: string }>;
+    const kind = item.type === "message" ? "text" : String(item.type);
+    return `${kind} ${parts.map((part) => part.text ?? part.refusal).join("")}`;
+  });
+  return { items, arrived: arrived(), live };
+}
+
+const LATER = { reasoning_content: "later" };
+const THINK_TAGS = { parseTextualReasoningTags: true };
+
+for (const [label, later, request] of [
+  ["reasoning", [{ reasoning_content: "la" }, { reasoning_content: "ter" }], {}],
+  ["reasoning in <think> tags", [{ content: "<think>la" }, { content: "ter</think>" }], THINK_TAGS],
+] as Array<[string, Json[], Json]>) {
+  test(`${label} after a textual call stays after the text before it (#23845)`, () => {
+    const deltas = [{ content: COMPACT }, { content: " After" }, ...later];
+    const ran = runInOrder(deltas, "stop", request);
+    const order = ["text  After", "reasoning later", "call control_probe"];
+    assert.deepEqual(ran.items, order);
+    assert.deepEqual(ran.arrived, order);
+    for (const finish of ["length", null]) {
+      const cutOff = runInOrder(deltas, finish, request);
+      assert.deepEqual(cutOff.items, [`text ${COMPACT} After`, "reasoning later"]);
+      assert.deepEqual(cutOff.arrived, cutOff.items);
+    }
+  });
+}
+
+test("text and reasoning in turns after a textual call keep their order (#23845)", () => {
+  const deltas = [
+    { reasoning_content: "first" },
+    { content: `Before ${COMPACT} one` },
+    { reasoning_content: "second" },
+    { content: " two" },
+    { reasoning_content: "third", content: ` three ${COMPACT.replace(">a<", ">b<")}` },
+    { reasoning_content: "fourth" },
+  ];
+  assert.deepEqual(runInOrder(deltas).items, [
+    "reasoning first",
+    "text Before  one",
+    "reasoning second",
+    "text  two",
+    "reasoning third",
+    "text  three ",
+    "reasoning fourth",
+    "call control_probe",
+    "call control_probe",
+  ]);
+  assert.deepEqual(runInOrder(deltas, "length").items, [
+    "reasoning first",
+    `text Before ${COMPACT} one`,
+    "reasoning second",
+    "text  two",
+    "reasoning third",
+    `text  three ${COMPACT.replace(">a<", ">b<")}`,
+    "reasoning fourth",
+  ]);
+});
+
+test("reasoning right after a textual call that stays text comes after it (#23845)", () => {
+  assert.deepEqual(runInOrder([{ content: COMPACT }, LATER], "length").items, [
+    `text ${COMPACT}`,
+    "reasoning later",
+  ]);
+  assert.deepEqual(runInOrder([{ content: COMPACT }, LATER]).items, [
+    "reasoning later",
+    "call control_probe",
+  ]);
+});
+
+test("a structured call or a refusal still follows the reasoning before it (#23845)", () => {
+  const call = { name: "control_probe", arguments: '{"marker":"b"}' };
+  const structured = { tool_calls: [{ index: 0, id: "s1", type: "function", function: call }] };
+  const held = [{ content: COMPACT }, { content: " After" }, LATER];
+  const textualCall = "call control_probe";
+
+  const refused = runInOrder([...held, { refusal: "No." }]);
+  assert.deepEqual(refused.live, ["reasoning later", "refusal No."]);
+  assert.deepEqual(refused.items, ["reasoning later", "text No. After", textualCall]);
+
+  const called = runInOrder([...held, structured]);
+  assert.deepEqual(called.live, ["reasoning later"]);
+  assert.deepEqual(called.items, ["reasoning later", textualCall, "text  After", textualCall]);
+
+  const thinking = [{ content: "<think>one" }, structured, { content: "two</think> After" }];
+  const interrupted = runInOrder([{ content: COMPACT }, ...thinking], "stop", THINK_TAGS);
+  assert.deepEqual(interrupted.items, [
+    "reasoning one",
+    textualCall,
+    "reasoning two",
+    "text  After",
+    textualCall,
+  ]);
+});
+
+test("reasoning is not held without a textual call (#23845)", () => {
+  const undeclared = COMPACT.replace("control_probe", "read");
+  const { live } = runInOrder([{ content: `Text ${undeclared}` }, LATER]);
+  assert.deepEqual(live, [`text Text ${undeclared}`, "reasoning later"]);
+});
+
 test("callers that do not know the request's tools still get the markup as text (#23845)", () => {
   assert.deepEqual(extractXmlInvokeBlocks(MULTILINE, {}), { cleaned: MULTILINE, toolCalls: [] });
 });

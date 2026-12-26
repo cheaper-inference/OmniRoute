@@ -58,7 +58,10 @@ import { resolveLocalToolCallIndex } from "./openai-responses/toolCallLocalIndex
 import {
   extractTextualToolCalls,
   finishTextualToolCalls,
+  holdReasoning,
+  holdsReasoning,
   planTextualToolCalls,
+  takeHeldReasoning,
   takeHeldTextualToolCallText,
 } from "./openai-responses/textualToolCalls.ts";
 import { isTerminalReasoningRecoveryEnabled } from "./terminalReasoningRecovery.ts";
@@ -375,8 +378,8 @@ export function openaiToOpenAIResponsesResponse(chunk, state) {
 
   const reasoning = getReadableReasoningValue(delta);
   if (reasoning && !isInternalReasoningPlaceholder(reasoning)) {
-    startReasoning(state, emit, idx);
-    emitReasoningDelta(state, emit, reasoning);
+    openReasoning(state, emit, idx);
+    emitOrHoldReasoning(state, emit, reasoning);
   }
   // Strip the internal reasoning placeholder if the model echoed it
   // through ordinary content (#8081). Only the text-content emission is
@@ -399,21 +402,21 @@ export function openaiToOpenAIResponsesResponse(chunk, state) {
         if (content.includes("<think>")) {
           state.inThinking = true;
           content = content.replaceAll("<think>", "");
-          startReasoning(state, emit, idx);
+          openReasoning(state, emit, idx);
         }
 
         if (content.includes("</think>")) {
           const parts = content.split("</think>");
           const thinkPart = parts[0];
           const textPart = parts.slice(1).join("</think>");
-          if (thinkPart) emitReasoningDelta(state, emit, thinkPart);
+          if (thinkPart) emitOrHoldReasoning(state, emit, thinkPart);
           closeReasoning(state, emit);
           state.inThinking = false;
           content = textPart;
         }
 
         if (state.inThinking && content) {
-          emitReasoningDelta(state, emit, content);
+          emitOrHoldReasoning(state, emit, content);
           // Keep processing this chunk: reasoning text can arrive in the same
           // delta as a tool call and/or finish_reason.
           content = "";
@@ -436,11 +439,13 @@ export function openaiToOpenAIResponsesResponse(chunk, state) {
   }
 
   if (typeof delta.refusal === "string" && delta.refusal) {
+    releaseHeldReasoning(state, emit, idx);
     emitRefusalDelta(state, emit, idx, delta.refusal);
   }
 
   // Handle tool_calls
   if (delta.tool_calls?.length) {
+    releaseHeldReasoning(state, emit, idx);
     // Close reasoning first so tool calls do not collide with an open
     // reasoning item, then close the message at its real index.
     if (state.reasoningId && !state.reasoningDone) {
@@ -541,9 +546,30 @@ function startReasoning(state, emit, requestedIdx) {
   }
 }
 
-function emitReasoningDelta(state, emit, text) {
+// Reasoning after a textual tool call waits with the text before it (holdReasoning).
+function openReasoning(state, emit, idx) {
+  if (!holdsReasoning(state)) startReasoning(state, emit, idx);
+}
+
+function emitOrHoldReasoning(state, emit, text) {
+  if (!holdReasoning(state, text)) emitReasoningDelta(state, emit, text);
+}
+
+// Send held reasoning as its own item. It was charged to the retained budget when it was held.
+function emitHeldReasoning(state, emit, idx, text) {
+  startReasoning(state, emit, idx);
+  emitReasoningDelta(state, emit, text, true);
+  closeReasoning(state, emit);
+}
+
+// A structured call or a refusal is sent at once, so the reasoning before it cannot wait longer.
+function releaseHeldReasoning(state, emit, idx) {
+  for (const text of takeHeldReasoning(state)) emitHeldReasoning(state, emit, idx, text);
+}
+
+function emitReasoningDelta(state, emit, text, isCharged = false) {
   if (!text) return;
-  if (chargeRetained(state, text.length)) state.reasoningBuf += text;
+  if (isCharged || chargeRetained(state, text.length)) state.reasoningBuf += text;
   emit("response.reasoning_summary_text.delta", {
     type: "response.reasoning_summary_text.delta",
     item_id: state.reasoningId,
@@ -1022,18 +1048,23 @@ function publishedCall(state, name: string, rawArgs: string): { tool: string; ar
  * @returns True when at least one textual tool call was emitted.
  */
 function flushTextualToolCalls(state, emit, idx, completed: boolean): boolean {
-  const msgIdx = state.reasoningId ? state.reasoningIndex + 1 : idx;
+  const msgIdx = () => (state.reasoningId ? state.reasoningIndex + 1 : idx);
+  const sendText = (text: string) => text && emitTextContent(state, emit, msgIdx(), text);
   const isDeclared = (name: string) => isDeclaredTextualToolName(state, name);
   const rest = completed ? finishTextualToolCalls(state, isDeclared) : "";
   const plan = planTextualToolCalls(state, completed, isDeclared, (name, args) =>
     publishedCall(state, name, args)
   );
-  const text = rest + plan.releaseText + takeHeldTextualToolCallText(state);
-  if (text) emitTextContent(state, emit, msgIdx, text);
+  sendText(rest);
+  for (const { type, text } of plan.release) {
+    if (type === "text") sendText(text);
+    else emitHeldReasoning(state, emit, idx, text);
+  }
+  sendText(takeHeldTextualToolCallText(state));
   const calls = plan.promote;
   if (calls.length === 0) return false;
   if (state.reasoningId && !state.reasoningDone) closeReasoning(state, emit);
-  closeMessage(state, emit, aliasedMessageIndex(state, msgIdx));
+  closeMessage(state, emit, aliasedMessageIndex(state, msgIdx()));
   for (const tc of calls) emitToolCall(state, emit, tc);
   return true;
 }
