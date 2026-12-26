@@ -573,8 +573,11 @@ export function sanitizePiiStreamText(
   const masksEmail = patterns.some(({ name }) => name === "email");
   const cut = findStreamCut(ctx, sent.length, keep, ranges, masksEmail);
   const cleanCut = ctx.cleanToOrig.findIndex((index) => index >= cut);
+  // An email cut at the hold limit goes on in the next text, which is then searched on its own.
+  const splitsEmail =
+    masksEmail && keep > 0 && cleanCut > findOpenEmail(ctx.cleanText, sent.length);
   const state: PiiStreamState = {
-    sent: precedingContext(ctx.cleanText, cleanCut),
+    sent: splitsEmail ? "" : precedingContext(ctx.cleanText, cleanCut),
     read: new Map(),
   };
   for (const { regex, from, matches } of searches) {

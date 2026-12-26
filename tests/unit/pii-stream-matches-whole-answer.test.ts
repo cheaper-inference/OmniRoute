@@ -244,6 +244,15 @@ test("a value over the hold limit never shows its start", async () => {
   assert.ok(!out.includes(value.slice(0, 40)));
 });
 
+for (const start of ["", "token_"]) {
+  test(`the hold limit does not change what is masked after it (start: "${start}")`, async () => {
+    for (const size of [40, 997]) {
+      const out = await stream(`${FILLER}${start}${run(9000)}ana@example.com ok`, size);
+      assert.equal(out.slice(-19), "[EMAIL_REDACTED] ok", `chunks of ${size}`);
+    }
+  });
+}
+
 test("a window over the hold limit is still respected", () => {
   const { text, rest } = sanitizePiiStreamText(START, "ab ".repeat(4000), 9000);
   assert.deepEqual([text.length, rest.length], [3000, 9000]);
