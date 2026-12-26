@@ -3,23 +3,23 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b63",
+    "batchId": "b64",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b63-94eca05842f7",
-    "candidateSha": "94eca05842f715724cdcb1c5606f62ec05448970",
-    "baseSha": "2a71ad61aeb806bf858ff77abfad24dbef77696a",
-    "treeSha": "b818622f2b226a9bea2b9268930e38c9bd58423d",
+    "candidateRef": "omni-queue/release-v3.8.57/b64-e004fe5326f5",
+    "candidateSha": "e004fe5326f57b9169226208bcd6dfbd97918ad1",
+    "baseSha": "94eca05842f715724cdcb1c5606f62ec05448970",
+    "treeSha": "bb4d9af075343621c7660737ce32c1ef93690c02",
     "prs": [
       {
-        "n": 24232,
-        "head": "35bdcca26b84cba1e0b798bb90e027e2a6540f4a",
-        "title": "fix(routing): keep a background task off a cheaper model that its vendor shut down",
+        "n": 24215,
+        "head": "81666626cf22efb5a87c19007400e0a74e23187b",
+        "title": "fix(auto-combo): follow the rules of an API key in every auto route",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-26T17:36:07Z"
+        "labeledAt": "2026-12-26T17:39:50Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-26T17:37:25.501Z",
+    "stage": "testing",
+    "startedAt": "2026-12-26T17:50:15.059Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "f0c105c333fd63d816244042bc8586bc52de52c3",
@@ -79,11 +79,24 @@
         "title": "docs: drop stale MCP tool and scope counts",
         "author": "diegosouzapw",
         "labeledAt": "2026-12-26T16:59:15Z"
+      },
+      {
+        "n": 24232,
+        "head": "35bdcca26b84cba1e0b798bb90e027e2a6540f4a",
+        "title": "fix(routing): keep a background task off a cheaper model that its vendor shut down",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-26T17:36:07Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "94eca05842f715724cdcb1c5606f62ec05448970",
+      "ref": "omni-queue/release-v3.8.57/b63-94eca05842f7",
+      "status": "green",
+      "startedAt": "2026-12-26T17:37:25.501Z",
+      "signatures": []
+    },
     {
       "baseSha": "2a71ad61aeb806bf858ff77abfad24dbef77696a",
       "ref": "omni-queue/release-v3.8.57/b62-2a71ad61aeb8",
@@ -146,69 +159,21 @@
       "status": "green",
       "startedAt": "2026-12-26T12:29:18.570Z",
       "signatures": []
-    },
-    {
-      "baseSha": "873112e3e2ba71356a486ea9b7c47b454914aa67",
-      "ref": "omni-queue/release-v3.8.57/b53-873112e3e2ba",
-      "status": "green",
-      "startedAt": "2026-12-26T12:25:15.194Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 64,
-    "ciRuns": 64,
-    "landedPrs": 196,
-    "landedBatches": 56,
+    "batchSeq": 65,
+    "ciRuns": 65,
+    "landedPrs": 197,
+    "landedBatches": 57,
     "redBatches": 7,
     "bisections": 1,
     "culprits": 1
   },
   "history": [
-    {
-      "at": "2026-12-24T20:50:32.909Z",
-      "type": "land-blessed",
-      "batchId": "b14",
-      "prs": [
-        24012
-      ],
-      "sha": "2b506de2c80cde56c4dbd4ed6fd1c5ac314be43f",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51664700520"
-    },
-    {
-      "at": "2026-12-24T20:50:36.508Z",
-      "type": "landed",
-      "batchId": "b14",
-      "prs": [
-        24012
-      ],
-      "sha": "2b506de2c80cde56c4dbd4ed6fd1c5ac314be43f",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51664700520"
-    },
-    {
-      "at": "2026-12-24T21:10:27.265Z",
-      "type": "batch-started",
-      "batchId": "b15",
-      "prs": [
-        24001,
-        24003,
-        24006
-      ],
-      "sha": "bc48f521eb9fc6c0474713ea33a1ef889ff6e80e",
-      "detail": "3 PR(s) on 2b506de2c80c; window 7",
-      "labeledAt": {
-        "24001": "2026-12-24T21:02:04Z",
-        "24003": "2026-12-24T21:02:26Z",
-        "24006": "2026-12-24T21:04:07Z"
-      },
-      "kind": "root",
-      "window": 7,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51667487596"
-    },
     {
       "at": "2026-12-24T21:38:18.970Z",
       "type": "checks-green",
@@ -3438,26 +3403,63 @@
       ],
       "sha": "94eca05842f715724cdcb1c5606f62ec05448970",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51986949363"
+    },
+    {
+      "at": "2026-12-26T18:05:07.261Z",
+      "type": "land-blessed",
+      "batchId": "b63",
+      "prs": [
+        24232
+      ],
+      "sha": "94eca05842f715724cdcb1c5606f62ec05448970",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51986949363"
+    },
+    {
+      "at": "2026-12-26T18:05:10.157Z",
+      "type": "landed",
+      "batchId": "b63",
+      "prs": [
+        24232
+      ],
+      "sha": "94eca05842f715724cdcb1c5606f62ec05448970",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51986949363"
+    },
+    {
+      "at": "2026-12-26T18:06:04.470Z",
+      "type": "batch-started",
+      "batchId": "b65",
+      "prs": [
+        24086
+      ],
+      "sha": "971385988af961b950b81b69b9a7f358c6da4a93",
+      "detail": "1 PR(s) on e004fe5326f5; window 12; stacked on b64, compared with f0c105c333fd",
+      "labeledAt": {
+        "24086": "2026-12-26T17:49:41Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51986949363"
     }
   ],
-  "updatedAt": "2026-12-26T18:05:05.122Z",
+  "updatedAt": "2026-12-26T18:06:05.740Z",
   "batchWindow": 12,
-  "lastFullReadAt": "2026-12-26T17:49:33.442Z",
+  "lastFullReadAt": "2026-12-26T18:05:15.630Z",
   "stack": [
     {
-      "batchId": "b64",
-      "candidateRef": "omni-queue/release-v3.8.57/b64-e004fe5326f5",
-      "candidateSha": "e004fe5326f57b9169226208bcd6dfbd97918ad1",
-      "baseSha": "94eca05842f715724cdcb1c5606f62ec05448970",
+      "batchId": "b65",
+      "candidateRef": "omni-queue/release-v3.8.57/b65-971385988af9",
+      "candidateSha": "971385988af961b950b81b69b9a7f358c6da4a93",
+      "baseSha": "e004fe5326f57b9169226208bcd6dfbd97918ad1",
       "compareSha": "f0c105c333fd63d816244042bc8586bc52de52c3",
-      "treeSha": "bb4d9af075343621c7660737ce32c1ef93690c02",
+      "treeSha": "ff21f670cf45fa002dc7a81ea51b2496abe4135b",
       "prs": [
         {
-          "n": 24215,
-          "head": "81666626cf22efb5a87c19007400e0a74e23187b",
-          "title": "fix(auto-combo): follow the rules of an API key in every auto route",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-26T17:39:50Z"
+          "n": 24086,
+          "head": "0d509fa88bfc1d3d43c3b1a5fd9545cd684f9571",
+          "title": "fix(rerank): keep an explicit rerank provider_node baseUrl verbatim",
+          "author": "jjxyxsjr",
+          "labeledAt": "2026-12-26T17:49:41Z"
         }
       ],
       "chainPrs": [
@@ -3523,14 +3525,17 @@
           "title": "fix(routing): keep a background task off a cheaper model that its vendor shut down",
           "author": "diegosouzapw",
           "labeledAt": "2026-12-26T17:36:07Z"
+        },
+        {
+          "n": 24215,
+          "head": "81666626cf22efb5a87c19007400e0a74e23187b",
+          "title": "fix(auto-combo): follow the rules of an API key in every auto route",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-26T17:39:50Z"
         }
       ],
-      "startedAt": "2026-12-26T17:50:15.059Z",
+      "startedAt": "2026-12-26T18:05:59.874Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-26T18:05:05.122Z"
-  }
+  ]
 }
