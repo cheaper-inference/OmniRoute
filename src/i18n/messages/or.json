@@ -3504,7 +3504,7 @@
     "ompRolesWillUpdate": "{count} ଭୂମିକା (ଗୁଡିକ) ଅଦ୍ୟତନ ହେବ \\|",
     "ompNoModels": "ଚୟନ କରିବାକୁ କ active ଣସି ସକ୍ରିୟ OmniRoute ମଡେଲ ନାହିଁ \\| ପ୍ରଥମେ ଏକ ପ୍ରଦାନକାରୀଙ୍କୁ ସଂଯୋଗ କରନ୍ତୁ \\|",
     "ompNotInstalled": "ଓ My ମୋ ପି ବିନ୍ୟାସ {path} ରେ ମିଳିଲା ନାହିଁ \\|",
-    "ompSaveDescription": "Omniroute ପ୍ରଦାନକାରୀଙ୍କୁ ~/ କୁ ଲେଖେ \\|omp/agent/models.yml ଏବଂ ~/ ରେ କେବଳ OmniRoute- ମାଲିକାନା modelRoles ମୂଲ୍ୟଗୁଡ଼ିକ \\|omp/agent/config.yml (ଟାଇମଷ୍ଟ୍ୟାମ୍ପଡ୍ ବ୍ୟାକଅପ୍ ରଖାଯାଏ; ଏକ ଅଣସଂରକ୍ଷିତ ଫାଇଲ୍ କଦାପି ଓଭର୍ ରାଇଟ୍ ହୁଏ ନାହିଁ) \\| ଅନ୍ୟାନ୍ୟ ପ୍ରଦାନକାରୀଙ୍କୁ ସୂଚାଉଥିବା ଭୂମିକା ଅସ୍ପୃଶ୍ୟ ରହିଥାଏ \\| ଏକ ପ୍ରୋଜେକ୍ଟର ନିଜସ୍ୱ .omp/config.yml ଏପର୍ଯ୍ୟନ୍ତ ସେହି ପ୍ରୋଜେକ୍ଟ ଭିତରେ ଏଗୁଡ଼ିକୁ ନବଲିଖନ କରେ \\|",
+    "ompSaveDescription": "omniroute ପ୍ରଦାନକାରୀଙ୍କୁ ~/.omp/agent/models.yml ରେ ଲେଖେ ଏବଂ ~/.omp/agent/config.yml ରେ କେବଳ OmniRoute-ମାଲିକାନା modelRoles ମୂଲ୍ୟଗୁଡ଼ିକ ଲେଖେ (ଟାଇମଷ୍ଟ୍ୟାମ୍ପଡ୍ ବ୍ୟାକଅପ୍ ରଖାଯାଏ; ପାର୍ସ ହୋଇପାରୁନଥିବା ଫାଇଲ୍ କଦାପି ଓଭରରାଇଟ୍ ହୁଏ ନାହିଁ)। ଅନ୍ୟ ପ୍ରଦାନକାରୀଙ୍କୁ ସୂଚାଉଥିବା ଭୂମିକା ଅସ୍ପୃଶ୍ୟ ରହିଥାଏ। ଏକ ପ୍ରୋଜେକ୍ଟର ନିଜସ୍ୱ .omp/config.yml ସେହି ପ୍ରୋଜେକ୍ଟ ଭିତରେ ଏଗୁଡ଼ିକୁ ତଥାପି ଓଭରରାଇଡ୍ କରେ।",
     "title": "CLI ଟୁଲ୍ଗୁଡ଼ିକ",
     "classifierCompatTitle": "ସ୍ୱୟଂଚାଳିତ ଅନୁମତି ବର୍ଗୀକାରକ ସୁସଙ୍ଗତତା",
     "classifierCompatDescription": "ଏକ କୃତ୍ରିମ ଅନୁମୋଦନ ପ୍ରତିକ୍ରିୟା ଦ୍ୱାରା Claude Codeର <code>--permission-mode auto</code> ସୁରକ୍ଷା ବର୍ଗୀକାରକକୁ ସର୍ଟ-ସର୍କିଟ୍ କରନ୍ତୁ, ଯାହାଦ୍ୱାରା ଫଲ୍ବ୍ୟାକ୍ ରୁଟ୍ଗୁଡ଼ିକ ସୁରକ୍ଷାମୂଳକ ଭାବେ ଅବରୋଧ ନ କରେ। ଡିଫଲ୍ଟ ଭାବେ ବନ୍ଦ।",
@@ -3772,7 +3772,7 @@
       "agent-deck": "Agent Deck ବହୁ-ଏଜେଣ୍ଟ ସମନ୍ୱୟକାରୀ",
       "5dive": "5dive — ସ୍ୱୟଂ-ହୋଷ୍ଟ କରାଯାଇଥିବା କୋଡିଂ ଏଜେଣ୍ଟମାନଙ୍କର ଏକ ସମୂହ; ଗୋଟିଏ ପ୍ରମାଣୀକରଣ ପ୍ରୋଫାଇଲ୍ ସେମାନଙ୍କୁ OmniRoute ଆଡ଼କୁ ନିର୍ଦ୍ଦେଶ କରେ",
       "whycodes": "OpenAI-ସୁସଙ୍ଗତ base URL ସହିତ WhyCodes ସ୍ୱୟଂଶାସିତ CLI ଏଜେଣ୍ଟ",
-      "mistral-vibe": "Mistral Vibe CLI & vibe-acp କୋଡିଂ ଏଜେଣ୍ଟ — କଷ୍ଟମ୍ ପ୍ରଦାନକାରୀ ~/ ମାଧ୍ୟମରେ \\|vibe/config.toml",
+      "mistral-vibe": "Mistral Vibe CLI & vibe-acp କୋଡିଂ ଏଜେଣ୍ଟ — ~/.vibe/config.toml ମାଧ୍ୟମରେ କଷ୍ଟମ୍ ପ୍ରଦାନକାରୀ",
       "zed": "Zed କୋଡ୍ ଏଡିଟର — OpenAI-ସୁସଙ୍ଗତ ପ୍ରଦାତା ମାଧ୍ୟମରେ ବିଲ୍ଟ-ଇନ୍ ଏଜେଣ୍ଟ"
     },
     "guides": {
@@ -3838,7 +3838,7 @@
         "steps": {
           "1": {
             "title": "OpenCode ଇନଷ୍ଟଲ୍ କରନ୍ତୁ",
-            "desc": "Npm ମାଧ୍ୟମରେ ସଂସ୍ଥାପନ କରନ୍ତୁ: npm -g @opencode/cli@latest ସଂସ୍ଥାପନ କରନ୍ତୁ।"
+            "desc": "Npm ମାଧ୍ୟମରେ ସଂସ୍ଥାପନ କରନ୍ତୁ: npm install -g @opencode/cli@latest"
           },
           "2": {
             "title": "API କୀ"
@@ -3871,7 +3871,7 @@
           },
           "3": {
             "title": "OmniRoute କୁ ବିନ୍ୟାସ କରନ୍ତୁ \\|",
-            "desc": "ଚଲାନ୍ତୁ: omniroute setup-omp — omniroute ପ୍ରଦାନକାରୀଙ୍କୁ ~/ ରେ ଲେଖେ \\| ~/ ରେomp/agent/models.yml ଏବଂ ମଡେଲ୍ ଭୂମିକା \\|omp/agent/config.yml."
+            "desc": "ଚଲାନ୍ତୁ: omniroute setup-omp — omniroute ପ୍ରଦାନକାରୀଙ୍କୁ ~/.omp/agent/models.yml ରେ ଏବଂ ମଡେଲ୍ ଭୂମିକାଗୁଡ଼ିକୁ ~/.omp/agent/config.yml ରେ ଲେଖେ।"
           },
           "4": {
             "title": "ମଡେଲ୍ ଚୟନ କରନ୍ତୁ \\|"
@@ -3885,8 +3885,8 @@
           }
         },
         "notes": {
-          "0": "ଓ My ମୋ ପି ~/ ରୁ କଷ୍ଟମ୍ OpenAI- ସୁସଙ୍ଗତ ପ୍ରଦାନକାରୀ ପ read େ \\|omp/agent/models.yml. OmniRoute ନିଜକୁ ଏକ ପ୍ରଦାନକାରୀ ଭାବରେ ଯୋଗ କରିଥାଏ ଯାହାକି ଅଟୋ-ଆବିଷ୍କାର — ମଡେଲଗୁଡିକ ସ୍ୱୟଂଚାଳିତ ଭାବରେ omp's / model ମେନୁରେ ଦେଖାଯାଏ \\|",
-          "1": "ପଥ ବିନ୍ୟାସ କରନ୍ତୁ: ~/।omp/agent/models.yml (ପ୍ରଦାନକାରୀ) ଏବଂ ~/।omp/agent/config.yml (ମଡେଲ୍ ଭୂମିକା) \\|",
+          "0": "Oh My Pi ~/.omp/agent/models.yml ରୁ କଷ୍ଟମ୍ OpenAI-ସୁସଙ୍ଗତ ପ୍ରଦାନକାରୀଙ୍କୁ ପଢ଼େ। OmniRoute ନିଜକୁ ସ୍ୱୟଂ-ଆବିଷ୍କାର ସହିତ ଏକ ପ୍ରଦାନକାରୀ ଭାବରେ ଯୋଗ କରେ — ମଡେଲଗୁଡ଼ିକ ସ୍ୱୟଂଚାଳିତ ଭାବରେ omp ର /model ମେନୁରେ ଦେଖାଯାଏ।",
+          "1": "କନଫିଗ୍ ପଥ: ~/.omp/agent/models.yml (ପ୍ରଦାନକାରୀ) ଏବଂ ~/.omp/agent/config.yml (ମଡେଲ୍ ଭୂମିକା)।",
           "2": "omp's / model picker ଦର୍ପଣ OmniRoute's / v1 / ମଡେଲଗୁଡିକ ଗୋଟିଏ ପରେ ଗୋଟିଏ (କମ୍ବୋ ଏବଂ image/free-tier କାଟାଲଗ୍ ଅନ୍ତର୍ଭୂକ୍ତ) \\| ଏହାକୁ `omp models find PATTERN` କିମ୍ବା `omniroute setup-omp --role ROLE=MODEL_ID` ସହିତ ପିନ୍ ଭୂମିକା ସହିତ ସଂକୀର୍ଣ୍ଣ କରନ୍ତୁ \\|"
         }
       },
@@ -3915,7 +3915,7 @@
         "steps": {
           "1": {
             "title": "କ୍ରସ୍ ସଂସ୍ଥାପନ କରନ୍ତୁ \\|",
-            "desc": "ବ୍ରୁ ଇନଷ୍ଟଲ୍ charmbracelet/tap/crush, କିମ୍ବା npm -g @charmland/crush ଇନଷ୍ଟଲ୍ କରନ୍ତୁ \\|"
+            "desc": "brew install charmbracelet/tap/crush, କିମ୍ବା npm install -g @charmland/crush"
           },
           "2": {
             "title": "API କି",
@@ -3927,7 +3927,7 @@
           },
           "4": {
             "title": "ପ୍ରଦାନକାରୀ ଲେଖନ୍ତୁ \\|",
-            "desc": "Omniroute ସେଟଅପ୍-କ୍ରସ୍ ଚଲାନ୍ତୁ \\| ଏହା ~/ ରେ omniroute ନାମକ ଏକ ଓପନାଇ-ସୁସଙ୍ଗତ ପ୍ରଦାନକାରୀ ଯୋଗ କରେ \\|config/crush/crush.json ଏବଂ ବାକି ଫାଇଲ୍ ରଖେ \\| ତା’ପରେ କ୍ରସ୍ ଆରମ୍ଭ କରନ୍ତୁ ଏବଂ ଏକ OmniRoute ମଡେଲ୍ ବାଛନ୍ତୁ \\|"
+            "desc": "omniroute setup-crush ଚଲାନ୍ତୁ। ଏହା ~/.config/crush/crush.json ରେ omniroute ନାମକ ଏକ openai-compat ପ୍ରଦାନକାରୀ ଯୋଡ଼େ ଏବଂ ଫାଇଲ୍‌ର ବାକି ଅଂଶ ଯଥାବତ୍ ରଖେ। ତାପରେ crush ଆରମ୍ଭ କରନ୍ତୁ ଏବଂ ଏକ OmniRoute ମଡେଲ୍ ବାଛନ୍ତୁ।"
           }
         },
         "notes": {
@@ -8020,7 +8020,7 @@
       "codex": "ବର୍ତ୍ତମାନର OAuth ପ୍ରବାହ ସହିତ OpenAI Codexକୁ ସଂଯୋଗ କରନ୍ତୁ।",
       "qwen": "ବର୍ତ୍ତମାନର OAuth ପ୍ରବାହ ସହିତ Qwen Codeକୁ ସଂଯୋଗ କରନ୍ତୁ।",
       "github-models": "github.com/settings/tokensରେ 'models: read' ସ୍କୋପ୍ ସହିତ ଏକ GitHub PAT ସୃଷ୍ଟି କରନ୍ତୁ",
-      "mistral-vibe": "ବ୍ରାଉଜର୍ PKCE ସାଇନ୍-ଇନ୍ ମାଧ୍ୟମରେ Mistral Vibe CLI ସଂଯୋଗ କରନ୍ତୁ, ଆପଣଙ୍କର ସ୍ଥାନୀୟ ~/ ଆମଦାନି କରନ୍ତୁ \\|vibe/.env କି, କିମ୍ବା ଏକ Vibe API କି କୁ ଲେପନ କରନ୍ତୁ \\|",
+      "mistral-vibe": "ବ୍ରାଉଜର୍ PKCE ସାଇନ୍-ଇନ୍ ମାଧ୍ୟମରେ Mistral Vibe CLI ସଂଯୋଗ କରନ୍ତୁ, ଆପଣଙ୍କ ସ୍ଥାନୀୟ ~/.vibe/.env କୀ ଆମଦାନୀ କରନ୍ତୁ, କିମ୍ବା ଏକ Vibe API କୀ ପେଷ୍ଟ କରନ୍ତୁ।",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} ପ୍ରଦାନକାରୀ-ନେଟିଭ୍ ମଡେଲ୍ IDଗୁଡ଼ିକ ଗ୍ରହଣ କରେ। /modelsରୁ ଆମଦାନି କରନ୍ତୁ କିମ୍ବା ରାଉଟିଂ ପାଇଁ କଷ୍ଟମ୍ ID ଯୋଡ଼ନ୍ତୁ।",
@@ -12741,7 +12741,7 @@
     "privacySection7Title": "7. ଆପଣଙ୍କ ଅଧିକାର",
     "privacySection7TextStart": "ସମସ୍ତ ଡାଟା ସ୍ଥାନୀୟ ଭାବେ ସଂରକ୍ଷିତ ହେଉଥିବାରୁ, ଏହା ଉପରେ ଆପଣଙ୍କର ସମ୍ପୂର୍ଣ୍ଣ ନିୟନ୍ତ୍ରଣ ରହିଛି। ଆପଣ ଯେକୌଣସି ସମୟରେ",
     "privacySection7TextEnd": "ଡିରେକ୍ଟୋରୀକୁ ଅପସାରଣ କରି କିମ୍ବା ଡ୍ୟାଶବୋର୍ଡରେ ଥିବା ଡାଟାବେସ୍ ବ୍ୟାକଅପ୍ ଏବଂ ପୁନରୁଦ୍ଧାର ବୈଶିଷ୍ଟ୍ୟଗୁଡ଼ିକ ବ୍ୟବହାର କରି ନିଜ ଡାଟା ବିଲୋପ କରିପାରିବେ।",
-    "privacyRadarStarForget": "ରାଡାର ବନ୍ଦ କରିବା, କିମ୍ବା <code>omniroute ରାଡାର ତାରକା --forget</code> ଚଲାଇବା, ଆପଣଙ୍କ ମେସିନରୁ ଚାଳକନାମ, ପାସ୍ ଏବଂ GitHub ପ୍ରାଧିକରଣକୁ ବିଲୋପ କରେ \\| GitHub ରେ ଥିବା ପ୍ରାଧିକରଣକୁ ମଧ୍ୟ ପ୍ରତ୍ୟାହାର କରିବାକୁ, ଏହାକୁ ଆପଣଙ୍କର GitHub ସେଟିଂସମୂହରେ ଅପସାରଣ କରନ୍ତୁ \\|",
+    "privacyRadarStarForget": "ରାଡାର ବନ୍ଦ କରିବା, କିମ୍ବା <code>omniroute radar star --forget</code> ଚଲାଇବା, ଆପଣଙ୍କ ମେସିନରୁ ଚାଳକନାମ, ପାସ୍ ଏବଂ GitHub ପ୍ରାଧିକରଣକୁ ବିଲୋପ କରେ \\| GitHub ରେ ଥିବା ପ୍ରାଧିକରଣକୁ ମଧ୍ୟ ପ୍ରତ୍ୟାହାର କରିବାକୁ, ଏହାକୁ ଆପଣଙ୍କର GitHub ସେଟିଂସମୂହରେ ଅପସାରଣ କରନ୍ତୁ \\|",
     "termsSection1Title": "1. ସାରାଂଶ",
     "termsSection1Text": "OmniRoute ହେଉଛି ଏକ ସ୍ଥାନୀୟ-ପ୍ରଥମ AI API ପ୍ରକ୍ସି ରାଉଟର୍, ଯାହା ସମ୍ପୂର୍ଣ୍ଣ ଭାବେ ଆପଣଙ୍କ ମେସିନ୍ରେ କାର୍ଯ୍ୟ କରେ। ଏହା ଲୋଡ୍ ବାଲାନ୍ସିଂ, ଫେଲ୍ଓଭର୍ ଏବଂ ବ୍ୟବହାର ଟ୍ରାକିଂ ସହିତ ଅନେକ AI ପ୍ରଦାନକାରୀଙ୍କ ପାଖକୁ ଅନୁରୋଧ ରାଉଟ୍ କରେ।",
     "termsSection2Title": "2. ବ୍ୟବହାରକାରୀଙ୍କ ଦାୟିତ୍ୱ",
@@ -13246,7 +13246,7 @@
     "tabPasteRefreshToken": "ଟୋକେନ୍ ସତେଜ କରନ୍ତୁ \\|",
     "antigravityRefreshTokenDescription": "Antigravity ପାଇଁ ଆପଣଙ୍କର Google OAuth ସତେଜ ଟୋକେନ୍ ଲେପନ କରନ୍ତୁ \\| OmniRoute ସଞ୍ଚୟ କରିବା ପୂର୍ବରୁ ଏହାକୁ ବ valid ଧ କରେ ଏବଂ ବିନିମୟ କରେ \\|",
     "antigravityRefreshTokenPlaceholder": "1//...",
-    "mistralVibePasteDescription": "ତୁମର Mistral Vibe API କି କୁ ଲେପନ କରନ୍ତୁ (console.mistral.ai → କୋଡ୍ → Vibe CLI, କିମ୍ବା ~/vibe/.env ରେ MISTRAL_API_KEY ) \\| OmniRoute ସେଭ୍ କରିବା ପୂର୍ବରୁ ଏହାକୁ Mistral ର whoami endpoint ବିରୁଦ୍ଧରେ ଯାଞ୍ଚ କରେ \\|",
+    "mistralVibePasteDescription": "ଆପଣଙ୍କ Mistral Vibe API କୀ ପେଷ୍ଟ କରନ୍ତୁ (console.mistral.ai → Code → Vibe CLI ରୁ, କିମ୍ବା ~/.vibe/.env ରେ ଥିବା MISTRAL_API_KEY)। ସେଭ୍ କରିବା ପୂର୍ବରୁ OmniRoute ଏହାକୁ Mistral ର whoami ଏଣ୍ଡପଏଣ୍ଟ ସହିତ ଯାଞ୍ଚ କରେ।",
     "mistralVibeTokenPlaceholder": "MISTRAL_API_KEY ଲେପନ କରନ୍ତୁ ..."
   },
   "cursorAuthModal": {
@@ -14510,7 +14510,7 @@
     "onboardingTabClaudeCode": "କ୍ଲାଉଡ୍ କୋଡ୍ \\|",
     "onboardingTabShell": "ଶେଲ୍ \\|",
     "onboardingTabDesktop": "କ୍ଲୋଡ୍ ଡେସ୍କଟପ୍ \\|",
-    "onboardingSettingsHelp": "ଏହି env ବ୍ଲକକୁ ~/ ରେ ଯୋଡନ୍ତୁ \\|claude/settings.json, ତାପରେ କ୍ଲୋଡ୍ କୋଡ୍ ପୁନ rest ଆରମ୍ଭ କରନ୍ତୁ \\|",
+    "onboardingSettingsHelp": "ଏହି env ବ୍ଲକକୁ ~/.claude/settings.json ରେ ଯୋଡନ୍ତୁ, ତାପରେ Claude Code ପୁନଃ ଆରମ୍ଭ କରନ୍ତୁ।",
     "onboardingSettingsBlockLabel": "କ୍ଲୋଡ୍ କୋଡ୍ ସେଟିଙ୍ଗ୍ \\|",
     "onboardingShellHelp": "Bash କିମ୍ବା zsh ପାଇଁ \\| ଆପଣ କ୍ଲୋଡ୍ କୋଡ୍ ଆରମ୍ଭ କରିବା ପୂର୍ବରୁ ଏହି ରେଖାଗୁଡ଼ିକୁ ଚଲାନ୍ତୁ, କିମ୍ବା ସେଗୁଡିକୁ ଏକ ଫାଇଲରେ ସେଭ୍ କରନ୍ତୁ ଏବଂ ଉତ୍ସ ସହିତ ଲୋଡ୍ କରନ୍ତୁ \\|",
     "onboardingProfilePublic": "ଜନସାଧାରଣ ଠିକଣା",

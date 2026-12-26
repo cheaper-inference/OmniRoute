@@ -3504,7 +3504,7 @@
     "ompRolesWillUpdate": "{count}角色将更新",
     "ompNoModels": "没有可用的OmniRoute模型可供选择。首先连接提供者。",
     "ompNotInstalled": "噢，我的 Pi 配置在{path}上找不到。",
-    "ompSaveDescription": "将全路由提供者写入~/。omp/agent/models.yml和~/ 中仅 OmniRoute 拥有的modelRoles值。omp/agent/config.yml （保留带时间戳的备份；不可解析的文件永远不会被覆盖）。指向其他提供者的角色保持不变。项目自己的.omp/config.yml仍然会覆盖该项目内的这些。",
+    "ompSaveDescription": "将 omniroute 提供者写入 ~/.omp/agent/models.yml，并在 ~/.omp/agent/config.yml 中仅写入 OmniRoute 拥有的 modelRoles 值（保留带时间戳的备份；无法解析的文件永远不会被覆盖）。指向其他提供者的角色保持不变。项目自己的 .omp/config.yml 在该项目内仍然会覆盖这些值。",
     "title": "CLI 工具",
     "classifierCompatTitle": "自动权限分类器兼容性",
     "classifierCompatDescription": "使用合成的允许响应短路 Claude Code 的 <code>--permission-mode auto</code> 安全分类器，避免回退路由故障关闭。默认关闭。",
@@ -3772,7 +3772,7 @@
       "agent-deck": "Agent Deck 多智能体编排器",
       "5dive": "5dive — 自托管的编码智能体集群；一个认证配置即可将全部指向 OmniRoute",
       "whycodes": "WhyCodes 自主 CLI 智能体,使用兼容 OpenAI 的 Base URL",
-      "mistral-vibe": "Mistral Vibe CLI和 vibe-acp 编码代理—通过~/ 定制提供程序。vibe/config.toml",
+      "mistral-vibe": "Mistral Vibe CLI 和 vibe-acp 编码智能体 — 通过 ~/.vibe/config.toml 使用自定义提供者",
       "zed": "Zed 代码编辑器 — 通过 OpenAI 兼容提供者使用内置智能体"
     },
     "guides": {
@@ -3871,7 +3871,7 @@
           },
           "3": {
             "title": "配置OmniRoute",
-            "desc": "运行：omniroute setup-omp —将omniroute 提供程序写入~/。omp/agent/models.yml和模型角色转换为~/。omp/agent/config.yml."
+            "desc": "运行：omniroute setup-omp — 将 omniroute 提供者写入 ~/.omp/agent/models.yml，并将模型角色写入 ~/.omp/agent/config.yml。"
           },
           "4": {
             "title": "选择型号"
@@ -3885,8 +3885,8 @@
           }
         },
         "notes": {
-          "0": "Oh My Pi 从~/ 读取自定义 OpenAI 兼容提供程序。omp/agent/models.yml. OmniRoute将自己添加为具有自动发现功能的提供者—模型自动出现在 omp 的 /model 菜单中。",
-          "1": "配置路径： ~/.omp/agent/models.yml （提供者）和~/。omp/agent/config.yml （模型角色）。",
+          "0": "Oh My Pi 从 ~/.omp/agent/models.yml 读取自定义 OpenAI 兼容提供者。OmniRoute 将自己添加为支持自动发现的提供者 — 模型会自动出现在 omp 的 /model 菜单中。",
+          "1": "配置路径：~/.omp/agent/models.yml（提供者）和 ~/.omp/agent/config.yml（模型角色）。",
           "2": "omp 的 /model 选择器一对一地镜像OmniRoute的 /v1/models （包括组合和image/free-tier目录）。使用`omp models find PATTERN`缩小范围或使用`omniroute setup-omp --role ROLE=MODEL_ID`固定角色。"
         }
       },
@@ -3927,7 +3927,7 @@
           },
           "4": {
             "title": "写提供者",
-            "desc": "运行omniroute setup-crush。它将一个名为omniroute 的openai-compat 提供程序添加到~/。config/crush/crush.json并保留文件的其余部分。然后开始crush并选择一个OmniRoute模型。"
+            "desc": "运行 omniroute setup-crush。它会将一个名为 omniroute 的 openai-compat 提供者添加到 ~/.config/crush/crush.json，并保留文件的其余部分。然后启动 crush 并选择一个 OmniRoute 模型。"
           }
         },
         "notes": {
@@ -8020,7 +8020,7 @@
       "codex": "使用现有的 OAuth 流程连接 OpenAI Codex。",
       "qwen": "使用现有的 OAuth 流程连接 Qwen Code。",
       "github-models": "在 github.com/settings/tokens 创建具有 'models: read' 作用域的 GitHub PAT",
-      "mistral-vibe": "通过浏览器PKCE登录连接Mistral Vibe CLI ，导入你本地的~/。vibe/.env键，或粘贴 Vibe API键。",
+      "mistral-vibe": "通过浏览器 PKCE 登录连接 Mistral Vibe CLI，导入本地的 ~/.vibe/.env 密钥，或粘贴 Vibe API 密钥。",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} 接受供应商本机模型 ID。从 /models 导入或添加用于路由的自定义 ID。",
@@ -12741,7 +12741,7 @@
     "privacySection7Title": "7. 您的权利",
     "privacySection7TextStart": "由于所有数据都存储在本地，因此您拥有完全的控制权。您可以随时删除您的数据，方法是删除",
     "privacySection7TextEnd": "目录或使用仪表板中的数据库备份和恢复功能。",
-    "privacyRadarStarForget": "关闭 Radar 或运行<code>全向雷达星--forget</code>会从您的计算机中删除用户名、通行证和GitHub授权。要同时撤销对GitHub的授权，请在“应用程序”下的GitHub设置中将其删除。",
+    "privacyRadarStarForget": "关闭 Radar 或运行<code>omniroute radar star --forget</code>会从您的计算机中删除用户名、通行证和GitHub授权。要同时撤销对GitHub的授权，请在“应用程序”下的GitHub设置中将其删除。",
     "termsSection1Title": "1. 概述",
     "termsSection1Text": "OmniRoute 是一款本地优先的 AI API 代理路由器，完全运行在你的设备上。它通过负载均衡、故障回退和用量跟踪，将请求路由到多个 AI 提供者。",
     "termsSection2Title": "2. 用户的责任",
@@ -14510,7 +14510,7 @@
     "onboardingTabClaudeCode": "克劳德·科德",
     "onboardingTabShell": "壳",
     "onboardingTabDesktop": "克劳德桌面",
-    "onboardingSettingsHelp": "将此环境块添加到~/。claude/settings.json，然后重新启动克劳德代码。",
+    "onboardingSettingsHelp": "将此 env 块添加到 ~/.claude/settings.json，然后重新启动 Claude Code。",
     "onboardingSettingsBlockLabel": "克劳德·代码设定",
     "onboardingShellHelp": "对于 bash 或 zsh。在启动 Claude Code 之前运行这些行，或者将它们保存在文件中并使用源代码加载它。",
     "onboardingProfilePublic": "公共广播",

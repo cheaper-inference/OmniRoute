@@ -33,7 +33,7 @@ Fő képességek:
 - Válaszok tisztítása a szigorú OpenAI SDK-kompatibilitás érdekében
 - Szerepnormalizálás (developer→system, system→user) a szolgáltatók közötti kompatibilitás érdekében
 - Strukturált kimenet konvertálása (json_schema → Gemini responseSchema)
-- Helyi perzisztencia szolgáltatókhoz, kulcsokhoz, aliasokhoz, kombinációkhoz, beállításokhoz és árazáshoz (122 DB-modul)
+- Helyi perzisztencia szolgáltatókhoz, kulcsokhoz, aliasokhoz, kombinációkhoz, beállításokhoz és árazáshoz (213 DB-modul)
 - Használat- és költségkövetés, valamint kérések naplózása
 - Opcionális felhőszinkronizálás több eszköz és állapot szinkronizálásához
 - IP-engedélyezési és -tiltási lista az API-hozzáférés szabályozásához

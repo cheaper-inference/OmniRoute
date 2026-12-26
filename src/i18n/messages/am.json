@@ -3504,7 +3504,7 @@
     "ompRolesWillUpdate": "{count} ሚና(ዎች) ይዘምናል።",
     "ompNoModels": "ምንም የሚመረጡት ምንም ንቁ OmniRoute ሞዴሎች የሉም። መጀመሪያ አቅራቢን ያገናኙ።",
     "ompNotInstalled": "Oh My Pi ውቅር {path} ላይ አልተገኘም።",
-    "ompSaveDescription": "ሁሉን አቀፍ አቅራቢውን ለ ~/ ይጽፋል።omp/agent/models.yml እና OmniRoute-ባለቤትነት ያለው modelRoles ብቻ በ ~/ ውስጥ።omp/agent/config.yml (በጊዜ ማህተም የተደረገባቸው መጠባበቂያዎች ይቀመጣሉ፤ ሊተነተን የማይችል ፋይል በጭራሽ አይጻፍም)። በሌሎች አቅራቢዎች ላይ የሚጠቁሙ ሚናዎች ሳይነኩ ይቀራሉ። የፕሮጀክት የራሱ .omp/config.yml አሁንም በዚያ ፕሮጀክት ውስጥ ያሉትን ይሽራል።",
+    "ompSaveDescription": "omniroute አቅራቢውን ወደ ~/.omp/agent/models.yml ይጽፋል፣ በ ~/.omp/agent/config.yml ውስጥ ደግሞ የOmniRoute የሆኑትን modelRoles እሴቶች ብቻ ይጽፋል (በጊዜ ማህተም የተደረገባቸው መጠባበቂያዎች ይቀመጣሉ፤ ሊተነተን የማይችል ፋይል በጭራሽ አይተካም)። ወደ ሌሎች አቅራቢዎች የሚጠቁሙ ሚናዎች ሳይነኩ ይቀራሉ። የፕሮጀክቱ የራሱ .omp/config.yml አሁንም በዚያ ፕሮጀክት ውስጥ እነዚህን ይሽራል።",
     "title": "የCLI መሣሪያዎች",
     "classifierCompatTitle": "የራስ-ሰር ፈቃድ መድቢያ ተኳኋኝነት",
     "classifierCompatDescription": "ተለዋጭ መስመሮች ተዘግተው እንዳይከሽፉ፣ የClaude Code <code>--permission-mode auto</code> የደህንነት መድቢያን በሰው ሠራሽ የፍቀድ ምላሽ ይለፉት። በነባሪ ጠፍቷል።",
@@ -3772,7 +3772,7 @@
       "agent-deck": "Agent Deck የብዙ ወኪሎች አስተባባሪ",
       "5dive": "5dive — በራስ አገልጋይ ላይ የሚስተናገድ የኮድ ወኪሎች ስብስብ፤ አንድ የማንነት ማረጋገጫ መገለጫ ሁሉንም ወደ OmniRoute ያመራል",
       "whycodes": "WhyCodes ራስ-ገዝ ወኪል CLI ከOpenAI ጋር ተኳሃኝ base URL ያለው",
-      "mistral-vibe": "Mistral Vibe CLI & vibe-acp ኮድ ወኪል — ብጁ አቅራቢ በ ~/ በኩል።vibe/config.toml",
+      "mistral-vibe": "Mistral Vibe CLI & vibe-acp የኮድ ወኪል — ብጁ አቅራቢ በ ~/.vibe/config.toml በኩል",
       "zed": "Zed የኮድ አርታዒ — አብሮ የተሰራ ወኪል በOpenAI-ተኳሃኝ አቅራቢ በኩል"
     },
     "guides": {
@@ -3780,7 +3780,7 @@
         "steps": {
           "1": {
             "title": "Cline CLI 3.x፡ አቅራቢውን በራሱ ትእዛዝ ያዘጋጁ",
-            "desc": "Cline CLI 3.x አቅራቢውን በ data/settings/providers.json ያቆያል (በነባሪ በ ~/.ክሊን)። ሲጀመር providers.json ገና ለሌላቸው አቅራቢዎች ብቻ የድሮውን globalState.json እና secrets.json ያስመጣል፣ስለዚህ ከላይ ያሉት መቼቶች የሚጠቀመውን አቅራቢ ላይቀይሩት ይችላሉ። አቅራቢውን በ Cline በራሱ ፋይል ለማቀናበር ይህን ትዕዛዝ አንድ ጊዜ ያሂዱ። OMNIROUTE_API_KEY ወደ የእርስዎ OmniRoute API ቁልፍ ያቀናብሩ እና MODEL_ID ከ OmniRoute በሞዴል መታወቂያ ይተኩ።"
+            "desc": "Cline CLI 3.x አቅራቢውን በ data/settings/providers.json ውስጥ ያቆያል (በነባሪ በ ~/.cline ስር)። ሲጀምር providers.json ገና ለሌላቸው አቅራቢዎች ብቻ የድሮውን globalState.json እና secrets.json ያስመጣል፣ ስለዚህ ከላይ ያሉት መቼቶች የሚጠቀምበትን አቅራቢ ላይቀይሩት ይችላሉ። አቅራቢውን በ Cline በራሱ ፋይል ውስጥ ለማቀናበር ይህን ትዕዛዝ አንድ ጊዜ ያሂዱ። OMNIROUTE_API_KEY ን ወደ የእርስዎ OmniRoute API ቁልፍ ያቀናብሩ እና MODEL_ID ን ከ OmniRoute በተገኘ የሞዴል መታወቂያ ይተኩ።"
           }
         }
       },
@@ -3838,7 +3838,7 @@
         "steps": {
           "1": {
             "title": "OpenCodeን ይጫኑ",
-            "desc": "በ npm ጫን፡ npm ጫን -g @opencode/cli@latest"
+            "desc": "በ npm ጫን፡ npm install -g @opencode/cli@latest"
           },
           "2": {
             "title": "API ቁልፍ"
@@ -3871,7 +3871,7 @@
           },
           "3": {
             "title": "OmniRoute አዋቅር",
-            "desc": "አሂድ: omniroute setup-omp — ሁሉን አቀፍ አቅራቢውን ወደ ~/ ይጽፋል።omp/agent/models.yml እና ሞዴል ሚናዎች ወደ ~/.omp/agent/config.yml."
+            "desc": "አሂድ: omniroute setup-omp — omniroute አቅራቢውን ወደ ~/.omp/agent/models.yml፣ የሞዴል ሚናዎችን ደግሞ ወደ ~/.omp/agent/config.yml ይጽፋል።"
           },
           "4": {
             "title": "ሞዴል ይምረጡ"
@@ -3885,7 +3885,7 @@
           }
         },
         "notes": {
-          "0": "Oh My Pi ብጁ OpenAI-ተኳሃኝ አቅራቢዎችን ከ ~/ ያነባል።omp/agent/models.yml. OmniRoute እራሱን እንደ አቅራቢ ያክላል በራስ-ግኝት — ሞዴሎች በ omp's/model menu ውስጥ በራስ-ሰር ይታያሉ።",
+          "0": "Oh My Pi ብጁ OpenAI-ተኳሃኝ አቅራቢዎችን ከ ~/.omp/agent/models.yml ያነባል። OmniRoute በራስ-ግኝት እራሱን እንደ አቅራቢ ያክላል — ሞዴሎች በ omp /model ምናሌ ውስጥ በራስ-ሰር ይታያሉ።",
           "1": "መንገዶችን አዋቅር ~/.omp/agent/models.yml (አቅራቢዎች) እና ~/.omp/agent/config.yml (ሞዴል ሚናዎች)",
           "2": "omp's /model picker mirrors OmniRoute's /v1/ሞዴሎች አንድ ለአንድ (ኮምቦስ እና image/free-tier ካታሎጎች ተካትተዋል)። በ `omp models find PATTERN` ጠባብ ወይም ፒን ሚናዎች በ `omniroute setup-omp --role ROLE=MODEL_ID`."
         }
@@ -3915,7 +3915,7 @@
         "steps": {
           "1": {
             "title": "Crush ን ጫን",
-            "desc": "ጠመቃ መጫን charmbracelet/tap/crush, ወይም npm ጫን -g @charmland/crush"
+            "desc": "brew install charmbracelet/tap/crush, ወይም npm install -g @charmland/crush"
           },
           "2": {
             "title": "API ቁልፍ",
@@ -3927,7 +3927,7 @@
           },
           "4": {
             "title": "አቅራቢውን ይፃፉ",
-            "desc": "ሁሉን አቀፍ ማዋቀር-መጨፍለቅ ያሂዱ። omniroute የሚባል የ openai-compat አቅራቢን ወደ ~/ ያክላል።config/crush/crush.json እና የቀረውን ፋይል ያቆያል. ከዚያ መፍጨት ይጀምሩ እና የ OmniRoute ሞዴል ይምረጡ።"
+            "desc": "omniroute setup-crush ያሂዱ። omniroute የሚባል የ openai-compat አቅራቢን ወደ ~/.config/crush/crush.json ያክላል እና የቀረውን ፋይል ያቆያል። ከዚያ crush ን ያስጀምሩ እና የ OmniRoute ሞዴል ይምረጡ።"
           }
         },
         "notes": {
@@ -8020,7 +8020,7 @@
       "codex": "OpenAI Codexን በነባሩ OAuth ፍሰት ያገናኙ።",
       "qwen": "Qwen Codeን በነባሩ OAuth ፍሰት ያገናኙ።",
       "github-models": "በgithub.com/settings/tokens ላይ 'models: read' ወሰን ያለው GitHub PAT ይፍጠሩ",
-      "mistral-vibe": "Mistral Vibe CLI በአሳሽ PKCE መግቢያ በኩል ያገናኙ፣ የአካባቢዎን ~/ ያስመጡ።vibe/.env ቁልፍ፣ ወይም Vibe API ቁልፍ ለጥፍ።",
+      "mistral-vibe": "Mistral Vibe CLI ን በአሳሽ PKCE መግቢያ በኩል ያገናኙ፣ የአካባቢዎን ~/.vibe/.env ቁልፍ ያስመጡ፣ ወይም የ Vibe API ቁልፍ ይለጥፉ።",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} የአቅራቢውን ቤተኛ የሞዴል መለያዎች ይቀበላል። ከ/models ያስመጡ ወይም ለማስተላለፍ ብጁ መለያዎችን ያክሉ።",
@@ -12741,7 +12741,7 @@
     "privacySection7Title": "7. መብቶችዎ",
     "privacySection7TextStart": "ሁሉም ውሂብ በአካባቢው ስለሚከማች ሙሉ ቁጥጥር አለዎት። ውሂብዎን በማንኛውም ጊዜ የ",
     "privacySection7TextEnd": "ማውጫውን በማስወገድ ወይም በዳሽቦርዱ ውስጥ ያሉትን የውሂብ ጎታ ምትኬ እና መልሶ ማግኛ ባህሪያት በመጠቀም መሰረዝ ይችላሉ።",
-    "privacyRadarStarForget": "ራዳርን ማጥፋት ወይም <code>ሁለንተናዊ ራዳር ኮከብ --forget</code> ማስኬድ የተጠቃሚ ስምን፣ ማለፊያውን እና የ GitHub ፍቃድን ከማሽንዎ ይሰርዛል። በ GitHub ላይ ያለውን ፍቃድ ለመሻር በመተግበሪያዎች ስር በ GitHub ቅንጅቶችዎ ውስጥ ያስወግዱት።",
+    "privacyRadarStarForget": "ራዳርን ማጥፋት ወይም <code>omniroute radar star --forget</code> ማስኬድ የተጠቃሚ ስምን፣ ማለፊያውን እና የ GitHub ፍቃድን ከማሽንዎ ይሰርዛል። በ GitHub ላይ ያለውን ፍቃድ ለመሻር በመተግበሪያዎች ስር በ GitHub ቅንጅቶችዎ ውስጥ ያስወግዱት።",
     "termsSection1Title": "1. አጠቃላይ እይታ",
     "termsSection1Text": "OmniRoute ሙሉ በሙሉ በእርስዎ ማሽን ላይ የሚሠራ፣ በአካባቢያዊ አሠራር ላይ ያተኮረ AI API ፕሮክሲ ራውተር ነው። ጥያቄዎችን የጭነት ማመጣጠን፣ በብልሽት ጊዜ ወደ ሌላ አቅራቢ መቀየር እና የአጠቃቀም ክትትልን በመጠቀም ወደ በርካታ AI አቅራቢዎች ያዘዋውራል።",
     "termsSection2Title": "2. የተጠቃሚ ኃላፊነቶች",
@@ -14077,7 +14077,7 @@
     "droid": "Droid",
     "codex": "Codex",
     "claude": "Claude",
-    "kilo": "ኪሎ"
+    "kilo": "Kilo"
   },
   "runtime": {
     "title": "የአሂድ ሁኔታ",
@@ -14510,7 +14510,7 @@
     "onboardingTabClaudeCode": "ክላውድ ኮድ",
     "onboardingTabShell": "ዛጎል",
     "onboardingTabDesktop": "ክላውድ ዴስክቶፕ",
-    "onboardingSettingsHelp": "ይህን env ብሎክ ወደ ~/ ያክሉ።claude/settings.json, ከዚያ ክላውድ ኮድን እንደገና ያስጀምሩ.",
+    "onboardingSettingsHelp": "ይህን env ብሎክ ወደ ~/.claude/settings.json ያክሉ፣ ከዚያ Claude Code ን እንደገና ያስጀምሩ።",
     "onboardingSettingsBlockLabel": "የክላውድ ኮድ ቅንብሮች",
     "onboardingShellHelp": "ለ bash ወይም zsh. ክላውድ ኮድን ከመጀመርዎ በፊት እነዚህን መስመሮች ያሂዱ ወይም በፋይል ውስጥ ያስቀምጧቸው እና በምንጭ ይጫኑት።",
     "onboardingProfilePublic": "የህዝብ አድራሻ",

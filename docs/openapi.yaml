@@ -1446,6 +1446,11 @@ paths:
                   type: integer
                   minimum: 0
                   default: 0
+                  description: >-
+                    Number of results to skip. `serpsearch-search` and `serpbase-search` have
+                    fixed pages of ten results, and each request reads one page. To read them
+                    without gaps, raise `offset` by `max_results` and keep `max_results` at 1, 2,
+                    5 (the default) or 10.
                 country:
                   type: string
                   maxLength: 2
@@ -4377,7 +4382,7 @@ paths:
                   type: string
       responses:
         "200":
-          description: Matches and a redacted preview
+          description: Matches, a redacted preview and `masksInStream`, which says whether a streamed reply would mask the sample too
         "400":
           description: Invalid body, oversized sample or unsafe pattern
 

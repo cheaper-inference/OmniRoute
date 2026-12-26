@@ -3504,7 +3504,7 @@
     "ompRolesWillUpdate": "{count} भूमिका(हरू) अद्यावधिक हुनेछ",
     "ompNoModels": "कुनै सक्रिय OmniRoute मोडेलहरू छनौट गर्न छैन। पहिले प्रदायक जडान गर्नुहोस्।",
     "ompNotInstalled": "Oh My Pi कन्फिगरेसन {path} मा फेला परेन।",
-    "ompSaveDescription": "~/ लाई omniroute प्रदायक लेख्छ।omp/agent/models.yml र ~/ मा OmniRoute-स्वामित्व भएको modelRoles मानहरू मात्र।omp/agent/config.yml (टाइमस्ट्याम्प गरिएको ब्याकअपहरू राखिन्छन्; एक अस्पष्ट फाइल कहिल्यै अधिलेखन हुँदैन)। अन्य प्रदायकहरूलाई देखाउने भूमिकाहरू अछुतो रहन्छन्। परियोजनाको आफ्नै .omp/config.yml अझै पनि त्यो परियोजना भित्र ओभरराइड गर्दछ।",
+    "ompSaveDescription": "omniroute प्रदायकलाई ~/.omp/agent/models.yml मा र ~/.omp/agent/config.yml मा OmniRoute-स्वामित्व भएका modelRoles मानहरू मात्र लेख्छ (टाइमस्ट्याम्प गरिएका ब्याकअपहरू राखिन्छन्; पार्स गर्न नसकिने फाइल कहिल्यै अधिलेखन हुँदैन)। अन्य प्रदायकहरूलाई देखाउने भूमिकाहरू अछुतो रहन्छन्। परियोजनाको आफ्नै .omp/config.yml ले त्यो परियोजना भित्र अझै पनि यिनलाई ओभरराइड गर्दछ।",
     "title": "CLI उपकरणहरू",
     "classifierCompatTitle": "स्वचालित अनुमति वर्गीकारकसँगको अनुकूलता",
     "classifierCompatDescription": "कृत्रिम अनुमति प्रतिक्रियामार्फत Claude Code को <code>--permission-mode auto</code> सुरक्षा वर्गीकारकलाई सर्ट-सर्किट गर्नुहोस्, ताकि फलब्याक रुटहरू असफल हुँदा अनुरोध अस्वीकार नगरून्। पूर्वनिर्धारित रूपमा बन्द छ।",
@@ -3772,7 +3772,7 @@
       "agent-deck": "Agent Deck बहु-एजेन्ट संयोजक",
       "5dive": "5dive — स्व-होस्ट गरिएको कोडिङ एजेन्टहरूको समूह; एउटै प्रमाणीकरण प्रोफाइलले ती सबैलाई OmniRoute तर्फ निर्देशित गर्छ",
       "whycodes": "OpenAI-अनुकूल base URL सहितको WhyCodes स्वायत्त CLI एजेन्ट",
-      "mistral-vibe": "Mistral Vibe CLI र vibe-acp कोडिङ एजेन्ट — कस्टम प्रदायक ~ मार्फत /।vibe/config.toml",
+      "mistral-vibe": "Mistral Vibe CLI र vibe-acp कोडिङ एजेन्ट — ~/.vibe/config.toml मार्फत कस्टम प्रदायक",
       "zed": "Zed कोड सम्पादक — OpenAI-अनुकूल प्रदायक मार्फत बिल्ट-इन एजेन्ट"
     },
     "guides": {
@@ -3838,7 +3838,7 @@
         "steps": {
           "1": {
             "title": "OpenCode स्थापना गर्नुहोस्",
-            "desc": "npm मार्फत स्थापना गर्नुहोस्: npm -g @opencode/cli@latest स्थापना गर्नुहोस्"
+            "desc": "npm मार्फत स्थापना गर्नुहोस्: npm install -g @opencode/cli@latest"
           },
           "2": {
             "title": "API कुञ्जी"
@@ -3871,7 +3871,7 @@
           },
           "3": {
             "title": "OmniRoute कन्फिगर गर्नुहोस्",
-            "desc": "चलाउनुहोस्: omniroute सेटअप-omp — ले omniroute प्रदायकलाई ~/ मा लेख्छ। ~/ माomp/agent/models.yml र मोडेल भूमिकाहरू।omp/agent/config.yml."
+            "desc": "चलाउनुहोस्: omniroute setup-omp — omniroute प्रदायकलाई ~/.omp/agent/models.yml मा र मोडेल भूमिकाहरूलाई ~/.omp/agent/config.yml मा लेख्छ।"
           },
           "4": {
             "title": "मोडेल चयन गर्नुहोस्"
@@ -3885,8 +3885,8 @@
           }
         },
         "notes": {
-          "0": "Oh My Pi ले ~/ बाट अनुकूलन OpenAI- संगत प्रदायकहरू पढ्छ।omp/agent/models.yml. OmniRoute ले स्वत:-डिस्कवरी — मोडेलहरू ओएमपीको /मोडल मेनुमा स्वतः देखा पर्ने प्रदायकको रूपमा थप्छ।",
-          "1": "कन्फिग मार्गहरू: ~/।omp/agent/models.yml (प्रदायकहरू) र ~/।omp/agent/config.yml (मोडेल भूमिकाहरू)।",
+          "0": "Oh My Pi ले ~/.omp/agent/models.yml बाट अनुकूलन OpenAI-संगत प्रदायकहरू पढ्छ। OmniRoute ले स्वत:-डिस्कवरीसहित आफूलाई प्रदायकको रूपमा थप्छ — मोडेलहरू omp को /model मेनुमा स्वतः देखा पर्छन्।",
+          "1": "कन्फिग मार्गहरू: ~/.omp/agent/models.yml (प्रदायकहरू) र ~/.omp/agent/config.yml (मोडेल भूमिकाहरू)।",
           "2": "omp's /model picker ले OmniRoute's /v1/models लाई एक-देखि-वन (कम्बो र image/free-tier क्याटलगहरू समावेश गर्दछ) मिरर गर्दछ। यसलाई `omp models find PATTERN` वा पिन रोलहरू `omniroute setup-omp --role ROLE=MODEL_ID` सँग संकुचित गर्नुहोस्।"
         }
       },
@@ -3927,7 +3927,7 @@
           },
           "4": {
             "title": "प्रदायक लेख्नुहोस्",
-            "desc": "omniroute सेटअप-क्रश चलाउनुहोस्। यसले ~/ मा omniroute नामको Openai-compat प्रदायक थप्छ।config/crush/crush.json र बाँकी फाइल राख्छ। त्यसपछि क्रश सुरु गर्नुहोस् र OmniRoute मोडेल छान्नुहोस्।"
+            "desc": "omniroute setup-crush चलाउनुहोस्। यसले ~/.config/crush/crush.json मा omniroute नामको openai-compat प्रदायक थप्छ र बाँकी फाइल जस्ताको तस्तै राख्छ। त्यसपछि crush सुरु गर्नुहोस् र OmniRoute मोडेल छान्नुहोस्।"
           }
         },
         "notes": {
@@ -8020,7 +8020,7 @@
       "codex": "विद्यमान OAuth प्रवाहमार्फत OpenAI Codex जडान गर्नुहोस्।",
       "qwen": "विद्यमान OAuth प्रवाहमार्फत Qwen Code जडान गर्नुहोस्।",
       "github-models": "github.com/settings/tokens मा 'models: read' स्कोपसहित GitHub PAT सिर्जना गर्नुहोस्",
-      "mistral-vibe": "ब्राउजर PKCE साइन-इन मार्फत Mistral Vibe CLI जडान गर्नुहोस्, तपाईंको स्थानीय ~/ आयात गर्नुहोस्।vibe/.env कुञ्जी, वा Vibe API कुञ्जी टाँस्नुहोस्।",
+      "mistral-vibe": "ब्राउजर PKCE साइन-इन मार्फत Mistral Vibe CLI जडान गर्नुहोस्, तपाईंको स्थानीय ~/.vibe/.env कुञ्जी आयात गर्नुहोस्, वा Vibe API कुञ्जी टाँस्नुहोस्।",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} ले प्रदायक-मूल मोडेल ID हरू स्वीकार गर्छ। /models बाट आयात गर्नुहोस् वा राउटिङका लागि अनुकूलन ID हरू थप्नुहोस्।",
@@ -12741,7 +12741,7 @@
     "privacySection7Title": "७. तपाईंका अधिकारहरू",
     "privacySection7TextStart": "सबै डेटा स्थानीय रूपमा भण्डारण हुने भएकाले, यसमाथि तपाईंको पूर्ण नियन्त्रण हुन्छ। तपाईंले कुनै पनि समयमा उक्त",
     "privacySection7TextEnd": "डाइरेक्टरी हटाएर वा ड्यासबोर्डमा रहेका डेटाबेस ब्याकअप तथा पुनर्स्थापना सुविधाहरू प्रयोग गरेर आफ्नो डेटा मेटाउन सक्नुहुन्छ।",
-    "privacyRadarStarForget": "रडार बन्द गर्दा, वा <code>omniroute रडार तारा --forget</code> चलाउँदा, तपाईंको मेसिनबाट प्रयोगकर्ता नाम, पास र GitHub प्राधिकरण मेटिन्छ। GitHub मा पनि प्राधिकरण रद्द गर्न, अनुप्रयोगहरू अन्तर्गत तपाईंको GitHub सेटिङहरूमा यसलाई हटाउनुहोस्।",
+    "privacyRadarStarForget": "रडार बन्द गर्दा, वा <code>omniroute radar star --forget</code> चलाउँदा, तपाईंको मेसिनबाट प्रयोगकर्ता नाम, पास र GitHub प्राधिकरण मेटिन्छ। GitHub मा पनि प्राधिकरण रद्द गर्न, अनुप्रयोगहरू अन्तर्गत तपाईंको GitHub सेटिङहरूमा यसलाई हटाउनुहोस्।",
     "termsSection1Title": "१. अवलोकन",
     "termsSection1Text": "OmniRoute तपाईंको मेसिनमा पूर्ण रूपमा सञ्चालन हुने स्थानीयतालाई प्राथमिकता दिने AI API प्रोक्सी राउटर हो। यसले लोड ब्यालेन्सिङ, फेलओभर र प्रयोग ट्र्याकिङसहित अनुरोधहरूलाई धेरै AI प्रदायकहरूतर्फ रुट गर्छ।",
     "termsSection2Title": "२. प्रयोगकर्ताका जिम्मेवारीहरू",
@@ -13246,7 +13246,7 @@
     "tabPasteRefreshToken": "टोकन रिफ्रेस गर्नुहोस्",
     "antigravityRefreshTokenDescription": "Antigravity को लागी तपाईको Google OAuth रिफ्रेस टोकन टाँस्नुहोस्। OmniRoute बचत गर्नु अघि यसलाई प्रमाणित र विनिमय गर्दछ।",
     "antigravityRefreshTokenPlaceholder": "1//...",
-    "mistralVibePasteDescription": "आफ्नो Mistral Vibe API कुञ्जी टाँस्नुहोस् (console.mistral.ai → कोड → Vibe CLI, वा MISTRAL_API_KEY /. ~ माvibe/.env)। OmniRoute बचत गर्नु अघि Mistral को whoami endpoint विरुद्ध प्रमाणित गर्दछ।",
+    "mistralVibePasteDescription": "आफ्नो Mistral Vibe API कुञ्जी टाँस्नुहोस् (console.mistral.ai → Code → Vibe CLI बाट, वा ~/.vibe/.env मा रहेको MISTRAL_API_KEY)। OmniRoute ले बचत गर्नु अघि यसलाई Mistral को whoami endpoint मार्फत प्रमाणित गर्दछ।",
     "mistralVibeTokenPlaceholder": "टाँस्नुहोस् MISTRAL_API_KEY..."
   },
   "cursorAuthModal": {
@@ -14510,7 +14510,7 @@
     "onboardingTabClaudeCode": "क्लाउड कोड",
     "onboardingTabShell": "खोल",
     "onboardingTabDesktop": "क्लाउड डेस्कटप",
-    "onboardingSettingsHelp": "यो env ब्लक ~ मा थप्नुहोस् /।claude/settings.json, त्यसपछि क्लाउड कोड पुन: सुरु गर्नुहोस्।",
+    "onboardingSettingsHelp": "यो env ब्लक ~/.claude/settings.json मा थप्नुहोस्, त्यसपछि Claude Code पुन: सुरु गर्नुहोस्।",
     "onboardingSettingsBlockLabel": "क्लाउड कोड सेटिङहरू",
     "onboardingShellHelp": "bash वा zsh को लागी। तपाईंले क्लाउड कोड सुरु गर्नु अघि यी लाइनहरू चलाउनुहोस्, वा फाइलमा बचत गर्नुहोस् र स्रोतसँग लोड गर्नुहोस्।",
     "onboardingProfilePublic": "सार्वजनिक ठेगाना",

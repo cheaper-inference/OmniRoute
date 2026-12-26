@@ -18,6 +18,8 @@
 
 ---
 
+<a id="install-methods"></a>
+
 ## 安装方法
 
 ### npm（推荐）

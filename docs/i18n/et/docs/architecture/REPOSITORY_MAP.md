@@ -265,11 +265,11 @@ Tipptasemel moodulid, mida tasub teada:
 | Tee                   | Eesmärk                                                                                                                          |
 | --------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | `db/core.ts`          | `getDbInstance()` singleton (WAL ajakirjandus)                                                                                   |
-| `db/migrations/`      | Nummerdatud idempotentsed `.sql` migratsioonid (kirjutamise ajal 236 faili; `check-migration-numbering.mjs` valvab nummerdamist) |
+| `db/migrations/`      | Nummerdatud idempotentsed `.sql` migratsioonid (kirjutamise ajal 281 faili; `check-migration-numbering.mjs` valvab nummerdamist) |
 | `db/migrationRunner/` | Rändejooksja                                                                                                                     |
 | `db/adapters/`        | SQLite draiveri adapterid (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                      |
 | `db/repositories/`    | SQLite hoidla rakendused (kombinatsioonid, mänguväljaku eelseaded, marsruutimise konfiguratsioon)                                |
-| `db/<domain>.ts`      | Umbes 175 domeenimoodulit (pakkujad, kombinatsioonid, apiKeys, sätted, kasutus jne) impordib — need alati otse                   |
+| `db/<domain>.ts`      | Umbes 213 domeenimoodulit (pakkujad, kombinatsioonid, apiKeys, sätted, kasutus jne) impordib — need alati otse                   |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 

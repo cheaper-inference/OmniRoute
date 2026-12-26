@@ -33,7 +33,7 @@ Capabilități principale:
 - Igienizarea răspunsurilor pentru compatibilitate strictă cu SDK-ul OpenAI
 - Normalizarea rolurilor (developer→system, system→user) pentru compatibilitate între furnizori
 - Conversia ieșirilor structurate (json_schema → Gemini responseSchema)
-- Persistență locală pentru furnizori, chei, aliasuri, combinații, setări și prețuri (122 de module DB)
+- Persistență locală pentru furnizori, chei, aliasuri, combinații, setări și prețuri (213 de module DB)
 - Urmărirea utilizării/costurilor și jurnalizarea cererilor
 - Sincronizare opțională în cloud pentru sincronizarea între dispozitive/stări
 - Listă de permitere/blocare IP pentru controlul accesului la API

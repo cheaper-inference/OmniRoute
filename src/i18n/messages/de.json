@@ -3737,14 +3737,14 @@
       "claude": "Anthropic Claude Code CLI",
       "codex": "OpenAI Codex-CLI",
       "grok-build": "xAI Grok Build TUI-Coding-Agent mit Unterstützung für benutzerdefinierte Anbieter",
-      "droid": "Fabrik-Droiden-KI-Assistent",
-      "openclaw": "Öffnen Sie den Klauen-KI-Assistenten",
+      "droid": "KI-Assistent Factory Droid",
+      "openclaw": "KI-Assistent Open Claw",
       "openclaude": "OpenClaude Coding-Agent-CLI mit Unterstützung für OpenAI-kompatible Anbieter",
       "cline": "Cline KI-Programmierassistent-CLI",
       "kilo": "Kilo Code KI-Assistent-CLI",
       "qwen": "Qwen Code CLI",
       "cursor": "Cursor-KI-Code-Editor",
-      "continue": "Weiter AI Assistant",
+      "continue": "KI-Assistent Continue",
       "opencode": "OpenCode KI-Programmieragent (Terminal)",
       "kiro": "Amazon Kiro — KI-gestützte IDE",
       "windsurf": "KI-Code-Editor Windsurf",
@@ -3927,7 +3927,7 @@
           },
           "4": {
             "title": "Schreiben Sie den Anbieter",
-            "desc": "Führen Sie omniroute setup-crush aus. Es fügt ~/ einen OpenAI-kompatiblen Anbieter namens omniroute hinzu.config/crush/crush.json und behält den Rest der Datei. Dann starten Sie Crush und wählen Sie ein OmniRoute Modell aus."
+            "desc": "Führen Sie omniroute setup-crush aus. Es fügt ~/.config/crush/crush.json einen OpenAI-kompatiblen Anbieter namens omniroute hinzu und behält den Rest der Datei bei. Starten Sie dann crush und wählen Sie ein OmniRoute Modell aus."
           }
         },
         "notes": {
@@ -12741,7 +12741,7 @@
     "privacySection7Title": "7. Ihre Rechte",
     "privacySection7TextStart": "Da alle Daten lokal gespeichert werden, haben Sie die volle Kontrolle. Sie können Ihre Daten jederzeit löschen, indem Sie das entfernen",
     "privacySection7TextEnd": "Verzeichnis oder mithilfe der Datenbanksicherungs- und -wiederherstellungsfunktionen im Dashboard.",
-    "privacyRadarStarForget": "Wenn Sie Radar ausschalten oder <code>Omniroute-Radar Star --forget</code> ausführen, werden der Benutzername, der Pass und die GitHub -Autorisierung von Ihrem Computer gelöscht. Um die Autorisierung auch auf GitHub zu widerrufen, entfernen Sie sie in Ihren GitHub Einstellungen unter Anwendungen.",
+    "privacyRadarStarForget": "Wenn Sie Radar ausschalten oder <code>omniroute radar star --forget</code> ausführen, werden der Benutzername, der Pass und die GitHub -Autorisierung von Ihrem Computer gelöscht. Um die Autorisierung auch auf GitHub zu widerrufen, entfernen Sie sie in Ihren GitHub Einstellungen unter Anwendungen.",
     "termsSection1Title": "1. Übersicht",
     "termsSection1Text": "OmniRoute ist ein Local-First-AI-API-Proxy-Router, der vollständig auf Ihrem Computer ausgeführt wird. Es leitet Anfragen mit Lastausgleich, Failover und Nutzungsverfolgung an mehrere KI-Anbieter weiter.",
     "termsSection2Title": "2. Verantwortlichkeiten des Benutzers",
@@ -14510,7 +14510,7 @@
     "onboardingTabClaudeCode": "Claude Code",
     "onboardingTabShell": "Hülse",
     "onboardingTabDesktop": "Claude Desktop",
-    "onboardingSettingsHelp": "Fügen Sie diesen Env-Block zu ~/ hinzu.claude/settings.json und starten Sie dann Claude Code neu.",
+    "onboardingSettingsHelp": "Fügen Sie diesen Env-Block zu ~/.claude/settings.json hinzu und starten Sie dann Claude Code neu.",
     "onboardingSettingsBlockLabel": "Claude Code-Einstellungen",
     "onboardingShellHelp": "Für Bash oder Zsh. Führen Sie diese Zeilen aus, bevor Sie Claude Code starten, oder speichern Sie sie in einer Datei und laden Sie sie mit der Quelle.",
     "onboardingProfilePublic": "Öffentliche Ansprache",

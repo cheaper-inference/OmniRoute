@@ -753,6 +753,8 @@ Untuk memutuskan sambungan pelanggan daripada OmniRoute, ikuti [Kembalikan konfi
 
 Penghalaan melangkau sasaran yang disahkan dan masih boleh memilih sambungan lain atau sasaran kombo. Jika tiada sasaran kekal layak kerana ketidakhadiran yang disahkan, sembang langsung mengembalikan `404 model_not_found`. Tamat tempoh tidak pernah membekalkan `Retry-After` yang menghadap pelanggan. Keterlihatan katalog dan cooldown biasa diuruskan secara berasingan.
 
+<a id="runtime-state--agent-quick-reference"></a>
+
 ## Rujukan pantas ejen — negeri masa jalan
 
 > Mengalihkan kata kerja daripada `AGENTS.md` → "Keadaan Masa Jalan Ketahanan" (PR #12743) supaya panduan ejen kekal di bawah belanjawan konteks 40k. Ia adalah pandangan padat, menghadap ejen bagi bahagian di atas; bahagian bernombor kekal sebagai rujukan penuh.

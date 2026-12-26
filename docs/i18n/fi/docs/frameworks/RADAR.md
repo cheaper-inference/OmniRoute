@@ -92,6 +92,8 @@ varmistaa tämän.
 - `getRadarCatalog()` (`src/lib/radar/index.ts`) palauttaa muuttamattoman perustason — saman merkintämäärän, samat arvot ja jokaisen merkinnän tunnisteena `origin: "baseline"` — eikä koskaan lue syötevälimuistia.
 - Kukin synkronointimoduuli palauttaa arvon `{ status: "disabled" }` ennen yhteydenottoa syötepalveluun.
 
+<a id="data-sync-is-a-separate-opt-in--the-privacy-promise"></a>
+
 ## Tietojen synkronointi on ERILLINEN, erikseen hyväksyttävä toiminto — tietosuojalupaus
 
 Synkronoinnin käyttöönotto tallennetaan kohteeseen `radar_settings.opt_in` (`src/lib/db/radar.ts`,

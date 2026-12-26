@@ -498,6 +498,23 @@ instance is running, `getBifrostRoutingConfig()` (in `routingBackend.ts`) automa
 uses `http://127.0.0.1:{port}` as the relay base URL. Explicit `BIFROST_BASE_URL` env
 always takes precedence.
 
+**Requests that stay on the native pipeline:** Bifrost picks its own provider account. The
+requests that need the account or the records of OmniRoute are served by OmniRoute itself.
+On `/v1/chat/completions` and `/v1/messages` they carry the header
+`X-Routing-Fallback: bifrost-ineligible`, also when `OMNIROUTE_RELAY_BACKEND=bifrost`:
+
+- a redaction switch is on (request PII, response PII or credentials);
+- a global pre-request hook or a plugin is active;
+- the key has logging off, or the request carries `x-omniroute-no-log`;
+- the model is a combo or an `auto` route, or the key or the request fixes another model;
+- the API key has allowed or preferred accounts, an outbound proxy, quota pools, a limit on
+  simultaneous sessions, a budget (its own, of its group or of its team), a token limit, or
+  a per-minute or monthly key quota.
+
+Such a request needs a provider account in OmniRoute; an account that exists only in the
+Bifrost configuration does not serve it. Models, endpoints, schedule and the request limits
+of a key are checked before the sidecar is called.
+
 ---
 
 ### 4.5 Dario endpoints (12 routes)

@@ -3838,7 +3838,7 @@
         "steps": {
           "1": {
             "title": "Instaliraj OpenCode",
-            "desc": "Instaliraj putem npm-a: npm install -g @opencode/cli@najnovija"
+            "desc": "Instaliraj putem npm-a: npm install -g @opencode/cli@latest"
           },
           "2": {
             "title": "API ključ"
@@ -10686,7 +10686,7 @@
     "discoverSamples": "Skenirano {count} uzorak(a)",
     "discoverHits": "{hits}× kroz uzorke",
     "learnHeading": "Nauči filter za komandu",
-    "learnCommandPlaceholder": "npr. Npm install",
+    "learnCommandPlaceholder": "npr. npm install",
     "learnButton": "Predloži filter",
     "learnEmpty": "Još nema prijedloga. Upišite komandu koju ste pokrenuli i skenirajte.",
     "learnSamplesUsed": "Naučeno iz {count} podudarajućih uzorka",

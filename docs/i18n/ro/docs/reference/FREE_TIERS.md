@@ -42,6 +42,8 @@ Aceste cifre descriu conturi separate ale terților și condițiile de eligibili
 
 Cel mai mare** documentat** contribuiți la cifra reală astăzi: `groq` 24M (4 limite per model), `cloudflare-ai` 23M, `xkiro` 15M, `plugsky` 7,5M. `api-airforce` nu mai contează: modelele sale gratuite listate au fost retrase din catalog. Nici `longcat` nu mai contează: oferta sa LongCat-2.0 este marcată întreruptă.
 
+<a id="correction-november-2026"></a>
+
 ## Corecție, noiembrie 2026
 
 Până la această lansare, această pagină și README spuneau 1,62 miliarde de jetoane gratuite pe lună. A fost greșit. Patru pool-uri au avut 93% din el și toate patru s-au schimbat la furnizor, în timp ce catalogul nostru a rămas același. Cifra reală astăzi este ~ 135 milioane de jetoane gratuite pe lună. Tabelul pune ceea ce s-a schimbat la fiecare furnizor alături de ceea ce am greșit.
@@ -80,6 +82,8 @@ Ce înseamnă fiecare număr public:
 - **Marcat cu o ofertă gratuită** (140 + astăzi): fiecare furnizor a cărui intrare în registru conține `hasFree`, inclusiv furnizorii de căutare, voce și media, teste și credite de înscriere.
 
 Fiecare numărare este catalogată, nu testată pe apel: spune ce listează catalogul, nu că fiecare rută răspunde chiar acum.
+
+<a id="how-we-count"></a>
 
 ## Cum numărăm
 
