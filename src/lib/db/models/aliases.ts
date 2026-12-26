@@ -6,6 +6,8 @@ import { backupDbFile } from "../backup";
 import { getKeyValue } from "./shared";
 import { finishModelCatalogWriteWithBackup } from "./modelCatalogWriteSignals";
 import { modelCatalogRepositories } from "../repositories/modelCatalogRepositories";
+import { PROVIDER_ID_TO_ALIAS } from "@/shared/constants/models";
+import { ALIAS_TO_PROVIDER_ID } from "@omniroute/open-sse/services/providerAlias.ts";
 
 // Global aliases and the managed-name marker persist behind ModelAliasRepository. This
 // facade keeps the original async shape and suspension points over the SQLite-only legacy
@@ -149,12 +151,57 @@ export function removeProviderAlias(providerId: string, alias: string): void {
   backupDbFile("pre-write");
 }
 
-export async function deleteModelAliasesForProvider(providerId: string): Promise<string[]> {
-  const prefix = `${providerId}/`;
+/**
+ * Built-in provider segments accepted by the router: canonical provider ids,
+ * their public aliases, manual `ALIAS_TO_PROVIDER_ID` overrides (such as
+ * `xiaomi` and `azure`), and the built-in `auto` route prefix.
+ */
+export function collectBuiltInProviderSegments(): Set<string> {
+  const segments = new Set<string>(["auto"]);
+  for (const [id, alias] of Object.entries(PROVIDER_ID_TO_ALIAS)) {
+    segments.add(id.toLowerCase());
+    if (alias) segments.add(alias.toLowerCase());
+  }
+  for (const alias of Object.keys(ALIAS_TO_PROVIDER_ID)) {
+    segments.add(alias.toLowerCase());
+  }
+  return segments;
+}
+
+export async function deleteModelAliasesForProvider(
+  providerId: string,
+  extraPrefixes: string[] = []
+): Promise<string[]> {
+  // #24129: an alias can be stored under the node's id OR its operator-defined
+  // prefix (e.g. `oc/...`), so the cascade must sweep both forms — but leave a
+  // prefix alone if another live node or a built-in provider still uses it.
+  const protectedSegments = collectBuiltInProviderSegments();
+  try {
+    const db = getDbInstance();
+    const rows = db
+      .prepare("SELECT id, prefix FROM provider_nodes WHERE id != ?")
+      .all(providerId) as Array<{ id?: unknown; prefix?: unknown }>;
+    for (const row of rows) {
+      if (typeof row.id === "string" && row.id) protectedSegments.add(row.id.toLowerCase());
+      if (typeof row.prefix === "string" && row.prefix.trim()) {
+        protectedSegments.add(row.prefix.trim().toLowerCase());
+      }
+    }
+  } catch {
+    // Best-effort: if provider_nodes cannot be read, do not sweep shared extra prefixes.
+    for (const extra of extraPrefixes) {
+      const trimmed = extra.trim();
+      if (trimmed) protectedSegments.add(trimmed.toLowerCase());
+    }
+  }
+  const safeExtraPrefixes = extraPrefixes
+    .map((p) => p.trim())
+    .filter((p) => p && !protectedSegments.has(p.toLowerCase()));
+  const prefixes = [`${providerId}/`, ...safeExtraPrefixes.map((p) => `${p}/`)];
   const aliases = await getModelAliases();
   const removed: string[] = [];
   for (const [alias, value] of Object.entries(aliases)) {
-    if (typeof value !== "string" || !value.startsWith(prefix)) continue;
+    if (typeof value !== "string" || !prefixes.some((prefix) => value.startsWith(prefix))) continue;
     await deleteModelAlias(alias);
     removed.push(alias);
   }
