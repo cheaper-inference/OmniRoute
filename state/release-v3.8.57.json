@@ -3,13 +3,41 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b50",
+    "batchId": "b51",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b50-322125ae543b",
-    "candidateSha": "322125ae543b829bdb147395679d3c7b24c897c0",
-    "baseSha": "9954be33a7af7ca0b139fca4044253a8ab86e3a3",
-    "treeSha": "1d369c370c5dd94ae0c37f5df027994a2a04f63b",
+    "candidateRef": "omni-queue/release-v3.8.57/b51-52a78ef01866",
+    "candidateSha": "52a78ef01866ef10d1f48746e20d7e61c3f26dbe",
+    "baseSha": "322125ae543b829bdb147395679d3c7b24c897c0",
+    "treeSha": "3fc64d2452c1eb74ed683326c3a41451db2baba5",
     "prs": [
+      {
+        "n": 24174,
+        "head": "cbe4e7f1ef868f5bbbc644945ab4d5eb9bc2f2f1",
+        "title": "fix(bifrost): use the normal request path for keys with limits",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-26T11:31:14Z"
+      },
+      {
+        "n": 24186,
+        "head": "48fb0305a7ba3d3fe1a35c908e78cc061c420b55",
+        "title": "fix(docker): ship the password reset command in the published image",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-26T11:35:06Z"
+      },
+      {
+        "n": 24189,
+        "head": "4fbd1f107bf48a0fac10c3ab94e6f597fcef2561",
+        "title": "fix(logging): redact the acl-token header in call-log artifacts like authorization",
+        "author": "jjxyxsjr",
+        "labeledAt": "2026-12-26T11:35:17Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-26T11:36:34.424Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "9954be33a7af7ca0b139fca4044253a8ab86e3a3",
+    "chainPrs": [
       {
         "n": 24131,
         "head": "c4e6903b496987c3cad472959ee1ec5056e9e979",
@@ -17,14 +45,16 @@
         "author": "diegosouzapw",
         "labeledAt": "2026-12-26T11:29:50Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-26T11:30:47.788Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "322125ae543b829bdb147395679d3c7b24c897c0",
+      "ref": "omni-queue/release-v3.8.57/b50-322125ae543b",
+      "status": "green",
+      "startedAt": "2026-12-26T11:30:47.788Z",
+      "signatures": []
+    },
     {
       "baseSha": "9954be33a7af7ca0b139fca4044253a8ab86e3a3",
       "ref": "omni-queue/release-v3.8.57/b49-9954be33a7af",
@@ -87,44 +117,21 @@
       "status": "green",
       "startedAt": "2026-12-26T03:28:29.615Z",
       "signatures": []
-    },
-    {
-      "baseSha": "c63504615c612bb868085da8739d1bac99bc1af0",
-      "ref": "omni-queue/release-v3.8.57/b40-c63504615c61",
-      "status": "green",
-      "startedAt": "2026-12-26T03:02:36.172Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 51,
-    "ciRuns": 51,
-    "landedPrs": 170,
-    "landedBatches": 43,
+    "batchSeq": 52,
+    "ciRuns": 52,
+    "landedPrs": 171,
+    "landedBatches": 44,
     "redBatches": 5,
     "bisections": 1,
     "culprits": 1
   },
   "history": [
-    {
-      "at": "2026-12-24T12:29:52.108Z",
-      "type": "batch-started",
-      "batchId": "b1",
-      "prs": [
-        23994
-      ],
-      "sha": "a99a59b189402b0e39f1ebb3b682764ff4c773e0",
-      "detail": "1 PR(s) on 75cc6eb1b9a5; window 6",
-      "labeledAt": {
-        "23994": "2026-12-24T12:28:31Z"
-      },
-      "kind": "root",
-      "window": 6,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51585065428"
-    },
     {
       "at": "2026-12-24T12:56:12.524Z",
       "type": "checks-green",
@@ -3311,20 +3318,109 @@
       ],
       "sha": "322125ae543b829bdb147395679d3c7b24c897c0",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51944353542"
+    },
+    {
+      "at": "2026-12-26T11:58:47.023Z",
+      "type": "land-blessed",
+      "batchId": "b50",
+      "prs": [
+        24131
+      ],
+      "sha": "322125ae543b829bdb147395679d3c7b24c897c0",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51944353542"
+    },
+    {
+      "at": "2026-12-26T11:58:49.001Z",
+      "type": "landed",
+      "batchId": "b50",
+      "prs": [
+        24131
+      ],
+      "sha": "322125ae543b829bdb147395679d3c7b24c897c0",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51944353542"
+    },
+    {
+      "at": "2026-12-26T11:59:40.027Z",
+      "type": "batch-started",
+      "batchId": "b52",
+      "prs": [
+        24185,
+        19980,
+        24162,
+        24195,
+        24182
+      ],
+      "sha": "6d9bd9f45a399ed3ef13a70079ee052a1dbb2e8a",
+      "detail": "5 PR(s) on 52a78ef01866; window 12; stacked on b51, compared with 9954be33a7af",
+      "labeledAt": {
+        "19980": "2026-12-26T11:38:58Z",
+        "24162": "2026-12-26T11:39:12Z",
+        "24182": "2026-12-26T11:53:08Z",
+        "24185": "2026-12-26T11:37:38Z",
+        "24195": "2026-12-26T11:44:09Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51944353542"
     }
   ],
-  "updatedAt": "2026-12-26T11:58:44.970Z",
+  "updatedAt": "2026-12-26T11:59:41.446Z",
   "batchWindow": 12,
-  "lastFullReadAt": "2026-12-26T11:35:54.368Z",
+  "lastFullReadAt": "2026-12-26T11:58:55.419Z",
   "stack": [
     {
-      "batchId": "b51",
-      "candidateRef": "omni-queue/release-v3.8.57/b51-52a78ef01866",
-      "candidateSha": "52a78ef01866ef10d1f48746e20d7e61c3f26dbe",
-      "baseSha": "322125ae543b829bdb147395679d3c7b24c897c0",
+      "batchId": "b52",
+      "candidateRef": "omni-queue/release-v3.8.57/b52-6d9bd9f45a39",
+      "candidateSha": "6d9bd9f45a399ed3ef13a70079ee052a1dbb2e8a",
+      "baseSha": "52a78ef01866ef10d1f48746e20d7e61c3f26dbe",
       "compareSha": "9954be33a7af7ca0b139fca4044253a8ab86e3a3",
-      "treeSha": "3fc64d2452c1eb74ed683326c3a41451db2baba5",
+      "treeSha": "191f1318bac74cb852185feddc5d92136a7f39f6",
       "prs": [
+        {
+          "n": 24185,
+          "head": "22619c9713fa4d95c3eed4e74fd1632e3ffd61a4",
+          "title": "feat(pii): fit the stream window to the operator's patterns",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-26T11:37:38Z"
+        },
+        {
+          "n": 19980,
+          "head": "f1d21313c36be69547679ddc345dc4cfe5120128",
+          "title": "fix(sse): fail over on Claude \"out of extra usage\" 400 when a usage reading confirms it",
+          "author": "krzemienski",
+          "labeledAt": "2026-12-26T11:38:58Z"
+        },
+        {
+          "n": 24162,
+          "head": "aff7d353dcba6f9f2f607bc4c38ec377a153c83d",
+          "title": "fix(resilience): classify the key-scope-emptied 403 as request-scoped",
+          "author": "jjxyxsjr",
+          "labeledAt": "2026-12-26T11:39:12Z"
+        },
+        {
+          "n": 24195,
+          "head": "47a9c54c83a0376df9144f33b45907bcd631e1a9",
+          "title": "chore(check): translate the license and vulnerability gates into English",
+          "author": "drdixit",
+          "labeledAt": "2026-12-26T11:44:09Z"
+        },
+        {
+          "n": 24182,
+          "head": "d56a130960635d18a2e435fdcb714712a1dedc3e",
+          "title": "fix(models): move defaults off the OpenAI models that retire in January",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-26T11:53:08Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 24131,
+          "head": "c4e6903b496987c3cad472959ee1ec5056e9e979",
+          "title": "test: keep fake upstream events in order and measure only the requested wait",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-26T11:29:50Z"
+        },
         {
           "n": 24174,
           "head": "cbe4e7f1ef868f5bbbc644945ab4d5eb9bc2f2f1",
@@ -3347,21 +3443,8 @@
           "labeledAt": "2026-12-26T11:35:17Z"
         }
       ],
-      "chainPrs": [
-        {
-          "n": 24131,
-          "head": "c4e6903b496987c3cad472959ee1ec5056e9e979",
-          "title": "test: keep fake upstream events in order and measure only the requested wait",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-26T11:29:50Z"
-        }
-      ],
-      "startedAt": "2026-12-26T11:36:34.424Z",
+      "startedAt": "2026-12-26T11:59:35.732Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-26T11:58:44.970Z"
-  }
+  ]
 }
