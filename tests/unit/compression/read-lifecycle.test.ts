@@ -66,6 +66,32 @@ describe("read-lifecycle — pure analysis", () => {
     assert.equal(readPathByCallId.get("c2"), "/b.ts");
   });
 
+  it("orders mixed-format calls without gaps from invalid entries", () => {
+    const { invocations, readPathByCallId } = extractInvocations([
+      {
+        role: "assistant",
+        content: [null, ...anthropicWrite("edit", "/a.ts").content],
+        tool_calls: [
+          { id: "bad", function: { name: "read_file", arguments: "{" } },
+          ...openaiRead("read", "/a.ts").tool_calls,
+        ],
+      },
+      anthropicRead("next", "/b.ts"),
+    ]);
+    assert.deepEqual(invocations, [
+      { callId: "edit", kind: "write", path: "/a.ts", order: 0 },
+      { callId: "read", kind: "read", path: "/a.ts", order: 1 },
+      { callId: "next", kind: "read", path: "/b.ts", order: 2 },
+    ]);
+    assert.deepEqual(
+      [...readPathByCallId],
+      [
+        ["read", "/a.ts"],
+        ["next", "/b.ts"],
+      ]
+    );
+  });
+
   it("marks a read superseded by a later read of the same path", () => {
     const { invocations } = extractInvocations([
       anthropicRead("c1", "/a.ts"),
