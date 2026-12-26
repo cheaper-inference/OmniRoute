@@ -1,0 +1,1 @@
+- **fix(i18n):** the Google translation engine keeps a path under the home directory, such as `~/.vibe/config.toml`, in one piece. It used to protect only part of the path, and the translator could write words in the middle of it.
