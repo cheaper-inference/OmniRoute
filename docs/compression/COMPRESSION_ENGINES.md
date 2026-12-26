@@ -209,11 +209,15 @@ supports Transformers.js v3. Since 2.0.4, `@atjsh/llmlingua-2` no longer require
 stack. A standard `npm install` (dev) installs the optional stack automatically unless optional
 dependencies are omitted.
 
-**Why on-demand:** the npm-published package, the standalone bundle, and the Docker image
-ship **without** these deps to stay slim. When they are absent, the worker's dependency
-gate (a `@atjsh/llmlingua-2` resolve probe in `worker.ts`) fails and the engine
-**fail-opens silently** — selecting LLMLingua becomes a no-op (text returned unchanged, no
-error logged). To activate it in a pruned environment, install the optional stack:
+**Where they come from:** the published Docker image includes these packages. The npm package
+does not carry them inside: npm installs them next to OmniRoute, unless optional dependencies
+are omitted. A standalone build copies them from the root `node_modules` when they are
+installed there.
+
+When they are absent, the worker's dependency gate (a `@atjsh/llmlingua-2` resolve probe in
+`worker.ts`) fails and the engine **fail-opens silently** — selecting LLMLingua becomes a no-op
+(text returned unchanged, no error logged). To activate it in a pruned environment, install the
+optional stack:
 
 ```bash
 # the versions declared in package.json optionalDependencies
@@ -230,8 +234,9 @@ Per environment:
   (or `--no-optional`). No action needed.
 - **Global npm (`npm i -g omniroute`) / standalone** — run the install command above inside
   the installed package directory, or reinstall without omitting optional deps.
-- **Docker** — add the install command in a derived image layer; the published image
-  ships slim by design.
+- **Docker** — the published image includes the packages, so there is nothing to install. The
+  model is still downloaded from the HuggingFace Hub on first use, unless `modelPath` points
+  at a local copy.
 - **VPS (PM2)** — install into the app's `node_modules`, then restart the process so the
   worker re-probes the gate.
 - **Next.js standalone (`npm run build` → `.build/next/standalone/server.js`)**. The command
