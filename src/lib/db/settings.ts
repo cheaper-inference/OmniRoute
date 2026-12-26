@@ -858,7 +858,7 @@ async function resolveScopedRegistryProxy(
   return registry;
 }
 
-/** Resolve only the requested combo's registry/legacy egress, never an unrelated combo. */
+/** Resolve a selected combo's registry/legacy egress without degrading a dead assignment. */
 async function resolveRequestedComboProxy(
   db: ReturnType<typeof getDbInstance>,
   comboId: string,
@@ -1067,7 +1067,8 @@ export async function resolveProxyForConnection(
         cacheProxyResolution(cacheKey, stamp, requested, getProxyRegistryGeneration());
         return requested;
       }
-    } else if (connectionProvider && connectionProxyEnabled) {
+    }
+    if (connectionProvider && connectionProxyEnabled) {
       const combos = db.prepare("SELECT id, data FROM combos").all();
       for (const comboRow of combos) {
         const comboRecord = toRecord(comboRow);
@@ -1076,9 +1077,13 @@ export async function resolveProxyForConnection(
         try {
           if (!comboCoversProvider(comboRecord.data, connectionProvider)) continue;
 
-          const registryCombo = await resolveProxyForScopeFromRegistry("combo", comboId, {
+          const registryCombo = await resolveScopedRegistryProxy(
+            db,
+            "combo",
+            comboId,
             sessionKey,
-          });
+            strictAssigned
+          );
           if (registryCombo?.proxy) {
             cacheProxyResolution(cacheKey, stamp, registryCombo, getProxyRegistryGeneration());
             return registryCombo;
@@ -1093,8 +1098,9 @@ export async function resolveProxyForConnection(
             cacheProxyResolution(cacheKey, stamp, result, getProxyRegistryGeneration());
             return result;
           }
-        } catch {
-          // Ignore malformed combo records during proxy resolution.
+        } catch (error) {
+          if (strictAssigned) throw error;
+          // Ignore malformed combo records during legacy proxy resolution.
         }
       }
     }

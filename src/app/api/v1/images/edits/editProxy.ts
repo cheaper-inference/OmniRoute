@@ -6,17 +6,14 @@ import {
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error.ts";
 import * as log from "@/sse/utils/logger";
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
-import {
-  runWithDirectFetchContext,
-  runWithProxyContext,
-} from "@omniroute/open-sse/utils/proxyFetch.ts";
+import { runWithProxyContext } from "@omniroute/open-sse/utils/proxyFetch.ts";
 
 /** Family/configuration refusals before callback entry prove no upstream edit was submitted. */
 export async function runImageEditWithProxy<T>(
   proxy: unknown,
   edit: () => Promise<T>,
   strict = false,
-  explicitDirect = false,
+  proxyDisabled = false,
   errorLabel = "Image edit"
 ) {
   let entered = false;
@@ -25,13 +22,16 @@ export async function runImageEditWithProxy<T>(
     return edit();
   };
   try {
-    if (explicitDirect) return await runWithDirectFetchContext(dispatch);
     return (await runWithProxyContext(
       proxy,
       dispatch,
-      // Scoped null can still honor the operator environment proxy, but not unrelated ambient/discovered proxies.
-      // A paid edit may complete even when an independent reachability probe fails.
-      { noFastFail: true, requireAssignedProxy: strict && Boolean(proxy), scopedProxyOnly: strict }
+      // Explicitly disabling a configured proxy still honors the operator's environment proxy.
+      // Avoid inheriting an unrelated ambient/discovered proxy, without bypassing HTTPS_PROXY.
+      {
+        noFastFail: true,
+        requireAssignedProxy: strict && Boolean(proxy),
+        scopedProxyOnly: strict || proxyDisabled,
+      }
     )) as T;
   } catch (error) {
     // The callback may have started paid work. Keep its failure terminal and don't

@@ -454,25 +454,25 @@ test("existing generation combo with an Agnes tail keeps distinct non-Agnes acco
 // ---------------------------------------------------------------------------
 
 for (const [label, options, expected, extraBody] of [
-  ["default", {}, true, { response_format: "b64_json" }],
+  ["default", {}, undefined, undefined],
   ["explicit false", { return_base64: false }, false, undefined],
   ["explicit true", { return_base64: true }, true, undefined],
-  ["explicit string false", { return_base64: "false" }, false, undefined],
-  ["explicit string true", { return_base64: "true" }, true, undefined],
+  ["explicit string false", { return_base64: "false" }, "false", undefined],
+  ["explicit string true", { return_base64: "true" }, "true", undefined],
   ["non-boolean string unchanged", { return_base64: "unknown" }, "unknown", undefined],
   [
     "explicit b64 overrides false",
     { response_format: "b64_json", return_base64: false },
-    true,
+    false,
     { response_format: "b64_json" },
   ],
   [
     "explicit URL overrides true",
     { response_format: "url", return_base64: true },
-    false,
+    true,
     { response_format: "url" },
   ],
-  ["explicit URL", { response_format: "url" }, false, { response_format: "url" }],
+  ["explicit URL", { response_format: "url" }, undefined, { response_format: "url" }],
   [
     "nested URL",
     { extra_body: { response_format: "url", workflow_hint: "preserve" } },
@@ -500,8 +500,8 @@ for (const [label, options, expected, extraBody] of [
   [
     "unrelated nested option retains default",
     { extra_body: { workflow_hint: "preserve" } },
-    true,
-    { workflow_hint: "preserve", response_format: "b64_json" },
+    undefined,
+    { workflow_hint: "preserve" },
   ],
   [
     "top format overrides nested format",
@@ -509,7 +509,7 @@ for (const [label, options, expected, extraBody] of [
       response_format: "b64_json",
       extra_body: { response_format: "url", workflow_hint: "preserve" },
     },
-    true,
+    undefined,
     { response_format: "b64_json", workflow_hint: "preserve" },
   ],
   [

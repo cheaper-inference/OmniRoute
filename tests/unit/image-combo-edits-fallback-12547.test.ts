@@ -673,7 +673,7 @@ test("Agnes edit route forwards cancellation only with image long jobs enabled",
   }
 });
 
-test("Agnes fallback generation sets inline response flags for an ordinary client", async () => {
+test("Agnes fallback generation leaves omitted response options unchanged", async () => {
   await seedAgnesConnection();
   await combosDb.createCombo({
     name: "agnes-generation-backup-test",
@@ -692,11 +692,8 @@ test("Agnes fallback generation sets inline response flags for an ordinary clien
     createLog() as never
   );
   assert.equal(response.status, 200);
-  assert.equal(calls[0].body.return_base64, true);
-  assert.equal(
-    (calls[0].body.extra_body as { response_format: string }).response_format,
-    "b64_json"
-  );
+  assert.equal(calls[0].body.return_base64, undefined);
+  assert.equal(calls[0].body.extra_body, undefined);
 });
 
 test("Agnes direct and combo edits preserve nested output options without arbitrary native-body overrides", async () => {
@@ -926,7 +923,7 @@ for (const [provider, model, apiKey, message, status = 401] of [
     assert.equal(calls.length, 1);
 
     // Repair the local credentials, then simulate a real remote authentication refusal.
-    // The identical provider slot may no longer be replayed to any backup.
+    // Unrelated providers retain their ordinary auth fallback; Agnes is excluded.
     await resetStorage();
     await seedAgnesConnection();
     const repairedBackup = await seedOpenRouterConnection();
@@ -958,6 +955,9 @@ for (const [provider, model, apiKey, message, status = 401] of [
     globalThis.fetch = async (url) => {
       const address = String(url);
       calls.push(address);
+      if (address.includes("openrouter.ai/")) {
+        return Response.json({ created: 123, data: [{ b64_json: "test-image" }] });
+      }
       if (provider === "syntx") {
         assert.match(address, /syntx\.ai\//);
         if (address.endsWith("/api/v1/chats/upload-files")) {
@@ -975,8 +975,10 @@ for (const [provider, model, apiKey, message, status = 401] of [
       return Response.json({ error: { message: "Unauthorized" } }, { status: 401 });
     };
     const refused = await imageEditRoute.POST(editRequest(repairedCombo));
-    assert.equal(refused.status, 401, await refused.text());
-    assert.equal(calls.length, provider === "syntx" ? 3 : 1);
+    assert.equal(refused.status, 200, await refused.text());
+    assert.equal(calls.length, provider === "syntx" ? 4 : 2);
+    assert.match(calls.at(-1)!, /openrouter\.ai\//);
+    assert.ok(calls.every((address) => !address.includes("apihub.agnes-ai.com")));
   });
 }
 

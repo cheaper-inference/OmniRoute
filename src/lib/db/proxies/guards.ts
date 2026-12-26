@@ -36,31 +36,20 @@ export function isGlobalProxyEnabled(
 /** Whether an unavailable proxy is assigned to a combo that uses `provider`. */
 function hasUnavailableComboProxy(
   db: ReturnType<typeof getDbInstance>,
-  provider: string | null
+  provider: string | null,
+  strict = false,
+  hasConnection = true
 ): boolean {
-  if (!provider) return false;
+  if (!provider || !hasConnection) return false;
   const combos = db
     .prepare(
       `SELECT DISTINCT c.data FROM proxy_assignments a
-         JOIN proxy_registry p ON p.id = a.proxy_id
+         ${strict ? "LEFT JOIN" : "JOIN"} proxy_registry p ON p.id = a.proxy_id
          JOIN combos c ON c.id = a.scope_id
-        WHERE a.scope = 'combo' AND NOT ${PROXY_ALIVE_PREDICATE}`
+        WHERE a.scope = 'combo' AND ${strict ? `(p.id IS NULL OR NOT ${PROXY_ALIVE_PREDICATE})` : `NOT ${PROXY_ALIVE_PREDICATE}`}`
     )
     .all() as Array<{ data?: unknown }>;
   return combos.some((combo) => comboCoversProvider(combo.data, provider));
-}
-
-/** Scoped image requests must not inherit another combo's proxy policy. */
-function hasUnavailableInheritedComboProxy(
-  db: ReturnType<typeof getDbInstance>,
-  provider: string | null,
-  hasConnection: boolean,
-  strict: boolean,
-  comboName: string | null | undefined
-): boolean {
-  return (
-    hasConnection && (!strict || comboName === undefined) && hasUnavailableComboProxy(db, provider)
-  );
 }
 
 function blockingProxyAssignmentQuery(strict: boolean): string {
@@ -98,11 +87,8 @@ export function hasBlockingProxyAssignment(
     const dead = db
       .prepare(blockingProxyAssignmentQuery(strict))
       .get(connectionId, provider, comboName ?? null);
-    // Preserve upstream provider-wide combo guarding for legacy requests; scoped
-    // strict image requests must not inherit an unrelated combo's proxy policy.
-    return (
-      !!dead || hasUnavailableInheritedComboProxy(db, provider, Boolean(conn), strict, comboName)
-    );
+    // The provider-wide combo policy also covers strict image edits outside that combo.
+    return !!dead || hasUnavailableComboProxy(db, provider, strict, Boolean(conn));
   } catch (error) {
     if (strict) throw error;
     return false;

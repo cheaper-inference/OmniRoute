@@ -512,7 +512,7 @@ for (const [name, failure, count, expected] of [
     1,
     "success",
   ],
-  ["unproven proxy 503", { status: 503, error: "Assigned proxy unavailable" }, 1, "terminal"],
+  ["unproven proxy 503", { status: 503, error: "Assigned proxy unavailable" }, 1, "success"],
   [
     "local unsupported reference count",
     {
@@ -523,19 +523,19 @@ for (const [name, failure, count, expected] of [
     1,
     "success",
   ],
-  ["unproven upstream 422", { status: 422, error: "Unsupported reference count" }, 1, "terminal"],
+  ["unproven upstream 422", { status: 422, error: "Unsupported reference count" }, 1, "success"],
   [
     "marked 422 with policy refusal",
     { status: 422, error: "Safety policy refusal", submissionState: "not-submitted" as const },
     1,
-    "terminal",
+    "success",
   ],
-  ["unknown 400", { status: 400, error: "Codex paid plan required" }, 1, "terminal"],
+  ["unknown 400", { status: 400, error: "Codex paid plan required" }, 1, "success"],
   [
     "unknown multi-slot quota",
     { status: 429, error: { code: "usage_limit_reached" } },
     2,
-    "terminal",
+    "success",
   ],
   [
     "definitive multi-slot quota",
@@ -547,7 +547,7 @@ for (const [name, failure, count, expected] of [
     2,
     "success",
   ],
-  ["policy refusal", { status: 403, error: "safety policy violation" }, 1, "terminal"],
+  ["policy refusal", { status: 403, error: "safety policy violation" }, 1, "success"],
 ] as const) {
   test(`Agnes quota-only combo safeguards ${name}`, async () => {
     const dispatched: string[] = [];
@@ -578,6 +578,65 @@ for (const [name, failure, count, expected] of [
     assert.deepEqual(dispatched, expected === "success" ? ["codex", "openai"] : ["codex"]);
   });
 }
+
+for (const status of [401, 502, 503]) {
+  for (const layout of ["before", "between", "after"] as const) {
+    test(`non-Agnes edit fallback preserves ${status} (${layout} Agnes)`, async () => {
+      const modelStrs =
+        layout === "before"
+          ? ["agnes/backup", "codex/primary", "openai/backup"]
+          : layout === "between"
+            ? ["codex/primary", "agnes/backup", "openai/backup"]
+            : ["codex/primary", "openai/backup", "agnes/backup"];
+      const dispatched: string[] = [];
+      const result = await runImageComboTargets(
+        modelStrs.map((modelStr) => ({ modelStr })),
+        {
+          quotaOnlyFallback: true,
+          resolveProvider: (target) => ({
+            provider: target.modelStr.split("/")[0],
+            model: target.modelStr,
+          }),
+          resolveCredentials: async (provider) =>
+            provider === "agnes" && layout === "before" ? null : { connectionId: provider },
+          isRateLimited: () => false,
+          dispatch: async ({ provider }) => {
+            dispatched.push(provider);
+            if (provider === "codex") return { success: false, status, error: "Provider failed" };
+            return { success: true, data: {} };
+          },
+        }
+      );
+      assert.equal(result.outcome, "success");
+      assert.deepEqual(dispatched, ["codex", "openai"]);
+    });
+  }
+}
+
+test("a later non-Agnes quota failure never erases an earlier nonquota refusal of Agnes", async () => {
+  const dispatched: string[] = [];
+  const result = await runImageComboTargets(
+    ["codex/primary", "openai/backup", "agnes/backup"].map((modelStr) => ({ modelStr })),
+    {
+      quotaOnlyFallback: true,
+      resolveProvider: (target) => ({
+        provider: target.modelStr.split("/")[0],
+        model: target.modelStr,
+      }),
+      resolveCredentials: async (provider) => ({ connectionId: provider }),
+      isRateLimited: () => false,
+      dispatch: async ({ provider }) => {
+        dispatched.push(provider);
+        if (provider === "codex") return { success: false, status: 502, error: "Provider failed" };
+        if (provider === "openai")
+          return { success: false, status: 429, error: "usage_limit_reached" };
+        return { success: true, data: {} };
+      },
+    }
+  );
+  assert.notEqual(result.outcome, "success");
+  assert.deepEqual(dispatched, ["codex", "openai"]);
+});
 
 for (const [label, primaryPin, current, backup, failure, expected, strict] of [
   [
@@ -786,11 +845,14 @@ for (const [label, submissionState, error, expected] of [
     const result = await runImageComboTargets(
       [
         { modelStr: "firefly/model-a", connectionId: "a" },
-        { modelStr: "firefly/model-b", connectionId: "a" },
+        { modelStr: "agnes/model-b", connectionId: "a" },
       ],
       {
         quotaOnlyFallback: true,
-        resolveProvider: (target) => ({ provider: "firefly", model: target.modelStr }),
+        resolveProvider: (target) => ({
+          provider: target.modelStr.split("/")[0],
+          model: target.modelStr,
+        }),
         resolveCredentials: async () => ({ connectionId: "a" }),
         isRateLimited: () => false,
         dispatch: async ({ target }) => {
@@ -805,7 +867,7 @@ for (const [label, submissionState, error, expected] of [
     if (result.outcome === "terminal") assert.equal(result.status, 422);
     assert.deepEqual(
       dispatched,
-      expected === "success" ? ["firefly/model-a", "firefly/model-b"] : ["firefly/model-a"]
+      expected === "success" ? ["firefly/model-a", "agnes/model-b"] : ["firefly/model-a"]
     );
   });
 }

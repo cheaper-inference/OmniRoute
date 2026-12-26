@@ -447,12 +447,14 @@ for (const mode of [
   "inactive",
   "unassigned",
   "direct",
+  "other inactive",
+  "other inactive direct",
   "account override",
   "inactive with legacy",
   "legacy only",
 ] as const) {
   const name = `agnes-combo-proxy-scope-${mode.replace(" ", "-")}`;
-  test(`${name}: only the requested combo's egress may be selected`, async (t) => {
+  test(`${name}: requested and provider-wide combo egress are honored`, async (t) => {
     const otherCombo = await createCombo({
       name: `${name}-other`,
       strategy: "priority",
@@ -460,13 +462,19 @@ for (const mode of [
     });
     assert.ok(otherCombo.id);
     const otherPort = await proxyListener(t);
-    await createProxyAndAssign(
+    const other = await createProxyAndAssign(
       { name: `${name}-other-proxy`, type: "http", host: "127.0.0.1", port: otherPort },
       { scope: "combo", scopeId: otherCombo.id }
     );
-    const model = mode === "direct" ? AGNES_MODEL : `${name}-requested`;
+    t.after(async () => {
+      await deleteProxyById(other.proxy.id, { force: true });
+    });
+    if (mode.startsWith("other inactive"))
+      await updateProxy(other.proxy.id, { status: "inactive" });
+    const model =
+      mode === "direct" || mode === "other inactive direct" ? AGNES_MODEL : `${name}-requested`;
     const { connection, request } = await scopedAgnesCaller(name, model);
-    let expectedProxyUrl: string | null = null;
+    let expectedProxyUrl: string | null = `http://127.0.0.1:${otherPort}`;
     if (
       mode === "active" ||
       mode === "inactive" ||
@@ -481,6 +489,9 @@ for (const mode of [
         { name: `${name}-requested-proxy`, type: "http", host: "127.0.0.1", port },
         { scope: "combo", scopeId: requested.id }
       );
+      t.after(async () => {
+        await deleteProxyById(proxy.id, { force: true });
+      });
       if (mode !== "active") await updateProxy(proxy.id, { status: "inactive" });
     }
     if (mode === "inactive with legacy" || mode === "legacy only") {
@@ -488,6 +499,9 @@ for (const mode of [
       assert.ok(requested?.id);
       const port = await proxyListener(t);
       await setProxyForLevel("combo", requested.id, { type: "http", host: "127.0.0.1", port });
+      t.after(async () => {
+        await setProxyForLevel("combo", requested.id, null);
+      });
       expectedProxyUrl = `http://127.0.0.1:${port}`;
     }
     if (mode === "account override") {
@@ -506,18 +520,18 @@ for (const mode of [
       return Response.json({ created: 123, data: [{ b64_json: "test-image" }] });
     });
     const response = await POST(request);
-    if (mode === "inactive" || mode === "inactive with legacy") {
+    if (
+      mode === "inactive" ||
+      mode === "inactive with legacy" ||
+      mode.startsWith("other inactive")
+    ) {
       assert.equal(response.status, 503);
       assert.equal(fetch.mock.callCount(), 0);
       return;
     }
     assert.equal(response.status, 200);
     assert.equal(fetch.mock.callCount(), 1);
-    if (expectedProxyUrl) {
-      assert.deepEqual(calls, [{ source: "context", proxyUrl: expectedProxyUrl }]);
-    } else {
-      assert.notEqual(calls[0]?.source, "context", "must not use a different combo's proxy");
-    }
+    assert.deepEqual(calls, [{ source: "context", proxyUrl: expectedProxyUrl }]);
   });
 }
 
@@ -873,7 +887,7 @@ test("required proxy transport rejects direct contexts and explicit dispatcher, 
 for (const provider of ["codex", "openai"] as const) {
   for (const mode of ["family-refusal", "provider-503", "successful-paid-edit"] as const) {
     const name = `${provider}-proxy-${mode}`;
-    test(`${name}: strict edit combo only retries proven pre-dispatch failure`, async (t) => {
+    test(`${name}: non-Agnes fallback remains available without reaching Agnes`, async (t) => {
       const primaryModel =
         provider === "codex" ? "codex/gpt-image-2.5-flare" : "openai/gpt-image-2";
       const primary = await createProviderConnection({
@@ -983,15 +997,16 @@ for (const provider of ["codex", "openai"] as const) {
         assert.deepEqual(calls, [backupUrl]);
         assert.equal((await response.json()).data[0].b64_json, "backup-result");
       } else if (mode === "provider-503") {
-        assert.equal(response.status, 503);
-        assert.deepEqual(calls, [primaryUrl]);
+        assert.equal(response.status, 200);
+        assert.deepEqual(calls, [primaryUrl, backupUrl]);
+        assert.equal((await response.json()).data[0].b64_json, "backup-result");
       } else {
         assert.equal(response.status, 200);
         assert.deepEqual(calls, [primaryUrl]);
         assert.equal((await response.json()).data[0].b64_json, "paid-result");
       }
       assert.equal(probes, 0, "paid dispatch avoids false-negative probe race");
-      assert.equal(fetch.mock.callCount(), 1);
+      assert.equal(fetch.mock.callCount(), mode === "provider-503" ? 2 : 1);
     });
   }
 }
@@ -1229,6 +1244,84 @@ for (const provider of ["codex", "openai"] as const) {
   }
 }
 
+for (const provider of ["codex", "openai"] as const) {
+  for (const unavailable of [false, true]) {
+    test(`${provider} edit inside Agnes combo respects another covering combo proxy (unavailable=${unavailable})`, async (t) => {
+      const name = `cross-combo-${provider}-${unavailable}`;
+      const primaryModel =
+        provider === "codex" ? "codex/gpt-image-2.5-flare" : "openai/gpt-image-2";
+      const primary = await createProviderConnection({
+        provider,
+        authType: "apikey",
+        name,
+        apiKey: `${name}-key`,
+        isActive: true,
+        testStatus: "active",
+        providerSpecificData: {},
+      });
+      const agnes = await createProviderConnection({
+        provider: "agnes",
+        authType: "apikey",
+        name: `${name}-agnes`,
+        apiKey: `${name}-agnes-key`,
+        isActive: true,
+        testStatus: "active",
+      });
+      const other = await createCombo({
+        name: `${name}-other`,
+        strategy: "priority",
+        models: [primaryModel],
+      });
+      const requested = `${name}-requested`;
+      await createCombo({
+        name: requested,
+        strategy: "priority",
+        models: [
+          { model: primaryModel, connectionId: primary.id },
+          { model: AGNES_MODEL, connectionId: agnes.id },
+        ],
+      });
+      const { proxy } = await createProxyAndAssign(
+        { name, type: "http", host: "127.0.0.1", port: await proxyListener(t) },
+        { scope: "combo", scopeId: other.id }
+      );
+      t.after(async () => {
+        await deleteProxyById(proxy.id, { force: true });
+      });
+      if (unavailable) await updateProxy(proxy.id, { status: "inactive" });
+      const caller = await createApiKey(name, "test-machine", [], {
+        allowedConnections: [primary.id, agnes.id],
+      });
+      const calls: Array<{ url: string; proxyUrl: string | null }> = [];
+      t.mock.method(globalThis, "fetch", async (input: RequestInfo | URL) => {
+        const url = String(input);
+        calls.push({ url, proxyUrl: resolveProxyForRequest(url).proxyUrl });
+        return Response.json({ created: 123, data: [{ b64_json: "mock-image" }] });
+      });
+      const response = await POST(
+        new Request("http://localhost/v1/images/edits", {
+          method: "POST",
+          headers: { "content-type": "application/json", authorization: `Bearer ${caller.key}` },
+          body: JSON.stringify({ model: requested, prompt: PRIVATE_PROMPT, images: [REF] }),
+        })
+      );
+      const primaryUrl =
+        provider === "codex"
+          ? "https://chatgpt.com/backend-api/codex/images/edits"
+          : "https://api.openai.com/v1/images/edits";
+      assert.equal(response.status, 200);
+      if (unavailable) {
+        assert.deepEqual(
+          calls.map((c) => c.url),
+          ["https://apihub.agnes-ai.com/v1/images/generations"]
+        );
+      } else {
+        assert.deepEqual(calls, [{ url: primaryUrl, proxyUrl: `http://127.0.0.1:${proxy.port}` }]);
+      }
+    });
+  }
+}
+
 for (const mode of ["connection-off", "global-off", "ordinary-null"] as const) {
   test(`Agnes proxy decision: ${mode} respects policy over ambient and environment proxy`, async (t) => {
     const { connection, request } = await scopedAgnesCaller(
@@ -1270,8 +1363,7 @@ for (const mode of ["connection-off", "global-off", "ordinary-null"] as const) {
       (await runWithProxyContext(ambientUrl, () => POST(copy), { noFastFail: true })).status,
       200
     );
-    const route =
-      mode === "ordinary-null" ? { source: "env", proxyUrl } : { source: "direct", proxyUrl: null };
+    const route = { source: "env", proxyUrl };
     assert.deepEqual(routes, [route, route]);
   });
 }
@@ -1378,7 +1470,7 @@ test("strict unassigned edit transport suppresses automatic proxy fallback even 
 for (const provider of ["codex", "openai"] as const) {
   for (const strict of [false, true]) {
     const name = `${provider}-explicit-off-${strict ? "strict" : "legacy"}`;
-    test(`${name}: shared adapter preserves explicit direct decision`, async (t) => {
+    test(`${name}: shared adapter preserves environment proxy when configured proxy is disabled`, async (t) => {
       const primaryModel =
         provider === "codex" ? "codex/gpt-image-2.5-flare" : "openai/gpt-image-2";
       const conn = await createProviderConnection({
@@ -1412,6 +1504,17 @@ for (const provider of ["codex", "openai"] as const) {
         allowedConnections: [conn.id, agnes.id],
       });
       const proxyUrl = `http://127.0.0.1:${await proxyListener(t)}`;
+      const envUrl = `http://127.0.0.1:${await proxyListener(t)}`;
+      const previous = process.env.HTTPS_PROXY;
+      const previousLower = process.env.https_proxy;
+      process.env.HTTPS_PROXY = envUrl;
+      delete process.env.https_proxy;
+      t.after(() => {
+        if (previous === undefined) delete process.env.HTTPS_PROXY;
+        else process.env.HTTPS_PROXY = previous;
+        if (previousLower === undefined) delete process.env.https_proxy;
+        else process.env.https_proxy = previousLower;
+      });
       const routes: unknown[] = [];
       const primaryUrl =
         provider === "codex"
@@ -1433,14 +1536,14 @@ for (const provider of ["codex", "openai"] as const) {
       const { runWithProxyContext } = await import("../../open-sse/utils/proxyFetch.ts");
       const res = await runWithProxyContext(proxyUrl, () => send(combo), { noFastFail: true });
       assert.equal(res.status, 200);
-      assert.deepEqual(routes, [{ source: "direct", proxyUrl: null }]);
+      assert.deepEqual(routes, [{ source: "env", proxyUrl: envUrl }]);
       if (provider === "openai" && !strict) {
         routes.length = 0;
         const direct = await runWithProxyContext(proxyUrl, () => send(primaryModel), {
           noFastFail: true,
         });
         assert.equal(direct.status, 200);
-        assert.deepEqual(routes, [{ source: "direct", proxyUrl: null }]);
+        assert.deepEqual(routes, [{ source: "env", proxyUrl: envUrl }]);
       }
     });
   }

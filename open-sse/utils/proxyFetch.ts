@@ -134,8 +134,8 @@ export async function runWithProxyContext(
   // Inherit existing context if no specific proxyConfig is provided. A direct
   // sentinel must remain direct without being mistaken for a proxy config.
   const currentContext = proxyContext.getStore();
-  const inheritsDirect = currentContext === DIRECT_PROXY_CONTEXT && !proxyConfig;
   const scopedOnly = opts?.scopedProxyOnly === true;
+  const inheritsDirect = !scopedOnly && currentContext === DIRECT_PROXY_CONTEXT && !proxyConfig;
   const effectiveProxyConfig =
     proxyConfig || (inheritsDirect || scopedOnly ? null : currentContext) || null;
   const contextValue = inheritsDirect ? DIRECT_PROXY_CONTEXT : effectiveProxyConfig;

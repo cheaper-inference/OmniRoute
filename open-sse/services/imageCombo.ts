@@ -25,7 +25,6 @@ import {
 } from "@omniroute/open-sse/services/comboKeyScope.ts";
 import { imageDispatchFallbackClassification } from "@omniroute/open-sse/handlers/imageGeneration/fallbackClassification.ts";
 import { handleImageGeneration } from "@omniroute/open-sse/handlers/imageGeneration.ts";
-import { prepareAgnesOutputOptions } from "@omniroute/open-sse/handlers/imageGeneration/providerOutputOptions.ts";
 import { resolveRequestedImageCount } from "@omniroute/open-sse/handlers/imageGeneration/fanOut.ts";
 import { attachOmniRouteMetaHeaders } from "@/domain/omnirouteResponseMeta";
 import { generateRequestId } from "@/shared/utils/requestId";
@@ -110,7 +109,7 @@ export interface RunImageComboTargetsOptions<T extends ImageComboTarget> {
    * combo only when more than one image was requested; a single image tries the next target.
    */
   requestedImageCount?: number;
-  /** Agnes-backed plans only advance after an explicit upstream quota failure. */
+  /** Opt in to quota-only transitions involving an Agnes edit target. */
   quotaOnlyFallback?: boolean;
 }
 
@@ -146,6 +145,47 @@ function isQuotaOnlyFallbackTerminal(
   if (classification === "blocked") return true;
   return !localRejection && classification !== "quota";
 }
+/** Preserve ordinary fallback while disallowing unsafe transitions into or out of Agnes. */
+function classifyImageComboFailure<T extends ImageComboTarget>(
+  result: ImageComboDispatchResult,
+  provider: string,
+  target: T,
+  credentials: unknown,
+  laterTargets: T[],
+  opts: RunImageComboTargetsOptions<T>,
+  agnesBlocked: boolean
+): { terminal: boolean; agnesBlocked: boolean } {
+  let remaining = laterTargets.map((candidate) => ({
+    target: candidate,
+    provider: opts.resolveProvider(candidate).provider,
+  }));
+  // Never reach Agnes indirectly through a later quota failure.
+  if (agnesBlocked) remaining = remaining.filter((candidate) => candidate.provider !== "agnes");
+  const agnesStep =
+    opts.quotaOnlyFallback === true &&
+    (provider === "agnes" || remaining.some((candidate) => candidate.provider === "agnes"));
+  if (agnesStep && isQuotaOnlyFallbackTerminal(result, opts)) {
+    if (provider === "agnes") return { terminal: true, agnesBlocked };
+    agnesBlocked = true;
+    remaining = remaining.filter((candidate) => candidate.provider !== "agnes");
+    if (!remaining.some((candidate) => candidate.provider)) return { terminal: true, agnesBlocked };
+  }
+  const localRejection = agnesStep && isLocalImageRejection(result);
+  const status = result.status || 500;
+  const terminal =
+    (result.submissionState === "ambiguous" && (opts.requestedImageCount ?? 1) > 1) ||
+    isTerminalMediaFailure({
+      // A proven local proxy rejection is account-specific.
+      status: status === 503 && localRejection ? 400 : status,
+      allowExplicitConnectionSets: localRejection,
+      provider,
+      credentials,
+      target,
+      remaining,
+    });
+  return { terminal, agnesBlocked };
+}
+
 /**
  * Iterate combo targets in priority order, applying the shared skip / terminal
  * classification that both /v1/images/generations and /v1/images/edits rely on:
@@ -168,12 +208,18 @@ export async function runImageComboTargets<T extends ImageComboTarget>(
   const failureLabel = opts.failureLabel ?? "Image generation failed";
   let lastError: { status: number; error: string } | null = null;
   let fallbackCount = 0;
+  let agnesBlocked = false;
 
   for (let targetIndex = 0; targetIndex < targets.length; targetIndex += 1) {
     const target = targets[targetIndex];
     const { provider, model } = opts.resolveProvider(target);
     if (!provider) {
       lastError = { status: 400, error: `Invalid image model: ${target.modelStr}` };
+      fallbackCount += 1;
+      continue;
+    }
+
+    if (agnesBlocked && provider === "agnes") {
       fallbackCount += 1;
       continue;
     }
@@ -229,33 +275,17 @@ export async function runImageComboTargets<T extends ImageComboTarget>(
     const status = result.status || 500;
     const error = typeof result.error === "string" ? result.error : failureLabel;
 
-    // A provider moderation refusal (including an ambiguous 400/403) must not
-    // be routed to Agnes. Only a clear 429 quota error may advance a dispatched
-    // request in an Agnes-backed plan; preflight skips above remain safe.
-    if (isQuotaOnlyFallbackTerminal(result, opts)) {
-      return { outcome: "terminal", provider, status, error, fallbackCount };
-    }
-
-    // Bad-model/auth failures are local to the provider account that handled
-    // the attempt. A genuinely different provider/account may still succeed;
-    // retrying the same unpinned account would only duplicate the failure.
-    if (
-      (result.submissionState === "ambiguous" && (opts.requestedImageCount ?? 1) > 1) ||
-      isTerminalMediaFailure({
-        // A proven local proxy lookup rejection is account-specific, like a
-        // pre-dispatch validation 400; keep the actual returned 503 unchanged.
-        status:
-          opts.quotaOnlyFallback && status === 503 && isLocalImageRejection(result) ? 400 : status,
-        allowExplicitConnectionSets: opts.quotaOnlyFallback && isLocalImageRejection(result),
-        provider,
-        credentials,
-        target,
-        remaining: targets.slice(targetIndex + 1).map((candidate) => ({
-          target: candidate,
-          provider: opts.resolveProvider(candidate).provider,
-        })),
-      })
-    ) {
+    const decision = classifyImageComboFailure(
+      result,
+      provider,
+      target,
+      credentials,
+      targets.slice(targetIndex + 1),
+      opts,
+      agnesBlocked
+    );
+    agnesBlocked = decision.agnesBlocked;
+    if (decision.terminal) {
       return { outcome: "terminal", provider, status, error, fallbackCount };
     }
 
@@ -334,12 +364,7 @@ async function resolveImageComboTargets(comboName: string, keyScope: ComboKeySco
   };
 }
 
-/** Match the direct Agnes image response format without changing other providers. */
-function imageTargetBody(body: Record<string, unknown>, model: string, provider: string) {
-  return provider === "agnes"
-    ? { ...body, model, ...prepareAgnesOutputOptions(body) }
-    : { ...body, model };
-} /** Preserve the public image payload and report the winning combo target. */
+/** Preserve the public image payload and report the winning combo target. */
 function imageComboSuccessResponse(
   run: Extract<RunImageComboTargetsResult, { outcome: "success" }>,
   strategy: string,
@@ -428,7 +453,7 @@ export async function executeImageCombo(
         () =>
           handleImageGeneration({
             prepareFalInput: auth.prepareFalInput,
-            body: imageTargetBody(body, target.modelStr, provider),
+            body: { ...body, model: target.modelStr },
             credentials,
             log,
             signal: auth.request?.signal || null,

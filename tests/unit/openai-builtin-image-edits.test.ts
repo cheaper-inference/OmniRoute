@@ -712,7 +712,7 @@ test("invalid native OpenAI edit options are rejected with 400 before the upstre
   assert.equal(calls.length, 0, "no invalid option reaches OpenAI");
 });
 
-test("Agnes-backed edits skip only proven OpenAI native-option rejection, not upstream 400", async (t) => {
+test("Agnes-backed edits preserve independent OpenAI fallback without replaying upstream 400 to Agnes", async (t) => {
   await seedConnection();
   await seedOpenRouterConnection();
   await createProviderConnection({
@@ -745,11 +745,11 @@ test("Agnes-backed edits skip only proven OpenAI native-option rejection, not up
     "only the compatible backup gets the edit"
   );
   const rejected = await POST(request(jsonBody({ model: comboName, output_format: "png" })));
-  assert.equal(rejected.status, 400);
+  assert.equal(rejected.status, 200);
   assert.deepEqual(
     urls,
-    ["https://openrouter.ai/api/v1/images", ENDPOINT],
-    "actual upstream 400 never retries"
+    ["https://openrouter.ai/api/v1/images", ENDPOINT, "https://openrouter.ai/api/v1/images"],
+    "actual upstream 400 can use ordinary fallback, but never Agnes"
   );
 });
 
