@@ -32,6 +32,7 @@ export async function runComboWithNoReplayLatch(
 ): Promise<Response> {
   const terminalController = new AbortController();
   let latched: Response | null = null;
+  let settled = false;
   const handleSingleModel: HandleComboChatOptions["handleSingleModel"] = async (
     body,
     model,
@@ -49,14 +50,13 @@ export async function runComboWithNoReplayLatch(
         : target
     );
     if (!isNoReplayResponse(result)) return result;
-    // A shadow's local admission failure must not terminate the foreground attempt.
-    if (
-      isLocalPolicyFailure(result) &&
-      target &&
-      "trafficType" in target &&
-      target.trafficType === "shadow"
-    )
-      return result;
+    if (isLocalPolicyFailure(result)) {
+      // A background shadow must report only its own admission failure.
+      if (target && "trafficType" in target && target.trafficType === "shadow") return result;
+      // Canceled hedge losers can complete an asynchronous policy read after the
+      // winning stream was selected. They have no authority to stop that stream.
+      if (settled || target?.modelAbortSignal?.aborted) return stopStrategy(result);
+    }
     if (!latched) {
       latched = result.ok ? result.clone() : result;
       terminalController.abort(new Error(COMBO_HEDGE_CANCELLED_REASON));
@@ -69,6 +69,8 @@ export async function runComboWithNoReplayLatch(
   } catch (error) {
     if (!latched) throw error;
     return latched;
+  } finally {
+    settled = true;
   }
   if (!latched || isNoReplayResponse(response)) return response;
   return latched;

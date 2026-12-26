@@ -17,6 +17,7 @@ import {
   contextOverflowResult,
   contextPolicyUnavailable,
   nativeCodexBodyForEstimate,
+  preparedContextFailure,
   readNativeCodexContextLimits,
   resolveNativeCodexContextPolicy,
 } from "./chatCore/nativeCodexContext.ts";
@@ -4502,6 +4503,8 @@ async function handleChatCoreInner({
         finalizePendingRow();
       } catch {}
     }
+    const admissionFailure = preparedContextFailure(error);
+    if (admissionFailure) return admissionFailure;
     throw error;
   } finally {
     if (!turnExecutionHandedOffToStream) {

@@ -1,3 +1,4 @@
+import { preparedContextFailure } from "./nativeCodexContext.ts";
 import { inheritModelAvailabilityEvidence } from "../../services/modelAvailabilityEvidence.ts";
 import type { HttpAttemptSelection } from "../../utils/providerHttpAttempts.ts";
 /**
@@ -92,7 +93,8 @@ async function dispatchRetryLeg(
   let retryResult: RetryDispatch = null;
   try {
     retryResult = await args.executeProviderRequest(args.currentModel, false);
-  } catch {
+  } catch (error) {
+    if (preparedContextFailure(error)) throw error;
     return { ...empty, retryResult };
   }
   const retryResponse = retryResult?.response;

@@ -339,6 +339,37 @@ test("the direct replay loop stops at the existing retry budget", async () => {
   assert.equal(getEmptyTurnsByModel()["gpt-4.1"]?.bufferedRetry, 5);
 });
 
+test("a local prepared context refusal escapes empty-turn recovery and restores credentials", async () => {
+  const { admitPreparedNativeCodexBody, preparedContextFailure } =
+    await import("../../open-sse/handlers/chatCore/nativeCodexContext.ts");
+  const credentials = { connectionId: "conn-original", apiKey: "test-original" };
+  let attempts = 0;
+  await assert.rejects(
+    runEmptyTurnRetryLoop(
+      baseDeps({
+        credentials,
+        executeProviderRequest: async () => {
+          attempts++;
+          await admitPreparedNativeCodexBody(
+            { model: "gpt-6.2-astra", input: "x".repeat(32_000) },
+            {
+              model: "gpt-6.2-astra",
+              modelInfo: {},
+              contextWindow: 4000,
+              maxInputTokens: null,
+              targetFormat: FORMATS.OPENAI_RESPONSES,
+            }
+          );
+          throw new Error("admission should refuse");
+        },
+      })
+    ),
+    (error: unknown) => preparedContextFailure(error)?.status === 400
+  );
+  assert.equal(attempts, 1);
+  assert.deepEqual(credentials, { connectionId: "conn-original", apiKey: "test-original" });
+});
+
 test("the direct replay loop adopts the turn that carries content", async () => {
   let executions = 0;
   const retried = sseResponse(CONTENT_UPSTREAM_TURN);

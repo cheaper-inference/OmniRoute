@@ -13,7 +13,7 @@
  * No barrel import — depends only on sibling leaves.
  */
 
-import { deferCodexCatalogFit } from "./nativeCodexContext.ts";
+import { deferCodexCatalogFit, needsCodexPolicyCheck } from "./nativeCodexContext.ts";
 import { getModelContextLimit } from "../../../src/lib/modelCapabilities";
 import { getHiddenModelsByProvider } from "../../../src/lib/db/models";
 import {
@@ -336,7 +336,9 @@ function expandRuntimeStep(
     [...path, step.stepId],
     maxDepth
   );
-  if (nestedCombo.context_length == null) return targets;
+  // Admission reads the current child policy; an uncapped routing snapshot can
+  // acquire a cap before the attempt starts.
+  if (nestedCombo.context_length == null && !needsCodexPolicyCheck()) return targets;
   return targets.map((target) => ({
     ...target,
     contextComboNames: [nestedCombo.name, ...(target.contextComboNames ?? [])],

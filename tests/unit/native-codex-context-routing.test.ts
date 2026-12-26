@@ -19,6 +19,7 @@ const originalEnv = new Map(
     "CONTEXT_LENGTH_DEFAULT",
     "STREAM_RECOVERY_ENABLED",
     "STREAM_RECOVERY_MIDSTREAM_ENABLED",
+    "STREAM_READINESS_STALL_RETRY",
   ].map((key) => [key, process.env[key]])
 );
 for (const key of originalEnv.keys()) delete process.env[key];
@@ -662,3 +663,126 @@ test("an unavailable reactive flag preserves the legacy gate when transparency i
   assert.equal(response.status, 200, await response.text());
   assert.deepEqual(models, ["gpt-6.2-astra"]);
 });
+
+test("admission reads a child limit added after flattened target resolution", async () => {
+  await harness.resetStorage();
+  await harness.seedConnection("codex");
+  const { handleComboChat } = await import("../../open-sse/services/combo.ts");
+  const model = "codex/gpt-6.2-astra";
+  const child = {
+    name: "newly-limited-child",
+    models: [model],
+    strategy: "priority",
+  };
+  const storedChild = await harness.combosDb.createCombo(child);
+  const combo = {
+    name: "newly-limited-parent",
+    models: [{ kind: "combo-ref", comboName: child.name }],
+    strategy: "priority",
+    config: { nestedComboMode: "flatten", maxRetries: 0, retryDelayMs: 0 },
+  };
+  await harness.combosDb.createCombo(combo);
+  const models = recordDispatches();
+  let updated = false;
+  const response = await handleComboChat({
+    combo,
+    allCombos: [combo, child],
+    body: { input: "x".repeat(32_000), stream: false },
+    clientManagedResponsesContext: true,
+    perTargetAdmission: async () => {
+      await harness.combosDb.updateCombo(String(storedChild.id), { context_length: 4000 });
+      updated = true;
+      return true;
+    },
+    handleSingleModel: (_body, modelStr) => sendTurn(modelStr, 32_000),
+    log: { debug() {}, info() {}, warn() {}, error() {} },
+  });
+  const text = await response.text();
+  assert.equal(updated, true);
+  assert.equal(response.status, 400, text.slice(0, 300));
+  assert.match(text, /context_length_exceeded/);
+  assert.deepEqual(models, []);
+});
+
+test("a local policy failure on a readiness reopen reaches the client", async (t) => {
+  await harness.resetStorage();
+  await harness.seedConnection("codex");
+  await harness.seedConnection("codex", { name: "sibling" });
+  process.env.STREAM_READINESS_STALL_RETRY = "true";
+  const rules = await import("../../open-sse/services/payloadRules.ts");
+  rules.setPayloadRulesConfig({
+    override: [{ models: [{ name: "gpt-6.2-astra" }], params: { model: "gpt-6.2-sol" } }],
+  });
+  const db = harness.core.getDbInstance();
+  let attempts = 0;
+  let offline = false;
+  t.after(() => {
+    delete process.env.STREAM_READINESS_STALL_RETRY;
+    rules.resetPayloadRulesConfigForTests();
+    if (offline) db.exec("ALTER TABLE offline_context RENAME TO model_context_overrides");
+  });
+  globalThis.fetch = async (url, init) => {
+    if (String(url).includes("/__omniroute_event")) return new Response(null, { status: 204 });
+    attempts++;
+    if (!offline) {
+      assert.equal(JSON.parse(String(init?.body)).model, "gpt-6.2-sol");
+      db.exec("ALTER TABLE model_context_overrides RENAME TO offline_context");
+      offline = true;
+    }
+    return new Response("", { headers: { "content-type": "text/event-stream" } });
+  };
+  const response = await sendTurn("codex/gpt-6.2-astra", 100, undefined, true);
+  const text = await response.text();
+  assert.equal(response.status, 503, text.slice(0, 300));
+  assert.match(text, /Unable to load context limits/);
+  assert.equal(attempts, 1);
+});
+
+for (const timing of ["before-return", "after-return"]) {
+  test(`a canceled hedge's late policy failure cannot cancel the winning stream (${timing})`, async () => {
+    const { runComboWithNoReplayLatch } =
+      await import("../../open-sse/services/combo/noReplayLatch.ts");
+    const { contextPolicyUnavailable } =
+      await import("../../open-sse/handlers/chatCore/nativeCodexContext.ts");
+    const loser = Promise.withResolvers<Response>();
+    const loserController = new AbortController();
+    const winnerController = new AbortController();
+    const observed: AbortSignal[] = [];
+    let losingResponse: Promise<Response> | undefined;
+    const body = { input: "hello", stream: true };
+    const winner = "openai/gpt-4o-mini";
+    const losingModel = "codex/gpt-6.2-astra";
+    const failure = contextPolicyUnavailable().response;
+    const finishLoser = async () => {
+      loser.resolve(failure);
+      assert.equal((await losingResponse)?.status, 499);
+    };
+    const response = await runComboWithNoReplayLatch(
+      {
+        body,
+        combo: { name: "late-hedge", models: [losingModel, winner] },
+        handleSingleModel: async (_body, model, target) => {
+          if (model === losingModel) return loser.promise;
+          if (target?.modelAbortSignal) observed.push(target.modelAbortSignal);
+          return harness.buildOpenAIResponse();
+        },
+        log: { debug() {}, info() {}, warn() {}, error() {} },
+      },
+      async (options) => {
+        losingResponse = options.handleSingleModel(body, losingModel, {
+          modelAbortSignal: loserController.signal,
+        });
+        const result = await options.handleSingleModel(body, winner, {
+          modelAbortSignal: winnerController.signal,
+        });
+        loserController.abort();
+        if (timing === "before-return") await finishLoser();
+        return result;
+      }
+    );
+    if (timing === "after-return") await finishLoser();
+    assert.equal(response.status, 200, await response.text());
+    assert.equal(observed.length, 1);
+    assert.equal(observed[0].aborted, false);
+  });
+}
