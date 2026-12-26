@@ -22,7 +22,7 @@ import type {
   ProviderExecutionOutcome,
   ProviderExecutionPolicy,
 } from "./providerExecutionPipeline.ts";
-import { bufferedResponsesFailure, readBufferedQuotaError } from "./bufferedResponsesFailure.ts";
+import { bufferedResponsesFailure, isBufferedUpstreamError } from "./bufferedResponsesFailure.ts";
 import { translateNonStreamingClientResponse } from "./nonStreamingClientTranslate.ts";
 import { parseNonStreamingResponseBody, isJsonRecord } from "./nonStreamingResponseParse.ts";
 import { NonStreamingResponseTooLargeError } from "./nonStreamingResponseBody.ts";
@@ -243,18 +243,16 @@ function legError(
   retryAfterMs?: number | null,
   errorCode?: string,
   errorType?: string,
-  opts?: { passthrough?: boolean }
+  opts?: { passthrough?: boolean; upstreamDetails?: unknown }
 ): ChatCoreErrorResult {
-  // createErrorResult(..., errorCode, errorType, upstreamDetails, opts)
-  // - opts is the 7th arg, not the 6th.
   const result = createErrorResult(
     status,
     message,
     retryAfterMs ?? null,
     errorCode,
     errorType,
-    undefined,
-    opts
+    opts?.upstreamDetails,
+    opts?.passthrough !== undefined ? { passthrough: opts.passthrough } : undefined
   );
   (result as ChatCoreErrorResult).originalError = originalError;
   return result as ChatCoreErrorResult;
@@ -1296,7 +1294,7 @@ export async function runNonStreamingProviderLeg(
       provider,
       trustedEmptyTurn: hasTrustedEmptyTurn(executorResult.response),
     }) &&
-    !readBufferedQuotaError(responseBody)
+    !isBufferedUpstreamError(responseBody)
   ) {
     const buyerCostMicro = readBuyerCostMicro(responseBody);
     const errMsg = "Provider returned empty content";

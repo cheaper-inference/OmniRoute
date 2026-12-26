@@ -6,6 +6,7 @@ import {
   isAccountDeactivated,
   isDailyQuotaExhausted,
   isOAuthInvalidToken,
+  isTokenRateLimitWording,
 } from "./accountFallback.ts";
 import { isSubscriptionQuotaForStatus } from "./quotaTextCooldowns.ts";
 import { kimiRefusalScope } from "./kimiRefusal.ts";
@@ -166,6 +167,9 @@ export const CONTEXT_OVERFLOW_SIGNALS = [
   "too many tokens",
   "context length",
   "messages exceed",
+  "prefill_memory_exceeded",
+  "prefill context too large",
+  "context too large",
 ];
 
 const CONTEXT_OVERFLOW_REGEX = new RegExp(CONTEXT_OVERFLOW_SIGNALS.join("|"), "i");
@@ -173,6 +177,7 @@ const EXCEEDS_CONTEXT = inOrder(/exceed/i, /context/i);
 
 export function isContextOverflow(errorText: string): boolean {
   const text = String(errorText || "");
+  if (isTokenRateLimitWording(text)) return false;
   return CONTEXT_OVERFLOW_REGEX.test(text) || EXCEEDS_CONTEXT.test(text);
 }
 
