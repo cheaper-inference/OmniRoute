@@ -3,72 +3,44 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b41",
+    "batchId": "b42",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b41-b3068827e7fc",
-    "candidateSha": "b3068827e7fc7e7b93b2b93f4ecf45c7f012f045",
-    "baseSha": "c63504615c612bb868085da8739d1bac99bc1af0",
-    "treeSha": "2f72b47c18f55628ff351b147db1bb24602ce716",
+    "candidateRef": "omni-queue/release-v3.8.57/b42-8ff77c781312",
+    "candidateSha": "8ff77c781312fa18d97eb6a57ee3556794bc0f92",
+    "baseSha": "b3068827e7fc7e7b93b2b93f4ecf45c7f012f045",
+    "treeSha": "f5685242dd2cdad79de2c3bb48ab9ef676aa9c58",
     "prs": [
       {
-        "n": 24147,
-        "head": "0ab91f01c1c1bb16779b38dd5934973c6cce2dca",
-        "title": "fix(oauth): keep a Kimi Coding refusal when its token is renewed",
+        "n": 24170,
+        "head": "b49ee7ca3d22b548b0a57450d938979dfec1b151",
+        "title": "docs(digitalocean): explain untagged snapshots and list the token permissions",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-26T03:22:10Z"
+        "labeledAt": "2026-12-26T03:36:54Z"
       },
       {
-        "n": 24126,
-        "head": "79cfcc910f0380eff4846155356ddf8ff397be97",
-        "title": "fix(cli): show a revoked key as not active in the TUI Keys tab",
-        "author": "pacocartones",
-        "labeledAt": "2026-12-26T03:22:18Z"
+        "n": 23475,
+        "head": "01d2d0d06f38e43d5f159c2f471570d4e598aab1",
+        "title": "refactor(sse): simplify provider wildcard metadata parsing",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-26T03:42:43Z"
       },
       {
-        "n": 24130,
-        "head": "6a70a90ccae2b8c65780b095e69d8196cb9ae3d1",
-        "title": "fix(sse): log synthesized 401 no-credentials rejections to call logs",
-        "author": "b3nw",
-        "labeledAt": "2026-12-26T03:22:26Z"
+        "n": 23441,
+        "head": "2180957fe616d9fc6579bb97be64c568a254cf15",
+        "title": "refactor(sse): isolate the bounded inline math delimiter scan",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-26T03:42:54Z"
       },
       {
-        "n": 24108,
-        "head": "733d612efc587b90172ee3778322f803c39fb1f8",
-        "title": "docs: lint the markdown we write and link providers by site name",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-26T03:22:34Z"
-      },
-      {
-        "n": 24112,
-        "head": "053ac4d0c903e1a68404f64fcf72042705e61531",
-        "title": "fix(api): accept every registered agent in the Agent Bridge detection routes",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-26T03:22:41Z"
-      },
-      {
-        "n": 24090,
-        "head": "7fb650e1a66c56a1b7c15585903f9ec135d181cb",
-        "title": "fix(dashboard): label only unreported token counts in request logs",
-        "author": "b3nw",
-        "labeledAt": "2026-12-26T03:22:50Z"
-      },
-      {
-        "n": 22527,
-        "head": "f8efb3117a7c22c8ccc4e5384f6faf13a4f1b362",
-        "title": "feat(dashboard): select a subset of global combo models",
-        "author": "fabioKoruja00",
-        "labeledAt": "2026-12-26T03:22:58Z"
-      },
-      {
-        "n": 23180,
-        "head": "4efae4112ea5a898c06a8891f66fdb4dc5e4e28d",
-        "title": "feat(mcp): annotate core MCP tools so clients can tell read-only lookups apart",
-        "author": "gaurav0107",
-        "labeledAt": "2026-12-26T03:23:07Z"
+        "n": 23395,
+        "head": "c7b44602791f133873dc9d2732fe1d32d4383e8b",
+        "title": "refactor(sse): simplify Kiro catalog expansion and token limits",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-26T03:43:06Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-26T03:28:29.615Z",
+    "stage": "testing",
+    "startedAt": "2026-12-26T03:44:14.941Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "8420ff4fa6d12549b0130eaefdab09636f84bd29",
@@ -254,11 +226,73 @@
         "title": "fix(sse): defer unknown tool name fallback so late SSE fragments backfill",
         "author": "zhengqiuyang",
         "labeledAt": "2026-12-26T02:59:11Z"
+      },
+      {
+        "n": 24147,
+        "head": "0ab91f01c1c1bb16779b38dd5934973c6cce2dca",
+        "title": "fix(oauth): keep a Kimi Coding refusal when its token is renewed",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-26T03:22:10Z"
+      },
+      {
+        "n": 24126,
+        "head": "79cfcc910f0380eff4846155356ddf8ff397be97",
+        "title": "fix(cli): show a revoked key as not active in the TUI Keys tab",
+        "author": "pacocartones",
+        "labeledAt": "2026-12-26T03:22:18Z"
+      },
+      {
+        "n": 24130,
+        "head": "6a70a90ccae2b8c65780b095e69d8196cb9ae3d1",
+        "title": "fix(sse): log synthesized 401 no-credentials rejections to call logs",
+        "author": "b3nw",
+        "labeledAt": "2026-12-26T03:22:26Z"
+      },
+      {
+        "n": 24108,
+        "head": "733d612efc587b90172ee3778322f803c39fb1f8",
+        "title": "docs: lint the markdown we write and link providers by site name",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-26T03:22:34Z"
+      },
+      {
+        "n": 24112,
+        "head": "053ac4d0c903e1a68404f64fcf72042705e61531",
+        "title": "fix(api): accept every registered agent in the Agent Bridge detection routes",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-26T03:22:41Z"
+      },
+      {
+        "n": 24090,
+        "head": "7fb650e1a66c56a1b7c15585903f9ec135d181cb",
+        "title": "fix(dashboard): label only unreported token counts in request logs",
+        "author": "b3nw",
+        "labeledAt": "2026-12-26T03:22:50Z"
+      },
+      {
+        "n": 22527,
+        "head": "f8efb3117a7c22c8ccc4e5384f6faf13a4f1b362",
+        "title": "feat(dashboard): select a subset of global combo models",
+        "author": "fabioKoruja00",
+        "labeledAt": "2026-12-26T03:22:58Z"
+      },
+      {
+        "n": 23180,
+        "head": "4efae4112ea5a898c06a8891f66fdb4dc5e4e28d",
+        "title": "feat(mcp): annotate core MCP tools so clients can tell read-only lookups apart",
+        "author": "gaurav0107",
+        "labeledAt": "2026-12-26T03:23:07Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "b3068827e7fc7e7b93b2b93f4ecf45c7f012f045",
+      "ref": "omni-queue/release-v3.8.57/b41-b3068827e7fc",
+      "status": "green",
+      "startedAt": "2026-12-26T03:28:29.615Z",
+      "signatures": []
+    },
     {
       "baseSha": "c63504615c612bb868085da8739d1bac99bc1af0",
       "ref": "omni-queue/release-v3.8.57/b40-c63504615c61",
@@ -321,23 +355,16 @@
       "status": "green",
       "startedAt": "2026-12-25T22:45:10.715Z",
       "signatures": []
-    },
-    {
-      "baseSha": "b30777c66e49adb7e47e457d24be9c9031cf1dc9",
-      "ref": "omni-queue/release-v3.8.57/b25-b30777c66e49",
-      "status": "green",
-      "startedAt": "2026-12-25T22:43:23.619Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 42,
-    "ciRuns": 42,
-    "landedPrs": 136,
-    "landedBatches": 34,
+    "batchSeq": 43,
+    "ciRuns": 43,
+    "landedPrs": 144,
+    "landedBatches": 35,
     "redBatches": 4,
     "bisections": 1,
     "culprits": 1
@@ -2972,47 +2999,159 @@
       ],
       "sha": "b3068827e7fc7e7b93b2b93f4ecf45c7f012f045",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51893234784"
+    },
+    {
+      "at": "2026-12-26T03:55:49.157Z",
+      "type": "land-blessed",
+      "batchId": "b41",
+      "prs": [
+        24147,
+        24126,
+        24130,
+        24108,
+        24112,
+        24090,
+        22527,
+        23180
+      ],
+      "sha": "b3068827e7fc7e7b93b2b93f4ecf45c7f012f045",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51893234784"
+    },
+    {
+      "at": "2026-12-26T03:55:52.118Z",
+      "type": "landed",
+      "batchId": "b41",
+      "prs": [
+        24147,
+        24126,
+        24130,
+        24108,
+        24112,
+        24090,
+        22527,
+        23180
+      ],
+      "sha": "b3068827e7fc7e7b93b2b93f4ecf45c7f012f045",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51893234784"
+    },
+    {
+      "at": "2026-12-26T03:56:56.431Z",
+      "type": "pr-skipped-conflict",
+      "batchId": "b43",
+      "prs": [
+        21039
+      ],
+      "detail": "conflicts with an earlier PR of the batch; stays queued",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51893234784"
+    },
+    {
+      "at": "2026-12-26T03:57:02.141Z",
+      "type": "batch-started",
+      "batchId": "b43",
+      "prs": [
+        23456,
+        23463,
+        23470,
+        23417,
+        23495,
+        23396,
+        23410,
+        23790,
+        20366
+      ],
+      "sha": "b65452e6bc36099de301ea2d5c7f3f174e430f08",
+      "detail": "9 PR(s) on 8ff77c781312; window 12; stacked on b42, compared with 8420ff4fa6d1; excluded #21039 batch-conflict",
+      "labeledAt": {
+        "20366": "2026-12-26T03:52:30Z",
+        "23396": "2026-12-26T03:44:15Z",
+        "23410": "2026-12-26T03:44:26Z",
+        "23417": "2026-12-26T03:43:51Z",
+        "23456": "2026-12-26T03:43:17Z",
+        "23463": "2026-12-26T03:43:27Z",
+        "23470": "2026-12-26T03:43:39Z",
+        "23495": "2026-12-26T03:44:03Z",
+        "23790": "2026-12-26T03:45:09Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51893234784"
     }
   ],
-  "updatedAt": "2026-12-26T03:55:47.159Z",
+  "updatedAt": "2026-12-26T03:57:03.507Z",
   "batchWindow": 12,
-  "lastFullReadAt": "2026-12-26T03:43:25.588Z",
+  "lastFullReadAt": "2026-12-26T03:56:12.449Z",
   "stack": [
     {
-      "batchId": "b42",
-      "candidateRef": "omni-queue/release-v3.8.57/b42-8ff77c781312",
-      "candidateSha": "8ff77c781312fa18d97eb6a57ee3556794bc0f92",
-      "baseSha": "b3068827e7fc7e7b93b2b93f4ecf45c7f012f045",
+      "batchId": "b43",
+      "candidateRef": "omni-queue/release-v3.8.57/b43-b65452e6bc36",
+      "candidateSha": "b65452e6bc36099de301ea2d5c7f3f174e430f08",
+      "baseSha": "8ff77c781312fa18d97eb6a57ee3556794bc0f92",
       "compareSha": "8420ff4fa6d12549b0130eaefdab09636f84bd29",
-      "treeSha": "f5685242dd2cdad79de2c3bb48ab9ef676aa9c58",
+      "treeSha": "10874db1824a764591927a070afa471dcdb33bba",
       "prs": [
         {
-          "n": 24170,
-          "head": "b49ee7ca3d22b548b0a57450d938979dfec1b151",
-          "title": "docs(digitalocean): explain untagged snapshots and list the token permissions",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-26T03:36:54Z"
+          "n": 23456,
+          "head": "e01fd443f4c6a834288b52c04218bd0cbd46cea0",
+          "title": "refactor(sse): simplify Tavily credit limit selection",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-26T03:43:17Z"
         },
         {
-          "n": 23475,
-          "head": "01d2d0d06f38e43d5f159c2f471570d4e598aab1",
-          "title": "refactor(sse): simplify provider wildcard metadata parsing",
+          "n": 23463,
+          "head": "ab85af429b1c627c491c794ab5a4012c8d3b8206",
+          "title": "refactor(sse): iterate Notion error records in precedence order",
           "author": "JxnLexn",
-          "labeledAt": "2026-12-26T03:42:43Z"
+          "labeledAt": "2026-12-26T03:43:27Z"
         },
         {
-          "n": 23441,
-          "head": "2180957fe616d9fc6579bb97be64c568a254cf15",
-          "title": "refactor(sse): isolate the bounded inline math delimiter scan",
+          "n": 23470,
+          "head": "14b11a00c6e9c75e6f70e6244772e3066870996b",
+          "title": "refactor(api): reuse JSON validation for eval suite writes",
           "author": "JxnLexn",
-          "labeledAt": "2026-12-26T03:42:54Z"
+          "labeledAt": "2026-12-26T03:43:39Z"
         },
         {
-          "n": 23395,
-          "head": "c7b44602791f133873dc9d2732fe1d32d4383e8b",
-          "title": "refactor(sse): simplify Kiro catalog expansion and token limits",
+          "n": 23417,
+          "head": "47f7a2ee733b947375d04168110b7101e4091032",
+          "title": "refactor(api): share inspector list and export filter validation",
           "author": "JxnLexn",
-          "labeledAt": "2026-12-26T03:43:06Z"
+          "labeledAt": "2026-12-26T03:43:51Z"
+        },
+        {
+          "n": 23495,
+          "head": "c7ea09cfeefd5201b15de56e7c6b64062ed3136d",
+          "title": "refactor(dashboard): reuse the active context filter banner",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-26T03:44:03Z"
+        },
+        {
+          "n": 23396,
+          "head": "382f1f5d08d9da204aae7617d6e805bebe4ac478",
+          "title": "refactor(dashboard): decouple Playground pricing from unused re-exports",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-26T03:44:15Z"
+        },
+        {
+          "n": 23410,
+          "head": "0bb17b9106805e785083269ebd937ecda232947d",
+          "title": "refactor: remove unused stats event debounce timers",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-26T03:44:26Z"
+        },
+        {
+          "n": 23790,
+          "head": "cf24efe22b125ce6b30c7b664381812773f984b8",
+          "title": "combo: keep a conversation on the account that served it",
+          "author": "HouMinXi",
+          "labeledAt": "2026-12-26T03:45:09Z"
+        },
+        {
+          "n": 20366,
+          "head": "65b63071f43215b9a288d7e04f10dbda8993862e",
+          "title": "feat(plugin): hide routing entries when routers is false",
+          "author": "maxmad64bis",
+          "labeledAt": "2026-12-26T03:52:30Z"
         }
       ],
       "chainPrs": [
@@ -3253,14 +3392,38 @@
           "title": "feat(mcp): annotate core MCP tools so clients can tell read-only lookups apart",
           "author": "gaurav0107",
           "labeledAt": "2026-12-26T03:23:07Z"
+        },
+        {
+          "n": 24170,
+          "head": "b49ee7ca3d22b548b0a57450d938979dfec1b151",
+          "title": "docs(digitalocean): explain untagged snapshots and list the token permissions",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-26T03:36:54Z"
+        },
+        {
+          "n": 23475,
+          "head": "01d2d0d06f38e43d5f159c2f471570d4e598aab1",
+          "title": "refactor(sse): simplify provider wildcard metadata parsing",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-26T03:42:43Z"
+        },
+        {
+          "n": 23441,
+          "head": "2180957fe616d9fc6579bb97be64c568a254cf15",
+          "title": "refactor(sse): isolate the bounded inline math delimiter scan",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-26T03:42:54Z"
+        },
+        {
+          "n": 23395,
+          "head": "c7b44602791f133873dc9d2732fe1d32d4383e8b",
+          "title": "refactor(sse): simplify Kiro catalog expansion and token limits",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-26T03:43:06Z"
         }
       ],
-      "startedAt": "2026-12-26T03:44:14.941Z",
+      "startedAt": "2026-12-26T03:56:56.431Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-26T03:55:47.158Z"
-  }
+  ]
 }
